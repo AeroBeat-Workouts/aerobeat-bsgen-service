@@ -1,0 +1,84 @@
+// @ts-check
+// Service error taxonomy.
+//
+// Mirrors the published client contract in aerobeat-e2e-testing/src/error-codes.js.
+// That repo owns the contract; this module produces errors carrying those codes.
+// The check-seams script asserts the two lists match, so they cannot drift.
+
+/**
+ * @typedef {object} ServiceErrorShape
+ * @property {string} code
+ * @property {number} httpStatus
+ * @property {boolean} retryable
+ */
+
+/** @type {Readonly<Record<string, {httpStatus: number, retryable: boolean}>>} */
+export const CODES = Object.freeze({
+  invalid_request: { httpStatus: 400, retryable: false },
+  unauthenticated: { httpStatus: 401, retryable: false },
+  forbidden_tier: { httpStatus: 403, retryable: false },
+  quota_exhausted: { httpStatus: 429, retryable: false },
+  rate_limited: { httpStatus: 429, retryable: true },
+  provider_payload: { httpStatus: 422, retryable: false },
+  archive_invalid: { httpStatus: 422, retryable: false },
+  unsupported_format: { httpStatus: 422, retryable: false },
+  provider_not_found: { httpStatus: 404, retryable: false },
+  provider_unavailable: { httpStatus: 502, retryable: true },
+  audio_unavailable: { httpStatus: 422, retryable: false },
+  compute_unavailable: { httpStatus: 503, retryable: true },
+  generation_failed: { httpStatus: 500, retryable: true },
+  input_stale: { httpStatus: 409, retryable: false },
+  internal: { httpStatus: 500, retryable: true },
+});
+
+export class ServiceError extends Error {
+  /**
+   * @param {keyof typeof CODES} code
+   * @param {string} message
+   * @param {Record<string, unknown>} [details]
+   */
+  constructor(code, message, details) {
+    super(message);
+    this.name = "ServiceError";
+    this.code = code;
+    const spec = CODES[code];
+    if (!spec) throw new Error(`unknown service error code: ${code}`);
+    this.httpStatus = spec.httpStatus;
+    this.retryable = spec.retryable;
+    if (details) this.details = details;
+  }
+}
+
+/**
+ * @param {unknown} error
+ * @returns {ServiceErrorShape & {message: string, details?: Record<string, unknown>}}
+ */
+export function toClientError(error) {
+  if (error instanceof ServiceError) {
+    return {
+      code: error.code,
+      httpStatus: error.httpStatus,
+      retryable: error.retryable,
+      message: error.message,
+      ...(error.details ? { details: /** @type {Record<string, unknown>} */ (error.details) } : {}),
+    };
+  }
+  return {
+    code: "internal",
+    httpStatus: 500,
+    retryable: true,
+    message: /** @type {Error} */ (error)?.message ?? "unexpected failure",
+  };
+}
+
+/**
+ * Wrap a non-ServiceError as `internal`, preserving the original as the cause.
+ * @param {unknown} error
+ * @returns {ServiceError}
+ */
+export function asInternal(error) {
+  if (error instanceof ServiceError) return error;
+  const wrapped = new ServiceError("internal", /** @type {Error} */ (error)?.message ?? "unexpected failure");
+  wrapped.cause = error;
+  return wrapped;
+}

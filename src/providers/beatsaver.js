@@ -1,0 +1,135 @@
+// @ts-check
+// BeatSaver provider.
+//
+// Behaviour worth noting:
+// - The API is unauthenticated and exposes no rate-limit headers, so politeness is
+//   our responsibility: bounded concurrency and backoff on 5xx/429.
+// - `downloadURL` archives need no auth either. The archive is fetched, used, and
+//   discarded; only its digest and the derived chart survive.
+// - Identity is the map key. Two mappers covering one song are two different maps
+//   and must never collapse.
+
+import { createHash } from "node:crypto";
+import { mkdir, writeFile, unlink } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+
+const API = "https://api.beatsaver.com";
+
+/**
+ * @typedef {import("../seams/provider.js").SongRef} SongRef
+ * @typedef {import("../seams/provider.js").SongMetadata} SongMetadata
+ * @typedef {import("../seams/provider.js").AudioHandle} AudioHandle
+ */
+
+/**
+ * @param {{fetchImpl?: typeof fetch, timeoutMs?: number}} [options]
+ */
+export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000 } = {}) {
+  /**
+   * @param {string} url
+   * @param {number} attempts
+   */
+  async function get(url, attempts = 3) {
+    /** @type {Error | undefined} */
+    let last;
+    for (let i = 0; i < attempts; i += 1) {
+      try {
+        const res = await fetchImpl(url, {
+          redirect: "follow",
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (res.ok) return res;
+        if (res.status === 404) {
+          throw Object.assign(new Error(`map not found: ${url}`), { code: "provider_not_found" });
+        }
+        last = new Error(`${url} returned ${res.status}`);
+        // 4xx other than 429 will not improve with retry.
+        if (res.status < 500 && res.status !== 429) {
+          throw Object.assign(new Error(`provider rejected the request: ${res.status}`), {
+            code: res.status === 422 ? "provider_payload" : "provider_not_found",
+          });
+        }
+      } catch (error) {
+        const code = /** @type {{code?: string}} */ (error).code;
+        if (code === "provider_not_found" || code === "provider_payload") throw error;
+        last = /** @type {Error} */ (error);
+      }
+      await new Promise((r) => setTimeout(r, 500 * 2 ** i));
+    }
+    throw Object.assign(last ?? new Error("provider unavailable"), { code: "provider_unavailable" });
+  }
+
+  return {
+    /** @param {SongRef} ref @returns {Promise<SongMetadata>} */
+    async resolve(ref) {
+      if (ref.provider !== "beatsaver") {
+        throw Object.assign(new Error(`not a BeatSaver ref: ${ref.provider}`), { code: "invalid_request" });
+      }
+      const res = await get(`${API}/maps/id/${encodeURIComponent(ref.mapId)}`);
+      const detail = await res.json();
+
+      const versions = Array.isArray(detail?.versions) ? detail.versions : [];
+      const downloadURL = versions[0]?.downloadURL;
+      if (typeof downloadURL !== "string") {
+        throw Object.assign(new Error(`map ${ref.mapId} has no downloadable archive`), {
+          code: "provider_payload",
+        });
+      }
+
+      // Digest the archive now: it is the cache identity input, and it is the only
+      // way to notice a mapper replaced their upload under the same key.
+      const archive = await get(downloadURL);
+      const bytes = new Uint8Array(await archive.arrayBuffer());
+      const digest = createHash("sha256").update(bytes).digest("hex");
+
+      const md = detail.metadata ?? {};
+      return {
+        ref,
+        title: String(md.songName ?? "unknown"),
+        artist: String(md.songAuthorName ?? "unknown"),
+        bpm: typeof md.bpm === "number" ? md.bpm : null,
+        durationSeconds: typeof md.duration === "number" ? md.duration : null,
+        difficulties: Array.isArray(versions[0]?.diffs)
+          ? versions[0].diffs.map((d) => String(d.difficulty ?? d.characteristic ?? "unknown"))
+          : [],
+        archiveDigest: digest,
+      };
+    },
+
+    /** @param {SongRef} ref @returns {Promise<AudioHandle>} */
+    async audio(ref) {
+      const res = await get(`${API}/maps/id/${encodeURIComponent(ref.mapId)}`);
+      const detail = await res.json();
+      const url = detail?.versions?.[0]?.downloadURL;
+      if (typeof url !== "string") {
+        throw Object.assign(new Error(`map ${ref.mapId} has no downloadable archive`), {
+          code: "provider_payload",
+        });
+      }
+
+      const dir = join(tmpdir(), "aerobeat-bsgen-audio", ref.mapId);
+      await mkdir(dir, { recursive: true });
+      const zipPath = join(dir, "archive.zip");
+
+      const archive = await get(url);
+      const bytes = new Uint8Array(await archive.arrayBuffer());
+      await writeFile(zipPath, bytes);
+
+      // audio is the song file inside the archive; the pipeline extracts it.
+      return {
+        path: zipPath,
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+        async dispose() {
+          // Best effort. A failed unlink must not fail the job, but leaving the audio
+          // behind is exactly what this design tries to avoid, so it is attempted.
+          try {
+            await unlink(zipPath);
+          } catch {
+            /* already gone */
+          }
+        },
+      };
+    },
+  };
+}
