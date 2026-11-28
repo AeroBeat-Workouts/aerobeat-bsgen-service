@@ -97,9 +97,15 @@ export function createLocalComputeRunner(options) {
         });
       }
 
-      const packagePath = lastLine(result.stdout).trim();
+      // bsgen logs a progress stream and finishes with `wrote <folder>`. Parsing the
+      // last line alone is wrong: other lines follow it. Match the marker, and if it
+      // is absent fall back to the single .zip under the output directory.
+      const packagePath = parseWrotePath(result.stdout) ?? (await findOnlyZip(request.outDir));
       if (!packagePath) {
-        throw Object.assign(new Error("bsgen produced no package path"), { code: "generation_failed" });
+        throw Object.assign(
+          new Error(`bsgen produced no package path in ${request.outDir}`),
+          { code: "generation_failed" },
+        );
       }
       return {
         packagePath,
@@ -147,8 +153,44 @@ export function createLocalComputeRunner(options) {
   };
 }
 
-/** @param {string} text */
-function lastLine(text) {
-  const lines = text.trim().split("\n");
-  return lines.at(-1) ?? "";
+/**
+ * bsgen prints `wrote <folder>`, and writes a directory of loose files next to a
+ * `<folder>.zip`. We want the zip: AeroBeat intake takes an archive, and the loose
+ * directory is an implementation detail of bsgen.
+ * @param {string} stdout
+ * @returns {string | null}
+ */
+function parseWrotePath(stdout) {
+  const matches = [...stdout.matchAll(/^wrote\s+(.+)$/gm)];
+  if (matches.length === 0) return null;
+  const folder = matches[matches.length - 1][1].trim();
+  return folder.endsWith(".zip") ? folder : `${folder}.zip`;
+}
+
+/**
+ * Fallback: find the zip under the output directory.
+ * @param {string} dir
+ * @returns {Promise<string | null>}
+ */
+async function findOnlyZip(dir) {
+  const { readdir } = await import("node:fs/promises");
+  /** @param {string} current @returns {Promise<string[]>} */
+  async function walk(current) {
+    let entries;
+    try {
+      entries = await readdir(current, { withFileTypes: true });
+    } catch {
+      return [];
+    }
+    /** @type {string[]} */
+    const found = [];
+    for (const e of entries) {
+      const full = join(current, e.name);
+      if (e.isDirectory()) found.push(...(await walk(full)));
+      else if (e.name.endsWith(".zip")) found.push(full);
+    }
+    return found;
+  }
+  const zips = await walk(dir);
+  return zips.length === 1 ? zips[0] : (zips[0] ?? null);
 }

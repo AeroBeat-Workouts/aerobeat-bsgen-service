@@ -40,9 +40,19 @@ export class ServiceError extends Error {
   constructor(code, message, details) {
     super(message);
     this.name = "ServiceError";
+    const spec = CODES[/** @type {keyof typeof CODES} */ (code)];
+    // Never throw while building an error. A thrown constructor here would replace
+    // the real failure with a confusing "unknown code" and lose the original cause.
+    // An unrecognized code from a lower layer is promoted to `internal`, which is
+    // the honest classification: something produced a code we do not publish.
+    if (!spec) {
+      this.code = "internal";
+      this.httpStatus = 500;
+      this.retryable = true;
+      this.details = { ...(details ?? {}), unrecognizedCode: String(code) };
+      return;
+    }
     this.code = code;
-    const spec = CODES[code];
-    if (!spec) throw new Error(`unknown service error code: ${code}`);
     this.httpStatus = spec.httpStatus;
     this.retryable = spec.retryable;
     if (details) this.details = details;
