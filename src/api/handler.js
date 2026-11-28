@@ -1,0 +1,182 @@
+// @ts-check
+// HTTP API layer.
+//
+// Deliberately framework-free: a request handler takes a plain object and returns
+// {status, body}. That keeps the whole API testable without a server, and lets the
+// AWS Lambda adapter and a local dev server share one implementation.
+//
+// Shape of the surface (see docs/api.md):
+//   GET  /v1/maps/:provider/:mapId          cached artifact metadata, or 404
+//   GET  /v1/maps/:provider/:mapId/package  the package bytes
+//   POST /v1/requests                       cold generation request
+//   GET  /v1/requests/:id                   job status
+//
+// Status codes come straight from the error taxonomy, so the client has one rule set.
+
+import { ServiceError, toClientError } from "../domain/errors.js";
+import { admitColdGeneration, principalFromClaims } from "../domain/admission.js";
+
+/**
+ * @typedef {object} ApiRequest
+ * @property {string} method
+ * @property {string} path
+ * @property {Record<string, string>} [query]
+ * @property {Record<string, string> | null} [headers]
+ * @property {unknown} [body]
+ */
+
+/**
+ * @typedef {object} ApiResponse
+ * @property {number} status
+ * @property {unknown} body
+ * @property {Record<string, string>} [headers]
+ */
+
+/**
+ * @param {object} deps
+ * @param {ReturnType<typeof import("../pipeline/generate.js").createPipeline>} deps.pipeline
+ * @param {(token: string | undefined) => Promise<{subject: string, tier: string, verified: boolean} | null>} deps.resolveIdentity
+ * @param {(subject: string) => Promise<number>} deps.usedToday
+ */
+export function createApi({ pipeline, resolveIdentity, usedToday }) {
+  /**
+   * @param {string[]} parts
+   * @returns {{provider: string, mapId: string} | null}
+   */
+  function parseMapPath(parts) {
+    // /v1/maps/:provider/:mapId[/package]
+    if (parts[0] !== "v1" || parts[1] !== "maps" || parts.length < 4) return null;
+    const provider = parts[2];
+    const mapId = parts[3];
+    if (!provider || !mapId) return null;
+    return { provider, mapId };
+  }
+
+  /**
+   * @param {ApiRequest} request
+   * @returns {Promise<ApiResponse>}
+   */
+  async function handle(request) {
+    try {
+      const parts = request.path.split("/").filter(Boolean);
+      const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
+
+      // GET /v1/maps/:provider/:mapId  — cache lookup
+      if (request.method === "GET" && parts[1] === "maps" && parts[4] !== "package") {
+        const ref = parseMapPath(parts);
+        if (!ref) throw new ServiceError("invalid_request", "malformed map path");
+
+        const recipe = recipeFromQuery(request.query ?? {});
+        const result = await pipeline.lookup(ref, recipe);
+        if (!result.hit) {
+          // A cache miss is not an error for a reader; the caller may then POST a
+          // generation request. 404 with a cache indicator keeps that clear.
+          return { status: 404, body: { cache: "miss", provider: ref.provider, mapId: ref.mapId } };
+        }
+        return {
+          status: 200,
+          body: {
+            cache: "hit",
+            chartKey: result.record.chartKey,
+            provider: ref.provider,
+            mapId: ref.mapId,
+            stars: result.record.stars,
+            modes: result.record.modes,
+            bsgenVersion: result.record.bsgenVersion,
+            packageSha256: result.record.packageSha256,
+            createdAt: result.record.createdAt,
+          },
+        };
+      }
+
+      // GET /v1/maps/:provider/:mapId/package  — the artifact itself
+      if (request.method === "GET" && parts[1] === "maps" && parts[4] === "package") {
+        const ref = parseMapPath(parts);
+        if (!ref) throw new ServiceError("invalid_request", "malformed map path");
+        const recipe = recipeFromQuery(request.query ?? {});
+        const result = await pipeline.lookup(ref, recipe);
+        if (!result.hit) {
+          throw new ServiceError("provider_not_found", "no package is cached for this map");
+        }
+        const bytes = await pipeline.fetchPackage(result.record);
+        if (!bytes) throw new ServiceError("internal", "artifact record exists but its package is missing");
+        return {
+          status: 200,
+          body: bytes,
+          headers: {
+            "content-type": "application/zip",
+            "x-aerobeat-sha256": result.record.packageSha256,
+          },
+        };
+      }
+
+      // POST /v1/requests  — cold generation
+      if (request.method === "POST" && parts[1] === "requests") {
+        const body = /** @type {any} */ (request.body);
+        if (!body || typeof body !== "object") {
+          throw new ServiceError("invalid_request", "body must be a JSON object");
+        }
+        const claims = await resolveIdentity(token);
+        const principal = principalFromClaims(claims);
+
+        const used = principal ? await usedToday(principal.subject) : 0;
+        const verdict = admitColdGeneration(principal, {
+          kind: "single",
+          items: 1,
+          usedToday: used,
+        });
+        if (!verdict.admitted) {
+          throw new ServiceError(/** @type {any} */ (verdict.code), verdict.message);
+        }
+
+        const ref = { provider: String(body.provider ?? "beatsaver"), mapId: String(body.mapId ?? "") };
+        if (!ref.mapId) throw new ServiceError("invalid_request", "mapId is required");
+
+        const result = await pipeline.generate(ref, body.recipe ?? {}, {
+          priority: verdict.priority,
+        });
+        return {
+          status: 200,
+          body: {
+            chartKey: result.record.chartKey,
+            skipped: result.skipped,
+            packageSha256: result.record.packageSha256,
+            stars: result.record.stars,
+          },
+        };
+      }
+
+      // Every failure, including an unmatched route, flows through the taxonomy so
+      // the client can rely on one response shape.
+      throw new ServiceError("invalid_request", `no route for ${request.method} ${request.path}`);
+    } catch (error) {
+      const client = toClientError(error);
+      return {
+        status: client.httpStatus,
+        body: {
+          code: client.code,
+          message: client.message,
+          retryable: client.retryable,
+          ...(client.details ? { details: client.details } : {}),
+        },
+      };
+    }
+  }
+
+  return { handle };
+}
+
+/**
+ * @param {Record<string, string>} query
+ * @returns {Record<string, unknown>}
+ */
+function recipeFromQuery(query) {
+  /** @type {Record<string, unknown>} */
+  const recipe = {};
+  if (query.stars) recipe.stars = query.stars.split(",").map(Number);
+  if (query.bsgenVersion) recipe.bsgenVersion = query.bsgenVersion;
+  if (query.weightsHash) recipe.weightsHash = query.weightsHash;
+  if (query.seed) recipe.seed = Number(query.seed);
+  if (query.format) recipe.format = query.format;
+  return recipe;
+}
