@@ -31,8 +31,9 @@ because the athlete asked for a specific map.
 src/domain/      identity, admission, errors — no dependencies, no I/O
 src/seams/       the vendor interfaces (BlobStore, CatalogStore, QueueStore, ComputeRunner)
 src/local/       local implementations: filesystem + JSON, used for tests and laptops
-src/providers/   provider adapters (BeatSaver)
+src/providers/   provider adapters (BeatSaver live, BeatSaver corpus mirror)
 src/pipeline/    generation orchestration, audio extraction, acceptance gate
+src/api/         HTTP handler shared by the Lambda adapter and the dev server
 test/            node script tests, no framework
 ```
 
@@ -76,13 +77,40 @@ day's allowance.
 ## Running
 
 ```sh
-npm test          # 36 cases, no network, no GPU
+npm test          # 46 cases, no network, no GPU
 npm run check     # + seam and cross-repo taxonomy contract checks
 ```
 
-Generation needs a GPU and a bsgen checkout; see `scripts/precompute.js`.
+Local API server, no AWS needed:
+
+```sh
+node scripts/serve.js --port 8080
+curl 'localhost:8080/v1/maps/beatsaver/5aa2?stars=4&bsgenVersion=1.5.3&weightsHash=...'
+```
+
+Real generation on a GPU host:
+
+```sh
+node scripts/precompute.js --bsgen-root ~/bsgen-gpu/src \
+  --python ~/bsgen-gpu/.venv/bin/python \
+  --vendor-repo ~/aerobeat-web-vendor-beatsaver --ids 5aa2,25f
+```
+
+Volume runs use the local corpus mirror so they are offline and repeatable:
+
+```sh
+node scripts/stress.js --corpus /mnt/bsarchive/aerobeat-beatsaver-20261016 \
+  --bsgen-root ~/bsgen-gpu/src --vendor-repo ~/aerobeat-web-vendor-beatsaver --count 200
+```
 
 ## Status
 
-Pre-AWS. The product logic, seams, local implementations, and tests are in place.
-AWS provisioning and the `aerobeat-vendor-aws` package come next.
+Pre-AWS. Product logic, seams, local implementations, API handler, dev server, and
+tests are in place and verified against real hardware: five real maps generated a full
+star ladder and passed AeroBeat's own intake gate.
+
+Not yet built, deliberately: AWS provisioning and `aerobeat-vendor-aws`,
+multi-version corpus retention, playlist and batch endpoints. Those need Derrick.
+
+See `aerobeat-docs/docs/architecture/generated-chart-service-api.md` for the client
+contract.
