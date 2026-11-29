@@ -7,6 +7,7 @@
 // change.
 
 import assert from "node:assert/strict";
+import { writeFakePackage } from "./helpers/fake-package.js";
 import { suite, test } from "../scripts/run-tests.js";
 import { createApi } from "../src/api/handler.js";
 import { mkdtemp, writeFile, mkdir } from "node:fs/promises";
@@ -58,9 +59,8 @@ async function harness(options = {}) {
   const compute = {
     async run() {
       runs.count += 1;
-      const pkg = join(root, "out", `pkg-${runs.count}.zip`);
       await mkdir(join(root, "out"), { recursive: true });
-      await writeFile(pkg, "package bytes");
+      const pkg = await writeFakePackage(join(root, "out"), `pkg-${runs.count}`);
       return { packagePath: pkg, elapsedMs: 5, bsgenVersion: "1.5.3" };
     },
     async capacity() {

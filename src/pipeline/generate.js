@@ -10,6 +10,8 @@
 // stored, because storing it would create a cache entry that can only ever fail.
 
 import { createHash } from "node:crypto";
+import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
+import { MANIFEST_ENTRY } from "../client/assemble.js";
 import { readFile, rm, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { ServiceError } from "../domain/errors.js";
@@ -164,9 +166,22 @@ export function createPipeline(deps) {
           );
         }
 
-        const bytes = new Uint8Array(await readFile(generated.packagePath));
-        const packageKey = `packages/${key}.zip`;
-        const stored = await blobs.put(packageKey, bytes);
+        // Store charts, never the song. The package that passed the gate is split:
+        // the song file is dropped and a manifest records how the client rebuilds it.
+        const edits = parseAudioEdits(generated.log ?? "");
+        const { chartsZip } = await stripSong(generated.packagePath, runDir, async (songFilename) => {
+          const manifest = await buildManifest({
+            ref,
+            archiveSha256: meta.archiveDigest,
+            sourceEntry: audioPath,
+            sourceAudioPath: audioPath,
+            songFilename,
+            edits,
+          });
+          return { [MANIFEST_ENTRY]: JSON.stringify(manifest, null, 2) };
+        });
+        const packageKey = `charts/${key}.zip`;
+        const stored = await blobs.put(packageKey, chartsZip);
 
         /** @type {import("../seams/contracts.js").ArtifactRecord} */
         const record = {

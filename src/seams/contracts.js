@@ -37,7 +37,7 @@
  * @property {string} inputDigest      Digest of the provider archive used.
  * @property {string} generatorFingerprint
  * @property {string} converterFingerprint
- * @property {string} packageBlobKey
+ * @property {string} packageBlobKey   Charts-only zip with aerobeat-generation.json. No song.
  * @property {string} packageSha256
  * @property {string} manifestBlobKey
  * @property {string} createdAt        ISO 8601
@@ -105,6 +105,7 @@
 /**
  * @typedef {object} GenerationResult
  * @property {string} packagePath
+ * @property {string} [log]          bsgen stdout; carries the audio edits it made
  * @property {number} elapsedMs
  * @property {string} bsgenVersion
  */

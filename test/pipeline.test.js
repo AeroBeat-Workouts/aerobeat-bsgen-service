@@ -6,6 +6,7 @@
 // failed run releases its lease so the item is recoverable.
 
 import assert from "node:assert/strict";
+import { writeFakePackage } from "./helpers/fake-package.js";
 import { suite, test, expectCode } from "../scripts/run-tests.js";
 import { mkdtemp, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -74,9 +75,8 @@ async function harness(options = {}) {
       if (options.failCompute) {
         throw Object.assign(new Error("simulated GPU failure"), { code: "generation_failed" });
       }
-      const pkg = join(root, "out", `pkg-${runs.count}.zip`);
       await mkdir(join(root, "out"), { recursive: true });
-      await writeFile(pkg, "fake package bytes");
+      const pkg = await writeFakePackage(join(root, "out"), `pkg-${runs.count}`);
       return { packagePath: pkg, elapsedMs: 10, bsgenVersion: "1.5.3" };
     },
     async capacity() {

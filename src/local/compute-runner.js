@@ -109,6 +109,9 @@ export function createLocalComputeRunner(options) {
       }
       return {
         packagePath,
+        // The log carries the audio edits bsgen made (lead-in silence, gain). The
+        // pipeline turns them into the audio manifest the client replays.
+        log: result.stdout,
         elapsedMs: Date.now() - started,
         bsgenVersion: await this.version(),
       };

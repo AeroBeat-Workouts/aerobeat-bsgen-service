@@ -15,7 +15,12 @@ The cache grows as a byproduct of normal use.
 ## The two decisions that shape everything
 
 **Audio is transient; charts are the product.** A worker fetches audio, uses it to
-generate, then discards it. The service stores charts only. This keeps the corpus at
+generate, then discards it. The service stores a charts-only zip plus
+`aerobeat-generation.json`, an audio manifest: where the client gets the original
+audio, how to verify it, and the edits bsgen made (lead-in silence, gain). The client
+replays those edits and rebuilds an importable package (`src/client/assemble.js`).
+The same design covers BeatSaver, uploads and YouTube. The gate still checks the full
+package with audio before anything is stored. This keeps the corpus at
 a few gigabytes instead of ~140 GB, keeps CDN egress chart-sized rather than
 master-recording-sized, and keeps the service out of audio distribution.
 
