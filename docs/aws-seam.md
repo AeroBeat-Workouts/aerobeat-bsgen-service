@@ -67,15 +67,25 @@ stuck worker is worse than a slow one.
 
 ## Cost shape follows from transience
 
-Audio is fetched per job and discarded, so:
+The service stores a charts-only zip (about 27–60 KB per map) plus the audio manifest;
+the song is dropped after the gate passes. So:
 
-- S3 holds charts only. A 23,561-map corpus is a few gigabytes, not ~140 GB.
-- CDN egress is chart-sized, not master-recording-sized.
-- The largest legal exposure — redistributing audio — is absent from the delivery path.
+- S3 holds charts only. A 23,561-map corpus is about 1.5 GB per version tier.
+- CDN egress is chart-sized. The client fetches audio from the provider itself.
+- Audio may sit in S3 for at most 24 hours: retry headroom for crashed jobs, and the
+  YouTube server-side fallback where the service sends audio once. Use a 1-day
+  lifecycle rule. A rule measured in days means the design has drifted.
 
-Audio may live in S3 under a short lifecycle rule (hours) for retry within a job
-window. It must not become a durable corpus entry. If you find yourself adding a
-lifecycle rule measured in days, the design has drifted.
+## Decisions taken (Derrick, 2026-11-29)
+
+- **Region:** us-east-1. **Instance:** g6.xlarge (L4, 24 GB). New accounts start with
+  a 0 vCPU quota for "Running On-Demand G and VT instances"; request 8 vCPUs.
+- **Versions:** legacy, stable, preview. Backfill stable only. Implemented.
+- **Audio retention:** 24 hours maximum.
+- **Takedown:** admin API plus tombstone. Implemented; the AWS adapter adds a CDN
+  invalidation to `BlobStore.delete`.
+- **Backfill compute:** the DGX Sparks are a second option to the rented GPU, during
+  agreed pauses of the Spark Center DeepSeek recipe. Benchmark both before choosing.
 
 ## Deferred generation is the primary abuse defence
 
@@ -143,16 +153,3 @@ Two things to take from it:
 
 None of this needs a production environment. A small staging stack is enough, and
 finding the fencing bug there is much cheaper than finding it in production.
-
-## Open questions for Derrick
-
-These need a human decision, not an engineering one:
-
-1. **Region and instance shape.** GPU instances are expensive and region availability
-   varies. This determines the cost baseline.
-2. **Multi-version retention.** The plan holds several bsgen versions, each with its own
-   corpus. How many, and which tiers get frozen versus backfilled?
-3. **Regeneration audio retention.** How long may audio stay in S3 for retry, if at all?
-4. **Deletion and takedown.** A durable chart database with no removal path is a
-   liability. Who can remove an artifact, and does removing one also purge the cache
-   entry that would otherwise regenerate it?
