@@ -46,7 +46,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
 
   return {
     /**
-     * @param {{intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number}} spec
+     * @param {{intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number, payload?: Record<string, unknown>}} spec
      * @returns {Promise<WorkItem>}
      */
     async enqueue(spec) {
@@ -64,6 +64,8 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
         existing.leaseExpiresAt = 0;
         existing.priority = Math.max(existing.priority, spec.priority);
         existing.inputDigest = spec.inputDigest;
+        if (spec.payload) existing.payload = spec.payload;
+        existing.lastError = null;
         await save(data);
         return existing;
       }
@@ -82,6 +84,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
         leaseExpiresAt: 0,
         enqueuedAt: new Date().toISOString(),
         lastError: null,
+        ...(spec.payload ? { payload: spec.payload } : {}),
       };
       data[item.id] = item;
       await save(data);

@@ -14,7 +14,7 @@
 // Status codes come straight from the error taxonomy, so the client has one rule set.
 
 import { ServiceError, toClientError } from "../domain/errors.js";
-import { admitColdGeneration, principalFromClaims } from "../domain/admission.js";
+import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
 
 /**
  * @typedef {object} ApiRequest
@@ -36,9 +36,14 @@ import { admitColdGeneration, principalFromClaims } from "../domain/admission.js
  * @param {object} deps
  * @param {ReturnType<typeof import("../pipeline/generate.js").createPipeline>} deps.pipeline
  * @param {(token: string | undefined) => Promise<{subject: string, tier: string, verified: boolean} | null>} deps.resolveIdentity
- * @param {(subject: string) => Promise<number>} deps.usedToday
+ * @param {{read: (subject: string) => Promise<{coldToday: number, youtubeThisHour: number}>, charge: (subject: string, cost: {cold: number, youtube: number}) => Promise<void>}} [deps.usage]
+ * @param {(subject: string) => Promise<number>} [deps.usedToday]  Deprecated: read-only stand-in for usage.
+ * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
-export function createApi({ pipeline, resolveIdentity, usedToday }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, options = {} }) {
+  const inline = options.inline ?? !usage;
+  /** @param {string} subject */
+  const readUsage = async (subject) => usage ? usage.read(subject) : { coldToday: usedToday ? await usedToday(subject) : 0, youtubeThisHour: 0 };
   /**
    * @param {string[]} parts
    * @returns {{provider: string, mapId: string} | null}
@@ -156,11 +161,11 @@ export function createApi({ pipeline, resolveIdentity, usedToday }) {
         const claims = await resolveIdentity(token);
         const principal = principalFromClaims(claims);
 
-        const used = principal ? await usedToday(principal.subject) : 0;
+        const used = principal ? await readUsage(principal.subject) : { coldToday: 0, youtubeThisHour: 0 };
         const verdict = admitColdGeneration(principal, {
           kind: "single",
           items: 1,
-          usedToday: used,
+          usedToday: used.coldToday,
         });
         if (!verdict.admitted) {
           throw new ServiceError(/** @type {any} */ (verdict.code), verdict.message);
@@ -168,17 +173,41 @@ export function createApi({ pipeline, resolveIdentity, usedToday }) {
 
         const ref = { provider: String(body.provider ?? "beatsaver"), mapId: String(body.mapId ?? "") };
         if (!ref.mapId) throw new ServiceError("invalid_request", "mapId is required");
+        if (ref.provider === "youtube") {
+          const yt = admitYouTube(/** @type {any} */ (principal), used.youtubeThisHour);
+          if (!yt.ok) throw new ServiceError(/** @type {any} */ (yt.code), yt.message);
+        }
 
-        const result = await pipeline.generate(ref, body.recipe ?? {}, {
-          priority: verdict.priority,
-        });
+        if (inline) {
+          const result = await pipeline.generate(ref, body.recipe ?? {}, { priority: verdict.priority });
+          return { status: 200, body: { state: "done", chartKey: result.record.chartKey, skipped: result.skipped, packageSha256: result.record.packageSha256, stars: result.record.stars } };
+        }
+
+        const submitted = await pipeline.submit(ref, body.recipe ?? {}, { priority: verdict.priority });
+        if (submitted.state === "done") {
+          return { status: 200, body: { state: "done", chartKey: submitted.record.chartKey, skipped: true, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars } };
+        }
+        // Charge only for newly queued work. Joining work someone else already queued
+        // is free, so two athletes asking for the same song do not both pay.
+        const isNew = submitted.state === "queued" && submitted.fresh;
+        if (usage && principal && isNew) await usage.charge(principal.subject, { cold: 1, youtube: ref.provider === "youtube" ? 1 : 0 });
+        return {
+          status: 202,
+          headers: { location: `/v1/requests/${submitted.jobId}` },
+          body: { state: submitted.state, jobId: submitted.jobId, chartKey: submitted.chartKey },
+        };
+      }
+
+      // GET /v1/requests/:id  — job status
+      if (request.method === "GET" && parts[1] === "requests" && parts[2]) {
+        const status = await pipeline.jobStatus(parts[2]);
+        if (!status) throw new ServiceError("provider_not_found", "no such request");
         return {
           status: 200,
           body: {
-            chartKey: result.record.chartKey,
-            skipped: result.skipped,
-            packageSha256: result.record.packageSha256,
-            stars: result.record.stars,
+            jobId: status.jobId, state: status.state, attempts: status.attempts,
+            ...(status.state === "failed" ? { error: status.error } : {}),
+            ...(status.record ? { chartKey: status.record.chartKey, packageSha256: status.record.packageSha256, stars: status.record.stars } : {}),
           },
         };
       }

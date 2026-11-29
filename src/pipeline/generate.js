@@ -65,6 +65,168 @@ export function createPipeline(deps) {
   const { blobs, catalog, queue, compute, providers, gate, workDir, converter, takedowns, versions } = deps;
 
   /**
+   * Run one claimed item to completion: audio, bsgen, gate, convert, store.
+   * Heartbeats keep the lease alive during the minutes bsgen takes.
+   * @param {import("../seams/contracts.js").WorkItem} claimed
+   * @param {{recipe: any, ref: {provider: string, mapId: string}, meta: any, intermediate: string, key: string, cfp: string, provider: any, leaseMs: number}} ctx
+   */
+  async function runClaimed(claimed, ctx) {
+    const { recipe, ref, meta, intermediate, key, cfp, provider, leaseMs } = ctx;
+    const beat = setInterval(() => { queue.heartbeat(claimed.id, leaseMs).catch(() => {}); }, Math.max(1000, Math.floor(leaseMs / 3)));
+    try {
+        const leaseId = /** @type {string} */ (claimed.leaseId);
+        const runDir = join(workDir, key);
+        /** @type {import("../seams/provider.js").AudioHandle | null} */
+        let audio = null;
+
+        try {
+          await mkdir(runDir, { recursive: true });
+          audio = await provider.audio({ provider: ref.provider, mapId: ref.mapId });
+
+          // The provider hands back an archive; bsgen needs a decodable audio file.
+          const { extractAudio } = await import("./extract-audio.js");
+          const audioPath = audio.kind === "audio" ? audio.path : await extractAudio(audio.path, runDir);
+
+          const generated = await compute.run({
+            audioPath,
+            stars: recipe.stars,
+            seed: recipe.seed,
+            outDir: runDir,
+            bpmOverride: recipe.bpmOverride,
+            offsetMs: recipe.offsetMs,
+            format: recipe.format,
+          });
+
+          // Gate before storing. Never cache an artifact that cannot be played.
+          const verdict = await gate.inspect(generated.packagePath);
+          if (!verdict.ok) {
+            throw new ServiceError(
+              /** @type {any} */ (verdict.code ?? "generation_failed"),
+              `generated package failed acceptance: ${verdict.message ?? "unknown reason"}`,
+            );
+          }
+
+          // Store charts, never the song. The package that passed the gate is split:
+          // the song file is dropped and a manifest records how the client rebuilds it.
+          const edits = parseAudioEdits(generated.log ?? "");
+          const { chartsZip } = await stripSong(generated.packagePath, runDir, async (songFilename) => {
+            const manifest = await buildManifest({
+              ref,
+              archiveSha256: meta.archiveDigest,
+              sourceEntry: audioPath,
+              sourceAudioPath: audioPath,
+              songFilename,
+              edits,
+              serverDelivered: Boolean(audio?.deliverAudio),
+            });
+            return { [MANIFEST_ENTRY]: JSON.stringify(manifest, null, 2) };
+          });
+          // Raw bsgen charts are kept so a converter change re-runs conversion only.
+          const rawKey = `raw/${intermediate}.zip`;
+          await blobs.put(rawKey, chartsZip);
+
+          // Convert on the server (standard for every provider): the client only attaches
+          // the song. The same manifest describes the song for the converted packages.
+          const converted = await convertGeneratedPackage(new Uint8Array(await readFile(generated.packagePath)), {
+            provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.archiveDigest.slice(0, 40), title: meta.title !== "unknown" ? meta.title : undefined,
+          });
+          const manifestJson = JSON.parse((await run("unzip", ["-p", join(runDir, "charts.zip"), MANIFEST_ENTRY])).stdout);
+          const { audioContentHash: _bsgenSongHash, ...convertedCharts } = converted;
+          const bundle = { ...convertedCharts, audioManifest: manifestJson, rawChartsKey: rawKey };
+          const packageKey = `converted/${key}.json.gz`;
+          const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
+
+          // Server-delivered audio (YouTube): keep the source audio briefly so it can be
+          // sent once with the charts. Expires after 24 h; the sweeper deletes it.
+          /** @type {{audioBlobKey: string, audioExpiresAt: string} | Record<string, never>} */
+          let delivered = {};
+          if (audio.deliverAudio) {
+            const audioBlobKey = `transient-audio/${key}`;
+            await blobs.put(audioBlobKey, new Uint8Array(await readFile(audioPath)));
+            delivered = { audioBlobKey, audioExpiresAt: new Date(Date.now() + AUDIO_RETENTION_MS).toISOString() };
+          }
+
+          /** @type {import("../seams/contracts.js").ArtifactRecord} */
+          const record = {
+            chartKey: key,
+            intermediateKey: intermediate,
+            provider: ref.provider,
+            mapId: ref.mapId,
+            inputDigest: meta.archiveDigest,
+            generatorFingerprint: generatorFingerprint(recipe),
+            converterFingerprint: cfp,
+            packageBlobKey: packageKey,
+            packageSha256: stored.sha256,
+            manifestBlobKey: packageKey,
+            rawChartsKey: rawKey,
+            difficulties: converted.packages.map((p) => p.difficulty),
+            createdAt: new Date().toISOString(),
+            bsgenVersion: recipe.bsgenVersion,
+            modes: recipe.modes,
+            stars: recipe.stars,
+            ...delivered,
+          };
+          await catalog.putChart(record);
+          await queue.complete(claimed.id, leaseId);
+          return { skipped: false, record };
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          await queue.fail(claimed.id, leaseId, message).catch(() => {
+            // A stale lease here means another worker owns the item now; its result wins.
+          });
+          if (error instanceof ServiceError) throw error;
+          throw new ServiceError("generation_failed", message);
+        } finally {
+          // Audio is transient. This is the whole reason the corpus stays small.
+          if (audio) await audio.dispose();
+          await rm(runDir, { recursive: true, force: true }).catch(() => {});
+        }
+
+    } finally {
+      clearInterval(beat);
+    }
+  }
+
+  /**
+   * Resolve identity and check caches. Shared by inline and queued paths.
+   * @param {{provider: string, mapId: string}} rawRef
+   * @param {Partial<import("../domain/identity.js").Recipe>} recipeInput
+   * @param {"cold" | "backfill"} purpose
+   */
+  async function prepare(rawRef, recipeInput, purpose) {
+    const recipe = normalizeRecipe(applyVersion(recipeInput, purpose));
+    const provider = providerFor(rawRef.provider);
+    const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId });
+    // The provider's normalized ref is the identity: a URL and a bare id for the
+    // same video must be one cache entry, and takedowns must match either form.
+    const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
+    await assertNotTakenDown(ref);
+    const intermediate = bsIntermediateKey(recipe, ref, meta.archiveDigest);
+    const cfp = converterFingerprint(converter);
+    const key = chartKey(intermediate, cfp);
+    return { recipe, provider, meta, ref, intermediate, cfp, key };
+  }
+
+  /** @param {Awaited<ReturnType<typeof prepare>>} p */
+  async function cachedOrReconverted(p) {
+    const cached = await catalog.getChart(p.key);
+    if (cached) return { skipped: true, record: cached };
+    // Same generation, different converter: re-run conversion on the stored raw bsgen
+    // charts. CPU only, about a second; never touches the GPU or the song.
+    const sibling = (await catalog.listByIntermediate(p.intermediate)).find((r) => r.rawChartsKey);
+    if (sibling) return { skipped: false, reconverted: true, record: await reconvert(sibling, p.key, p.cfp) };
+    return null;
+  }
+
+  /** @param {Awaited<ReturnType<typeof prepare>>} p @param {number} priority @param {string} purpose */
+  function enqueueFor(p, priority, purpose) {
+    return queue.enqueue({
+      intermediateKey: p.intermediate, provider: p.ref.provider, mapId: p.ref.mapId, inputDigest: p.meta.archiveDigest, priority,
+      payload: { recipe: p.recipe, chartKey: p.key, purpose },
+    });
+  }
+
+  /**
    * @param {import("../seams/contracts.js").ArtifactRecord} sibling
    * @param {string} key
    * @param {string} cfp
@@ -185,158 +347,93 @@ export function createPipeline(deps) {
      * @param {{priority?: number, leaseMs?: number, purpose?: "cold" | "backfill"}} [options]
      */
     async generate(rawRef, recipeInput, options = {}) {
-            const recipe = normalizeRecipe(applyVersion(recipeInput, options.purpose ?? "cold"));
-      const provider = providerFor(rawRef.provider);
-      const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId });
-      // The provider's normalized ref is the identity: a URL and a bare id for the
-      // same video must be one cache entry, and takedowns must match either form.
-      const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
-      await assertNotTakenDown(ref);
-
-      const intermediate = bsIntermediateKey(recipe, ref, meta.archiveDigest);
-      const cfp = converterFingerprint(converter);
-      const key = chartKey(intermediate, cfp);
-
-      const cached = await catalog.getChart(key);
-      if (cached) return { skipped: true, record: cached };
-
-      // Same generation, different converter: re-run conversion on the stored raw bsgen
-      // charts. CPU only, about a second; never touches the GPU or the song.
-      const sibling = (await catalog.listByIntermediate(intermediate)).find((r) => r.rawChartsKey);
-      if (sibling) return { skipped: false, reconverted: true, record: await reconvert(sibling, key, cfp) };
-
+      const p = await prepare(rawRef, recipeInput, options.purpose ?? "cold");
+      const hit = await cachedOrReconverted(p);
+      if (hit) return hit;
       // Idempotent on the cache key: a duplicate request joins the existing work.
-      const item = await queue.enqueue({
-        intermediateKey: intermediate,
-        provider: ref.provider,
-        mapId: ref.mapId,
-        inputDigest: meta.archiveDigest,
-        priority: options.priority ?? 1,
-      });
-
+      const item = await enqueueFor(p, options.priority ?? 1, options.purpose ?? "cold");
       if (item.state === "done") {
-        const done = await catalog.getChart(key);
+        const done = await catalog.getChart(p.key);
         if (done) return { skipped: true, record: done };
       }
-
-      const claimed = await queue.claim({ leaseMs: options.leaseMs ?? 900_000 });
+      const leaseMs = options.leaseMs ?? 900_000;
+      const claimed = await queue.claim({ leaseMs });
       if (!claimed) {
         throw new ServiceError("compute_unavailable", "no worker available; the request is queued");
       }
       // Another worker may have claimed sibling work. Only proceed with our own item;
       // otherwise leave the assignment to its owner.
-      if (claimed.id !== item.id && claimed.intermediateKey !== intermediate) {
+      if (claimed.id !== item.id && claimed.intermediateKey !== p.intermediate) {
         await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), "unexpected claim in single-request path").catch(() => {});
         throw new ServiceError("compute_unavailable", "queue busy; the request is queued");
       }
+      return runClaimed(claimed, { ...p, leaseMs });
+    },
 
-      const leaseId = /** @type {string} */ (claimed.leaseId);
-      const runDir = join(workDir, key);
-      /** @type {import("../seams/provider.js").AudioHandle | null} */
-      let audio = null;
-
-      try {
-        await mkdir(runDir, { recursive: true });
-        audio = await provider.audio({ provider: ref.provider, mapId: ref.mapId });
-
-        // The provider hands back an archive; bsgen needs a decodable audio file.
-        const { extractAudio } = await import("./extract-audio.js");
-        const audioPath = audio.kind === "audio" ? audio.path : await extractAudio(audio.path, runDir);
-
-        const generated = await compute.run({
-          audioPath,
-          stars: recipe.stars,
-          seed: recipe.seed,
-          outDir: runDir,
-          bpmOverride: recipe.bpmOverride,
-          offsetMs: recipe.offsetMs,
-          format: recipe.format,
-        });
-
-        // Gate before storing. Never cache an artifact that cannot be played.
-        const verdict = await gate.inspect(generated.packagePath);
-        if (!verdict.ok) {
-          throw new ServiceError(
-            /** @type {any} */ (verdict.code ?? "generation_failed"),
-            `generated package failed acceptance: ${verdict.message ?? "unknown reason"}`,
-          );
-        }
-
-        // Store charts, never the song. The package that passed the gate is split:
-        // the song file is dropped and a manifest records how the client rebuilds it.
-        const edits = parseAudioEdits(generated.log ?? "");
-        const { chartsZip } = await stripSong(generated.packagePath, runDir, async (songFilename) => {
-          const manifest = await buildManifest({
-            ref,
-            archiveSha256: meta.archiveDigest,
-            sourceEntry: audioPath,
-            sourceAudioPath: audioPath,
-            songFilename,
-            edits,
-            serverDelivered: Boolean(audio?.deliverAudio),
-          });
-          return { [MANIFEST_ENTRY]: JSON.stringify(manifest, null, 2) };
-        });
-        // Raw bsgen charts are kept so a converter change re-runs conversion only.
-        const rawKey = `raw/${intermediate}.zip`;
-        await blobs.put(rawKey, chartsZip);
-
-        // Convert on the server (standard for every provider): the client only attaches
-        // the song. The same manifest describes the song for the converted packages.
-        const converted = await convertGeneratedPackage(new Uint8Array(await readFile(generated.packagePath)), {
-          provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.archiveDigest.slice(0, 40), title: meta.title !== "unknown" ? meta.title : undefined,
-        });
-        const manifestJson = JSON.parse((await run("unzip", ["-p", join(runDir, "charts.zip"), MANIFEST_ENTRY])).stdout);
-        const { audioContentHash: _bsgenSongHash, ...convertedCharts } = converted;
-        const bundle = { ...convertedCharts, audioManifest: manifestJson, rawChartsKey: rawKey };
-        const packageKey = `converted/${key}.json.gz`;
-        const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
-
-        // Server-delivered audio (YouTube): keep the source audio briefly so it can be
-        // sent once with the charts. Expires after 24 h; the sweeper deletes it.
-        /** @type {{audioBlobKey: string, audioExpiresAt: string} | Record<string, never>} */
-        let delivered = {};
-        if (audio.deliverAudio) {
-          const audioBlobKey = `transient-audio/${key}`;
-          await blobs.put(audioBlobKey, new Uint8Array(await readFile(audioPath)));
-          delivered = { audioBlobKey, audioExpiresAt: new Date(Date.now() + AUDIO_RETENTION_MS).toISOString() };
-        }
-
-        /** @type {import("../seams/contracts.js").ArtifactRecord} */
-        const record = {
-          chartKey: key,
-          intermediateKey: intermediate,
-          provider: ref.provider,
-          mapId: ref.mapId,
-          inputDigest: meta.archiveDigest,
-          generatorFingerprint: generatorFingerprint(recipe),
-          converterFingerprint: cfp,
-          packageBlobKey: packageKey,
-          packageSha256: stored.sha256,
-          manifestBlobKey: packageKey,
-          rawChartsKey: rawKey,
-          difficulties: converted.packages.map((p) => p.difficulty),
-          createdAt: new Date().toISOString(),
-          bsgenVersion: recipe.bsgenVersion,
-          modes: recipe.modes,
-          stars: recipe.stars,
-          ...delivered,
-        };
-        await catalog.putChart(record);
-        await queue.complete(claimed.id, leaseId);
-        return { skipped: false, record };
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        await queue.fail(claimed.id, leaseId, message).catch(() => {
-          // A stale lease here means another worker owns the item now; its result wins.
-        });
-        if (error instanceof ServiceError) throw error;
-        throw new ServiceError("generation_failed", message);
-      } finally {
-        // Audio is transient. This is the whole reason the corpus stays small.
-        if (audio) await audio.dispose();
-        await rm(runDir, { recursive: true, force: true }).catch(() => {});
+    /**
+     * Queued path: cache hit returns at once; otherwise enqueue and return the job.
+     * A worker (`processNext`) does the generation.
+     * @param {{provider: string, mapId: string}} rawRef
+     * @param {Partial<import("../domain/identity.js").Recipe>} recipeInput
+     * @param {{priority?: number, purpose?: "cold" | "backfill"}} [options]
+     * @returns {Promise<{state: "done", record: any} | {state: "queued" | "leased" | "failed", jobId: string, chartKey: string, fresh: boolean}>}
+     */
+    async submit(rawRef, recipeInput, options = {}) {
+      const p = await prepare(rawRef, recipeInput, options.purpose ?? "cold");
+      const hit = await cachedOrReconverted(p);
+      if (hit) return { state: "done", record: hit.record };
+      const before = await queue.findByKey(p.intermediate);
+      const item = await enqueueFor(p, options.priority ?? 1, options.purpose ?? "cold");
+      if (item.state === "done") {
+        const done = await catalog.getChart(p.key);
+        if (done) return { state: "done", record: done };
       }
+      // fresh: this call created or re-queued the work, rather than joining live work.
+      const fresh = !before || (before.state !== "queued" && before.state !== "leased");
+      return { state: /** @type {any} */ (item.state), jobId: item.id, chartKey: p.key, fresh };
+    },
+
+    /**
+     * Worker step: claim the highest-priority item and run it. Returns null when the
+     * queue is empty. Errors are recorded on the item, not thrown.
+     * @param {{leaseMs?: number}} [options]
+     */
+    async processNext(options = {}) {
+      const leaseMs = options.leaseMs ?? 900_000;
+      const claimed = await queue.claim({ leaseMs });
+      if (!claimed) return null;
+      const payload = /** @type {any} */ (claimed).payload;
+      try {
+        if (!payload?.recipe) throw new ServiceError("internal", "work item has no recipe");
+        const provider = providerFor(claimed.provider);
+        const meta = await provider.resolve({ provider: claimed.provider, mapId: claimed.mapId });
+        if (meta.archiveDigest !== claimed.inputDigest) {
+          throw new ServiceError("input_stale", "the source changed after this request was queued");
+        }
+        const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
+        await assertNotTakenDown(ref);
+        const recipe = payload.recipe;
+        const intermediate = claimed.intermediateKey;
+        const cfp = converterFingerprint(converter);
+        const key = chartKey(intermediate, cfp);
+        const result = await runClaimed(claimed, { recipe, ref, meta, intermediate, key, cfp, provider, leaseMs });
+        return { jobId: claimed.id, ok: true, record: result.record };
+      } catch (error) {
+        await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), error instanceof Error ? error.message : String(error)).catch(() => {});
+        return { jobId: claimed.id, ok: false, code: error instanceof ServiceError ? error.code : "generation_failed" };
+      }
+    },
+
+    /**
+     * @param {string} jobId
+     * @returns {Promise<null | {jobId: string, state: string, attempts: number, error: string | null, chartKey: string | null, record: any}>}
+     */
+    async jobStatus(jobId) {
+      const item = await queue.get(jobId);
+      if (!item) return null;
+      const chartKeyValue = /** @type {any} */ (item).payload?.chartKey ?? null;
+      const record = item.state === "done" && chartKeyValue ? await catalog.getChart(chartKeyValue) : null;
+      return { jobId: item.id, state: item.state, attempts: item.attempts, error: item.lastError, chartKey: chartKeyValue, record };
     },
 
     /**

@@ -79,6 +79,7 @@
  * @property {number} leaseExpiresAt     Epoch milliseconds.
  * @property {string} enqueuedAt         ISO 8601
  * @property {string | null} lastError
+ * @property {Record<string, unknown>} [payload]  What the worker needs: recipe, chartKey, purpose.
  */
 
 /**

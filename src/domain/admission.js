@@ -11,12 +11,13 @@
 
 /** @typedef {"guest" | "free" | "paid" | "admin"} Tier */
 
-/** @type {Readonly<Record<Tier, {coldQuota: number, priority: number, playlists: boolean, batch: boolean}>>} */
+/** YouTube is an experimental paid feature (Derrick, 2026-11-29), capped per athlete per hour. */
+/** @type {Readonly<Record<Tier, {coldQuota: number, priority: number, playlists: boolean, batch: boolean, youtubePerHour: number}>>} */
 export const TIERS = Object.freeze({
-  guest: { coldQuota: 0, priority: 0, playlists: false, batch: false },
-  free: { coldQuota: 3, priority: 1, playlists: false, batch: false },
-  paid: { coldQuota: 50, priority: 2, playlists: true, batch: true },
-  admin: { coldQuota: Number.POSITIVE_INFINITY, priority: 3, playlists: true, batch: true },
+  guest: { coldQuota: 0, priority: 0, playlists: false, batch: false, youtubePerHour: 0 },
+  free: { coldQuota: 3, priority: 1, playlists: false, batch: false, youtubePerHour: 0 },
+  paid: { coldQuota: 50, priority: 2, playlists: true, batch: true, youtubePerHour: 10 },
+  admin: { coldQuota: Number.POSITIVE_INFINITY, priority: 3, playlists: true, batch: true, youtubePerHour: Number.POSITIVE_INFINITY },
 });
 
 /** @typedef {"single" | "playlist" | "batch"} RequestKind */
@@ -113,4 +114,18 @@ export function principalFromClaims(claims) {
     });
   }
   return { subject: claims.subject, tier, verified: claims.verified === true };
+}
+
+/**
+ * Per-athlete YouTube cap. Separate from the shared hourly cap in the YouTube vendor,
+ * which bounds all athletes together.
+ * @param {Principal} principal
+ * @param {number} usedThisHour
+ * @returns {{ok: true} | {ok: false, code: string, message: string}}
+ */
+export function admitYouTube(principal, usedThisHour) {
+  const cap = TIERS[principal.tier]?.youtubePerHour ?? 0;
+  if (cap === 0) return { ok: false, code: "forbidden_tier", message: "YouTube songs are an experimental paid feature." };
+  if (usedThisHour >= cap) return { ok: false, code: "rate_limited", message: `You can request up to ${cap} YouTube songs an hour. Try again later.` };
+  return { ok: true };
 }
