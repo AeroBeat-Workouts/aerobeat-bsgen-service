@@ -110,6 +110,27 @@ The runner already classifies CUDA OOM as `compute_unavailable` rather than
 and land further from the requested star value. The athlete cannot tell a degraded
 chart from a bad model, so `compute_unavailable` is the honest answer.
 
+## A local operational trap worth recording
+
+When a worker's parent process dies, its subprocess survives long enough to look
+healthy in the process table while nothing supervises it. The result is a queue row
+stuck in `leased` with `attempts: 1` and no error anywhere — indistinguishable at a
+glance from a generator hanging on a difficult map.
+
+Observed once during a 60-map stress run. An ssh parent was killed, the bsgen child
+kept running briefly, and the item stayed leased. Re-running the same map directly
+finished in about 30 seconds, which is how the stall was identified as a
+process-tree accident rather than a real hang.
+
+Two things to take from it:
+
+- Launch long runs under `setsid` so they are genuinely detached from whatever
+  session started them. `nohup` alone is not enough when the process group is killed.
+- The queue behaviour observed was correct: a vanished worker leaves the item leased
+  rather than silently completed, and the attempt count records the try. That is the
+  requirement for the AWS adapter too — a crashed worker must not look like a
+  successful run.
+
 ## What to verify first, before provisioning
 
 1. `npm run check` against an AWS implementation substituted for the local one.
