@@ -84,7 +84,7 @@ export function createApi({ pipeline, resolveIdentity, usedToday }) {
       }
 
       // GET /v1/maps/:provider/:mapId  — cache lookup
-      if (request.method === "GET" && parts[1] === "maps" && parts[4] !== "package") {
+      if (request.method === "GET" && parts[1] === "maps" && parts[4] !== "package" && parts[4] !== "audio") {
         const ref = parseMapPath(parts);
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
 
@@ -109,6 +109,19 @@ export function createApi({ pipeline, resolveIdentity, usedToday }) {
             createdAt: result.record.createdAt,
           },
         };
+      }
+
+      // GET /v1/maps/:provider/:mapId/audio  — server-delivered audio (YouTube), ≤24 h
+      if (request.method === "GET" && parts[1] === "maps" && parts[4] === "audio") {
+        const ref = parseMapPath(parts);
+        if (!ref) throw new ServiceError("invalid_request", "malformed map path");
+        const result = await pipeline.lookup(ref, recipeFromQuery(request.query ?? {}));
+        if (!result.hit) throw new ServiceError("provider_not_found", "no charts are cached for this map");
+        const bytes = await pipeline.fetchDeliveredAudio(result.record);
+        if (!bytes) {
+          throw new ServiceError("audio_unavailable", "the service does not hold audio for this map (fetch it from the source, or it has expired)");
+        }
+        return { status: 200, body: bytes, headers: { "content-type": "application/octet-stream", "x-aerobeat-expires": String(result.record.audioExpiresAt) } };
       }
 
       // GET /v1/maps/:provider/:mapId/package  — the artifact itself

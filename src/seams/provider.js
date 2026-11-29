@@ -31,6 +31,11 @@
 /**
  * @typedef {object} AudioHandle
  * @property {string} path            Filesystem path, valid for the duration of the job.
+ * @property {"archive" | "audio"} [kind]  "archive" (default): a Beat Saber zip the
+ *   pipeline extracts the song from. "audio": a plain audio file, used as-is.
+ * @property {boolean} [deliverAudio]  True when the client cannot fetch this audio
+ *   itself (YouTube in a browser). The pipeline then keeps the audio, under a 24 h
+ *   expiry, so it can be sent once alongside the charts.
  * @property {string} sha256
  * @property {() => Promise<void>} dispose  Caller must dispose when the job ends.
  */

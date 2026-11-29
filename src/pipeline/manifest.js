@@ -143,18 +143,21 @@ export async function stripSong(packagePath, workDir, extraFiles) {
  * @param {string} input.sourceAudioPath  The exact file bsgen was given.
  * @param {string} input.songFilename
  * @param {AudioEdits} input.edits
+ * @param {boolean} [input.exactAudio]  False only when the client extracts audio itself.
+ * @param {boolean} [input.serverDelivered]  True when the service sends the audio.
  * @returns {Promise<AudioManifest>}
  */
-export async function buildManifest({ ref, archiveSha256, sourceEntry, sourceAudioPath, songFilename, edits }) {
+export async function buildManifest({ ref, archiveSha256, sourceEntry, sourceAudioPath, songFilename, edits, exactAudio, serverDelivered = false }) {
   const audioBytes = new Uint8Array(await readFile(sourceAudioPath));
   const seconds = await probeDuration(sourceAudioPath);
-  // Archive and upload providers hand the client byte-identical audio, so an exact
-  // hash works. Extracted audio (YouTube) varies by stream, so it is checked by length.
-  const exact = ref.provider !== "youtube";
+  // Every provider now hands the client byte-identical audio: BeatSaver and uploads by
+  // nature, YouTube because the service sends the exact file it used. So an exact hash
+  // works. Duration is kept only for a future on-device extractor (`exact: false`).
+  const exact = exactAudio ?? true;
   return {
     schema: MANIFEST_SCHEMA,
     version: MANIFEST_VERSION,
-    source: { provider: ref.provider, mapId: ref.mapId, archiveSha256, entry: sourceEntry ? basename(sourceEntry) : null },
+    source: { provider: ref.provider, mapId: ref.mapId, archiveSha256, entry: sourceEntry ? basename(sourceEntry) : null, serverDelivered },
     verify: exact || seconds === null
       ? { kind: "sha256", sha256: sha256(audioBytes) }
       : { kind: "duration", seconds, toleranceSeconds: 0.25 },

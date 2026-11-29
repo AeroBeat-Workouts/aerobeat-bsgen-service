@@ -42,6 +42,8 @@
  * @property {string} packageSha256
  * @property {string} manifestBlobKey
  * @property {string} createdAt        ISO 8601
+ * @property {string} [audioBlobKey]   Server-delivered audio (YouTube only), transient.
+ * @property {string} [audioExpiresAt] ISO 8601; audio is unavailable after this.
  * @property {string} bsgenVersion
  * @property {string[]} modes
  * @property {number[]} stars

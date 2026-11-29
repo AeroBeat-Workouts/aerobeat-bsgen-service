@@ -16,6 +16,9 @@ import { readFile, rm, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { ServiceError } from "../domain/errors.js";
 import { resolveVersion, assertGenerationAllowed } from "../domain/versions.js";
+
+/** Server-delivered audio is kept at most 24 hours (Derrick, 2026-11-29). */
+export const AUDIO_RETENTION_MS = 24 * 60 * 60 * 1000;
 import {
   bsIntermediateKey,
   chartKey,
@@ -95,11 +98,14 @@ export function createPipeline(deps) {
      * @param {{provider: string, mapId: string}} ref
      * @param {Partial<import("../domain/identity.js").Recipe>} recipeInput
      */
-    async lookup(ref, recipeInput) {
+    async lookup(rawRef, recipeInput) {
+            const recipe = safeRecipe(applyVersion(recipeInput, "lookup"));
+      const provider = providerFor(rawRef.provider);
+      const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId });
+      // The provider's normalized ref is the identity: a URL and a bare id for the
+      // same video must be one cache entry, and takedowns must match either form.
+      const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
       await assertNotTakenDown(ref);
-      const recipe = safeRecipe(applyVersion(recipeInput, "lookup"));
-      const provider = providerFor(ref.provider);
-      const meta = await provider.resolve({ provider: ref.provider, mapId: ref.mapId });
 
       const intermediate = bsIntermediateKey(recipe, ref, meta.archiveDigest);
       const cfp = converterFingerprint(converter);
@@ -127,11 +133,14 @@ export function createPipeline(deps) {
      * @param {Partial<import("../domain/identity.js").Recipe>} recipeInput
      * @param {{priority?: number, leaseMs?: number, purpose?: "cold" | "backfill"}} [options]
      */
-    async generate(ref, recipeInput, options = {}) {
+    async generate(rawRef, recipeInput, options = {}) {
+            const recipe = normalizeRecipe(applyVersion(recipeInput, options.purpose ?? "cold"));
+      const provider = providerFor(rawRef.provider);
+      const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId });
+      // The provider's normalized ref is the identity: a URL and a bare id for the
+      // same video must be one cache entry, and takedowns must match either form.
+      const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
       await assertNotTakenDown(ref);
-      const recipe = normalizeRecipe(applyVersion(recipeInput, options.purpose ?? "cold"));
-      const provider = providerFor(ref.provider);
-      const meta = await provider.resolve({ provider: ref.provider, mapId: ref.mapId });
 
       const intermediate = bsIntermediateKey(recipe, ref, meta.archiveDigest);
       const cfp = converterFingerprint(converter);
@@ -176,7 +185,7 @@ export function createPipeline(deps) {
 
         // The provider hands back an archive; bsgen needs a decodable audio file.
         const { extractAudio } = await import("./extract-audio.js");
-        const audioPath = await extractAudio(audio.path, runDir);
+        const audioPath = audio.kind === "audio" ? audio.path : await extractAudio(audio.path, runDir);
 
         const generated = await compute.run({
           audioPath,
@@ -208,11 +217,22 @@ export function createPipeline(deps) {
             sourceAudioPath: audioPath,
             songFilename,
             edits,
+            serverDelivered: Boolean(audio?.deliverAudio),
           });
           return { [MANIFEST_ENTRY]: JSON.stringify(manifest, null, 2) };
         });
         const packageKey = `charts/${key}.zip`;
         const stored = await blobs.put(packageKey, chartsZip);
+
+        // Server-delivered audio (YouTube): keep the source audio briefly so it can be
+        // sent once with the charts. Expires after 24 h; the sweeper deletes it.
+        /** @type {{audioBlobKey: string, audioExpiresAt: string} | Record<string, never>} */
+        let delivered = {};
+        if (audio.deliverAudio) {
+          const audioBlobKey = `transient-audio/${key}`;
+          await blobs.put(audioBlobKey, new Uint8Array(await readFile(audioPath)));
+          delivered = { audioBlobKey, audioExpiresAt: new Date(Date.now() + AUDIO_RETENTION_MS).toISOString() };
+        }
 
         /** @type {import("../seams/contracts.js").ArtifactRecord} */
         const record = {
@@ -230,6 +250,7 @@ export function createPipeline(deps) {
           bsgenVersion: recipe.bsgenVersion,
           modes: recipe.modes,
           stars: recipe.stars,
+          ...delivered,
         };
         await catalog.putChart(record);
         await queue.complete(claimed.id, leaseId);
@@ -259,6 +280,7 @@ export function createPipeline(deps) {
       const records = await catalog.listByMap(ref.provider, ref.mapId);
       for (const record of records) {
         await blobs.delete(record.packageBlobKey);
+        if (record.audioBlobKey) await blobs.delete(record.audioBlobKey);
         await catalog.deleteChart(record.chartKey);
       }
       await takedowns.put(
@@ -276,6 +298,35 @@ export function createPipeline(deps) {
     async restore(ref, by) {
       if (!takedowns) throw new ServiceError("internal", "takedown store is not configured");
       return { lifted: await takedowns.lift(ref.provider, ref.mapId, by.actor, by.reason) };
+    },
+
+    /**
+     * Server-delivered audio for a record, if it has not expired.
+     * @param {import("../seams/contracts.js").ArtifactRecord} record
+     * @returns {Promise<Uint8Array | null>}
+     */
+    async fetchDeliveredAudio(record, now = Date.now()) {
+      if (!record.audioBlobKey || !record.audioExpiresAt) return null;
+      if (Date.parse(record.audioExpiresAt) <= now) return null;
+      return blobs.get(record.audioBlobKey);
+    },
+
+    /**
+     * Delete expired transient audio. Run on a timer; the AWS adapter uses an S3
+     * lifecycle rule instead.
+     * @returns {Promise<{deleted: number}>}
+     */
+    async sweepTransientAudio(now = Date.now()) {
+      let deleted = 0;
+      for (const ref of await blobs.list("transient-audio/")) {
+        const key = ref.key.slice("transient-audio/".length);
+        const record = await catalog.getChart(key);
+        if (!record || !record.audioExpiresAt || Date.parse(record.audioExpiresAt) <= now) {
+          await blobs.delete(ref.key);
+          deleted += 1;
+        }
+      }
+      return { deleted };
     },
 
     /** @returns {Promise<Uint8Array | null>} */
