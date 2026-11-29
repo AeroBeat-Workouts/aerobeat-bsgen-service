@@ -83,7 +83,25 @@ Open the user → Security credentials → Create access key → "Command Line I
 
 ## 4. Hand the key over
 
-On pico, in a terminal (not in chat — the secret must not land in a session log):
+Don't paste the secret into chat; it must not land in a session log.
+
+**From Windows (PowerShell), e.g. on glitch.** This prompts for both values without
+echoing the secret, and sends them to pico over SSH stdin. They never appear on a
+command line or in PowerShell history:
+
+```powershell
+$id  = Read-Host "Access key ID"
+$sec = Read-Host "Secret access key" -AsSecureString
+$plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
+  [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+"[aerobeat]`naws_access_key_id = $id`naws_secret_access_key = $plain`n" |
+  ssh derrick@pico "umask 077; mkdir -p ~/.aws; cat > ~/.aws/credentials; printf '[profile aerobeat]\nregion = us-east-1\noutput = json\n' > ~/.aws/config"
+Remove-Variable plain, sec
+```
+
+If `pico` doesn't resolve, use `derrick@pico.tail613fcb.ts.net`.
+
+**Or directly on pico (Linux shell):**
 
 ```sh
 mkdir -p ~/.aws && chmod 700 ~/.aws
