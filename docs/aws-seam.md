@@ -153,3 +153,9 @@ Two things to take from it:
 
 None of this needs a production environment. A small staging stack is enough, and
 finding the fencing bug there is much cheaper than finding it in production.
+- **YouTube runs on the server (Derrick, 2026-11-29).** Athletes use a plain browser,
+  not a Tauri/Electron wrapper, so the page cannot pull YouTube audio itself. A
+  server-side `aerobeat-vendor-youtube` (yt-dlp) fetches the audio, generation runs as
+  usual, and the service sends the song once with the charts, keeping it at most 24 h.
+  A wrapped desktop app with on-device extraction for paid athletes was considered and
+  rejected as a worse experience for one source. YouTube and playlists stay paid-tier.
