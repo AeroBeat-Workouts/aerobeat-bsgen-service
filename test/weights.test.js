@@ -26,5 +26,6 @@ test("hashes files in an HF snapshot, and changes when a weight file changes", a
 });
 
 test("a missing snapshot is an error, never a placeholder", async () => {
-  await assert.rejects(() => hashModelFiles({ weightsDir: null, hfHome: await mkdtemp(join(tmpdir(), "hf-")), revision: "v1.5" }));
+  const empty = await mkdtemp(join(tmpdir(), "hf-"));
+  await assert.rejects(() => hashModelFiles({ weightsDir: null, hfHome: empty, revision: "v1.5" }));
 });
