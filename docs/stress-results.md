@@ -65,13 +65,32 @@ a plain venv. bsgen's `_rules.abi3.so` ships as x86-64 only and must be rebuilt
 (`scripts/build_native.py`, 9 s with rustup). The Spark's internet downloads ran at
 60–150 KB/s, so wheels were downloaded on cookie and copied over Tailscale.
 
-### Full-catalogue estimate (23,561 maps, one process)
+## Concurrency sweep on DGX Sparks, 2026-11-29
+
+The first 24 maps of the same set, split across N processes. Every run: 24/24 playable.
+
+| Setup | Wall clock | Maps per hour | vs 1 process | Peak memory |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 Spark, 1 process | 1182 s | 73 | 1.0× | ~2 GB |
+| 1 Spark, 2 processes | 811 s | 107 | 1.46× | 23 GB |
+| 1 Spark, 4 processes | 686 s | 126 | 1.72× | 32 GB |
+| 1 Spark, 8 processes | 656 s | 132 | 1.80× | 55 GB |
+| 2 Sparks, 4 processes each | 435 s | 199 | 2.72× | — |
+
+At 4 processes the GPU was 96% busy, so beyond that the Spark is GPU-bound. 8 is
+only ~5% faster than 4 and uses far more memory. Use 4 per Spark. A second Spark
+scales almost linearly (1.58× over one Spark at 4).
+
+### Full-catalogue estimate (23,561 maps)
 
 | Option | Time | Notes |
 | :--- | :--- | :--- |
-| One Spark, 1 process | ~12 days | Needs a DeepSeek pause; DeepSeek uses all four Sparks |
-| cookie RTX 3080 | ~8.3 days | Shares cookie with other projects |
-| g6.xlarge (L4) | not measured | ~$0.80/h; at cookie's speed about $160 for the catalogue |
+| 1 Spark, 4 processes | ~7.8 days | Needs DeepSeek down for that long |
+| 2 Sparks, 4 each | ~4.9 days | Same; DeepSeek uses all four Sparks |
+| 4 Sparks, 4 each | ~2.5 days (est.) | Assumes linear scaling holds |
+| cookie RTX 3080, 1 process | ~8.3 days | Shares cookie with other projects |
+| g6.xlarge (L4) | not measured | ~$0.80/h |
 
-Running several processes per Spark would change the Spark figure most. Measure that
-in the next DeepSeek pause before choosing.
+The catalogue does not need to be generated up front: stable is backfilled by
+popularity, and most requests concentrate on the top maps. The top 2,000 by score
+take about 16 hours on one Spark at 4 processes.
