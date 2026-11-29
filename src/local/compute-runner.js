@@ -14,7 +14,9 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
-import { readFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir, readdir } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
 const run = promisify(execFile);
@@ -30,13 +32,14 @@ const run = promisify(execFile);
  * @property {string} python         Interpreter with bsgen installed.
  * @property {"cuda" | "cpu"} device
  * @property {string | null} [weightsDir]  Local weights folder; omit to let bsgen fetch.
+ * @property {string} [modelRevision]  HF revision bsgen loads (default "v1.5").
  */
 
 /**
  * @param {ComputeOptions} options
  */
 export function createLocalComputeRunner(options) {
-  const { bsgenRoot, python, device, weightsDir = null } = options;
+  const { bsgenRoot, python, device, weightsDir = null, modelRevision = "v1.5" } = options;
 
   /** @type {Promise<string> | null} */
   let weightsCache = null;
@@ -122,38 +125,57 @@ export function createLocalComputeRunner(options) {
     },
 
     async weightsHash() {
-      // Weights have already changed once under a stable Hugging Face repo id, so the
-      // recipe records a content hash rather than the id.
+      // Weights have changed once under a stable Hugging Face repo id, so the recipe
+      // records a hash of the actual model files, not the repo id or version string.
       if (weightsCache) return weightsCache;
-      weightsCache = (async () => {
-        const metaPath = join(bsgenRoot, "weights.json");
-        try {
-          const raw = await readFile(metaPath, "utf8");
-          return createHash("sha256").update(raw).digest("hex");
-        } catch {
-          // No manifest checked in: derive from the version + device policy so the
-          // fingerprint is at least stable and does not silently mean "unknown".
-          return createHash("sha256").update(`unpinned:${await this.version()}`).digest("hex");
-        }
-      })();
+      weightsCache = hashModelFiles({ weightsDir, hfHome: hfHome(), revision: modelRevision });
       return weightsCache;
     },
 
+    /** bsgen package version from pyproject.toml (e.g. "1.5.3"). */
     async version() {
-      try {
-        const pkg = JSON.parse(await readFile(join(bsgenRoot, "pyproject.toml"), "utf8"));
-        void pkg;
-      } catch {
-        // pyproject is TOML, not JSON; fall through to the release tag marker.
+      for (const p of [join(bsgenRoot, "pyproject.toml"), join(bsgenRoot, "..", "pyproject.toml")]) {
+        try {
+          const m = /^version\s*=\s*"([^"]+)"/m.exec(await readFile(p, "utf8"));
+          if (m) return m[1];
+        } catch {
+          /* try the next location */
+        }
       }
-      try {
-        const { stdout } = await run("git", ["describe", "--tags", "--abbrev=0"], { cwd: bsgenRoot });
-        return stdout.trim().replace(/^v/, "");
-      } catch {
-        return "unknown";
-      }
+      return "unknown";
     },
   };
+}
+
+/** Hugging Face cache root, honouring HF_HOME / HF_HUB_CACHE like huggingface_hub does. */
+function hfHome() {
+  if (process.env.HF_HUB_CACHE) return process.env.HF_HUB_CACHE;
+  return join(process.env.HF_HOME ?? join(homedir(), ".cache", "huggingface"), "hub");
+}
+
+/**
+ * SHA-256 over the model files bsgen will load: each file's name and content hash, in
+ * name order. Reads `BSGEN_MODELS` if set, else the HF cache snapshot for `revision`.
+ * Throws rather than returning a placeholder: an unknown fingerprint would let a
+ * weights swap reuse stale cache entries.
+ * @param {{weightsDir: string | null, hfHome: string, revision: string}} o
+ */
+export async function hashModelFiles({ weightsDir, hfHome: hub, revision }) {
+  let dir = weightsDir;
+  if (!dir) {
+    const repo = join(hub, "models--cata121--bsgen-1.0");
+    const commit = (await readFile(join(repo, "refs", revision), "utf8")).trim();
+    dir = join(repo, "snapshots", commit);
+  }
+  const names = (await readdir(dir)).filter((n) => /\.(safetensors|npz|json|pt)$/.test(n)).sort();
+  if (!names.length) throw new Error(`no model files in ${dir}`);
+  const outer = createHash("sha256");
+  for (const name of names) {
+    const inner = createHash("sha256");
+    for await (const chunk of createReadStream(join(dir, name))) inner.update(chunk);
+    outer.update(`${name}\0${inner.digest("hex")}\n`);
+  }
+  return outer.digest("hex");
 }
 
 /**
