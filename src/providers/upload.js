@@ -62,9 +62,13 @@ export function createUploadProvider({ root }) {
     /** @param {{provider: string, mapId: string}} ref */
     async resolve(ref) {
       if (ref.provider !== "upload") throw fail("invalid_request", `not an upload ref: ${ref.provider}`);
-      await find(ref.mapId);
+      check(ref.mapId);
+      // Identity is the hash alone, so a generated upload stays resolvable after its
+      // audio is deleted. Only the small title record is kept; audio() needs the bytes.
       let info = { title: "Uploaded song", artist: "" };
-      try { info = JSON.parse(await readFile(join(staged, `${ref.mapId}.json`), "utf8")); } catch { /* defaults */ }
+      try { info = JSON.parse(await readFile(join(staged, `${ref.mapId}.json`), "utf8")); } catch {
+        throw fail("provider_not_found", "no upload with that id; upload the file first");
+      }
       return { ref: { provider: "upload", mapId: ref.mapId }, title: info.title, artist: info.artist, bpm: null, durationSeconds: null, difficulties: [], archiveDigest: ref.mapId };
     },
 
@@ -73,10 +77,10 @@ export function createUploadProvider({ root }) {
       const path = await find(ref.mapId);
       return {
         path, kind: /** @type {const} */ ("audio"), sha256: ref.mapId,
-        // The staged copy is removed after the job: audio is never retained.
+        // The staged audio is removed after the job: audio is never retained. The
+        // title record (a few bytes) stays so the map remains resolvable.
         async dispose() {
           await rm(path, { force: true });
-          await rm(join(staged, `${ref.mapId}.json`), { force: true });
         },
       };
     },
