@@ -116,10 +116,24 @@ const weightsHash = await compute.weightsHash();
 console.log(`corpus: ${corpusRoot}`);
 console.log(`selecting top ${count} maps by score`);
 
-const mapIndex = await buildIndex();
+// --index <file.json> {order:[ids], index:{id: file}} replaces the sqlite catalog, so
+// a benchmark can run on a host with only a copied subset of archives.
+const indexFile = arg("--index");
+/** @type {Map<string, string>} */
+let mapIndex;
+/** @type {{mapId: string}[]} */
+let candidates;
+if (indexFile) {
+  const parsed = JSON.parse(await readFile(indexFile, "utf8"));
+  mapIndex = new Map(Object.entries(parsed.index));
+  candidates = parsed.order.map((/** @type {string} */ mapId) => ({ mapId }));
+} else {
+  mapIndex = await buildIndex();
+  candidates = await selectMaps(count * 2);
+}
 console.log(`archive index: ${mapIndex.size} maps resolved`);
 
-const selected = (await selectMaps(count * 2)).filter((m) => mapIndex.has(m.mapId)).slice(0, count);
+const selected = candidates.filter((m) => mapIndex.has(m.mapId)).slice(0, count);
 console.log(`selected: ${selected.length} maps with a known archive`);
 
 const pipeline = createPipeline({
