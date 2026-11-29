@@ -28,6 +28,9 @@ export const CODES = Object.freeze({
   compute_unavailable: { httpStatus: 503, retryable: true },
   generation_failed: { httpStatus: 500, retryable: true },
   input_stale: { httpStatus: 409, retryable: false },
+  taken_down: { httpStatus: 410, retryable: false },
+  version_unavailable: { httpStatus: 400, retryable: false },
+  audio_mismatch: { httpStatus: 422, retryable: false },
   internal: { httpStatus: 500, retryable: true },
 });
 

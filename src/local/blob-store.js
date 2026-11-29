@@ -88,6 +88,12 @@ export function createLocalBlobStore({ root }) {
       }
     },
 
+    /** @param {string} key */
+    async delete(key) {
+      const { rm } = await import("node:fs/promises");
+      await rm(pathFor(key), { force: true });
+    },
+
     /** @param {string} prefix */
     async list(prefix) {
       const all = await walk(base);

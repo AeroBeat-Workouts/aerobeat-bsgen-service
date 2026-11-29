@@ -180,3 +180,18 @@ test("queue state is durable across store instances", async () => {
   assert.ok(claimed, "a second process must see work enqueued by the first");
   assert.equal(claimed.intermediateKey, "k");
 });
+
+test("a failed item is re-queued when requested again, not stranded", async () => {
+  // Without this, a map whose run failed once returns compute_unavailable forever.
+  const q = createLocalQueueStore({ root: await tempRoot() });
+  const spec = { intermediateKey: "k", provider: "beatsaver", mapId: "a", inputDigest: "d", priority: 1 };
+  const item = await q.enqueue(spec);
+  const claim = await q.claim({ leaseMs: 1000 });
+  await q.fail(item.id, /** @type {string} */ (claim?.leaseId), "transient");
+  const again = await q.enqueue(spec);
+  assert.equal(again.id, item.id, "same item, not a duplicate");
+  assert.equal(again.state, "queued");
+  const reclaim = await q.claim({ leaseMs: 1000 });
+  assert.equal(reclaim?.id, item.id);
+  assert.equal(reclaim?.attempts, 2, "the attempt history is kept");
+});

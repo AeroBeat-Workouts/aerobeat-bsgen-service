@@ -26,6 +26,7 @@
  * @property {(key: string, body: Uint8Array) => Promise<BlobRef>} put
  * @property {(key: string) => Promise<boolean>} has
  * @property {(prefix: string) => Promise<BlobRef[]>} list
+ * @property {(key: string) => Promise<void>} delete   Takedown only. A CDN purge belongs in the AWS adapter.
  */
 
 /**
@@ -137,7 +138,7 @@ export function assertImplements(impl, methods, label) {
 
 /** @type {Readonly<Record<string, string[]>>} */
 export const SEAM_METHODS = Object.freeze({
-  BlobStore: ["get", "put", "has", "list"],
+  BlobStore: ["get", "put", "has", "list", "delete"],
   CatalogStore: ["getChart", "putChart", "listByIntermediate", "listByMap", "deleteChart"],
   QueueStore: ["enqueue", "claim", "complete", "fail", "heartbeat", "findByKey", "get", "list"],
   ComputeRunner: ["run", "capacity", "weightsHash"],

@@ -54,7 +54,19 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       // Idempotent on the cache key. A second request for the same work joins the
       // existing item instead of queueing a duplicate run.
       const existing = Object.values(data).find((i) => i.intermediateKey === spec.intermediateKey);
-      if (existing) return existing;
+      // Join live work. Finished work is only re-queued when asked for again, which
+      // means its result is gone (taken down and restored, or lost) or it failed:
+      // returning the old finished item would strand the request forever.
+      if (existing && (existing.state === "queued" || existing.state === "leased")) return existing;
+      if (existing) {
+        existing.state = "queued";
+        existing.leaseId = null;
+        existing.leaseExpiresAt = 0;
+        existing.priority = Math.max(existing.priority, spec.priority);
+        existing.inputDigest = spec.inputDigest;
+        await save(data);
+        return existing;
+      }
 
       /** @type {WorkItem} */
       const item = {

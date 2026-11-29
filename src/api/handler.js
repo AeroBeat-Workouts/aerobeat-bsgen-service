@@ -61,6 +61,28 @@ export function createApi({ pipeline, resolveIdentity, usedToday }) {
       const parts = request.path.split("/").filter(Boolean);
       const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
 
+      // DELETE /v1/admin/maps/:provider/:mapId          — takedown (tombstone)
+      // POST   /v1/admin/maps/:provider/:mapId/restore  — lift the tombstone
+      if (parts[1] === "admin") {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal) throw new ServiceError("unauthenticated", "admin actions need a signed-in admin");
+        if (principal.tier !== "admin") throw new ServiceError("forbidden_tier", "admin actions need an admin account");
+        const ref = parts[2] === "maps" && parts[3] && parts[4] ? { provider: parts[3], mapId: parts[4] } : null;
+        const reason = /** @type {any} */ (request.body)?.reason;
+        if (!ref) throw new ServiceError("invalid_request", "malformed admin path");
+        if (typeof reason !== "string" || reason.trim().length === 0) {
+          throw new ServiceError("invalid_request", "a reason is required for every takedown and restore");
+        }
+        const by = { actor: principal.subject, reason: reason.trim() };
+        if (request.method === "DELETE" && parts.length === 5) {
+          return { status: 200, body: { takenDown: true, ...ref, ...(await pipeline.takedown(ref, by)) } };
+        }
+        if (request.method === "POST" && parts[5] === "restore") {
+          return { status: 200, body: { ...ref, ...(await pipeline.restore(ref, by)) } };
+        }
+        throw new ServiceError("invalid_request", `no admin route for ${request.method} ${request.path}`);
+      }
+
       // GET /v1/maps/:provider/:mapId  — cache lookup
       if (request.method === "GET" && parts[1] === "maps" && parts[4] !== "package") {
         const ref = parseMapPath(parts);
@@ -176,6 +198,7 @@ function recipeFromQuery(query) {
   const recipe = {};
   if (query.stars) recipe.stars = query.stars.split(",").map(Number);
   if (query.bsgenVersion) recipe.bsgenVersion = query.bsgenVersion;
+  if (query.version) recipe.version = query.version;
   if (query.weightsHash) recipe.weightsHash = query.weightsHash;
   if (query.seed) recipe.seed = Number(query.seed);
   if (query.format) recipe.format = query.format;

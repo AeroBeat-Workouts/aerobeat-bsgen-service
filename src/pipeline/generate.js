@@ -15,6 +15,7 @@ import { MANIFEST_ENTRY } from "../client/assemble.js";
 import { readFile, rm, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { ServiceError } from "../domain/errors.js";
+import { resolveVersion, assertGenerationAllowed } from "../domain/versions.js";
 import {
   bsIntermediateKey,
   chartKey,
@@ -43,13 +44,41 @@ import {
  * @property {AcceptanceGate} gate
  * @property {string} workDir
  * @property {{converterVersion: string, profileHash: string}} converter
+ * @property {ReturnType<typeof import("../local/takedown-store.js").createLocalTakedownStore>} [takedowns]
+ * @property {import("../domain/versions.js").VersionTable} [versions]
+ *   When set, recipes name a version tier (or exact version) instead of pinning
+ *   bsgenVersion/weightsHash themselves.
  */
 
 /**
  * @param {PipelineDeps} deps
  */
 export function createPipeline(deps) {
-  const { blobs, catalog, queue, compute, providers, gate, workDir, converter } = deps;
+  const { blobs, catalog, queue, compute, providers, gate, workDir, converter, takedowns, versions } = deps;
+
+  /** @param {{provider: string, mapId: string}} ref */
+  async function assertNotTakenDown(ref) {
+    const stone = takedowns ? await takedowns.get(ref.provider, ref.mapId) : null;
+    if (stone) throw new ServiceError("taken_down", "this map has been removed", { removedAt: stone.createdAt });
+  }
+
+  /**
+   * Fill the pinned version from the tier table, and enforce the tier policy.
+   * @param {Record<string, any>} input
+   * @param {"lookup" | "cold" | "backfill"} purpose
+   */
+  function applyVersion(input, purpose) {
+    if (!versions) return input;
+    let resolved;
+    try {
+      resolved = resolveVersion(versions, input.version ?? input.bsgenVersion);
+      if (purpose !== "lookup") assertGenerationAllowed(resolved.tier, purpose);
+    } catch (error) {
+      throw new ServiceError("version_unavailable", /** @type {Error} */ (error).message);
+    }
+    const { version: _drop, ...rest } = input;
+    return { ...rest, bsgenVersion: resolved.version, weightsHash: resolved.weightsHash };
+  }
 
   /** @param {string} provider */
   function providerFor(provider) {
@@ -67,7 +96,8 @@ export function createPipeline(deps) {
      * @param {Partial<import("../domain/identity.js").Recipe>} recipeInput
      */
     async lookup(ref, recipeInput) {
-      const recipe = safeRecipe(recipeInput);
+      await assertNotTakenDown(ref);
+      const recipe = safeRecipe(applyVersion(recipeInput, "lookup"));
       const provider = providerFor(ref.provider);
       const meta = await provider.resolve({ provider: ref.provider, mapId: ref.mapId });
 
@@ -95,10 +125,11 @@ export function createPipeline(deps) {
      * Full cold path. Assumes the caller already admitted the request.
      * @param {{provider: string, mapId: string}} ref
      * @param {Partial<import("../domain/identity.js").Recipe>} recipeInput
-     * @param {{priority?: number, leaseMs?: number}} [options]
+     * @param {{priority?: number, leaseMs?: number, purpose?: "cold" | "backfill"}} [options]
      */
     async generate(ref, recipeInput, options = {}) {
-      const recipe = normalizeRecipe(recipeInput);
+      await assertNotTakenDown(ref);
+      const recipe = normalizeRecipe(applyVersion(recipeInput, options.purpose ?? "cold"));
       const provider = providerFor(ref.provider);
       const meta = await provider.resolve({ provider: ref.provider, mapId: ref.mapId });
 
@@ -215,6 +246,36 @@ export function createPipeline(deps) {
         if (audio) await audio.dispose();
         await rm(runDir, { recursive: true, force: true }).catch(() => {});
       }
+    },
+
+    /**
+     * Remove every cached chart for a map, across all version tiers, and tombstone it
+     * so it is never regenerated. Needs a takedown store.
+     * @param {{provider: string, mapId: string}} ref
+     * @param {{actor: string, reason: string}} by
+     */
+    async takedown(ref, by) {
+      if (!takedowns) throw new ServiceError("internal", "takedown store is not configured");
+      const records = await catalog.listByMap(ref.provider, ref.mapId);
+      for (const record of records) {
+        await blobs.delete(record.packageBlobKey);
+        await catalog.deleteChart(record.chartKey);
+      }
+      await takedowns.put(
+        { provider: ref.provider, mapId: ref.mapId, reason: by.reason, actor: by.actor, createdAt: new Date().toISOString() },
+        { removedCharts: records.map((r) => r.chartKey) },
+      );
+      return { removed: records.length };
+    },
+
+    /**
+     * Lift a tombstone. Charts are not restored; the next request regenerates.
+     * @param {{provider: string, mapId: string}} ref
+     * @param {{actor: string, reason: string}} by
+     */
+    async restore(ref, by) {
+      if (!takedowns) throw new ServiceError("internal", "takedown store is not configured");
+      return { lifted: await takedowns.lift(ref.provider, ref.mapId, by.actor, by.reason) };
     },
 
     /** @returns {Promise<Uint8Array | null>} */
