@@ -284,7 +284,7 @@ export function createPipeline(deps) {
         // Convert on the server (standard for every provider): the client only attaches
         // the song. The same manifest describes the song for the converted packages.
         const converted = await convertGeneratedPackage(new Uint8Array(await readFile(generated.packagePath)), {
-          provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.archiveDigest.slice(0, 40),
+          provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.archiveDigest.slice(0, 40), title: meta.title !== "unknown" ? meta.title : undefined,
         });
         const manifestJson = JSON.parse((await run("unzip", ["-p", join(runDir, "charts.zip"), MANIFEST_ENTRY])).stdout);
         const { audioContentHash: _bsgenSongHash, ...convertedCharts } = converted;

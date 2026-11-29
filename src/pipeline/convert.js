@@ -41,7 +41,7 @@ export async function converterIdentity(options = {}) {
  *
  * @param {Uint8Array} packageBytes  bsgen zip (charts + song); the song is read only
  *   for its hash and filename, never stored.
- * @param {{provider: string, mapId: string, sourceVersionHash: string, converterProfile?: Record<string, unknown> | null}} source
+ * @param {{provider: string, mapId: string, sourceVersionHash: string, title?: string, converterProfile?: Record<string, unknown> | null}} source
  * @returns {Promise<{schema: string, version: 1, songFilename: string, audioContentHash: string, packages: Array<{difficulty: string, packageId: string, packageHash: string, package: Record<string, unknown>}>}>}
  */
 export async function convertGeneratedPackage(packageBytes, source) {
@@ -66,7 +66,7 @@ export async function convertGeneratedPackage(packageBytes, source) {
         schema: "aerobeat/authoring_worker_request", version: 2, kind: "convert", jobId: `${source.mapId}-${d.difficulty}`,
         manifest: m, difficultyBytes: mat.difficultyBytes,
         options: {
-          difficulty: d.difficulty, songToken: String(m.songName || source.mapId), songName: m.songName, bpm: m.bpm,
+          difficulty: d.difficulty, songToken: String(source.title || m.songName || source.mapId), songName: source.title || m.songName, bpm: m.bpm,
           noteJumpMovementSpeed: d.noteJumpMovementSpeed, noteJumpStartBeatOffset: d.noteJumpStartBeatOffset, spawnTiming: d.spawnTiming,
           sourceProvider: m.sourceProvider, sourceId: m.sourceId, sourceVersionHash: m.sourceVersionHash,
           sourceInfoFormat: m.infoFormat, sourceInfoVersion: m.infoVersion, sourceInfoHash: m.infoHash,
