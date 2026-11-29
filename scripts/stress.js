@@ -133,7 +133,14 @@ if (indexFile) {
 }
 console.log(`archive index: ${mapIndex.size} maps resolved`);
 
-const selected = candidates.filter((m) => mapIndex.has(m.mapId)).slice(0, count);
+// --shard i/n runs every n-th map starting at i, so n processes can split one list
+// for a concurrency test without overlapping.
+const shard = arg("--shard");
+let selected = candidates.filter((m) => mapIndex.has(m.mapId)).slice(0, count);
+if (shard) {
+  const [i, n] = shard.split("/").map(Number);
+  selected = selected.filter((_, k) => k % n === i);
+}
 console.log(`selected: ${selected.length} maps with a known archive`);
 
 const pipeline = createPipeline({
