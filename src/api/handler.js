@@ -38,9 +38,10 @@ import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domai
  * @param {(token: string | undefined) => Promise<{subject: string, tier: string, verified: boolean} | null>} deps.resolveIdentity
  * @param {{read: (subject: string) => Promise<{coldToday: number, youtubeThisHour: number}>, charge: (subject: string, cost: {cold: number, youtube: number}) => Promise<void>}} [deps.usage]
  * @param {(subject: string) => Promise<number>} [deps.usedToday]  Deprecated: read-only stand-in for usage.
+ * @param {{stage: (bytes: Uint8Array, meta?: {title?: string, artist?: string}) => Promise<{mapId: string, bytes: number, format: string}>}} [deps.uploads]
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, options = {} }) {
   const inline = options.inline ?? !usage;
   /** @param {string} subject */
   const readUsage = async (subject) => usage ? usage.read(subject) : { coldToday: usedToday ? await usedToday(subject) : 0, youtubeThisHour: 0 };
@@ -114,6 +115,17 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, options
             createdAt: result.record.createdAt,
           },
         };
+      }
+
+      // POST /v1/uploads  — stage athlete audio; returns the mapId for /v1/requests
+      if (request.method === "POST" && parts[1] === "uploads") {
+        if (!uploads) throw new ServiceError("invalid_request", "uploads are not enabled");
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal) throw new ServiceError("unauthenticated", "sign in to upload a song");
+        if (!(request.body instanceof Uint8Array)) throw new ServiceError("invalid_request", "upload body must be the raw audio bytes");
+        const q = request.query ?? {};
+        const staged = await uploads.stage(request.body, { title: q.title, artist: q.artist });
+        return { status: 201, body: { provider: "upload", ...staged } };
       }
 
       // GET /v1/maps/:provider/:mapId/audio  — server-delivered audio (YouTube), ≤24 h

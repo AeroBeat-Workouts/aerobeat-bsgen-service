@@ -67,6 +67,12 @@ export class ServiceError extends Error {
  * @returns {ServiceErrorShape & {message: string, details?: Record<string, unknown>}}
  */
 export function toClientError(error) {
+  // Vendors and providers throw plain errors carrying a published code (they must not
+  // depend on this module). A known code is honoured; anything else is `internal`.
+  const code = /** @type {{code?: unknown}} */ (error)?.code;
+  if (!(error instanceof ServiceError) && typeof code === "string" && code in CODES) {
+    error = new ServiceError(/** @type {keyof typeof CODES} */ (code), /** @type {Error} */ (error).message);
+  }
   if (error instanceof ServiceError) {
     return {
       code: error.code,

@@ -119,3 +119,14 @@ multi-version corpus retention, playlist and batch endpoints. Those need Derrick
 
 See `aerobeat-docs/docs/architecture/generated-chart-service-api.md` for the client
 contract.
+
+## Setting up a GPU worker host
+
+From a DSH host (not a Spark): `ops/setup-gpu-worker.sh derrick@<host> [dir]`.
+Idempotent. Downloads wheels, Node, ffmpeg and rustup on the DSH host (the Sparks'
+internet is slow) and copies them over; rebuilds bsgen's native rules for the target
+CPU; copies model weights from this host's HF cache or `WEIGHTS_FROM` (default
+cookie). It touches no GPU unless `GPU_CHECK=1`, which on a Spark needs a window from
+the Spark Center Coordinator. Then on the host: `. ~/<dir>/env.sh` and
+`node scripts/worker.js --bsgen-root ~/<dir>/bsgen --python ~/<dir>/.venv/bin/python ...`.
+Verified 2026-11-29 on spark-a (aarch64, GB10).

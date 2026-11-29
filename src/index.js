@@ -31,6 +31,9 @@ export { createLocalQueueStore } from "./local/queue-store.js";
 export { createLocalComputeRunner } from "./local/compute-runner.js";
 
 export { createBeatSaverProvider } from "./providers/beatsaver.js";
+export { createUploadProvider } from "./providers/upload.js";
+export { createLocalUsageStore } from "./local/usage-store.js";
+export { createLocalTakedownStore } from "./local/takedown-store.js";
 export { createPermissiveGate, createRejectingGate } from "./pipeline/gate.js";
 export { createAeroBeatGate } from "./pipeline/beatsaver-gate.js";
 export { createPipeline } from "./pipeline/generate.js";

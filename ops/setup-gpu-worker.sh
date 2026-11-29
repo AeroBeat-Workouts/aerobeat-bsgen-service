@@ -84,7 +84,7 @@ say "copy to $TARGET:~/$DIR"
 remote "mkdir -p ~/$DIR/wheels ~/$DIR/dl ~/.cache/huggingface/hub"
 rsync -a --delete "$WHEELS/" "$TARGET:$DIR/wheels/"
 rsync -a "$CACHE/node-$NODE_ARCH.tar.xz" "$CACHE/ffmpeg-$FF_ARCH.tar.xz" "$CACHE/rustup-init.sh" "$TARGET:$DIR/dl/"
-rsync -a --delete --exclude .git --exclude .venv --exclude 'out*' --exclude 'gen*' --exclude 'probe*' \
+rsync -a --delete --exclude .git --exclude .venv --exclude '/out*' --exclude '/gen*/' --exclude '/probe*' --exclude '/v11-*' --exclude '/verify*' --exclude '*.egg-info' \
   --exclude native/target --exclude testdata --exclude '*.so' "$BSGEN_SRC/" "$TARGET:$DIR/bsgen/"
 if [ ! -d "$HF_REPO_CACHE" ]; then
   mkdir -p "$(dirname "$HF_REPO_CACHE")"
