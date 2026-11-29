@@ -11,8 +11,13 @@
 
 import { createHash } from "node:crypto";
 import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
+import { convertGeneratedPackage } from "./convert.js";
+import { gzipSync, gunzipSync } from "node:zlib";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+const run = promisify(execFile);
 import { MANIFEST_ENTRY } from "../client/assemble.js";
-import { readFile, rm, mkdir } from "node:fs/promises";
+import { readFile, rm, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ServiceError } from "../domain/errors.js";
 import { resolveVersion, assertGenerationAllowed } from "../domain/versions.js";
@@ -58,6 +63,52 @@ import {
  */
 export function createPipeline(deps) {
   const { blobs, catalog, queue, compute, providers, gate, workDir, converter, takedowns, versions } = deps;
+
+  /**
+   * @param {import("../seams/contracts.js").ArtifactRecord} sibling
+   * @param {string} key
+   * @param {string} cfp
+   */
+  async function reconvert(sibling, key, cfp) {
+    const raw = await blobs.get(/** @type {string} */ (sibling.rawChartsKey));
+    if (!raw) throw new ServiceError("internal", "raw charts are missing for a stored generation");
+    const prior = await fetchBundle(sibling);
+    const dir = join(workDir, `reconvert-${key}`);
+    await rm(dir, { recursive: true, force: true });
+    await mkdir(dir, { recursive: true });
+    try {
+      // The converter never reads audio, but intake requires the declared song file to
+      // exist; a placeholder gives byte-identical packages (verified 2026-11-29).
+      await writeFile(join(dir, "raw.zip"), raw);
+      await run("unzip", ["-q", "-o", "raw.zip", "-d", "x"], { cwd: dir });
+      await rm(join(dir, "x", MANIFEST_ENTRY), { force: true });
+      await writeFile(join(dir, "x", prior.songFilename), "placeholder");
+      const names = (await run("ls", [join(dir, "x")])).stdout.trim().split("\n");
+      await run("zip", ["-q", "-X", join(dir, "pkg.zip"), ...names], { cwd: join(dir, "x") });
+      const converted = await convertGeneratedPackage(new Uint8Array(await readFile(join(dir, "pkg.zip"))), {
+        provider: sibling.provider, mapId: sibling.mapId, sourceVersionHash: sibling.inputDigest.slice(0, 40),
+      });
+      const { audioContentHash: _placeholder, ...convertedCharts } = converted;
+      const bundle = { ...convertedCharts, audioManifest: prior.audioManifest, rawChartsKey: sibling.rawChartsKey };
+      const packageKey = `converted/${key}.json.gz`;
+      const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
+      const record = {
+        ...sibling, chartKey: key, converterFingerprint: cfp, packageBlobKey: packageKey, manifestBlobKey: packageKey,
+        packageSha256: stored.sha256, difficulties: converted.packages.map((p) => p.difficulty), createdAt: new Date().toISOString(),
+      };
+      await catalog.putChart(record);
+      return record;
+    } finally {
+      await rm(dir, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+
+  /** @param {import("../seams/contracts.js").ArtifactRecord} record */
+  async function fetchBundle(record) {
+    const bytes = await blobs.get(record.packageBlobKey);
+    if (!bytes) throw new ServiceError("internal", "converted bundle is missing");
+    return JSON.parse(gunzipSync(bytes).toString("utf8"));
+  }
 
   /** @param {{provider: string, mapId: string}} ref */
   async function assertNotTakenDown(ref) {
@@ -149,6 +200,11 @@ export function createPipeline(deps) {
       const cached = await catalog.getChart(key);
       if (cached) return { skipped: true, record: cached };
 
+      // Same generation, different converter: re-run conversion on the stored raw bsgen
+      // charts. CPU only, about a second; never touches the GPU or the song.
+      const sibling = (await catalog.listByIntermediate(intermediate)).find((r) => r.rawChartsKey);
+      if (sibling) return { skipped: false, reconverted: true, record: await reconvert(sibling, key, cfp) };
+
       // Idempotent on the cache key: a duplicate request joins the existing work.
       const item = await queue.enqueue({
         intermediateKey: intermediate,
@@ -221,8 +277,20 @@ export function createPipeline(deps) {
           });
           return { [MANIFEST_ENTRY]: JSON.stringify(manifest, null, 2) };
         });
-        const packageKey = `charts/${key}.zip`;
-        const stored = await blobs.put(packageKey, chartsZip);
+        // Raw bsgen charts are kept so a converter change re-runs conversion only.
+        const rawKey = `raw/${intermediate}.zip`;
+        await blobs.put(rawKey, chartsZip);
+
+        // Convert on the server (standard for every provider): the client only attaches
+        // the song. The same manifest describes the song for the converted packages.
+        const converted = await convertGeneratedPackage(new Uint8Array(await readFile(generated.packagePath)), {
+          provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.archiveDigest.slice(0, 40),
+        });
+        const manifestJson = JSON.parse((await run("unzip", ["-p", join(runDir, "charts.zip"), MANIFEST_ENTRY])).stdout);
+        const { audioContentHash: _bsgenSongHash, ...convertedCharts } = converted;
+        const bundle = { ...convertedCharts, audioManifest: manifestJson, rawChartsKey: rawKey };
+        const packageKey = `converted/${key}.json.gz`;
+        const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
 
         // Server-delivered audio (YouTube): keep the source audio briefly so it can be
         // sent once with the charts. Expires after 24 h; the sweeper deletes it.
@@ -246,6 +314,8 @@ export function createPipeline(deps) {
           packageBlobKey: packageKey,
           packageSha256: stored.sha256,
           manifestBlobKey: packageKey,
+          rawChartsKey: rawKey,
+          difficulties: converted.packages.map((p) => p.difficulty),
           createdAt: new Date().toISOString(),
           bsgenVersion: recipe.bsgenVersion,
           modes: recipe.modes,
@@ -281,6 +351,7 @@ export function createPipeline(deps) {
       for (const record of records) {
         await blobs.delete(record.packageBlobKey);
         if (record.audioBlobKey) await blobs.delete(record.audioBlobKey);
+        if (record.rawChartsKey) await blobs.delete(record.rawChartsKey);
         await catalog.deleteChart(record.chartKey);
       }
       await takedowns.put(
@@ -329,9 +400,15 @@ export function createPipeline(deps) {
       return { deleted };
     },
 
-    /** @returns {Promise<Uint8Array | null>} */
+    /**
+     * The converted bundle (JSON): Flow/Boxing packages per difficulty plus the audio
+     * manifest. Stored gzipped; returned as plain JSON bytes.
+     * @returns {Promise<Uint8Array | null>}
+     */
     async fetchPackage(record) {
-      return blobs.get(record.packageBlobKey);
+      const bytes = await blobs.get(record.packageBlobKey);
+      if (!bytes) return null;
+      return record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;
     },
   };
 }

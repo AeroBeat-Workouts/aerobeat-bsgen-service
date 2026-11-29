@@ -42,6 +42,8 @@
  * @property {string} packageSha256
  * @property {string} manifestBlobKey
  * @property {string} createdAt        ISO 8601
+ * @property {string} [rawChartsKey]    Raw bsgen charts (no song), for converter-only re-runs.
+ * @property {string[]} [difficulties]   Converted difficulties in the bundle.
  * @property {string} [audioBlobKey]   Server-delivered audio (YouTube only), transient.
  * @property {string} [audioExpiresAt] ISO 8601; audio is unavailable after this.
  * @property {string} bsgenVersion

@@ -125,12 +125,14 @@ test("takedown removes every tier's charts, tombstones, and blocks regeneration"
   const { api, request, runs, blobs } = await harness();
   await request("paid", "m1");
   await request("paid", "m1", { version: "preview" });
-  assert.equal((await blobs.list("charts/")).length, 2);
+  assert.equal((await blobs.list("converted/")).length, 2);
+  assert.equal((await blobs.list("raw/")).length, 2, "raw bsgen charts kept per tier");
 
   const res = await admin(api, "admin", "DELETE", "/v1/admin/maps/beatsaver/m1", { reason: "rights holder request" });
   assert.equal(res.status, 200);
   assert.equal(/** @type {any} */ (res.body).removed, 2);
-  assert.equal((await blobs.list("charts/")).length, 0, "no chart files remain");
+  assert.equal((await blobs.list("converted/")).length, 0, "no converted charts remain");
+  assert.equal((await blobs.list("raw/")).length, 0, "no raw charts remain");
 
   const read = await api.handle({ method: "GET", path: "/v1/maps/beatsaver/m1", query: { stars: "4" } });
   assert.equal(read.status, 410);

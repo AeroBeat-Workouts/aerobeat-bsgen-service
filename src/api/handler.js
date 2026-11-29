@@ -139,8 +139,9 @@ export function createApi({ pipeline, resolveIdentity, usedToday }) {
           status: 200,
           body: bytes,
           headers: {
-            "content-type": "application/zip",
-            // Charts only. The client adds its own audio using aerobeat-generation.json.
+            "content-type": "application/json",
+            // Converted Flow/Boxing packages + audio manifest. No song: the client
+            // attaches its own audio and exports AEROPKG1.
             "x-aerobeat-sha256": result.record.packageSha256,
           },
         };

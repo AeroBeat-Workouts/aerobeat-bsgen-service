@@ -87,7 +87,7 @@ async function harness(options = {}) {
     },
   };
 
-  const pipeline = createPipeline({
+  const deps = {
     blobs: createLocalBlobStore({ root: join(root, "blobs") }),
     catalog: createLocalCatalogStore({ root: join(root, "catalog") }),
     queue: createLocalQueueStore({ root: join(root, "queue") }),
@@ -96,9 +96,10 @@ async function harness(options = {}) {
     gate: options.gate ?? createPermissiveGate(),
     workDir: join(root, "work"),
     converter: { converterVersion: "1.0.0", profileHash: "p1" },
-  });
+  };
+  const pipeline = createPipeline(deps);
 
-  return { pipeline, runs, root };
+  return { pipeline, runs, root, deps };
 }
 
 /** @type {import("../src/seams/provider.js").SongRef} */
@@ -178,4 +179,31 @@ test("an invalid recipe is rejected before any compute runs", async () => {
     "empty star ladder",
   );
   assert.equal(runs.count, 0, "bad input must not reach the GPU");
+});
+test("a converter change re-runs conversion only, never generation", async () => {
+  const root = await mkdtemp(join(tmpdir(), "aerobeat-reconvert-"));
+  const runs = { count: 0 };
+  /** @param {string} converterVersion */
+  const make = async (converterVersion) => {
+    const h = await harness({ computeRuns: runs });
+    return h;
+  };
+  void make; void root;
+  // Two pipelines sharing stores, differing only in converter fingerprint.
+  const { createLocalBlobStore } = await import("../src/local/blob-store.js");
+  const { createLocalCatalogStore } = await import("../src/local/catalog-store.js");
+  const { createLocalQueueStore } = await import("../src/local/queue-store.js");
+  const shared = { blobs: createLocalBlobStore({ root: join(root, "b") }), catalog: createLocalCatalogStore({ root: join(root, "c") }), queue: createLocalQueueStore({ root: join(root, "q") }) };
+  const base = await harness({ computeRuns: runs });
+  const deps = (/** @type {string} */ v) => ({ ...base.deps, ...shared, converter: { converterVersion: v, profileHash: "p1" } });
+  const v1 = createPipeline(deps("1.0.0"));
+  await v1.generate(REF, RECIPE);
+  assert.equal(runs.count, 1);
+  const v2 = createPipeline(deps("2.0.0"));
+  const out = await v2.generate(REF, RECIPE);
+  assert.equal(out.reconverted, true);
+  assert.equal(runs.count, 1, "no new GPU run for a converter change");
+  const bundle = JSON.parse(new TextDecoder().decode(/** @type {Uint8Array} */ (await v2.fetchPackage(out.record))));
+  assert.deepEqual(bundle.packages.map((p) => p.difficulty), ["Easy", "Normal"]);
+  assert.ok(bundle.audioManifest, "the audio manifest carries over");
 });
