@@ -159,3 +159,4 @@ finding the fencing bug there is much cheaper than finding it in production.
   usual, and the service sends the song once with the charts, keeping it at most 24 h.
   A wrapped desktop app with on-device extraction for paid athletes was considered and
   rejected as a worse experience for one source. YouTube and playlists stay paid-tier.
+- **YouTube backfill audio lives on the home network (2026-11-29).** spark-d `~/aerobeat-audio`, later a home NAS. Campus and likely AWS addresses hit the bot check; home broadband does not. Live paid requests from AWS may need a home-network relay; test once the key exists.
