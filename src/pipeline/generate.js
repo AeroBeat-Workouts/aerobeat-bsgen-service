@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
 import { gzipSync, gunzipSync } from "node:zlib";
+import { unzipSync, zipSync } from "fflate";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 const run = promisify(execFile);
@@ -238,34 +239,26 @@ export function createPipeline(deps) {
     const raw = await blobs.get(/** @type {string} */ (sibling.rawChartsKey));
     if (!raw) throw new ServiceError("internal", "raw charts are missing for a stored generation");
     const prior = await fetchBundle(sibling);
-    const dir = join(workDir, `reconvert-${key}`);
-    await rm(dir, { recursive: true, force: true });
-    await mkdir(dir, { recursive: true });
-    try {
-      // The converter never reads audio, but intake requires the declared song file to
-      // exist; a placeholder gives byte-identical packages (verified 2026-11-29).
-      await writeFile(join(dir, "raw.zip"), raw);
-      await run("unzip", ["-q", "-o", "raw.zip", "-d", "x"], { cwd: dir });
-      await rm(join(dir, "x", MANIFEST_ENTRY), { force: true });
-      await writeFile(join(dir, "x", prior.songFilename), "placeholder");
-      const names = (await run("ls", [join(dir, "x")])).stdout.trim().split("\n");
-      await run("zip", ["-q", "-X", join(dir, "pkg.zip"), ...names], { cwd: join(dir, "x") });
-      const converted = await convertGeneratedPackage(new Uint8Array(await readFile(join(dir, "pkg.zip"))), {
-        provider: sibling.provider, mapId: sibling.mapId, sourceVersionHash: sibling.inputDigest.slice(0, 40),
-      });
-      const { audioContentHash: _placeholder, ...convertedCharts } = converted;
-      const bundle = { ...convertedCharts, audioManifest: prior.audioManifest, rawChartsKey: sibling.rawChartsKey };
-      const packageKey = `converted/${key}.json.gz`;
-      const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
-      const record = {
-        ...sibling, chartKey: key, converterFingerprint: cfp, packageBlobKey: packageKey, manifestBlobKey: packageKey,
-        packageSha256: stored.sha256, difficulties: converted.packages.map((p) => p.difficulty), createdAt: new Date().toISOString(),
-      };
-      await catalog.putChart(record);
-      return record;
-    } finally {
-      await rm(dir, { recursive: true, force: true }).catch(() => {});
-    }
+    // In memory (no zip/unzip binaries): this path runs inside the API on AWS Lambda.
+    // The converter never reads audio, but intake requires the declared song file to
+    // exist; a placeholder gives byte-identical packages (verified 2026-11-29).
+    const entries = unzipSync(raw);
+    delete entries[MANIFEST_ENTRY];
+    entries[prior.songFilename] = new TextEncoder().encode("placeholder");
+    const converted = await convertGeneratedPackage(zipSync(entries), {
+      provider: sibling.provider, mapId: sibling.mapId, sourceVersionHash: sibling.inputDigest.slice(0, 40),
+      converterVersion: converter.converterVersion,
+    });
+    const { audioContentHash: _placeholder, ...convertedCharts } = converted;
+    const bundle = { ...convertedCharts, audioManifest: prior.audioManifest, rawChartsKey: sibling.rawChartsKey };
+    const packageKey = `converted/${key}.json.gz`;
+    const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
+    const record = {
+      ...sibling, chartKey: key, converterFingerprint: cfp, converterVersion: converter.converterVersion, packageBlobKey: packageKey, manifestBlobKey: packageKey,
+      packageSha256: stored.sha256, difficulties: converted.packages.map((p) => p.difficulty), createdAt: new Date().toISOString(),
+    };
+    await catalog.putChart(record);
+    return record;
   }
 
   /** @param {import("../seams/contracts.js").ArtifactRecord} record */
