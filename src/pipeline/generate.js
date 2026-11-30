@@ -392,11 +392,12 @@ export function createPipeline(deps) {
     /**
      * Worker step: claim the highest-priority item and run it. Returns null when the
      * queue is empty. Errors are recorded on the item, not thrown.
-     * @param {{leaseMs?: number}} [options]
+     * @param {{leaseMs?: number, minPriority?: number}} [options]
      */
     async processNext(options = {}) {
       const leaseMs = options.leaseMs ?? 900_000;
-      const claimed = await queue.claim({ leaseMs });
+      // minPriority lets paid GPUs skip backfill (priority 0), which only home GPUs run.
+      const claimed = await queue.claim({ leaseMs, ...(options.minPriority !== undefined ? { minPriority: options.minPriority } : {}) });
       if (!claimed) return null;
       const payload = /** @type {any} */ (claimed).payload;
       try {

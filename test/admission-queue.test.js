@@ -191,3 +191,13 @@ test("a completed item is not re-claimable", async () => {
   await q.complete(claimed.id, /** @type {string} */ (claimed.leaseId));
   assert.equal(await q.claim({ leaseMs: 1000 }), null);
 });
+test("minPriority lets paid GPUs skip backfill items", async () => {
+  const { createLocalQueueStore } = await import("../src/local/queue-store.js");
+  const { mkdtemp } = await import("node:fs/promises"); const { tmpdir } = await import("node:os"); const { join } = await import("node:path");
+  const q = createLocalQueueStore({ root: await mkdtemp(join(tmpdir(), "q-")) });
+  await q.enqueue({ intermediateKey: "b", provider: "beatsaver", mapId: "b", inputDigest: "d", priority: 0 });
+  assert.equal(await q.claim({ leaseMs: 1000, minPriority: 1 }), null, "AWS skips backfill");
+  await q.enqueue({ intermediateKey: "a", provider: "beatsaver", mapId: "a", inputDigest: "d", priority: 1 });
+  assert.equal((await q.claim({ leaseMs: 1000, minPriority: 1 }))?.mapId, "a");
+  assert.equal((await q.claim({ leaseMs: 1000 }))?.mapId, "b", "Sparks take backfill");
+});
