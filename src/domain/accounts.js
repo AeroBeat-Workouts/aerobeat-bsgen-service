@@ -1,0 +1,64 @@
+// @ts-check
+// Accounts: composes an IdentityProvider, the AthleteStore and an optional
+// BillingProvider into what the API needs. No vendor names here.
+//
+// - A verified sign-in maps to an AeroBeat athlete (created free on first sign-in).
+// - The tier comes from the athlete record, so changes apply on the next request.
+// - Payment events set paid/free on the athlete, never demoting an admin.
+
+import { timingSafeEqual } from "node:crypto";
+
+/**
+ * @param {{identity: import("../seams/accounts.js").IdentityProvider, athletes: import("../seams/accounts.js").AthleteStore, billing?: import("../seams/accounts.js").BillingProvider, adminToken?: string}} o
+ */
+export function createAccounts({ identity, athletes, billing, adminToken }) {
+  const admin = adminToken ? Buffer.from(adminToken) : null;
+
+  /** @param {string | undefined} token */
+  async function resolveIdentity(token) {
+    if (!token) return null;
+    if (admin) {
+      const t = Buffer.from(token);
+      if (t.length === admin.length && timingSafeEqual(t, admin)) return { subject: "admin-token", tier: "admin", verified: true };
+    }
+    const who = await identity(token);
+    if (!who) return null;
+    const a = await athletes.findOrCreateByIdentity(who.identity, who.email);
+    return { subject: a.athleteId, tier: a.tier, verified: who.emailVerified, ...(a.email ? { email: a.email } : {}) };
+  }
+
+  const tiers = {
+    /** @param {string} athleteId @param {"free" | "paid" | "admin"} tier */
+    async setTier(athleteId, tier) {
+      const target = (await athletes.get(athleteId)) ?? (athleteId.includes("@") ? await athletes.findByEmail(athleteId) : null);
+      if (!target) throw Object.assign(new Error("no athlete with that id or email"), { code: "provider_not_found" });
+      await athletes.setTier(target.athleteId, tier);
+    },
+    /** @param {string} athleteId */
+    async getTier(athleteId) { return (await athletes.get(athleteId))?.tier ?? null; },
+  };
+
+  const api = billing ? {
+    /** @param {{subject: string}} p */
+    async checkout(p) {
+      const a = await athletes.get(p.subject);
+      if (!a) throw Object.assign(new Error("sign in again"), { code: "unauthenticated" });
+      const { url, billingRef } = await billing.checkout(a);
+      if (billingRef !== a.billingRef) await athletes.setBillingRef(a.athleteId, billingRef);
+      return { url };
+    },
+    /** @param {{subject: string}} p */
+    async portal(p) {
+      const a = await athletes.get(p.subject);
+      if (!a) throw Object.assign(new Error("sign in again"), { code: "unauthenticated" });
+      return billing.portal(a);
+    },
+    /** @param {Uint8Array | string} raw @param {string | undefined} sig */
+    webhook(raw, sig) {
+      const r = billing.interpret(raw, sig);
+      return r ? { subject: r.athleteId, tier: /** @type {"paid" | "free"} */ (r.entitled ? "paid" : "free"), event: r.event } : null;
+    },
+  } : undefined;
+
+  return { resolveIdentity, tiers, billing: api };
+}

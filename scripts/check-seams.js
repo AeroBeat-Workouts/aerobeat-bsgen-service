@@ -23,6 +23,21 @@ assertSeamBundle({
 });
 console.log("seams ok:", Object.keys(SEAM_METHODS).join(", "));
 
+// 3. No vendor code inside the service: vendors live in aerobeat-vendor-* repos and are
+//    composed by the deployment (e.g. aerobeat-vendor-aws/src/lambda.js).
+{
+  const { readdir, readFile } = await import("node:fs/promises");
+  const srcRoot = new URL("../src/", import.meta.url).pathname;
+  const banned = /from\s+["'](@aws-sdk\/|stripe|@aerobeat\/vendor-|[^"']*aerobeat-vendor-)/;
+  const bad = [];
+  for (const f of await readdir(srcRoot, { recursive: true })) {
+    if (!String(f).endsWith(".js")) continue;
+    if (banned.test(await readFile(srcRoot + f, "utf8"))) bad.push(f);
+  }
+  if (bad.length) { console.error(`vendor imports inside the service: ${bad.join(", ")}`); process.exit(1); }
+  console.log("no vendor imports in src/");
+}
+
 // Cross-repo taxonomy check. Locate the sibling e2e repo; skip loudly if absent
 // rather than failing, since it is a separate checkout.
 const e2eErrors = new URL("../../aerobeat-e2e-testing/src/error-codes.js", import.meta.url);

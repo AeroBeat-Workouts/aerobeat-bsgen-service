@@ -79,6 +79,7 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
           if (change) {
             // Never let a payment event demote an admin.
             const current = tiers.getTier ? await tiers.getTier(change.subject) : undefined;
+            // null = unknown athlete (deleted account); acknowledge so the provider stops retrying.
             // null = the athlete deleted their account; acknowledge so Stripe stops retrying.
             if (current !== null && current !== "admin") await tiers.setTier(change.subject, change.tier);
           }
@@ -104,8 +105,8 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
           const body = /** @type {any} */ (request.body) ?? {};
           if (!["free", "paid", "admin"].includes(body.tier)) throw new ServiceError("invalid_request", "tier must be free, paid or admin");
           if (typeof body.reason !== "string" || !body.reason.trim()) throw new ServiceError("invalid_request", "a reason is required");
-          await tiers.setTier(parts[3], body.tier);
-          return { status: 200, body: { subject: parts[3], tier: body.tier, by: principal.subject, reason: body.reason.trim(), effective: "next sign-in refresh (under an hour)" } };
+          await tiers.setTier(decodeURIComponent(parts[3]), body.tier);
+          return { status: 200, body: { subject: decodeURIComponent(parts[3]), tier: body.tier, by: principal.subject, reason: body.reason.trim(), effective: "next sign-in refresh (under an hour)" } };
         }
         const ref = parts[2] === "maps" && parts[3] && parts[4] ? { provider: parts[3], mapId: parts[4] } : null;
         const reason = /** @type {any} */ (request.body)?.reason;
