@@ -42,6 +42,8 @@
  * @property {string} packageSha256
  * @property {string} manifestBlobKey
  * @property {string} createdAt        ISO 8601
+ * @property {Record<string, unknown>} [recipe]  Full generation recipe (seed, weights, format, stars...).
+ * @property {string} [converterVersion]
  * @property {string} [rawChartsKey]    Raw bsgen charts (no song), for converter-only re-runs.
  * @property {string[]} [difficulties]   Converted difficulties in the bundle.
  * @property {string} [audioBlobKey]   Server-delivered audio (YouTube only), transient.

@@ -24,16 +24,31 @@ import {
 export const CONVERTED_SCHEMA = "aerobeat/generated-converted-charts";
 
 /**
- * Identity of the converter. A change here re-runs conversion (fast, CPU) on the
- * stored raw bsgen charts, never generation.
- * @param {{converterProfile?: Record<string, unknown> | null}} [options]
+ * Identity of the converter: a hash of the converter's source files, so any code change
+ * (not only a version bump) gives a new cache key and triggers a CPU-only reconversion.
+ * Computed the same way by the API (at deploy), workers and precompute.
+ * @param {{converterProfile?: Record<string, unknown> | null, authoringRoot?: string}} [options]
  */
 export async function converterIdentity(options = {}) {
-  const pkg = JSON.parse(await readFile(new URL("../../node_modules/@aerobeat/web-content-authoring/package.json", import.meta.url), "utf8"));
   return {
-    converterVersion: `web-content-authoring@${pkg.version}`,
+    converterVersion: await converterSourceHash(options.authoringRoot),
     profileHash: options.converterProfile ? await prefixedSha256(canonicalJson(options.converterProfile)) : "default",
   };
+}
+
+/**
+ * `web-content-authoring@<version>+src.<12 hex>`: sha256 over every src/*.js file (name + bytes, sorted).
+ * @param {string} [root] web-content-authoring checkout; defaults to the installed package.
+ */
+export async function converterSourceHash(root) {
+  const { readdir } = await import("node:fs/promises");
+  const { createHash } = await import("node:crypto");
+  const base = root ?? new URL("../../node_modules/@aerobeat/web-content-authoring/", import.meta.url).pathname;
+  const pkg = JSON.parse(await readFile(`${base}/package.json`, "utf8"));
+  const files = (await readdir(`${base}/src`)).filter((f) => f.endsWith(".js")).sort();
+  const h = createHash("sha256");
+  for (const f of files) h.update(`${f}\0`).update(await readFile(`${base}/src/${f}`)).update("\0");
+  return `web-content-authoring@${pkg.version}+src.${h.digest("hex").slice(0, 12)}`;
 }
 
 /**
@@ -41,7 +56,7 @@ export async function converterIdentity(options = {}) {
  *
  * @param {Uint8Array} packageBytes  bsgen zip (charts + song); the song is read only
  *   for its hash and filename, never stored.
- * @param {{provider: string, mapId: string, sourceVersionHash: string, title?: string, converterProfile?: Record<string, unknown> | null}} source
+ * @param {{provider: string, mapId: string, sourceVersionHash: string, title?: string, converterProfile?: Record<string, unknown> | null, converterVersion?: string}} source
  * @returns {Promise<{schema: string, version: 1, songFilename: string, audioContentHash: string, packages: Array<{difficulty: string, packageId: string, packageHash: string, package: Record<string, unknown>}>}>}
  */
 export async function convertGeneratedPackage(packageBytes, source) {
@@ -89,5 +104,7 @@ export async function convertGeneratedPackage(packageBytes, source) {
     packages.push({ difficulty: String(d.difficulty), packageId: String(pkg.packageId), packageHash: String(bare.packageHash), package: pkg });
   }
   if (!packages.length) throw Object.assign(new Error("generated package has no Standard difficulties"), { code: "generation_failed" });
-  return { schema: CONVERTED_SCHEMA, version: 1, songFilename: String(prepared.audioPath), audioContentHash: String(prepared.audioContentHash), packages };
+  // The converter identity sits beside the packages: AeroBeat's validator requires the
+  // package `source` block to hold exactly its own fields.
+  return { schema: CONVERTED_SCHEMA, version: 1, ...(source.converterVersion ? { converterVersion: source.converterVersion } : {}), songFilename: String(prepared.audioPath), audioContentHash: String(prepared.audioContentHash), packages };
 }

@@ -20,6 +20,7 @@ import { createLocalQueueStore } from "../src/local/queue-store.js";
 import { createLocalComputeRunner } from "../src/local/compute-runner.js";
 import { createBeatSaverProvider } from "../src/providers/beatsaver.js";
 import { createAeroBeatGate } from "../src/pipeline/beatsaver-gate.js";
+import { converterIdentity } from "../src/pipeline/convert.js";
 import { createPipeline } from "../src/pipeline/generate.js";
 import { ServiceError } from "../src/domain/errors.js";
 
@@ -62,7 +63,8 @@ const pipeline = createPipeline({
   providers: { beatsaver: createBeatSaverProvider() },
   gate: createAeroBeatGate({ vendorRepoPath: vendorRepo }),
   workDir: join(root, "work"),
-  converter: { converterVersion: "1.0.0", profileHash: "default" },
+  // Same identity the API and workers compute, so precomputed charts are cache hits.
+  converter: await converterIdentity(),
 });
 
 const recipe = {

@@ -128,7 +128,7 @@ export function createPipeline(deps) {
           // Convert on the server (standard for every provider): the client only attaches
           // the song. The same manifest describes the song for the converted packages.
           const converted = await convertGeneratedPackage(new Uint8Array(await readFile(generated.packagePath)), {
-            provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.archiveDigest.slice(0, 40), title: meta.title !== "unknown" ? meta.title : undefined,
+            provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.archiveDigest.slice(0, 40), title: meta.title !== "unknown" ? meta.title : undefined, converterVersion: converter.converterVersion,
           });
           const manifestJson = JSON.parse((await run("unzip", ["-p", join(runDir, "charts.zip"), MANIFEST_ENTRY])).stdout);
           const { audioContentHash: _bsgenSongHash, ...convertedCharts } = converted;
@@ -162,6 +162,9 @@ export function createPipeline(deps) {
             difficulties: converted.packages.map((p) => p.difficulty),
             createdAt: new Date().toISOString(),
             bsgenVersion: recipe.bsgenVersion,
+            // Full recipe, so a stored chart says exactly how it was made.
+            recipe: { bsgenVersion: recipe.bsgenVersion, weightsHash: recipe.weightsHash, stars: recipe.stars, seed: recipe.seed, format: recipe.format, modes: recipe.modes, bpmOverride: recipe.bpmOverride, offsetMs: recipe.offsetMs },
+            converterVersion: converter.converterVersion,
             modes: recipe.modes,
             stars: recipe.stars,
             ...delivered,

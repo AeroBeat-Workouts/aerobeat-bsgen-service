@@ -207,3 +207,15 @@ test("a converter change re-runs conversion only, never generation", async () =>
   assert.deepEqual(bundle.packages.map((p) => p.difficulty), ["Easy", "Normal"]);
   assert.ok(bundle.audioManifest, "the audio manifest carries over");
 });
+
+test("the catalog row records the full recipe and converter version", async () => {
+  const { pipeline } = await harness();
+  const { record } = await pipeline.generate(REF, RECIPE);
+  assert.equal(record.recipe.seed, RECIPE.seed);
+  assert.equal(record.recipe.weightsHash, RECIPE.weightsHash);
+  assert.deepEqual(record.recipe.stars, RECIPE.stars);
+  assert.ok(record.recipe.format);
+  assert.equal(record.converterVersion, "1.0.0");
+  const bundle = JSON.parse(new TextDecoder().decode(/** @type {Uint8Array} */ (await pipeline.fetchPackage(record))));
+  assert.equal(bundle.converterVersion, "1.0.0");
+});
