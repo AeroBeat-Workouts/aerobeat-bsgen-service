@@ -69,3 +69,12 @@ test("checkout stores the billing reference; payment events set paid/free; admin
   assert.equal((await athletes.get(amy.subject))?.tier, "admin");
   assert.equal((await hook({ athleteId: "deleted-athlete", entitled: false, event: "x" })).status, 200, "unknown athletes are acknowledged");
 });
+
+test("GET /v1/me returns the signed-in athlete", async () => {
+  const { api } = await harness();
+  const r = await api.handle({ method: "GET", path: "/v1/me", headers: { authorization: "Bearer id:amy" } });
+  assert.equal(r.status, 200);
+  assert.equal(/** @type {any} */ (r.body).tier, "free");
+  assert.equal(/** @type {any} */ (r.body).email, "amy@x.y");
+  assert.equal((await api.handle({ method: "GET", path: "/v1/me" })).status, 401);
+});

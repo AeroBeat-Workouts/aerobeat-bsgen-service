@@ -69,6 +69,13 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
       const parts = request.path.split("/").filter(Boolean);
       const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
 
+      // GET /v1/me  — the signed-in athlete (id, email, tier)
+      if (request.method === "GET" && parts[1] === "me") {
+        const me = /** @type {any} */ (await resolveIdentity(token));
+        if (!me) throw new ServiceError("unauthenticated", "not signed in");
+        return { status: 200, body: { athleteId: me.subject, tier: me.tier, ...(me.email ? { email: me.email } : {}) } };
+      }
+
       // POST /v1/billing/webhook   — Stripe (signature-verified, no athlete token)
       // POST /v1/billing/checkout  — signed-in athlete -> Stripe payment page URL
       // POST /v1/billing/portal    — signed-in athlete -> Stripe manage-billing URL
