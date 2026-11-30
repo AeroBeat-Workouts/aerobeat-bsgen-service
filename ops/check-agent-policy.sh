@@ -36,14 +36,15 @@ Z=arn:aws:route53:::hostedzone/Z07303922KHTETSJJ538U
 t "dns change in another zone" explicitDeny DnsZone route53:ChangeResourceRecordSets arn:aws:route53:::hostedzone/ZOTHER
 t "dns change api record" allowed DnsNames route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsNormalizedRecordNames=api.aerobeat-workouts.com
 t "dns change cert validation record" allowed DnsNames route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsNormalizedRecordNames=_abc123.api.aerobeat-workouts.com
-t "dns change apex (game site)" explicitDeny DnsNames route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsNormalizedRecordNames=aerobeat-workouts.com
-t "dns change www" explicitDeny DnsNames route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsNormalizedRecordNames=www.aerobeat-workouts.com
+t "dns change apex (game site)" allowed DnsNames route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsNormalizedRecordNames=aerobeat-workouts.com
+t "dns change www" allowed DnsNames route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsNormalizedRecordNames=www.aerobeat-workouts.com
 t "delete the zone" explicitDeny DnsZoneLevel route53:DeleteHostedZone $Z
 t "lambda create, untagged" explicitDeny NewTag lambda:CreateFunction arn:aws:lambda:us-east-1:$ACCT:function:aerobeat-x
 t "lambda create, tagged" allowed NewTag lambda:CreateFunction arn:aws:lambda:us-east-1:$ACCT:function:aerobeat-x $RT
 t "ec2 run, untagged" explicitDeny Ec2NewTag ec2:RunInstances arn:aws:ec2:us-east-1:$ACCT:instance/*
 t "ec2 run, tagged" allowed Ec2NewTag ec2:RunInstances arn:aws:ec2:us-east-1:$ACCT:instance/* $RT
 POOL=arn:aws:cognito-idp:us-east-1:$ACCT:userpool/us-east-1_5vfqfRKzQ
+t "dns change NS record" explicitDeny DnsNoNsSoa route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsRecordTypes=NS
 t "dns change auth record" allowed DnsNames route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsNormalizedRecordNames=auth.aerobeat-workouts.com
 t "cognito change athlete pool" allowed CognitoOnlyAthletePool cognito-idp:AdminUpdateUserAttributes $POOL
 t "cognito change other pool" explicitDeny CognitoOnlyAthletePool cognito-idp:AdminUpdateUserAttributes arn:aws:cognito-idp:us-east-1:$ACCT:userpool/us-east-1_other

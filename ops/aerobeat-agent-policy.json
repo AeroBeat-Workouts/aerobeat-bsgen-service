@@ -342,10 +342,8 @@
       "Condition": {
         "ForAnyValue:StringNotLike": {
           "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
-            "api.aerobeat-workouts.com",
-            "*.api.aerobeat-workouts.com",
-            "auth.aerobeat-workouts.com",
-            "*.auth.aerobeat-workouts.com"
+            "aerobeat-workouts.com",
+            "*.aerobeat-workouts.com"
           ]
         }
       }
@@ -361,6 +359,20 @@
         "route53:*KeySigningKey*"
       ],
       "Resource": "*"
+    },
+    {
+      "Sid": "DnsNoNsSoa",
+      "Effect": "Deny",
+      "Action": "route53:ChangeResourceRecordSets",
+      "Resource": "*",
+      "Condition": {
+        "ForAnyValue:StringEquals": {
+          "route53:ChangeResourceRecordSetsRecordTypes": [
+            "NS",
+            "SOA"
+          ]
+        }
+      }
     }
   ]
 }
