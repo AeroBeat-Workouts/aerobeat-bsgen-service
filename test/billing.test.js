@@ -67,3 +67,10 @@ test("unsigned, forged and stale webhooks are refused", async () => {
   assert.equal((await post(signed(ev, Math.floor(Date.now() / 1000) - 3600).sig)).status, 401);
   assert.equal(h.tiers.athlete, "free");
 });
+
+test("an event for a deleted account is acknowledged, not retried forever", async () => {
+  const h = harness();
+  const res = await h.hook({ type: "customer.subscription.deleted", data: { object: { status: "canceled", metadata: { sub: "gone" } } } });
+  assert.equal(res.status, 200);
+  assert.equal(h.tiers.gone, undefined);
+});

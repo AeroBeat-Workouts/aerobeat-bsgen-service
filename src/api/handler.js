@@ -78,8 +78,9 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
           const change = billing.webhook(/** @type {any} */ (request.body), request.headers?.["stripe-signature"]);
           if (change) {
             // Never let a payment event demote an admin.
-            const current = tiers.getTier ? await tiers.getTier(change.subject) : null;
-            if (current !== "admin") await tiers.setTier(change.subject, change.tier);
+            const current = tiers.getTier ? await tiers.getTier(change.subject) : undefined;
+            // null = the athlete deleted their account; acknowledge so Stripe stops retrying.
+            if (current !== null && current !== "admin") await tiers.setTier(change.subject, change.tier);
           }
           return { status: 200, body: { received: true } };
         }
