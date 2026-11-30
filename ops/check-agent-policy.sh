@@ -43,6 +43,7 @@ t "lambda create, untagged" explicitDeny NewTag lambda:CreateFunction arn:aws:la
 t "lambda create, tagged" allowed NewTag lambda:CreateFunction arn:aws:lambda:us-east-1:$ACCT:function:aerobeat-x $RT
 t "ec2 run, untagged" explicitDeny Ec2NewTag ec2:RunInstances arn:aws:ec2:us-east-1:$ACCT:instance/*
 t "ec2 run, tagged" allowed Ec2NewTag ec2:RunInstances arn:aws:ec2:us-east-1:$ACCT:instance/* $RT
+t "ec2 run uses existing SG" allowed Ec2NewTag ec2:RunInstances arn:aws:ec2:us-east-1:$ACCT:security-group/sg-1
 POOL=arn:aws:cognito-idp:us-east-1:$ACCT:userpool/us-east-1_5vfqfRKzQ
 t "dns change NS record" explicitDeny DnsNoNsSoa route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsRecordTypes=NS
 t "dns change auth record" allowed DnsNames route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsNormalizedRecordNames=auth.aerobeat-workouts.com
