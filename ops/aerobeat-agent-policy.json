@@ -1,0 +1,290 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AdminInUsEast1",
+      "Effect": "Allow",
+      "Action": "*",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": [
+            "us-east-1"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "GlobalServicesTheProjectNeeds",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:PassRole",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:TagRole",
+        "iam:CreateServiceLinkedRole",
+        "iam:CreateInstanceProfile",
+        "iam:DeleteInstanceProfile",
+        "iam:GetInstanceProfile",
+        "iam:AddRoleToInstanceProfile",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:CreatePolicy",
+        "iam:DeletePolicy",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicyVersion",
+        "iam:ListPolicyVersions",
+        "cloudfront:*",
+        "route53:*",
+        "acm:*",
+        "sts:GetCallerIdentity",
+        "servicequotas:*",
+        "support:*",
+        "budgets:ViewBudget"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoUserManagementNoBilling",
+      "Effect": "Deny",
+      "Action": [
+        "organizations:*",
+        "account:*",
+        "aws-portal:*",
+        "billing:*",
+        "payments:*"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoIamUsersOrGroups",
+      "Effect": "Deny",
+      "Action": "iam:*",
+      "Resource": [
+        "arn:aws:iam::*:user/*",
+        "arn:aws:iam::*:group/*"
+      ]
+    },
+    {
+      "Sid": "S3WritesOnlyOnAerobeatBuckets",
+      "Effect": "Deny",
+      "Action": [
+        "s3:Delete*",
+        "s3:Put*",
+        "s3:Replicate*",
+        "s3:Restore*",
+        "s3:Abort*",
+        "s3:Bypass*",
+        "s3:Update*"
+      ],
+      "NotResource": [
+        "arn:aws:s3:::aerobeat-*"
+      ]
+    },
+    {
+      "Sid": "DynamoWritesOnlyOnAerobeatTables",
+      "Effect": "Deny",
+      "Action": [
+        "dynamodb:Delete*",
+        "dynamodb:Update*",
+        "dynamodb:Put*",
+        "dynamodb:BatchWrite*",
+        "dynamodb:Restore*",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource"
+      ],
+      "NotResource": [
+        "arn:aws:dynamodb:us-east-1:*:table/aerobeat-*"
+      ]
+    },
+    {
+      "Sid": "IamOnlyOnAerobeatRolesAndPolicies",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:PassRole",
+        "iam:UpdateRole*",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:CreateInstanceProfile",
+        "iam:DeleteInstanceProfile",
+        "iam:AddRoleToInstanceProfile",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:CreatePolicy",
+        "iam:DeletePolicy",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicyVersion",
+        "iam:SetDefaultPolicyVersion"
+      ],
+      "NotResource": [
+        "arn:aws:iam::*:role/aerobeat-*",
+        "arn:aws:iam::*:policy/aerobeat-*",
+        "arn:aws:iam::*:instance-profile/aerobeat-*"
+      ]
+    },
+    {
+      "Sid": "ChangeOrDeleteOnlyAerobeatTaggedResources",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:Terminate*",
+        "ec2:Stop*",
+        "ec2:Reboot*",
+        "ec2:Modify*",
+        "ec2:Delete*",
+        "ec2:Detach*",
+        "ec2:Disassociate*",
+        "ec2:Revoke*",
+        "ec2:Authorize*",
+        "ec2:Replace*",
+        "lambda:Delete*",
+        "lambda:Update*",
+        "lambda:Put*",
+        "lambda:RemovePermission",
+        "lambda:AddPermission",
+        "cloudfront:Delete*",
+        "cloudfront:Update*",
+        "cloudfront:Associate*",
+        "cloudfront:Disassociate*",
+        "apigateway:DELETE",
+        "apigateway:PATCH",
+        "apigateway:PUT",
+        "sqs:Delete*",
+        "sqs:Purge*",
+        "sqs:SetQueueAttributes",
+        "sqs:RemovePermission",
+        "sqs:AddPermission",
+        "rds:Delete*",
+        "rds:Modify*",
+        "rds:Stop*",
+        "rds:Reboot*",
+        "ecs:Delete*",
+        "ecs:Update*",
+        "batch:Delete*",
+        "batch:Update*",
+        "secretsmanager:Delete*",
+        "secretsmanager:Put*",
+        "secretsmanager:Update*",
+        "logs:Delete*",
+        "events:Delete*",
+        "events:Put*",
+        "events:Remove*",
+        "sns:Delete*",
+        "sns:SetTopicAttributes"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:ResourceTag/project": "aerobeat"
+        }
+      }
+    },
+    {
+      "Sid": "NoRetaggingOtherResourcesAsAerobeat",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:CreateTags",
+        "ec2:DeleteTags"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:ResourceTag/project": "aerobeat"
+        },
+        "Null": {
+          "ec2:CreateAction": "true"
+        }
+      }
+    },
+    {
+      "Sid": "NoRetaggingOtherResourcesAsAerobeatGeneric",
+      "Effect": "Deny",
+      "Action": [
+        "lambda:TagResource",
+        "lambda:UntagResource",
+        "cloudfront:TagResource",
+        "cloudfront:UntagResource",
+        "sqs:TagQueue",
+        "sqs:UntagQueue",
+        "rds:AddTagsToResource",
+        "rds:RemoveTagsFromResource"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:ResourceTag/project": "aerobeat"
+        }
+      }
+    },
+    {
+      "Sid": "NoDnsChangesUntilAZoneIsAgreed",
+      "Effect": "Deny",
+      "Action": [
+        "route53:Change*",
+        "route53:Delete*",
+        "route53:Update*",
+        "route53:Disassociate*"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoEditingOwnPolicy",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicyVersion",
+        "iam:SetDefaultPolicyVersion",
+        "iam:DeletePolicy"
+      ],
+      "Resource": "arn:aws:iam::*:policy/aerobeat-agent-admin"
+    },
+    {
+      "Sid": "RolesMustBeCappedByThisPolicy",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateRole",
+        "iam:PutRolePermissionsBoundary"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnNotLike": {
+          "iam:PermissionsBoundary": "arn:aws:iam::*:policy/aerobeat-agent-admin"
+        }
+      }
+    },
+    {
+      "Sid": "NoRemovingRoleCap",
+      "Effect": "Deny",
+      "Action": "iam:DeleteRolePermissionsBoundary",
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoAssumingRoles",
+      "Effect": "Deny",
+      "Action": "sts:AssumeRole",
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoBulkTaggingApi",
+      "Effect": "Deny",
+      "Action": [
+        "tag:TagResources",
+        "tag:UntagResources"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

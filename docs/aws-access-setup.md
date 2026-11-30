@@ -15,52 +15,8 @@ the alert recipient at 80% and 100%.
 
 IAM → Policies → Create policy → JSON tab. Paste:
 
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "AdminInUsEast1",
-      "Effect": "Allow",
-      "Action": "*",
-      "Resource": "*",
-      "Condition": {
-        "StringEquals": { "aws:RequestedRegion": ["us-east-1"] }
-      }
-    },
-    {
-      "Sid": "GlobalServicesTheProjectNeeds",
-      "Effect": "Allow",
-      "Action": [
-        "iam:GetRole", "iam:CreateRole", "iam:DeleteRole", "iam:PassRole",
-        "iam:AttachRolePolicy", "iam:DetachRolePolicy", "iam:PutRolePolicy",
-        "iam:DeleteRolePolicy", "iam:GetRolePolicy", "iam:ListRolePolicies",
-        "iam:ListAttachedRolePolicies", "iam:TagRole", "iam:CreateServiceLinkedRole",
-        "iam:CreateInstanceProfile", "iam:DeleteInstanceProfile", "iam:GetInstanceProfile",
-        "iam:AddRoleToInstanceProfile", "iam:RemoveRoleFromInstanceProfile",
-        "iam:CreatePolicy", "iam:DeletePolicy", "iam:GetPolicy", "iam:GetPolicyVersion",
-        "iam:CreatePolicyVersion", "iam:DeletePolicyVersion", "iam:ListPolicyVersions",
-        "cloudfront:*", "route53:*", "acm:*", "sts:GetCallerIdentity",
-        "servicequotas:*", "support:*", "budgets:ViewBudget"
-      ],
-      "Resource": "*"
-    },
-    {
-      "Sid": "NoUserManagementNoBilling",
-      "Effect": "Deny",
-      "Action": [
-        "iam:CreateUser", "iam:DeleteUser", "iam:UpdateUser",
-        "iam:CreateAccessKey", "iam:DeleteAccessKey", "iam:UpdateAccessKey",
-        "iam:CreateLoginProfile", "iam:UpdateLoginProfile",
-        "iam:AttachUserPolicy", "iam:DetachUserPolicy", "iam:PutUserPolicy",
-        "iam:AddUserToGroup", "iam:CreateGroup", "iam:AttachGroupPolicy",
-        "organizations:*", "account:*", "aws-portal:*", "billing:*", "payments:*"
-      ],
-      "Resource": "*"
-    }
-  ]
-}
-```
+The current policy is `ops/aerobeat-agent-policy.json` in this repo (paste its contents).
+It is validated with IAM Access Analyzer; see "What the policy protects" below.
 
 Name it `aerobeat-agent-admin`.
 
@@ -117,6 +73,25 @@ printf '[profile aerobeat]\nregion = us-east-1\noutput = json\n' > ~/.aws/config
 Then tell Pico "AWS key is in place". Pico installs the AWS CLI, runs
 `aws sts get-caller-identity --profile aerobeat` to confirm, and files the GPU quota
 request ("Running On-Demand G and VT instances", quota code L-DB2E81BA, 8 vCPUs) itself.
+
+## What the policy protects (revision 2, 2026-11-29)
+
+The account also hosts other sites (Avalon, Gambit Games, mlem/mlemory, Virtra), so
+the agent may only change what is AeroBeat's:
+
+- **S3 and DynamoDB:** writes and deletes only on names starting `aerobeat-`.
+- **IAM:** roles, policies and instance profiles only named `aerobeat-*`. Every role
+  it creates must carry this policy as its permissions boundary, so no role can do more
+  than the agent can, and it cannot remove that boundary. It cannot touch any IAM user
+  or group, cannot edit or delete this policy, and cannot assume roles.
+- **EC2, Lambda, CloudFront, API Gateway, SQS, ECS, Batch, RDS, Secrets Manager,
+  Logs, EventBridge, SNS:** changes and deletes only on resources tagged
+  `project=aerobeat`, and it cannot retag other resources to get around that.
+- **Route 53:** no DNS changes at all until the domain is agreed
+  (`aerobeat-workouts.com` exists in the account).
+
+Access Analyzer's remaining warnings are expected: `iam:PassRole` and service-linked
+roles are allowed broadly for the services that need them, capped by the rules above.
 
 ## Revoking
 
