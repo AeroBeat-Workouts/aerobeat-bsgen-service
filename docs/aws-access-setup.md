@@ -74,7 +74,7 @@ Then tell Pico "AWS key is in place". Pico installs the AWS CLI, runs
 `aws sts get-caller-identity --profile aerobeat` to confirm, and files the GPU quota
 request ("Running On-Demand G and VT instances", quota code L-DB2E81BA, 8 vCPUs) itself.
 
-## What the policy protects (revision 2, 2026-11-29)
+## What the policy protects (revision 3, 2026-11-29)
 
 The account also hosts other sites (Avalon, Gambit Games, mlem/mlemory, Virtra), so
 the agent may only change what is AeroBeat's:
@@ -87,10 +87,15 @@ the agent may only change what is AeroBeat's:
 - **EC2, Lambda, CloudFront, API Gateway, SQS, ECS, Batch, RDS, Secrets Manager,
   Logs, EventBridge, SNS:** changes and deletes only on resources tagged
   `project=aerobeat`, and it cannot retag other resources to get around that.
+- **New resources must be tagged `project=aerobeat`** (EC2 instances, volumes,
+  security groups, launch templates; Lambda, SQS, DynamoDB, IAM roles, Secrets
+  Manager, SNS, Batch, ECS), so everything the agent creates stays findable and
+  changeable only by it.
 - **Route 53:** no DNS changes at all until the domain is agreed
   (`aerobeat-workouts.com` exists in the account).
 
-Access Analyzer's remaining warnings are expected: `iam:PassRole` and service-linked
+`ops/check-agent-policy.sh` simulates each rule with IAM's policy simulator (14 cases,
+no real resources touched). Access Analyzer's remaining warnings are expected: `iam:PassRole` and service-linked
 roles are allowed broadly for the services that need them, capped by the rules above.
 
 ## Revoking

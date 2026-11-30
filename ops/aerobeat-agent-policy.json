@@ -285,6 +285,49 @@
         "tag:UntagResources"
       ],
       "Resource": "*"
+    },
+    {
+      "Sid": "NewResourcesMustBeTaggedEc2",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:RunInstances",
+        "ec2:CreateVolume",
+        "ec2:CreateSecurityGroup",
+        "ec2:CreateLaunchTemplate"
+      ],
+      "Resource": [
+        "arn:aws:ec2:*:*:instance/*",
+        "arn:aws:ec2:*:*:volume/*",
+        "arn:aws:ec2:*:*:security-group/*",
+        "arn:aws:ec2:*:*:launch-template/*"
+      ],
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestTag/project": "aerobeat"
+        }
+      }
+    },
+    {
+      "Sid": "NewResourcesMustBeTagged",
+      "Effect": "Deny",
+      "Action": [
+        "lambda:CreateFunction",
+        "sqs:CreateQueue",
+        "dynamodb:CreateTable",
+        "iam:CreateRole",
+        "secretsmanager:CreateSecret",
+        "sns:CreateTopic",
+        "batch:CreateComputeEnvironment",
+        "batch:CreateJobQueue",
+        "ecs:CreateCluster",
+        "ecs:CreateService"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestTag/project": "aerobeat"
+        }
+      }
     }
   ]
 }
