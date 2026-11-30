@@ -39,10 +39,11 @@ import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domai
  * @param {{read: (subject: string) => Promise<{coldToday: number, youtubeThisHour: number}>, charge: (subject: string, cost: {cold: number, youtube: number}) => Promise<void>}} [deps.usage]
  * @param {(subject: string) => Promise<number>} [deps.usedToday]  Deprecated: read-only stand-in for usage.
  * @param {{stage: (bytes: Uint8Array, meta?: {title?: string, artist?: string}) => Promise<{mapId: string, bytes: number, format: string}>}} [deps.uploads]
- * @param {{setTier: (subject: string, tier: "free" | "paid" | "admin") => Promise<void>}} [deps.tiers]
+ * @param {{setTier: (subject: string, tier: "free" | "paid" | "admin") => Promise<void>, getTier?: (subject: string) => Promise<string | null>}} [deps.tiers]
+ * @param {ReturnType<typeof import("../billing/stripe.js").createStripeBilling>} [deps.billing]
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, options = {} }) {
   const inline = options.inline ?? !usage;
   /** @param {string} subject */
   const readUsage = async (subject) => usage ? usage.read(subject) : { coldToday: usedToday ? await usedToday(subject) : 0, youtubeThisHour: 0 };
@@ -67,6 +68,28 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
     try {
       const parts = request.path.split("/").filter(Boolean);
       const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
+
+      // POST /v1/billing/webhook   — Stripe (signature-verified, no athlete token)
+      // POST /v1/billing/checkout  — signed-in athlete -> Stripe payment page URL
+      // POST /v1/billing/portal    — signed-in athlete -> Stripe manage-billing URL
+      if (parts[1] === "billing" && request.method === "POST") {
+        if (!billing || !tiers) throw new ServiceError("invalid_request", "payments are not enabled");
+        if (parts[2] === "webhook") {
+          const change = billing.webhook(/** @type {any} */ (request.body), request.headers?.["stripe-signature"]);
+          if (change) {
+            // Never let a payment event demote an admin.
+            const current = tiers.getTier ? await tiers.getTier(change.subject) : null;
+            if (current !== "admin") await tiers.setTier(change.subject, change.tier);
+          }
+          return { status: 200, body: { received: true } };
+        }
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal) throw new ServiceError("unauthenticated", "sign in to subscribe");
+        const claims = /** @type {any} */ (await resolveIdentity(token));
+        if (parts[2] === "checkout") return { status: 200, body: await billing.checkout({ subject: principal.subject, email: claims?.email }) };
+        if (parts[2] === "portal") return { status: 200, body: await billing.portal({ subject: principal.subject }) };
+        throw new ServiceError("invalid_request", `no billing route for ${request.path}`);
+      }
 
       // DELETE /v1/admin/maps/:provider/:mapId          — takedown (tombstone)
       // POST   /v1/admin/maps/:provider/:mapId/restore  — lift the tombstone
