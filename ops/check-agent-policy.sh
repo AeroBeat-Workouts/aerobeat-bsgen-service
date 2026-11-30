@@ -31,7 +31,13 @@ t "iam create user" explicitDeny NoIamUsersOrGroups iam:CreateUser arn:aws:iam::
 t "edit own policy" explicitDeny NoEditingOwnPolicy iam:CreatePolicyVersion arn:aws:iam::$ACCT:policy/aerobeat-agent-admin
 t "create role, no boundary" explicitDeny RolesMustBeCappedByThisPolicy iam:CreateRole arn:aws:iam::$ACCT:role/aerobeat-w
 t "create role, with boundary" allowed RolesMustBeCappedByThisPolicy iam:CreateRole arn:aws:iam::$ACCT:role/aerobeat-w $B
-t "route53 change" explicitDeny NoDnsChangesUntilAZoneIsAgreed route53:ChangeResourceRecordSets arn:aws:route53:::hostedzone/Z1
+Z=arn:aws:route53:::hostedzone/Z07303922KHTETSJJ538U
+t "dns change in another zone" explicitDeny DnsOnlyInAerobeatZone route53:ChangeResourceRecordSets arn:aws:route53:::hostedzone/ZOTHER
+t "dns change api record" allowed DnsOnlyUnderApiHostname route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsNormalizedRecordNames=api.aerobeat-workouts.com
+t "dns change cert validation record" allowed DnsOnlyUnderApiHostname route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsNormalizedRecordNames=_abc123.api.aerobeat-workouts.com
+t "dns change apex (game site)" explicitDeny DnsOnlyUnderApiHostname route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsNormalizedRecordNames=aerobeat-workouts.com
+t "dns change www" explicitDeny DnsOnlyUnderApiHostname route53:ChangeResourceRecordSets $Z route53:ChangeResourceRecordSetsNormalizedRecordNames=www.aerobeat-workouts.com
+t "delete the zone" explicitDeny NoZoneLevelChanges route53:DeleteHostedZone $Z
 t "lambda create, untagged" explicitDeny NewResourcesMustBeTagged lambda:CreateFunction arn:aws:lambda:us-east-1:$ACCT:function:aerobeat-x
 t "lambda create, tagged" allowed NewResourcesMustBeTagged lambda:CreateFunction arn:aws:lambda:us-east-1:$ACCT:function:aerobeat-x $RT
 t "ec2 run, untagged" explicitDeny NewResourcesMustBeTaggedEc2 ec2:RunInstances arn:aws:ec2:us-east-1:$ACCT:instance/*

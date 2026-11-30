@@ -230,17 +230,6 @@
       }
     },
     {
-      "Sid": "NoDnsChangesUntilAZoneIsAgreed",
-      "Effect": "Deny",
-      "Action": [
-        "route53:Change*",
-        "route53:Delete*",
-        "route53:Update*",
-        "route53:Disassociate*"
-      ],
-      "Resource": "*"
-    },
-    {
       "Sid": "NoEditingOwnPolicy",
       "Effect": "Deny",
       "Action": [
@@ -328,6 +317,48 @@
           "aws:RequestTag/project": "aerobeat"
         }
       }
+    },
+    {
+      "Sid": "DnsOnlyInAerobeatZone",
+      "Effect": "Deny",
+      "Action": [
+        "route53:Change*",
+        "route53:Delete*",
+        "route53:Update*",
+        "route53:Disassociate*",
+        "route53:Create*",
+        "route53:Associate*"
+      ],
+      "NotResource": [
+        "arn:aws:route53:::hostedzone/Z07303922KHTETSJJ538U",
+        "arn:aws:route53:::change/*"
+      ]
+    },
+    {
+      "Sid": "DnsOnlyUnderApiHostname",
+      "Effect": "Deny",
+      "Action": "route53:ChangeResourceRecordSets",
+      "Resource": "arn:aws:route53:::hostedzone/Z07303922KHTETSJJ538U",
+      "Condition": {
+        "ForAnyValue:StringNotLike": {
+          "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
+            "api.aerobeat-workouts.com",
+            "*.api.aerobeat-workouts.com"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "NoZoneLevelChanges",
+      "Effect": "Deny",
+      "Action": [
+        "route53:DeleteHostedZone",
+        "route53:UpdateHostedZoneComment",
+        "route53:ChangeTagsForResource",
+        "route53:*DNSSEC*",
+        "route53:*KeySigningKey*"
+      ],
+      "Resource": "*"
     }
   ]
 }
