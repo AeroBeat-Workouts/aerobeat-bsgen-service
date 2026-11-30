@@ -2,7 +2,7 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "AdminInUsEast1",
+      "Sid": "Allow1",
       "Effect": "Allow",
       "Action": "*",
       "Resource": "*",
@@ -15,7 +15,7 @@
       }
     },
     {
-      "Sid": "GlobalServicesTheProjectNeeds",
+      "Sid": "AllowGlobal",
       "Effect": "Allow",
       "Action": [
         "iam:GetRole",
@@ -54,7 +54,7 @@
       "Resource": "*"
     },
     {
-      "Sid": "NoUserManagementNoBilling",
+      "Sid": "NoBilling",
       "Effect": "Deny",
       "Action": [
         "organizations:*",
@@ -66,7 +66,7 @@
       "Resource": "*"
     },
     {
-      "Sid": "NoIamUsersOrGroups",
+      "Sid": "NoUsers",
       "Effect": "Deny",
       "Action": "iam:*",
       "Resource": [
@@ -75,7 +75,7 @@
       ]
     },
     {
-      "Sid": "S3WritesOnlyOnAerobeatBuckets",
+      "Sid": "S3Own",
       "Effect": "Deny",
       "Action": [
         "s3:Delete*",
@@ -91,7 +91,7 @@
       ]
     },
     {
-      "Sid": "DynamoWritesOnlyOnAerobeatTables",
+      "Sid": "DdbOwn",
       "Effect": "Deny",
       "Action": [
         "dynamodb:Delete*",
@@ -107,7 +107,7 @@
       ]
     },
     {
-      "Sid": "IamOnlyOnAerobeatRolesAndPolicies",
+      "Sid": "IamOwn",
       "Effect": "Deny",
       "Action": [
         "iam:CreateRole",
@@ -137,7 +137,7 @@
       ]
     },
     {
-      "Sid": "ChangeOrDeleteOnlyAerobeatTaggedResources",
+      "Sid": "TagOwn",
       "Effect": "Deny",
       "Action": [
         "ec2:Terminate*",
@@ -193,7 +193,7 @@
       }
     },
     {
-      "Sid": "NoRetaggingOtherResourcesAsAerobeat",
+      "Sid": "Ec2Retag",
       "Effect": "Deny",
       "Action": [
         "ec2:CreateTags",
@@ -210,7 +210,7 @@
       }
     },
     {
-      "Sid": "NoRetaggingOtherResourcesAsAerobeatGeneric",
+      "Sid": "Retag",
       "Effect": "Deny",
       "Action": [
         "lambda:TagResource",
@@ -230,7 +230,7 @@
       }
     },
     {
-      "Sid": "NoEditingOwnPolicy",
+      "Sid": "OwnPolicy",
       "Effect": "Deny",
       "Action": [
         "iam:CreatePolicyVersion",
@@ -241,7 +241,7 @@
       "Resource": "arn:aws:iam::*:policy/aerobeat-agent-admin"
     },
     {
-      "Sid": "RolesMustBeCappedByThisPolicy",
+      "Sid": "Boundary",
       "Effect": "Deny",
       "Action": [
         "iam:CreateRole",
@@ -255,19 +255,19 @@
       }
     },
     {
-      "Sid": "NoRemovingRoleCap",
+      "Sid": "KeepBoundary",
       "Effect": "Deny",
       "Action": "iam:DeleteRolePermissionsBoundary",
       "Resource": "*"
     },
     {
-      "Sid": "NoAssumingRoles",
+      "Sid": "NoAssume",
       "Effect": "Deny",
       "Action": "sts:AssumeRole",
       "Resource": "*"
     },
     {
-      "Sid": "NoBulkTaggingApi",
+      "Sid": "NoBulkTag",
       "Effect": "Deny",
       "Action": [
         "tag:TagResources",
@@ -276,7 +276,7 @@
       "Resource": "*"
     },
     {
-      "Sid": "NewResourcesMustBeTaggedEc2",
+      "Sid": "Ec2NewTag",
       "Effect": "Deny",
       "Action": [
         "ec2:RunInstances",
@@ -297,7 +297,7 @@
       }
     },
     {
-      "Sid": "NewResourcesMustBeTagged",
+      "Sid": "NewTag",
       "Effect": "Deny",
       "Action": [
         "lambda:CreateFunction",
@@ -319,7 +319,7 @@
       }
     },
     {
-      "Sid": "DnsOnlyInAerobeatZone",
+      "Sid": "DnsZone",
       "Effect": "Deny",
       "Action": [
         "route53:Change*",
@@ -335,7 +335,7 @@
       ]
     },
     {
-      "Sid": "DnsOnlyUnderApiHostname",
+      "Sid": "DnsNames",
       "Effect": "Deny",
       "Action": "route53:ChangeResourceRecordSets",
       "Resource": "arn:aws:route53:::hostedzone/Z07303922KHTETSJJ538U",
@@ -343,13 +343,15 @@
         "ForAnyValue:StringNotLike": {
           "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
             "api.aerobeat-workouts.com",
-            "*.api.aerobeat-workouts.com"
+            "*.api.aerobeat-workouts.com",
+            "auth.aerobeat-workouts.com",
+            "*.auth.aerobeat-workouts.com"
           ]
         }
       }
     },
     {
-      "Sid": "NoZoneLevelChanges",
+      "Sid": "DnsZoneLevel",
       "Effect": "Deny",
       "Action": [
         "route53:DeleteHostedZone",
