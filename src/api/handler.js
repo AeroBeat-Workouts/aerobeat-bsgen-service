@@ -41,9 +41,10 @@ import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domai
  * @param {{stage: (bytes: Uint8Array, meta?: {title?: string, artist?: string}) => Promise<{mapId: string, bytes: number, format: string}>}} [deps.uploads]
  * @param {{setTier: (subject: string, tier: "free" | "paid" | "admin") => Promise<void>, getTier?: (subject: string) => Promise<string | null>}} [deps.tiers]
  * @param {ReturnType<typeof import("../billing/stripe.js").createStripeBilling>} [deps.billing]
+ * @param {() => Promise<unknown>} [deps.onQueued]  Called after new work is queued (e.g. start a GPU worker). Errors are ignored.
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, options = {} }) {
   const inline = options.inline ?? !usage;
   /** @param {string} subject */
   const readUsage = async (subject) => usage ? usage.read(subject) : { coldToday: usedToday ? await usedToday(subject) : 0, youtubeThisHour: 0 };
@@ -245,6 +246,7 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         // is free, so two athletes asking for the same song do not both pay.
         const isNew = submitted.state === "queued" && submitted.fresh;
         if (usage && principal && isNew) await usage.charge(principal.subject, { cold: 1, youtube: ref.provider === "youtube" ? 1 : 0 });
+        if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
         return {
           status: 202,
           headers: { location: `/v1/requests/${submitted.jobId}` },

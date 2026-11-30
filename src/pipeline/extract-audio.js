@@ -11,7 +11,7 @@
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join, basename } from "node:path";
 
 const run = promisify(execFile);
@@ -51,7 +51,8 @@ export async function extractAudio(archivePath, outDir) {
     throw Object.assign(new Error("Info.dat is not valid JSON"), { code: "provider_payload" });
   }
 
-  const declared = info._songFilename ?? info.songFilename;
+  // v2 `_songFilename`, v3 `songFilename`, v4 `audio.songFilename`.
+  const declared = info._songFilename ?? info.songFilename ?? info.audio?.songFilename;
   if (typeof declared !== "string" || declared.length === 0) {
     // AeroBeat intake resolves audio unconditionally, so an archive without it can
     // never become a playable package.
@@ -59,6 +60,7 @@ export async function extractAudio(archivePath, outDir) {
   }
 
   const safeName = basename(declared);
+  await mkdir(outDir, { recursive: true });
   const dest = join(outDir, safeName);
   try {
     const { stdout } = await run("unzip", ["-p", archivePath, declared], {
