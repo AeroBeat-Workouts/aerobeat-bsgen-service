@@ -39,9 +39,10 @@ import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domai
  * @param {{read: (subject: string) => Promise<{coldToday: number, youtubeThisHour: number}>, charge: (subject: string, cost: {cold: number, youtube: number}) => Promise<void>}} [deps.usage]
  * @param {(subject: string) => Promise<number>} [deps.usedToday]  Deprecated: read-only stand-in for usage.
  * @param {{stage: (bytes: Uint8Array, meta?: {title?: string, artist?: string}) => Promise<{mapId: string, bytes: number, format: string}>}} [deps.uploads]
+ * @param {{setTier: (subject: string, tier: "free" | "paid" | "admin") => Promise<void>}} [deps.tiers]
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, options = {} }) {
   const inline = options.inline ?? !usage;
   /** @param {string} subject */
   const readUsage = async (subject) => usage ? usage.read(subject) : { coldToday: usedToday ? await usedToday(subject) : 0, youtubeThisHour: 0 };
@@ -73,6 +74,15 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         const principal = principalFromClaims(await resolveIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "admin actions need a signed-in admin");
         if (principal.tier !== "admin") throw new ServiceError("forbidden_tier", "admin actions need an admin account");
+        // POST /v1/admin/athletes/:subject/tier  {tier, reason}
+        if (request.method === "POST" && parts[2] === "athletes" && parts[3] && parts[4] === "tier") {
+          if (!tiers) throw new ServiceError("invalid_request", "tier changes are not enabled");
+          const body = /** @type {any} */ (request.body) ?? {};
+          if (!["free", "paid", "admin"].includes(body.tier)) throw new ServiceError("invalid_request", "tier must be free, paid or admin");
+          if (typeof body.reason !== "string" || !body.reason.trim()) throw new ServiceError("invalid_request", "a reason is required");
+          await tiers.setTier(parts[3], body.tier);
+          return { status: 200, body: { subject: parts[3], tier: body.tier, by: principal.subject, reason: body.reason.trim(), effective: "next sign-in refresh (under an hour)" } };
+        }
         const ref = parts[2] === "maps" && parts[3] && parts[4] ? { provider: parts[3], mapId: parts[4] } : null;
         const reason = /** @type {any} */ (request.body)?.reason;
         if (!ref) throw new ServiceError("invalid_request", "malformed admin path");
