@@ -116,10 +116,14 @@ printf '[profile aerobeat]\nregion = us-east-1\noutput = json\n' > ~/.aws/config
 
 Then tell Pico "AWS key is in place". Pico installs the AWS CLI, runs
 `aws sts get-caller-identity --profile aerobeat` to confirm, and files the GPU quota
-request ("Running On-Demand G and VT instances", 8 vCPUs) itself.
+request ("Running On-Demand G and VT instances", quota code L-DB2E81BA, 8 vCPUs) itself.
 
 ## Revoking
 
 IAM → Users → `aerobeat-agent` → Security credentials → deactivate or delete the key.
 Instant. Everything the agent creates carries the tag `project=aerobeat`, so Resource
 Groups → tag `project=aerobeat` lists it all.
+
+## Status
+
+2026-11-29: key installed on pico (profile `aerobeat`, user `aerobeat-agent`, account 843645575621). Verified: us-east-1 works; other regions and `iam:CreateUser` are denied. GPU quota request filed (L-DB2E81BA, 0 -> 8 vCPUs), pending.
