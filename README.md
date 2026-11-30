@@ -130,3 +130,14 @@ cookie). It touches no GPU unless `GPU_CHECK=1`, which on a Spark needs a window
 the Spark Center Coordinator. Then on the host: `. ~/<dir>/env.sh` and
 `node scripts/worker.js --bsgen-root ~/<dir>/bsgen --python ~/<dir>/.venv/bin/python ...`.
 Verified 2026-11-29 on spark-a (aarch64, GB10).
+
+## License
+
+The code is [MIT](LICENSE), Copyright (c) 2026 Gambit Games LLC.
+
+Third-party files keep their own licenses:
+
+- bsgen, the chart generator, runs as a separate program and is not included here. Its fork `gambit-bsgen` is AGPL-3.0.
+- BeatSaver maps and song audio belong to their authors and are not stored by this repo.
+
+AeroBeat, the AeroBeat logo and AeroBeat art are trademarks of Gambit Games LLC. The open-source license covers the code only and grants no right to use the AeroBeat name or branding; forks must use a different name.

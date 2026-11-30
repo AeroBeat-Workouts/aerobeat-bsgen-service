@@ -1,6 +1,7 @@
 {
   "name": "@aerobeat/bsgen-service",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "description": "AeroBeat generative map service: turns a song request into playable AeroBeat charts, with a durable cache.",
