@@ -26,7 +26,7 @@ export function createAccounts({ identity, athletes, billing, adminToken }) {
     const a = await athletes.findOrCreateByIdentity(who.identity, who.email);
     // Roles are capability flags; the admin tier implies the admin role (existing admins).
     const roles = [...new Set([...(a.roles ?? []), ...(a.tier === "admin" ? ["admin"] : [])])];
-    return { subject: a.athleteId, tier: a.tier, roles, verified: who.emailVerified, ...(a.email ? { email: a.email } : {}) };
+    return { subject: a.athleteId, tier: a.tier, roles, prefs: a.prefs ?? {}, verified: who.emailVerified, ...(a.email ? { email: a.email } : {}) };
   }
 
   const tiers = {
@@ -42,6 +42,8 @@ export function createAccounts({ identity, athletes, billing, adminToken }) {
       if (!target) throw Object.assign(new Error("no athlete with that id or email"), { code: "provider_not_found" });
       await athletes.setRoles(target.athleteId, roles);
     },
+    /** @param {string} athleteId @param {Record<string, unknown>} prefs */
+    async setPrefs(athleteId, prefs) { await athletes.setPrefs(athleteId, prefs); },
     /** @param {string} athleteId */
     async getTier(athleteId) { return (await athletes.get(athleteId))?.tier ?? null; },
   };

@@ -104,3 +104,14 @@ export function createLocalActivityStore({ root }) {
     async putSongInfo(song, info) { const d = await f.load(); (d.info ??= {})[song] = info; await f.save(d); },
   };
 }
+
+/** Local rating store. @param {{root: string}} o */
+export function createLocalRatingStore({ root }) {
+  const f = loader(join(root, "ratings.json"));
+  return {
+    /** @param {string} a */
+    async get(a) { return (await f.load())[a] ?? null; },
+    /** @param {string} a @param {any} rec */
+    async put(a, rec) { const d = await f.load(); d[a] = rec; await f.save(d); },
+  };
+}

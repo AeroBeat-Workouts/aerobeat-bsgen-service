@@ -17,6 +17,8 @@ import { ServiceError, toClientError } from "../domain/errors.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
 import { normalizeEvent, popularity, forYou } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
+import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
+import { randomUUID } from "node:crypto";
 
 /**
  * @typedef {object} ApiRequest
@@ -47,6 +49,8 @@ import { checkPlaylist } from "../domain/playlist-check.js";
  * @param {{has: (a: string, s: string) => Promise<boolean>, add: (a: string, s: string, via: string) => Promise<boolean>, countedToday: (a: string) => Promise<number>}} [deps.picks]
  *   When present, the limit counts first picks (cached or not), replays are free, and
  *   package downloads need an entitlement (picked, or served in a playlist).
+ * @param {{get: (a: string) => Promise<any>, put: (a: string, rec: any) => Promise<void>}} [deps.ratings]  Athlete rating records.
+ * @param {{presignPut: (key: string, maxBytes: number) => Promise<string>, presignGet: (key: string) => Promise<string>}} [deps.captures]  Capture file storage.
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
  * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
@@ -59,7 +63,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${ref.provider === "beatsaver" ? ref.mapId.toLowerCase() : ref.mapId}`;
   /** Popularity over 30 days, rebuilt at most once a day (cheap at current scale). */
@@ -103,7 +107,9 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         if (!me) throw new ServiceError("unauthenticated", "not signed in");
         const roles = me.roles ?? [];
         // devMode: the game shows its dev settings (hidden stats) for admin and dev accounts.
-        return { status: 200, body: { athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), ...(me.email ? { email: me.email } : {}) } };
+        const prefs = me.prefs ?? {};
+        // capture: recording is on for every signed-in athlete unless they opted out (Derrick, 2026-12-01).
+        return { status: 200, body: { athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, ...(me.email ? { email: me.email } : {}) } };
       }
 
       // POST /v1/billing/webhook   — Stripe (signature-verified, no athlete token)
@@ -341,8 +347,19 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         const principal = principalFromClaims(await resolveIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
         let e; try { e = normalizeEvent(request.body, principal.subject, Date.now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+        let rating = null;
+        if (ratings && e.kind === "song_play" && e.ratingKey && e.sections?.length) {
+          const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+          const playSeconds30d = {};
+          for (const x of await activity.recent(principal.subject, since)) if (x.ratingKey && x.durationSec) playSeconds30d[x.ratingKey] = (playSeconds30d[x.ratingKey] ?? 0) + x.durationSec;
+          playSeconds30d[e.ratingKey] = (playSeconds30d[e.ratingKey] ?? 0) + (e.durationSec ?? 0);
+          const out = applyPlay(await ratings.get(principal.subject), e, { now: Date.now(), playSeconds30d });
+          /** @type {any} */ (e).rating = { before: out.before, after: out.after };
+          await ratings.put(principal.subject, out.record);
+          rating = ratingView(out.record);
+        }
         await activity.add(e);
-        return { status: 201, body: { id: e.id } };
+        return { status: 201, body: { id: e.id, ...(rating ? { rating } : {}) } };
       }
 
       // GET /v1/stats/popular  (paid) — top playlists and songs by unique athletes, 30 days
@@ -372,6 +389,71 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         }
         const fy = forYou({ archive, events, library, popular: await popularRows(), catalogInfo: (s) => info.get(s), athleteId: principal.subject, day });
         return { status: 200, body: { name: fy.name, playlists: fy.playlists.map((x) => ({ ...x, playlist: x.playlist ? publicPlaylist(x.playlist) : null })) } };
+      }
+
+      // Athlete rating: GET /v1/rating, POST /v1/rating/claim, GET /v1/rating/history?days=90
+      if (parts[1] === "rating" && ratings) {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal) throw new ServiceError("unauthenticated", "not signed in");
+        if (request.method === "GET" && !parts[2]) return { status: 200, body: ratingView(await ratings.get(principal.subject)) };
+        if (request.method === "POST" && parts[2] === "claim") {
+          const rec = claimGuest(await ratings.get(principal.subject), /** @type {any} */ (request.body)?.ratings, Date.now());
+          if (!rec) throw new ServiceError("invalid_request", "this account already has a rating (claim works once, only for a new account)");
+          await ratings.put(principal.subject, rec);
+          return { status: 200, body: ratingView(rec) };
+        }
+        if (request.method === "GET" && parts[2] === "history" && activity) {
+          if (principal.tier !== "paid" && principal.tier !== "admin") throw new ServiceError("forbidden_tier", "Rating history is part of AeroBeat Premium.");
+          const days = Math.min(365, Math.max(1, Number(request.query?.days ?? 90)));
+          const ev = (await activity.recent(principal.subject, new Date(Date.now() - days * 86_400_000).toISOString())).filter((/** @type {any} */ x) => x.rating?.after !== undefined && x.rating?.after !== null);
+          const byDay = new Map();
+          for (const x of ev) byDay.set(`${x.at.slice(0, 10)}|${x.ratingKey}`, { day: x.at.slice(0, 10), ratingKey: x.ratingKey, R: x.rating.after });
+          return { status: 200, body: { days, points: [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)) } };
+        }
+      }
+
+      // PUT /v1/me/prefs  {captureOptOut?: boolean}  — athlete-controlled settings
+      if (request.method === "PUT" && parts[1] === "me" && parts[2] === "prefs" && tiers?.setPrefs) {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        const b = /** @type {any} */ (request.body) ?? {};
+        const prefs = {}; if (typeof b.captureOptOut === "boolean") prefs.captureOptOut = b.captureOptOut;
+        if (Object.keys(prefs).length === 0) throw new ServiceError("invalid_request", "known prefs: captureOptOut (boolean)");
+        await tiers.setPrefs(principal.subject, prefs);
+        return { status: 200, body: { prefs } };
+      }
+
+      // Captures: POST /v1/captures (presigned upload), POST /v1/captures/:id/complete (idempotent),
+      // GET /v1/captures?map=, GET /v1/captures/:id (presigned download)
+      if (parts[1] === "captures" && captures && activity) {
+        const me = /** @type {any} */ (await resolveIdentity(token));
+        const principal = principalFromClaims(me);
+        if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        const key = (/** @type {string} */ id) => `captures/${principal.subject}/${id}.bin.gz`;
+        if (request.method === "POST" && !parts[2]) {
+          if (me.prefs?.captureOptOut === true) throw new ServiceError("forbidden_tier", "Capture Data is turned off for this account.");
+          const captureId = randomUUID();
+          return { status: 201, body: { captureId, uploadUrl: await captures.presignPut(key(captureId), 10 * 1024 * 1024), expiresIn: 3600, maxBytes: 10 * 1024 * 1024 } };
+        }
+        if (request.method === "POST" && parts[2] && parts[3] === "complete") {
+          const id = parts[2];
+          if (!/^[0-9a-f-]{36}$/.test(id)) throw new ServiceError("invalid_request", "bad capture id");
+          const existing = (await activity.recent(principal.subject, "2000")).find((/** @type {any} */ x) => x.kind === "capture" && x.captureId === id);
+          if (existing) return { status: 200, body: { captureId: id, recorded: true, repeat: true } };
+          const b = /** @type {any} */ (request.body) ?? {};
+          let e; try { e = normalizeEvent({ ...b, kind: "capture", song: b.map, captureId: id }, principal.subject, Date.now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+          await activity.add(e);
+          return { status: 201, body: { captureId: id, recorded: true } };
+        }
+        if (request.method === "GET" && !parts[2]) {
+          const map = request.query?.map;
+          const list = (await activity.recent(principal.subject, "2000")).filter((/** @type {any} */ x) => x.kind === "capture" && (!map || x.song === map));
+          return { status: 200, body: { captures: list.map((/** @type {any} */ x) => ({ captureId: x.captureId, map: x.song, at: x.at, mode: x.mode, input: x.input, difficulty: x.difficulty, durationSec: x.durationSec, bytes: x.bytes })) } };
+        }
+        if (request.method === "GET" && parts[2]) {
+          if (!/^[0-9a-f-]{36}$/.test(parts[2])) throw new ServiceError("invalid_request", "bad capture id");
+          return { status: 200, body: { captureId: parts[2], downloadUrl: await captures.presignGet(key(parts[2])), expiresIn: 3600 } };
+        }
       }
 
       // GET /v1/library  — songs this athlete has added

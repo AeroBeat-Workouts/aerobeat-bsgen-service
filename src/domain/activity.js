@@ -5,8 +5,9 @@
 //
 // Events are validated here (known kinds, bounded fields) so stored data stays clean.
 
-export const ACTIVITY_SCHEMA = 1;
-const KINDS = new Set(["song_play", "playlist_play"]);
+export const ACTIVITY_SCHEMA = 2;
+const KINDS = new Set(["song_play", "playlist_play", "capture"]);
+export const RATING_KEYS = ["flow-webcam", "flow-vr", "boxing-webcam", "boxing-vr"];
 const MODES = new Set(["flow", "boxing"]);
 const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]);
 
@@ -26,6 +27,7 @@ export function normalizeEvent(b, athleteId, now) {
   if (!KINDS.has(b.kind)) bad(`kind must be one of ${[...KINDS].join(", ")}`);
   if (b.kind === "song_play" && typeof b.song !== "string") bad("song_play needs song (provider:id)");
   if (b.kind === "playlist_play" && typeof b.playlist !== "string") bad("playlist_play needs playlist");
+  if (b.ratingKey !== undefined && !RATING_KEYS.includes(b.ratingKey)) bad("unknown ratingKey");
   if (b.mode !== undefined && !MODES.has(b.mode)) bad("unknown mode");
   if (b.input !== undefined && !INPUTS.has(b.input)) bad("unknown input");
   const num = (/** @type {any} */ v, /** @type {number} */ max) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined);
@@ -40,6 +42,14 @@ export function normalizeEvent(b, athleteId, now) {
     ...(typeof b.difficulty === "string" ? { difficulty: b.difficulty.slice(0, 20) } : {}),
     ...(b.score && typeof b.score === "object" ? { score: Object.fromEntries(["points", "accuracy", "combo"].map((k) => [k, num(b.score[k], 1e9)]).filter(([, v]) => v !== undefined)) } : {}),
     ...(num(b.calories, 10000) !== undefined ? { calories: num(b.calories, 10000) } : {}),
+    // v2 (athlete score): per-section results feed the rating on the server.
+    ...(RATING_KEYS.includes(b.ratingKey) ? { ratingKey: b.ratingKey } : {}),
+    ...(Array.isArray(b.sections) ? { sections: b.sections.slice(0, 64).map((/** @type {any} */ x) => ({ stars: num(x?.stars, 10), notes: num(x?.notes, 10000), s: num(x?.s, 1) }))
+      .filter((/** @type {any} */ x) => x.stars !== undefined && x.notes !== undefined && x.s !== undefined) } : {}),
+    ...(num(b.accuracy, 100) !== undefined ? { accuracy: num(b.accuracy, 100) } : {}),
+    ...(num(b.avgStars, 10) !== undefined ? { avgStars: num(b.avgStars, 10) } : {}),
+    ...(b.captureId ? { captureId: String(b.captureId).slice(0, 64) } : {}),
+    ...(typeof b.bytes === "number" ? { bytes: num(b.bytes, 20e6) } : {}),
   };
 }
 
