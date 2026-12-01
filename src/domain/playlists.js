@@ -80,11 +80,34 @@ export function createPlaylists({ store, settings, now = Date.now }) {
       await store.put({ ...p, status: existing?.status ?? "draft", log });
     },
 
+    /** Store a mechanical check report on the playlist. @param {string} id @param {any} report @param {string} by */
+    async saveCheck(id, report, by) {
+      const p = await store.get(id);
+      if (!p) throw Object.assign(new Error("no such playlist"), { code: "provider_not_found" });
+      /** @type {any} */ (p).checks = [...(/** @type {any} */ (p).checks ?? []), { ...report, by }].slice(-10);
+      await store.put(p);
+      return p;
+    },
+
     /** @param {string} id @param {keyof typeof STATUS_FLOW} to @param {{by: string, reason?: string, evidence?: string, date?: string}} meta */
     async transition(id, to, meta) {
       const p = await store.get(id);
       if (!p) throw Object.assign(new Error("no such playlist"), { code: "provider_not_found" });
       if (!(STATUS_FLOW[p.status] ?? []).includes(to)) throw Object.assign(new Error(`cannot move ${p.status} → ${to}`), { code: "invalid_request" });
+      // Hand-off rules: the curator submits with its own passing check; a *different* actor
+      // (the reviewer) approves with its own passing check and E2E evidence; any rejection
+      // or change request needs a reason.
+      const fail = (/** @type {string} */ m) => { throw Object.assign(new Error(m), { code: "invalid_request" }); };
+      const checks = /** @type {any[]} */ (/** @type {any} */ (p).checks ?? []);
+      const lastBy = (/** @type {string} */ who) => checks.filter((c) => c.by === who).at(-1);
+      const submitter = [...p.log].reverse().find((l) => l.to === "submitted")?.by;
+      if (to === "submitted" && !lastBy(meta.by)?.passed) fail("submit needs a passing check run by the submitter");
+      if (to === "approved") {
+        if (meta.by === submitter) fail("the reviewer must be a different actor from the curator");
+        if (!lastBy(meta.by)?.passed) fail("approve needs a passing check run by the reviewer");
+        if (!meta.evidence) fail("approve needs evidence (game E2E result)");
+      }
+      if ((to === "changes_requested" || to === "rejected") && !meta.reason) fail("a reason is required");
       if (to === "scheduled") {
         const date = meta.date ?? p.date;
         if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Object.assign(new Error("scheduling needs a date (YYYY-MM-DD)"), { code: "invalid_request" });

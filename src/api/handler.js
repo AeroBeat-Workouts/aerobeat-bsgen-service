@@ -16,6 +16,7 @@
 import { ServiceError, toClientError } from "../domain/errors.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
 import { normalizeEvent, popularity, forYou } from "../domain/activity.js";
+import { checkPlaylist } from "../domain/playlist-check.js";
 
 /**
  * @typedef {object} ApiRequest
@@ -139,6 +140,21 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
           const by = String(request.headers?.["x-aerobeat-actor"] ?? "admin");
           if (request.method === "GET" && !parts[3]) return { status: 200, body: { playlists: await playlists.store.all() } };
           if (request.method === "POST" && !parts[3]) { await playlists.createDraft(/** @type {any} */ (request.body), by); return { status: 200, body: await playlists.get(/** @type {any} */ (request.body).id) }; }
+          if (request.method === "POST" && parts[4] === "check") {
+            const p = await playlists.get(parts[3]);
+            if (!p) throw new ServiceError("provider_not_found", "no such playlist");
+            const all = await playlists.store.all();
+            const ref = p.date ? Date.parse(`${p.date}T00:00:00Z`) : Date.now();
+            const recentSongs = new Set(all.filter((/** @type {any} */ x) => x.id !== p.id && x.date && x.status === "scheduled" && Math.abs(Date.parse(`${x.date}T00:00:00Z`) - ref) < 84 * 86_400_000)
+              .flatMap((/** @type {any} */ x) => x.songs.map((/** @type {any} */ s) => `${s.provider}:${s.provider === "beatsaver" ? String(s.mapId).toLowerCase() : s.mapId}`)));
+            const report = await checkPlaylist({
+              playlist: p, settings: settings ? await settings.all() : {}, recentSongs,
+              lookupChart: async (s) => { const r = await pipeline.lookup(s, {}); return { hit: r.hit, difficulties: r.hit ? r.record.difficulties : [] }; },
+              songInfo: async (k) => (fetchSongInfo ? fetchSongInfo(k) : null),
+            });
+            await playlists.saveCheck(p.id, report, by);
+            return { status: 200, body: report };
+          }
           if (request.method === "POST" && parts[4] === "status") {
             const b = /** @type {any} */ (request.body) ?? {};
             try { return { status: 200, body: await playlists.transition(parts[3], b.to, { by, reason: b.reason, evidence: b.evidence, date: b.date }) }; }

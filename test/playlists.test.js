@@ -20,7 +20,11 @@ async function harness() {
   const call = (method, path, tok, body) => api.handle({ method, path, headers: tok ? { authorization: `Bearer ${tok}`, "x-aerobeat-actor": "test" } : {}, body });
   const make = async (id, date, songs) => {
     await call("POST", "/v1/admin/playlists", "t-admin", { id, title: id, songs: songs.map((m) => ({ provider: "beatsaver", mapId: m })) });
-    for (const to of ["submitted", "approved", "derrick_pending"]) assert.equal((await call("POST", `/v1/admin/playlists/${id}/status`, "t-admin", { to })).status, 200);
+    await playlists.saveCheck(id, { passed: true, results: [] }, "curator");
+    await playlists.transition(id, "submitted", { by: "curator" });
+    await playlists.saveCheck(id, { passed: true, results: [] }, "reviewer");
+    await playlists.transition(id, "approved", { by: "reviewer", evidence: "e2e ok" });
+    await playlists.transition(id, "derrick_pending", { by: "reviewer" });
     return call("POST", `/v1/admin/playlists/${id}/status`, "t-admin", { to: "scheduled", date });
   };
   return { call, make, playlists };
@@ -62,4 +66,22 @@ test("an empty daily slot falls back to the oldest archive playlist", async () =
   await h.make("a", "2026-12-01", ["x"]); await h.make("b", "2026-12-05", ["y"]);
   const d = /** @type {any} */ ((await h.call("GET", "/v1/playlists/daily")).body);
   assert.equal(d.id, "a"); assert.equal(d.fallback, true);
+});
+
+test("hand-off rules: passing checks, a different reviewer, evidence, reasons", async () => {
+  const h = await harness();
+  const p = h.playlists;
+  await p.createDraft({ id: "h", title: "H", songs: [{ provider: "beatsaver", mapId: "a" }] }, "curator");
+  await assert.rejects(() => p.transition("h", "submitted", { by: "curator" }), /passing check/);
+  await p.saveCheck("h", { passed: false, results: [] }, "curator");
+  await assert.rejects(() => p.transition("h", "submitted", { by: "curator" }), /passing check/);
+  await p.saveCheck("h", { passed: true, results: [] }, "curator");
+  await p.transition("h", "submitted", { by: "curator" });
+  await p.saveCheck("h", { passed: true, results: [] }, "curator");
+  await assert.rejects(() => p.transition("h", "approved", { by: "curator", evidence: "x" }), /different actor/);
+  await p.saveCheck("h", { passed: true, results: [] }, "reviewer");
+  await assert.rejects(() => p.transition("h", "approved", { by: "reviewer" }), /evidence/);
+  await assert.rejects(() => p.transition("h", "changes_requested", { by: "reviewer" }), /reason/);
+  const done = await p.transition("h", "changes_requested", { by: "reviewer", reason: "song 2 too slow" });
+  assert.equal(done.log.at(-1).reason, "song 2 too slow");
 });
