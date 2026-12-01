@@ -13,6 +13,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join, basename } from "node:path";
+import { unzipSync } from "fflate";
 
 const run = promisify(execFile);
 
@@ -62,17 +63,15 @@ export async function extractAudio(archivePath, outDir) {
   const safeName = basename(declared);
   await mkdir(outDir, { recursive: true });
   const dest = join(outDir, safeName);
-  try {
-    const { stdout } = await run("unzip", ["-p", archivePath, declared], {
-      encoding: "buffer",
-      maxBuffer: 128 * 1024 * 1024,
-    });
-    await writeFile(dest, stdout);
-  } catch {
+  // Read the entry in memory: `unzip` treats [] * ? in names as wildcards, so songs
+  // like "Bangarang [Official Audio].egg" were reported missing.
+  const entries = unzipSync(new Uint8Array(await readFile(archivePath)), { filter: (f) => f.name === declared });
+  if (!entries[declared]) {
     throw Object.assign(new Error(`declared audio "${declared}" is missing from the archive`), {
       code: "audio_unavailable",
     });
   }
+  await writeFile(dest, entries[declared]);
 
   // Sanity check: a zero-byte audio file will fail later in a confusing way.
   const bytes = await readFile(dest);
