@@ -45,14 +45,19 @@ import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domai
  * @param {{has: (a: string, s: string) => Promise<boolean>, add: (a: string, s: string, via: string) => Promise<boolean>, countedToday: (a: string) => Promise<number>}} [deps.picks]
  *   When present, the limit counts first picks (cached or not), replays are free, and
  *   package downloads need an entitlement (picked, or served in a playlist).
- * @param {{isServed: (song: string, athleteId: string | null, via: string) => Promise<boolean>}} [deps.playlists]
+ * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
  * @param {() => Promise<unknown>} [deps.onQueued]  Called after new work is queued (e.g. start a GPU worker). Errors are ignored.
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
+/** Playlist as athletes see it (no review log). @param {any} p */
+function publicPlaylist(p) {
+  return { id: p.id, title: p.title, theme: p.theme, date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
+}
+
 export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${ref.provider === "beatsaver" ? ref.mapId.toLowerCase() : ref.mapId}`;
-  const isServed = (/** @type {string} */ song, /** @type {string | null} */ who, /** @type {string} */ via) => playlists ? playlists.isServed(song, who, via) : Promise.resolve(false);
+  const isServed = (/** @type {string} */ song, /** @type {string | null} */ who, /** @type {string} */ via, /** @type {string | undefined} */ tier) => playlists ? playlists.isServed(song, who, via, tier) : Promise.resolve(false);
   const inline = options.inline ?? !usage;
   /** @param {string} subject */
   const readUsage = async (subject) => usage ? usage.read(subject) : { coldToday: usedToday ? await usedToday(subject) : 0, youtubeThisHour: 0 };
@@ -115,6 +120,21 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         const principal = principalFromClaims(await resolveIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "admin actions need a signed-in admin");
         if (principal.tier !== "admin") throw new ServiceError("forbidden_tier", "admin actions need an admin account");
+        // Curation: POST /v1/admin/playlists (save draft), POST /v1/admin/playlists/:id/status
+        // {to, reason?, evidence?, date?}, GET /v1/admin/playlists, GET /v1/admin/calendar
+        if (parts[2] === "playlists" && playlists) {
+          const by = String(request.headers?.["x-aerobeat-actor"] ?? "admin");
+          if (request.method === "GET" && !parts[3]) return { status: 200, body: { playlists: await playlists.store.all() } };
+          if (request.method === "POST" && !parts[3]) { await playlists.createDraft(/** @type {any} */ (request.body), by); return { status: 200, body: await playlists.get(/** @type {any} */ (request.body).id) }; }
+          if (request.method === "POST" && parts[4] === "status") {
+            const b = /** @type {any} */ (request.body) ?? {};
+            try { return { status: 200, body: await playlists.transition(parts[3], b.to, { by, reason: b.reason, evidence: b.evidence, date: b.date }) }; }
+            catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+          }
+        }
+        if (parts[2] === "calendar" && playlists && request.method === "GET") {
+          return { status: 200, body: { today: await playlists.today(), bufferDays: await playlists.bufferDays() } };
+        }
         // GET/PUT /v1/admin/settings  — server-side knobs (no code change needed)
         if (parts[2] === "settings" && settings) {
           if (request.method === "GET") return { status: 200, body: await settings.all() };
@@ -215,7 +235,7 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         if (picks) {
           const who = principalFromClaims(await resolveIdentity(token));
           const song = songKey(ref);
-          const ok = who?.tier === "admin" || (who && await picks.has(who.subject, song)) || await isServed(song, who?.subject ?? null, "any");
+          const ok = who?.tier === "admin" || (who && await picks.has(who.subject, song)) || await isServed(song, who?.subject ?? null, "any", who?.tier);
           if (!ok) throw new ServiceError("forbidden_tier", "Pick this song first (POST /v1/picks), or play it from a playlist.");
         }
         const bytes = await pipeline.fetchPackage(result.record);
@@ -243,11 +263,11 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         const principal = principalFromClaims(await resolveIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "Sign in to pick songs. The daily playlist works without an account.");
         const song = songKey(ref);
-        const via = ["daily", "recommended"].includes(body.via) ? body.via : "pick";
+        const via = ["daily", "playlist", "recommended"].includes(body.via) ? body.via : "pick";
         const cfg = await settings.all();
         let counted = false;
         if (!(await picks.has(principal.subject, song))) {
-          const free = via !== "pick" && await isServed(song, principal.subject, via);
+          const free = via !== "pick" && await isServed(song, principal.subject, via, principal.tier);
           if (!free) {
             const cap = Number(cfg[`tiers.${principal.tier}.dailyNewSongs`] ?? 0);
             if (cap <= 0) throw new ServiceError("forbidden_tier", "Free accounts play the daily playlist. Upgrade to pick any song.");
@@ -269,6 +289,34 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         }
         if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
         return { status: 202, headers: { location: `/v1/requests/${submitted.jobId}` }, body: { state: submitted.state, counted, jobId: submitted.jobId, chartKey: submitted.chartKey } };
+      }
+
+      // GET /v1/library  — songs this athlete has added
+      if (request.method === "GET" && parts[1] === "library" && picks) {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal) throw new ServiceError("unauthenticated", "not signed in");
+        return { status: 200, body: { songs: await picks.list(principal.subject) } };
+      }
+
+      // Playlists: GET /v1/playlists/daily (anyone), /v1/playlists (archive, paid), /v1/playlists/:id
+      if (request.method === "GET" && parts[1] === "playlists" && playlists) {
+        if (parts[2] === "daily") {
+          const d = await playlists.daily();
+          if (!d) throw new ServiceError("provider_not_found", "no daily playlist today");
+          return { status: 200, body: publicPlaylist(d) };
+        }
+        const principal = principalFromClaims(await resolveIdentity(token));
+        const paid = principal?.tier === "paid" || principal?.tier === "admin";
+        if (!parts[2]) {
+          if (!paid) throw new ServiceError("forbidden_tier", "The playlist archive is part of AeroBeat Premium.");
+          return { status: 200, body: { playlists: (await playlists.archive()).map(publicPlaylist) } };
+        }
+        const p = await playlists.get(parts[2]);
+        const d = await playlists.daily();
+        const released = p && (await playlists.archive()).some((/** @type {any} */ x) => x.id === p.id);
+        if (!p || (!released && principal?.tier !== "admin")) throw new ServiceError("provider_not_found", "no such playlist");
+        if (!paid && d?.id !== p.id) throw new ServiceError("forbidden_tier", "The playlist archive is part of AeroBeat Premium.");
+        return { status: 200, body: principal?.tier === "admin" ? p : publicPlaylist(p) };
       }
 
       // GET /v1/picks/today  — how many counted picks the athlete has left today

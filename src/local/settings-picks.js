@@ -51,10 +51,30 @@ export function createLocalPickStore({ root, now = Date.now }) {
       if (d[k]) return false;
       d[k] = { at: now(), day: day(now()), via }; await f.save(d); return true;
     },
+    /** Library: every song this athlete has added. @param {string} athleteId */
+    async list(athleteId) {
+      return Object.entries(await f.load()).filter(([k]) => k.startsWith(`${athleteId}|`)).map(([k, v]) => ({ song: k.slice(athleteId.length + 1), addedAt: new Date(v.at).toISOString(), via: v.via }));
+    },
     /** Counted (non-free) picks today. @param {string} athleteId */
     async countedToday(athleteId) {
       const today = day(now());
       return Object.entries(await f.load()).filter(([k, v]) => k.startsWith(`${athleteId}|`) && v.day === today && v.via === "pick").length;
     },
+  };
+}
+
+/** Local PlaylistStore. @param {{root: string}} o */
+export function createLocalPlaylistStore({ root }) {
+  const f = loader(join(root, "playlists.json"));
+  return {
+    /** @param {any} p */
+    async put(p) { const d = await f.load(); d[`p:${p.id}`] = p; await f.save(d); },
+    /** @param {string} id */
+    async get(id) { return (await f.load())[`p:${id}`] ?? null; },
+    async all() { return Object.entries(await f.load()).filter(([k]) => k.startsWith("p:")).map(([, v]) => v); },
+    /** @param {string} date @param {string | null} id */
+    async setDay(date, id) { const d = await f.load(); if (id) d[`d:${date}`] = id; else delete d[`d:${date}`]; await f.save(d); },
+    /** @param {string} date */
+    async getDay(date) { return (await f.load())[`d:${date}`] ?? null; },
   };
 }
