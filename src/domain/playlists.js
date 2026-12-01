@@ -77,7 +77,22 @@ export function createPlaylists({ store, settings, now = Date.now }) {
       const existing = await store.get(p.id);
       if (existing && existing.status !== "draft" && existing.status !== "changes_requested") throw Object.assign(new Error(`playlist ${p.id} is ${existing.status}`), { code: "invalid_request" });
       const log = [...(existing?.log ?? []), { at: new Date(now()).toISOString(), by, from: existing?.status ?? "none", to: existing?.status ?? "draft", reason: "draft saved" }];
-      await store.put({ ...p, status: existing?.status ?? "draft", log });
+      // themeNotes: the curator's "why" for this playlist (free text + tags), kept for
+      // future per-playlist theme design. Admin-only; athletes don't see it.
+      const tn = /** @type {any} */ (p).themeNotes;
+      const themeNotes = tn && typeof tn === "object" ? { text: String(tn.text ?? "").slice(0, 2000), tags: Array.isArray(tn.tags) ? tn.tags.map((/** @type {any} */ t) => String(t).trim().toLowerCase().slice(0, 40)).filter(Boolean).slice(0, 20) : [] }
+        : typeof tn === "string" ? { text: tn.slice(0, 2000), tags: [] } : /** @type {any} */ (existing)?.themeNotes;
+      await store.put({ ...p, ...(themeNotes ? { themeNotes } : {}), status: existing?.status ?? "draft", log });
+    },
+
+    /** Update only themeNotes (any status; it never changes what athletes play). @param {string} id @param {any} tn @param {string} by */
+    async setThemeNotes(id, tn, by) {
+      const p = await store.get(id);
+      if (!p) throw Object.assign(new Error("no such playlist"), { code: "provider_not_found" });
+      /** @type {any} */ (p).themeNotes = { text: String(tn?.text ?? "").slice(0, 2000), tags: Array.isArray(tn?.tags) ? tn.tags.map((/** @type {any} */ t) => String(t).trim().toLowerCase().slice(0, 40)).filter(Boolean).slice(0, 20) : [] };
+      p.log.push({ at: new Date(now()).toISOString(), by, from: p.status, to: p.status, reason: "theme notes updated" });
+      await store.put(p);
+      return p;
     },
 
     /** Store a mechanical check report on the playlist. @param {string} id @param {any} report @param {string} by */

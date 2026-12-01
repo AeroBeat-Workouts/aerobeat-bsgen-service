@@ -148,6 +148,10 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
           const by = String(request.headers?.["x-aerobeat-actor"] ?? "admin");
           if (request.method === "GET" && !parts[3]) return { status: 200, body: { playlists: await playlists.store.all() } };
           if (request.method === "POST" && !parts[3]) { await playlists.createDraft(/** @type {any} */ (request.body), by); return { status: 200, body: await playlists.get(/** @type {any} */ (request.body).id) }; }
+          if (request.method === "PUT" && parts[4] === "theme-notes") {
+            try { return { status: 200, body: await playlists.setThemeNotes(parts[3], request.body, by) }; }
+            catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+          }
           if (request.method === "POST" && parts[4] === "check") {
             const p = await playlists.get(parts[3]);
             if (!p) throw new ServiceError("provider_not_found", "no such playlist");

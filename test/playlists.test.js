@@ -85,3 +85,12 @@ test("hand-off rules: passing checks, a different reviewer, evidence, reasons", 
   const done = await p.transition("h", "changes_requested", { by: "reviewer", reason: "song 2 too slow" });
   assert.equal(done.log.at(-1).reason, "song 2 too slow");
 });
+
+test("themeNotes: saved with a draft, editable any time, admin-only", async () => {
+  const h = await harness();
+  await h.call("POST", "/v1/admin/playlists", "t-admin", { id: "tn", title: "T", songs: [{ provider: "beatsaver", mapId: "a" }], themeNotes: { text: "first snow", tags: ["Winter", "aurora"] } });
+  assert.deepEqual((await h.playlists.get("tn")).themeNotes, { text: "first snow", tags: ["winter", "aurora"] });
+  assert.equal((await h.call("PUT", "/v1/admin/playlists/tn/theme-notes", "t-admin", { text: "night sky", tags: ["night sky"] })).status, 200);
+  assert.equal((await h.playlists.get("tn")).themeNotes.text, "night sky");
+  assert.equal((await h.call("PUT", "/v1/admin/playlists/tn/theme-notes", "t-paid", { text: "x" })).status, 403);
+});
