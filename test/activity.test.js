@@ -67,4 +67,6 @@ test("community totals: weekly athletes per playlist, punches and minutes, globa
   assert.deepEqual(r.global, { athletes: 3, plays: 2, minutes: 5, punches: 500 });
   const q = /** @type {any} */ ((await h.api.handle({ method: "GET", path: "/v1/community", query: { playlist: "edm", region: "US" }, headers: {} })).body);
   assert.equal(q.playlist.athletes, 2); assert.equal(q.region.punches, 300);
+  const sq = /** @type {any} */ ((await h.api.handle({ method: "GET", path: "/v1/community", query: { song: "beatsaver:1" }, headers: {} })).body);
+  assert.deepEqual(sq.song, { id: "beatsaver:1", athletes: 1, plays: 1, minutes: 3, punches: 300 });
 });

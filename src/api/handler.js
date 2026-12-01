@@ -386,9 +386,11 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
           await activity.putPopularity(key, /** @type {any} */ (rows)); cur = { at: new Date().toISOString(), rows };
         }
         const t = /** @type {any} */ (cur.rows);
-        const pl = request.query?.playlist, rg = request.query?.region;
+        const pl = request.query?.playlist, rg = request.query?.region, sg = request.query?.song;
+        const zero = { athletes: 0, plays: 0, minutes: 0, punches: 0 };
         return { status: 200, body: { window: `${days}d`, updatedAt: cur.at, global: t.global,
           ...(rg ? { region: { code: rg, ...(t.regions[rg] ?? { athletes: 0, plays: 0, minutes: 0, punches: 0 }) } } : {}),
+          ...(sg ? { song: { id: sg, ...((t.songs ?? {})[sg] ?? zero) } } : {}),
           ...(pl ? { playlist: { id: pl, ...(t.playlists[pl] ?? { athletes: 0, plays: 0, minutes: 0, punches: 0 }) } } : {}) } };
       }
 
