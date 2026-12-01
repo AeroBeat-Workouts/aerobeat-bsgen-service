@@ -18,7 +18,7 @@ export const STATUS_FLOW = Object.freeze({
 });
 
 /**
- * @typedef {{id: string, title: string, theme?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number}[],
+ * @typedef {{id: string, title: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number}[],
  *   status: keyof typeof STATUS_FLOW, date?: string, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string}[]}} Playlist
  * @typedef {{put: (p: Playlist) => Promise<void>, get: (id: string) => Promise<Playlist | null>, all: () => Promise<Playlist[]>,
  *   setDay: (date: string, id: string | null) => Promise<void>, getDay: (date: string) => Promise<string | null>}} PlaylistStore
@@ -82,13 +82,17 @@ export function createPlaylists({ store, settings, now = Date.now }) {
       const tn = /** @type {any} */ (p).themeNotes;
       const themeNotes = tn && typeof tn === "object" ? { text: String(tn.text ?? "").slice(0, 2000), tags: Array.isArray(tn.tags) ? tn.tags.map((/** @type {any} */ t) => String(t).trim().toLowerCase().slice(0, 40)).filter(Boolean).slice(0, 20) : [] }
         : typeof tn === "string" ? { text: tn.slice(0, 2000), tags: [] } : /** @type {any} */ (existing)?.themeNotes;
-      await store.put({ ...p, ...(themeNotes ? { themeNotes } : {}), status: existing?.status ?? "draft", log });
+      // themeId: kebab-case theme catalog id (aerobeat-web-contracts playlistThemeFieldName).
+      const themeId = typeof /** @type {any} */ (p).themeId === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(/** @type {any} */ (p).themeId) ? /** @type {any} */ (p).themeId : /** @type {any} */ (existing)?.themeId;
+      if (/** @type {any} */ (p).themeId !== undefined && !themeId) throw Object.assign(new Error("themeId must be kebab-case, e.g. winter-holidays"), { code: "invalid_request" });
+      await store.put({ ...p, ...(themeNotes ? { themeNotes } : {}), ...(themeId ? { themeId } : {}), status: existing?.status ?? "draft", log });
     },
 
     /** Update only themeNotes (any status; it never changes what athletes play). @param {string} id @param {any} tn @param {string} by */
     async setThemeNotes(id, tn, by) {
       const p = await store.get(id);
       if (!p) throw Object.assign(new Error("no such playlist"), { code: "provider_not_found" });
+      if (tn?.themeId !== undefined) { if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(tn.themeId))) throw Object.assign(new Error("themeId must be kebab-case"), { code: "invalid_request" }); /** @type {any} */ (p).themeId = tn.themeId; }
       /** @type {any} */ (p).themeNotes = { text: String(tn?.text ?? "").slice(0, 2000), tags: Array.isArray(tn?.tags) ? tn.tags.map((/** @type {any} */ t) => String(t).trim().toLowerCase().slice(0, 40)).filter(Boolean).slice(0, 20) : [] };
       p.log.push({ at: new Date(now()).toISOString(), by, from: p.status, to: p.status, reason: "theme notes updated" });
       await store.put(p);

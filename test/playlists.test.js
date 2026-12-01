@@ -94,3 +94,11 @@ test("themeNotes: saved with a draft, editable any time, admin-only", async () =
   assert.equal((await h.playlists.get("tn")).themeNotes.text, "night sky");
   assert.equal((await h.call("PUT", "/v1/admin/playlists/tn/theme-notes", "t-paid", { text: "x" })).status, 403);
 });
+
+test("themeId: kebab-case, kept on draft, returned to athletes", async () => {
+  const h = await harness();
+  assert.equal((await h.call("POST", "/v1/admin/playlists", "t-admin", { id: "ti", title: "T", themeId: "Winter Holidays", songs: [{ provider: "beatsaver", mapId: "a" }] })).status, 400);
+  await h.make("ti", "2026-12-10", ["a"]);
+  await h.playlists.setThemeNotes("ti", { text: "x", themeId: "winter-holidays" }, "curator");
+  assert.equal(/** @type {any} */ ((await h.call("GET", "/v1/playlists/daily")).body).themeId, "winter-holidays");
+});

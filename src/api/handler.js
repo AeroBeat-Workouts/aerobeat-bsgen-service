@@ -60,7 +60,7 @@ import { randomUUID } from "node:crypto";
 
 /** Playlist as athletes see it (no review log). @param {any} p */
 function publicPlaylist(p) {
-  return { id: p.id, title: p.title, theme: p.theme, date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
+  return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
 }
 
 export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, options = {} }) {
