@@ -40,3 +40,29 @@ function beatsToSeconds(timing) {
     return t;
   };
 }
+
+/**
+ * Repair what is safe to repair: drop notes that start after the audio ends when the
+ * overshoot is small (bsgen sometimes places a final note or two past the end). Large
+ * overshoots mean the timing is wrong for the whole chart; those are left for rejection.
+ * @param {any} bundle @param {number} [maxTrimSeconds]
+ * @returns {{bundle: any, trimmed: number, ok: boolean, problems: string[]}}
+ */
+export function trimPastAudio(bundle, maxTrimSeconds = 5) {
+  const am = bundle.audioManifest ?? {};
+  const audioEnd = Number(am.sourceDurationSeconds ?? 0) + Number(am.edits?.leadSeconds ?? 0);
+  let trimmed = 0;
+  if (audioEnd > 0) {
+    for (const p of bundle.packages ?? []) {
+      const toSec = beatsToSeconds(p.package?.song?.timing);
+      for (const c of p.package?.charts ?? []) {
+        const beats = c.beats ?? [];
+        const last = beats.length ? toSec(Math.max(...beats.map((/** @type {any} */ b) => Math.max(Number(b.start), Number(b.end ?? b.start))))) : 0;
+        if (last <= audioEnd + 0.25 || last > audioEnd + maxTrimSeconds) continue;
+        const kept = beats.filter((/** @type {any} */ b) => toSec(Math.max(Number(b.start), Number(b.end ?? b.start))) <= audioEnd);
+        trimmed += beats.length - kept.length; c.beats = kept;
+      }
+    }
+  }
+  return { bundle, trimmed, ...chartSanity(bundle) };
+}

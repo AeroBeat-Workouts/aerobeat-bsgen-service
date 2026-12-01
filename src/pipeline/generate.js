@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
 import { gzipSync, gunzipSync } from "node:zlib";
+import { trimPastAudio } from "../domain/chart-sanity.js";
 import { unzipSync, zipSync } from "fflate";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -134,6 +135,10 @@ export function createPipeline(deps) {
           const manifestJson = JSON.parse((await run("unzip", ["-p", join(runDir, "charts.zip"), MANIFEST_ENTRY])).stdout);
           const { audioContentHash: _bsgenSongHash, ...convertedCharts } = converted;
           const bundle = { ...convertedCharts, audioManifest: manifestJson, rawChartsKey: rawKey };
+          // Small overshoots past the audio end are trimmed; anything still wrong is refused
+          // (the song could never finish, or a difficulty would be empty).
+          const sane = trimPastAudio(bundle);
+          if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
           const packageKey = `converted/${key}.json.gz`;
           const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
 
@@ -251,6 +256,10 @@ export function createPipeline(deps) {
     });
     const { audioContentHash: _placeholder, ...convertedCharts } = converted;
     const bundle = { ...convertedCharts, audioManifest: prior.audioManifest, rawChartsKey: sibling.rawChartsKey };
+    // Small overshoots past the audio end are trimmed; anything still wrong is refused
+    // (the song could never finish, or a difficulty would be empty).
+    const sane = trimPastAudio(bundle);
+    if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
     const packageKey = `converted/${key}.json.gz`;
     const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
     const record = {

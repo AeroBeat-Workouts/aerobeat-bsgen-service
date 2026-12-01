@@ -22,7 +22,7 @@ const run = promisify(execFile);
 
 async function tone(dir) {
   const p = join(dir, "song.ogg");
-  await run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=500:duration=3", "-c:a", "libvorbis", p]);
+  await run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=500:duration=300", "-c:a", "libvorbis", p]);
   return new Uint8Array(await readFile(p));
 }
 
