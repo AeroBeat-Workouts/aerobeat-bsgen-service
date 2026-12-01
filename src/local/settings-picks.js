@@ -78,3 +78,24 @@ export function createLocalPlaylistStore({ root }) {
     async getDay(date) { return (await f.load())[`d:${date}`] ?? null; },
   };
 }
+
+/** Local ActivityStore + song-info cache. @param {{root: string}} o */
+export function createLocalActivityStore({ root }) {
+  const f = loader(join(root, "activity.json"));
+  return {
+    /** @param {any} e */
+    async add(e) { const d = await f.load(); (d.events ??= []).push(e); await f.save(d); },
+    /** @param {string} a @param {string} since */
+    async recent(a, since) { return ((await f.load()).events ?? []).filter((/** @type {any} */ e) => e.athleteId === a && e.at >= since); },
+    /** @param {string} since */
+    async since(since) { return ((await f.load()).events ?? []).filter((/** @type {any} */ e) => e.at >= since); },
+    /** @param {string} w @param {any[]} rows */
+    async putPopularity(w, rows) { const d = await f.load(); (d.pop ??= {})[w] = { at: new Date().toISOString(), rows }; await f.save(d); },
+    /** @param {string} w */
+    async getPopularity(w) { return (await f.load()).pop?.[w] ?? null; },
+    /** @param {string} song */
+    async getSongInfo(song) { return (await f.load()).info?.[song] ?? null; },
+    /** @param {string} song @param {any} info */
+    async putSongInfo(song, info) { const d = await f.load(); (d.info ??= {})[song] = info; await f.save(d); },
+  };
+}

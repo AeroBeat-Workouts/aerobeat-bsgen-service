@@ -15,6 +15,7 @@
 
 import { ServiceError, toClientError } from "../domain/errors.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
+import { normalizeEvent, popularity, forYou } from "../domain/activity.js";
 
 /**
  * @typedef {object} ApiRequest
@@ -45,18 +46,30 @@ import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domai
  * @param {{has: (a: string, s: string) => Promise<boolean>, add: (a: string, s: string, via: string) => Promise<boolean>, countedToday: (a: string) => Promise<number>}} [deps.picks]
  *   When present, the limit counts first picks (cached or not), replays are free, and
  *   package downloads need an entitlement (picked, or served in a playlist).
+ * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
+ * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
  * @param {() => Promise<unknown>} [deps.onQueued]  Called after new work is queued (e.g. start a GPU worker). Errors are ignored.
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
+
 /** Playlist as athletes see it (no review log). @param {any} p */
 function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${ref.provider === "beatsaver" ? ref.mapId.toLowerCase() : ref.mapId}`;
+  /** Popularity over 30 days, rebuilt at most once a day (cheap at current scale). */
+  async function popularRows() {
+    if (!activity) return [];
+    const cur = await activity.getPopularity("30d");
+    if (cur && Date.now() - Date.parse(cur.at) < 86_400_000) return cur.rows;
+    const rows = popularity(await activity.since(new Date(Date.now() - 30 * 86_400_000).toISOString()));
+    await activity.putPopularity("30d", rows);
+    return rows;
+  }
   const isServed = (/** @type {string} */ song, /** @type {string | null} */ who, /** @type {string} */ via, /** @type {string | undefined} */ tier) => playlists ? playlists.isServed(song, who, via, tier) : Promise.resolve(false);
   const inline = options.inline ?? !usage;
   /** @param {string} subject */
@@ -131,6 +144,11 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
             try { return { status: 200, body: await playlists.transition(parts[3], b.to, { by, reason: b.reason, evidence: b.evidence, date: b.date }) }; }
             catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
           }
+        }
+        if (parts[2] === "stats" && activity && request.method === "GET") {
+          const ev = await activity.since(new Date(Date.now() - 30 * 86_400_000).toISOString());
+          const by = (/** @type {string} */ k) => Object.entries(ev.reduce((/** @type {Record<string, number>} */ m, /** @type {any} */ e) => { if (e[k]) m[e[k]] = (m[e[k]] ?? 0) + 1; return m; }, {}));
+          return { status: 200, body: { window: "30d", events: ev.length, athletes: new Set(ev.map((/** @type {any} */ e) => e.athleteId)).size, byKind: Object.fromEntries(by("kind")), byMode: Object.fromEntries(by("mode")), byInput: Object.fromEntries(by("input")), top: (await popularRows()).slice(0, 10) } };
         }
         if (parts[2] === "calendar" && playlists && request.method === "GET") {
           return { status: 200, body: { today: await playlists.today(), bufferDays: await playlists.bufferDays() } };
@@ -289,6 +307,44 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         }
         if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
         return { status: 202, headers: { location: `/v1/requests/${submitted.jobId}` }, body: { state: submitted.state, counted, jobId: submitted.jobId, chartKey: submitted.chartKey } };
+      }
+
+      // POST /v1/activity  — record what the athlete did (song/playlist play; extensible)
+      if (request.method === "POST" && (parts[1] === "activity" || parts[1] === "plays") && activity) {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal) throw new ServiceError("unauthenticated", "not signed in");
+        let e; try { e = normalizeEvent(request.body, principal.subject, Date.now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+        await activity.add(e);
+        return { status: 201, body: { id: e.id } };
+      }
+
+      // GET /v1/stats/popular  (paid) — top playlists and songs by unique athletes, 30 days
+      if (request.method === "GET" && parts[1] === "stats" && parts[2] === "popular" && activity) {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (principal?.tier !== "paid" && principal?.tier !== "admin") throw new ServiceError("forbidden_tier", "Stats are part of AeroBeat Premium.");
+        const rows = await popularRows();
+        return { status: 200, body: { window: "30d", playlists: rows.filter((/** @type {any} */ x) => x.kind === "playlist").slice(0, 25), songs: rows.filter((/** @type {any} */ x) => x.kind === "song").slice(0, 25) } };
+      }
+
+      // GET /v1/playlists/mine  (paid) — the For You group
+      if (request.method === "GET" && parts[1] === "playlists" && parts[2] === "mine" && playlists && activity) {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (principal?.tier !== "paid" && principal?.tier !== "admin") throw new ServiceError("forbidden_tier", "For You is part of AeroBeat Premium.");
+        const day = await playlists.today();
+        const archive = await playlists.archive();
+        const events = await activity.recent(principal.subject, new Date(Date.now() - 365 * 86_400_000).toISOString());
+        const library = picks ? await picks.list(principal.subject) : [];
+        const info = new Map();
+        for (const p of archive) for (const s of p.songs) if (s.tags || s.bpm || s.artist) info.set(`${s.provider}:${s.provider === "beatsaver" ? String(s.mapId).toLowerCase() : s.mapId}`, { tags: s.tags, bpm: s.bpm, artist: s.artist });
+        let lookups = 0;
+        for (const s of [...library.map((/** @type {any} */ l) => l.song), ...events.map((/** @type {any} */ e) => e.song).filter(Boolean)]) {
+          if (info.has(s)) continue;
+          const cached = await activity.getSongInfo(s);
+          if (cached) { info.set(s, cached); continue; }
+          if (fetchSongInfo && lookups < 10) { lookups++; const got = await fetchSongInfo(s).catch(() => null); if (got) { info.set(s, got); await activity.putSongInfo(s, got); } }
+        }
+        const fy = forYou({ archive, events, library, popular: await popularRows(), catalogInfo: (s) => info.get(s), athleteId: principal.subject, day });
+        return { status: 200, body: { name: fy.name, playlists: fy.playlists.map((x) => ({ ...x, playlist: x.playlist ? publicPlaylist(x.playlist) : null })) } };
       }
 
       // GET /v1/library  — songs this athlete has added
