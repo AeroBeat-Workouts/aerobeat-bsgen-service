@@ -115,3 +115,16 @@ export function createLocalRatingStore({ root }) {
     async put(a, rec) { const d = await f.load(); d[a] = rec; await f.save(d); },
   };
 }
+
+/** Local key-value store with TTL (device codes). @param {{root: string, now?: () => number}} o */
+export function createLocalKv({ root, now = Date.now }) {
+  const f = loader(join(root, "kv.json"));
+  return {
+    /** @param {string} k */
+    async get(k) { const e = (await f.load())[k]; return e && e.exp > now() ? e.v : null; },
+    /** @param {string} k @param {any} v @param {number} ttl */
+    async put(k, v, ttl) { const d = await f.load(); d[k] = { v, exp: now() + ttl * 1000 }; await f.save(d); },
+    /** @param {string} k */
+    async del(k) { const d = await f.load(); delete d[k]; await f.save(d); },
+  };
+}

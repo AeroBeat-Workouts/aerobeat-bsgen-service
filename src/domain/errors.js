@@ -32,6 +32,9 @@ export const CODES = Object.freeze({
   version_unavailable: { httpStatus: 400, retryable: false },
   audio_mismatch: { httpStatus: 422, retryable: false },
   internal: { httpStatus: 500, retryable: true },
+  // Device-code sign-in (RFC 8628 names).
+  authorization_pending: { httpStatus: 400, retryable: true },
+  expired_token: { httpStatus: 400, retryable: false },
 });
 
 export class ServiceError extends Error {

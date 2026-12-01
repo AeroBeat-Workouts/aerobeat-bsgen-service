@@ -51,6 +51,7 @@ import { randomUUID } from "node:crypto";
  *   package downloads need an entitlement (picked, or served in a playlist).
  * @param {{get: (a: string) => Promise<any>, put: (a: string, rec: any) => Promise<void>}} [deps.ratings]  Athlete rating records.
  * @param {{presignPut: (key: string, maxBytes: number) => Promise<string>, presignGet: (key: string) => Promise<string>}} [deps.captures]  Capture file storage.
+ * @param {ReturnType<typeof import("../domain/device-auth.js").createDeviceAuth>} [deps.deviceAuth]  Device-code sign-in (headsets).
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
  * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
@@ -63,7 +64,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${ref.provider === "beatsaver" ? ref.mapId.toLowerCase() : ref.mapId}`;
   /** Popularity over 30 days, rebuilt at most once a day (cheap at current scale). */
@@ -413,6 +414,23 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
           const byDay = new Map();
           for (const x of ev) byDay.set(`${x.at.slice(0, 10)}|${x.ratingKey}`, { day: x.at.slice(0, 10), ratingKey: x.ratingKey, R: x.rating.after });
           return { status: 200, body: { days, points: [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)) } };
+        }
+      }
+
+      // Device-code sign-in: POST /v1/auth/device, /device/token, /device/approve, /refresh
+      if (request.method === "POST" && parts[1] === "auth" && deviceAuth) {
+        const b = /** @type {any} */ (request.body) ?? {};
+        const wrap = async (/** @type {() => any} */ f) => {
+          try { return await f(); }
+          catch (e) { const x = /** @type {any} */ (e); if (x.code === "slow_down") return { status: 429, body: { code: "slow_down", message: x.message, retryable: true } }; throw new ServiceError(x.code ?? "invalid_request", x.message); }
+        };
+        if (parts[2] === "device" && !parts[3]) return { status: 200, body: await deviceAuth.start() };
+        if (parts[2] === "device" && parts[3] === "token") return await wrap(async () => ({ status: 200, body: await deviceAuth.poll(String(b.deviceCode ?? "")) }));
+        if (parts[2] === "refresh") return await wrap(async () => ({ status: 200, body: deviceAuth.refresh(String(b.refreshToken ?? "")) }));
+        if (parts[2] === "device" && parts[3] === "approve") {
+          const principal = principalFromClaims(await resolveIdentity(token));
+          if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "Sign in on this device first.");
+          return await wrap(async () => ({ status: 200, body: await deviceAuth.approve(String(b.userCode ?? ""), principal.subject) }));
         }
       }
 

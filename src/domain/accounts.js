@@ -11,7 +11,8 @@ import { timingSafeEqual } from "node:crypto";
 /**
  * @param {{identity: import("../seams/accounts.js").IdentityProvider, athletes: import("../seams/accounts.js").AthleteStore, billing?: import("../seams/accounts.js").BillingProvider, adminToken?: string}} o
  */
-export function createAccounts({ identity, athletes, billing, adminToken }) {
+/** @param {{identity: any, athletes: any, billing?: any, adminToken?: string, sessionTokens?: {verify: (t: string, typ: "id", now: number) => string | null}}} o */
+export function createAccounts({ identity, athletes, billing, adminToken, sessionTokens }) {
   const admin = adminToken ? Buffer.from(adminToken) : null;
 
   /** @param {string | undefined} token */
@@ -20,6 +21,14 @@ export function createAccounts({ identity, athletes, billing, adminToken }) {
     if (admin) {
       const t = Buffer.from(token);
       if (t.length === admin.length && timingSafeEqual(t, admin)) return { subject: "admin-token", tier: "admin", roles: ["admin"], verified: true };
+    }
+    // AeroBeat session tokens (device-code sign-in) resolve straight to an athlete.
+    if (sessionTokens && token.startsWith("abs1.")) {
+      const id = sessionTokens.verify(token, "id", Date.now());
+      const s = id ? await athletes.get(id) : null;
+      if (!s) return null;
+      const r = [...new Set([...(s.roles ?? []), ...(s.tier === "admin" ? ["admin"] : [])])];
+      return { subject: s.athleteId, tier: s.tier, roles: r, prefs: s.prefs ?? {}, verified: true, ...(s.email ? { email: s.email } : {}) };
     }
     const who = await identity(token);
     if (!who) return null;
