@@ -143,6 +143,12 @@ async function analyse(zip, source) {
     return first - last >= w - 1e-6;
   };
   let seamHits = 0;
+  // Seam rule with slide: T may move to boundary + k, k in [0, 8] beats (whole or half beats).
+  const seamSlide = { whole: { pair: 0, all: 0 }, half: { pair: 0, all: 0 } };
+  const seamTry = (/** @type {any} */ o, /** @type {any} */ n, /** @type {number} */ T, /** @type {number} */ step) => {
+    for (let k = 0; k <= SLIDE + 1e-9; k += step) if (seam(o, n, T + k)) return true;
+    return false;
+  };
   /** @type {[any, any][]} */
   const pairs = [];
   for (let i = 0; i + 1 < diffs.length; i++) pairs.push([diffs[i], diffs[i + 1]], [diffs[i + 1], diffs[i]]);
@@ -154,6 +160,15 @@ async function analyse(zip, source) {
   for (const T of bounds) {
     let fa = true;
     let sa = true;
+    for (const [mode, step] of /** @type {["whole" | "half", number][]} */ ([["whole", 1], ["half", 0.5]])) {
+      let all = true;
+      for (const [o, n] of pairs) {
+        const ok = seamTry(o, n, T, step);
+        seamSlide[mode].pair += ok ? 1 : 0;
+        all &&= ok;
+      }
+      seamSlide[mode].all += all ? 1 : 0;
+    }
     for (const [o, n] of pairs) {
       const f = clear(o, n, T);
       seamHits += seam(o, n, T) ? 1 : 0;
@@ -189,6 +204,10 @@ async function analyse(zip, source) {
     bounds: bounds.length,
     blockers: Object.fromEntries(Object.entries(blockers).map(([k, v]) => [k, v / denom])),
     seamPair: seamHits / denom,
+    seamWholePair: seamSlide.whole.pair / denom,
+    seamWholeAll: seamSlide.whole.all / nb,
+    seamHalfPair: seamSlide.half.pair / denom,
+    seamHalfAll: seamSlide.half.all / nb,
     clearPair: fixedHits / denom,
     clearPairSlide: slideHits / denom,
     clearAll: fixedAll / nb,
@@ -225,7 +244,9 @@ function table(r) {
     `8-bar boundaries: ${r.bounds}. Clear per adjacent switch (8 directed pairs, averaged): ${pct(r.clearPair)}; with slide ≤${SLIDE} beats: ${pct(r.clearPairSlide)}. ` +
       `Clear for every adjacent switch at once: ${pct(r.clearAll)}; with slide: ${pct(r.clearAllSlide)}. ` +
       `Blocked at the boundary by: wall/arc across ${pct(r.blockers.span)}, old-chart note ≤250 ms after ${pct(r.blockers.oldAfter)}, new-chart note ≤250 ms before ${pct(r.blockers.newBefore)}. ` +
-      `Info: seam gap ≥250 ms in the spliced stream at the boundary: ${pct(r.seamPair)}.`,
+      `Info: seam gap ≥250 ms in the spliced stream at the boundary: ${pct(r.seamPair)}; ` +
+      `sliding T to a whole beat in [boundary, +${SLIDE}]: ${pct(r.seamWholePair)} per pair, ${pct(r.seamWholeAll)} all 8 pairs; ` +
+      `half beats: ${pct(r.seamHalfPair)} per pair, ${pct(r.seamHalfAll)} all 8 pairs.`,
     "",
   );
   return lines.join("\n");
@@ -317,6 +338,8 @@ async function main() {
     `- Same BPM, _songTimeOffset, bpmEvents and grid phase in all five charts: ${good.filter((r) => !r.missing.length && r.bpmEventsSame && r.phaseSame).length}/${results.length}.`,
     `- Mean clear per adjacent switch: ${pct(mean("clearPair"))} at the boundary, ${pct(mean("clearPairSlide"))} with slide ≤${SLIDE} beats.`,
     `- Info (looser rule): spliced stream has a ≥250 ms seam gap and no wall/arc across, at the boundary: ${pct(mean("seamPair"))}.`,
+    `- Seam rule with T sliding to a whole beat in [boundary, boundary+${SLIDE}]: ${pct(mean("seamWholePair"))} per pair, ${pct(mean("seamWholeAll"))} for all 8 pairs at once.`,
+    `- Seam rule with T sliding to a half beat in [boundary, boundary+${SLIDE}]: ${pct(mean("seamHalfPair"))} per pair, ${pct(mean("seamHalfAll"))} for all 8 pairs at once.`,
     `- Mean clear for every adjacent switch at once: ${pct(mean("clearAll"))}, ${pct(mean("clearAllSlide"))} with slide.`,
     `- Mean blockers at the boundary (per directed pair; can overlap): wall/arc across ${pct(good.reduce((s, r) => s + r.blockers.span, 0) / (good.length || 1))}, ` +
       `old-chart note ≤250 ms after ${pct(good.reduce((s, r) => s + r.blockers.oldAfter, 0) / (good.length || 1))}, ` +
@@ -343,6 +366,22 @@ async function main() {
           .join("; ");
     out.push(`  - ${r.title} (${r.mapId}): ${why}`);
   }
+  out.push(
+    "",
+    "## Seam rule (looser)",
+    "",
+    `Spliced stream = old-chart notes+bombs with time < T plus new-chart notes+bombs with time >= T. ` +
+      `Pass when the gap across T is >= ${GAP_MS} ms and no wall/arc/chain of either chart crosses T. ` +
+      `T starts at each 8-bar boundary and may slide up to ${SLIDE} beats later. Per pair = mean over boundaries x 8 directed adjacent pairs; all = boundaries where all 8 pairs pass (each pair may pick its own T).`,
+    "",
+    "| Song | boundaries | at boundary /pair | whole-beat slide /pair | whole-beat slide all 8 | half-beat slide /pair | half-beat slide all 8 |",
+    "|---|---|---|---|---|---|---|",
+    ...good.map(
+      (r) =>
+        `| ${r.title} (${r.mapId}) | ${r.bounds} | ${pct(r.seamPair)} | ${pct(r.seamWholePair)} | ${pct(r.seamWholeAll)} | ${pct(r.seamHalfPair)} | ${pct(r.seamHalfAll)} |`,
+    ),
+    `| **Mean** | ${fx(mean("bounds"), 1)} | ${pct(mean("seamPair"))} | ${pct(mean("seamWholePair"))} | ${pct(mean("seamWholeAll"))} | ${pct(mean("seamHalfPair"))} | ${pct(mean("seamHalfAll"))} |`,
+  );
   if (tables) out.push("", "## Per song", "", ...good.map(table));
   process.stdout.write(out.join("\n") + "\n");
 }
