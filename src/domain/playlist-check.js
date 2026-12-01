@@ -35,7 +35,9 @@ export async function checkPlaylist({ playlist, settings, lookupChart, songInfo,
   const artists = infos.map((x) => (x.info?.artist ?? "").toLowerCase()).filter(Boolean);
   add("no repeated artist", new Set(artists).size === artists.length);
   const bpms = infos.map((x) => x.info?.bpm ?? 0);
-  if (bpms.every((b) => b > 0) && bpms.length >= 2) {
+  if (bpms.length < 2) {
+    // Order and spread rules need at least two songs.
+  } else if (bpms.every((b) => b > 0)) {
     const sorted = [...bpms].sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)];
     add("BPM spread", sorted.at(-1) - sorted[0] >= 10, `${sorted[0]}–${sorted.at(-1)}`);
     add("warm-up first", bpms[0] <= med, `first ${bpms[0]}, median ${med}`);
