@@ -19,12 +19,14 @@ export function createAccounts({ identity, athletes, billing, adminToken }) {
     if (!token) return null;
     if (admin) {
       const t = Buffer.from(token);
-      if (t.length === admin.length && timingSafeEqual(t, admin)) return { subject: "admin-token", tier: "admin", verified: true };
+      if (t.length === admin.length && timingSafeEqual(t, admin)) return { subject: "admin-token", tier: "admin", roles: ["admin"], verified: true };
     }
     const who = await identity(token);
     if (!who) return null;
     const a = await athletes.findOrCreateByIdentity(who.identity, who.email);
-    return { subject: a.athleteId, tier: a.tier, verified: who.emailVerified, ...(a.email ? { email: a.email } : {}) };
+    // Roles are capability flags; the admin tier implies the admin role (existing admins).
+    const roles = [...new Set([...(a.roles ?? []), ...(a.tier === "admin" ? ["admin"] : [])])];
+    return { subject: a.athleteId, tier: a.tier, roles, verified: who.emailVerified, ...(a.email ? { email: a.email } : {}) };
   }
 
   const tiers = {
@@ -33,6 +35,12 @@ export function createAccounts({ identity, athletes, billing, adminToken }) {
       const target = (await athletes.get(athleteId)) ?? (athleteId.includes("@") ? await athletes.findByEmail(athleteId) : null);
       if (!target) throw Object.assign(new Error("no athlete with that id or email"), { code: "provider_not_found" });
       await athletes.setTier(target.athleteId, tier);
+    },
+    /** @param {string} athleteIdOrEmail @param {string[]} roles */
+    async setRoles(athleteIdOrEmail, roles) {
+      const target = (await athletes.get(athleteIdOrEmail)) ?? (athleteIdOrEmail.includes("@") ? await athletes.findByEmail(athleteIdOrEmail) : null);
+      if (!target) throw Object.assign(new Error("no athlete with that id or email"), { code: "provider_not_found" });
+      await athletes.setRoles(target.athleteId, roles);
     },
     /** @param {string} athleteId */
     async getTier(athleteId) { return (await athletes.get(athleteId))?.tier ?? null; },

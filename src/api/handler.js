@@ -101,7 +101,9 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
       if (request.method === "GET" && parts[1] === "me") {
         const me = /** @type {any} */ (await resolveIdentity(token));
         if (!me) throw new ServiceError("unauthenticated", "not signed in");
-        return { status: 200, body: { athleteId: me.subject, tier: me.tier, ...(me.email ? { email: me.email } : {}) } };
+        const roles = me.roles ?? [];
+        // devMode: the game shows its dev settings (hidden stats) for admin and dev accounts.
+        return { status: 200, body: { athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), ...(me.email ? { email: me.email } : {}) } };
       }
 
       // POST /v1/billing/webhook   — Stripe (signature-verified, no athlete token)
@@ -180,6 +182,15 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
             return { status: 200, body: await settings.all() };
           }
         }
+        // POST /v1/admin/athletes/:subject/roles  {roles: ("admin"|"dev")[], reason}
+        if (request.method === "POST" && parts[2] === "athletes" && parts[3] && parts[4] === "roles") {
+          if (!tiers?.setRoles) throw new ServiceError("invalid_request", "roles are not enabled");
+          const body = /** @type {any} */ (request.body) ?? {};
+          if (!Array.isArray(body.roles) || body.roles.some((r) => !["admin", "dev"].includes(r))) throw new ServiceError("invalid_request", "roles must be a list of admin, dev");
+          if (typeof body.reason !== "string" || !body.reason.trim()) throw new ServiceError("invalid_request", "a reason is required");
+          try { await tiers.setRoles(decodeURIComponent(parts[3]), [...new Set(body.roles)]); } catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+          return { status: 200, body: { subject: decodeURIComponent(parts[3]), roles: body.roles, by: principal.subject, reason: body.reason.trim() } };
+        }
         // POST /v1/admin/athletes/:subject/tier  {tier, reason}
         if (request.method === "POST" && parts[2] === "athletes" && parts[3] && parts[4] === "tier") {
           if (!tiers) throw new ServiceError("invalid_request", "tier changes are not enabled");
@@ -187,7 +198,7 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
           if (!["free", "paid", "admin"].includes(body.tier)) throw new ServiceError("invalid_request", "tier must be free, paid or admin");
           if (typeof body.reason !== "string" || !body.reason.trim()) throw new ServiceError("invalid_request", "a reason is required");
           await tiers.setTier(decodeURIComponent(parts[3]), body.tier);
-          return { status: 200, body: { subject: decodeURIComponent(parts[3]), tier: body.tier, by: principal.subject, reason: body.reason.trim(), effective: "next sign-in refresh (under an hour)" } };
+          return { status: 200, body: { subject: decodeURIComponent(parts[3]), tier: body.tier, by: principal.subject, reason: body.reason.trim(), effective: "next request" } };
         }
         const ref = parts[2] === "maps" && parts[3] && parts[4] ? { provider: parts[3], mapId: parts[4] } : null;
         const reason = /** @type {any} */ (request.body)?.reason;

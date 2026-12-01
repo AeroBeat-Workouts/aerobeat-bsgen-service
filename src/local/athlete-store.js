@@ -28,6 +28,7 @@ export function createLocalAthleteStore({ root, now = Date.now }) {
     },
     async get(id) { return (await load())[id] ?? null; },
     async setTier(id, tier) { await update(id, (a) => { a.tier = tier; }); },
+    async setRoles(id, roles) { await update(id, (a) => { a.roles = roles; }); },
     async setBillingRef(id, ref) { await update(id, (a) => { a.billingRef = ref; }); },
     async findByEmail(email) { return Object.values(await load()).find((a) => a.email?.toLowerCase() === email.toLowerCase()) ?? null; },
   };

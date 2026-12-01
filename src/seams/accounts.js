@@ -33,6 +33,7 @@
  * @property {(identity: string, email?: string) => Promise<Athlete>} findOrCreateByIdentity  New athletes start free.
  * @property {(athleteId: string) => Promise<Athlete | null>} get
  * @property {(athleteId: string, tier: AthleteTier) => Promise<void>} setTier
+ * @property {(athleteId: string, roles: string[]) => Promise<void>} setRoles  Capability flags ("admin", "dev"), separate from the paid tier.
  * @property {(athleteId: string, billingRef: string) => Promise<void>} setBillingRef
  * @property {(email: string) => Promise<Athlete | null>} findByEmail
  */
@@ -47,6 +48,6 @@
  */
 
 export const ACCOUNT_SEAM_METHODS = Object.freeze({
-  AthleteStore: ["findOrCreateByIdentity", "get", "setTier", "setBillingRef", "findByEmail"],
+  AthleteStore: ["findOrCreateByIdentity", "get", "setTier", "setRoles", "setBillingRef", "findByEmail"],
   BillingProvider: ["checkout", "portal", "interpret"],
 });

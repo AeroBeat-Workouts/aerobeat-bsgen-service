@@ -78,3 +78,14 @@ test("GET /v1/me returns the signed-in athlete", async () => {
   assert.equal(/** @type {any} */ (r.body).email, "amy@x.y");
   assert.equal((await api.handle({ method: "GET", path: "/v1/me" })).status, 401);
 });
+
+test("roles: admin tier implies admin role; dev role gives devMode; admin route sets roles", async () => {
+  const { api } = await harness();
+  const me = async (t) => /** @type {any} */ ((await api.handle({ method: "GET", path: "/v1/me", headers: { authorization: `Bearer ${t}` } })).body);
+  assert.deepEqual([(await me("id:amy")).devMode, (await me("id:amy")).roles], [false, []]);
+  const set = (roles, reason = "test") => api.handle({ method: "POST", path: "/v1/admin/athletes/amy%40x.y/roles", headers: { authorization: "Bearer root-token" }, body: { roles, reason } });
+  assert.equal((await set(["root"])).status, 400);
+  assert.equal((await set(["dev"])).status, 200);
+  assert.deepEqual([(await me("id:amy")).devMode, (await me("id:amy")).roles], [true, ["dev"]]);
+  assert.equal((await api.handle({ method: "POST", path: "/v1/admin/athletes/amy%40x.y/roles", headers: { authorization: "Bearer id:amy" }, body: { roles: ["admin"], reason: "x" } })).status, 403, "dev is not admin");
+});
