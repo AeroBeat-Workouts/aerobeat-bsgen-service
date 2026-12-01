@@ -45,7 +45,8 @@ export function createLocalSettingsStore({ root }) {
 /** @param {{root: string, now?: () => number}} o */
 export function createLocalPickStore({ root, now = Date.now }) {
   const f = loader(join(root, "picks.json"));
-  const day = (/** @type {number} */ t) => new Date(t).toISOString().slice(0, 10);
+  // Same day boundary as the daily playlist (05:00 UTC = midnight ET).
+  const day = (/** @type {number} */ t) => new Date(t - 5 * 3_600_000).toISOString().slice(0, 10);
   return {
     /** @param {string} athleteId @param {string} song */
     async has(athleteId, song) { return Boolean((await f.load())[`${athleteId}|${song}`]); },
