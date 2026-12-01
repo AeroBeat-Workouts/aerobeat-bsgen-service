@@ -141,3 +141,12 @@ Third-party files keep their own licenses:
 - BeatSaver maps and song audio belong to their authors and are not stored by this repo.
 
 AeroBeat, the AeroBeat logo and AeroBeat art are trademarks of Gambit Games LLC. The open-source license covers the code only and grants no right to use the AeroBeat name or branding; forks must use a different name.
+
+## Athlete features (2026-12-01)
+
+- **Tiers v2:** picks (`POST /v1/picks`, daily cap in server settings), library, daily playlist + archive, For You, activity events (`POST /v1/activity`). Plan: `gambit-bsgen/.plans/2026-12-01-aerobeat-tiers-v2.md`.
+- **Curation:** playlist drafts, mechanical checks (incl. chart sanity: notes within the audio, no empty difficulty), curator → reviewer → Derrick → scheduled hand-off, `themeNotes`. Runbook: `aerobeat-vendor-aws/ops/curation/README.md`.
+- **Roles:** `admin`, `dev` (→ `devMode` in `/v1/me`); admin route `/v1/admin/athletes/:id/roles`.
+- **Athlete rating:** song_play v2 sections update the rating (`src/domain/athlete-rating.js`, vendored from aerobeat-web-gameplay 21bdbf8); `/v1/rating`, `/v1/rating/claim`, `/v1/rating/history`.
+- **Capture Data:** `POST /v1/captures {bytes}` → size-locked presigned upload; `complete` is idempotent; opt-out via `PUT /v1/me/prefs {captureOptOut}`.
+- **Chart sanity in the pipeline:** small overshoots past the audio are trimmed; anything else fails the job.

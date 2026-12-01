@@ -43,7 +43,8 @@ suite("captures");
 test("presigned upload, idempotent complete, list, read; opt-out honoured", async () => {
   const h = await harness();
   const me = /** @type {any} */ ((await h.call("GET", "/v1/me", "a")).body);
-  const up = /** @type {any} */ ((await h.call("POST", "/v1/captures", "a")).body);
+  assert.equal((await h.call("POST", "/v1/captures", "a", { bytes: 11 * 1024 * 1024 })).status, 400, "over 10 MB refused");
+  const up = /** @type {any} */ ((await h.call("POST", "/v1/captures", "a", { bytes: 12345 })).body);
   assert.match(up.uploadUrl, /captures\/a\/.+\.bin\.gz$/);
   const done = { map: "beatsaver:1", mode: "flow", input: "vr", durationSec: 200, bytes: 12345 };
   assert.equal((await h.call("POST", `/v1/captures/${up.captureId}/complete`, "a", done)).status, 201);
@@ -51,6 +52,6 @@ test("presigned upload, idempotent complete, list, read; opt-out honoured", asyn
   assert.equal(/** @type {any} */ ((await h.call("GET", "/v1/captures", "a", undefined, { map: "beatsaver:1" })).body).captures.length, 1);
   assert.match(/** @type {any} */ ((await h.call("GET", `/v1/captures/${up.captureId}`, "a")).body).downloadUrl, /get\/captures\/a\//);
   assert.equal((await h.call("PUT", "/v1/me/prefs", "a", { captureOptOut: true })).status, 200);
-  assert.equal((await h.call("POST", "/v1/captures", "a")).status, 403);
+  assert.equal((await h.call("POST", "/v1/captures", "a", { bytes: 100 })).status, 403);
   assert.equal((await h.call("POST", "/v1/captures")).status, 401);
 });

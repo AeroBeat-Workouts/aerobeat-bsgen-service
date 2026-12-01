@@ -436,8 +436,11 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         const key = (/** @type {string} */ id) => `captures/${principal.subject}/${id}.bin.gz`;
         if (request.method === "POST" && !parts[2]) {
           if (me.prefs?.captureOptOut === true) throw new ServiceError("forbidden_tier", "Capture Data is turned off for this account.");
+          const max = 10 * 1024 * 1024;
+          const bytes = Number(/** @type {any} */ (request.body)?.bytes);
+          if (!Number.isInteger(bytes) || bytes <= 0 || bytes > max) throw new ServiceError("invalid_request", `bytes (the exact upload size) is required, 1..${max}`);
           const captureId = randomUUID();
-          return { status: 201, body: { captureId, uploadUrl: await captures.presignPut(key(captureId), 10 * 1024 * 1024), expiresIn: 3600, maxBytes: 10 * 1024 * 1024 } };
+          return { status: 201, body: { captureId, uploadUrl: await captures.presignPut(key(captureId), bytes), expiresIn: 3600, maxBytes: max, bytes } };
         }
         if (request.method === "POST" && parts[2] && parts[3] === "complete") {
           const id = parts[2];
