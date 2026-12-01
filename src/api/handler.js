@@ -41,10 +41,18 @@ import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domai
  * @param {{stage: (bytes: Uint8Array, meta?: {title?: string, artist?: string}) => Promise<{mapId: string, bytes: number, format: string}>}} [deps.uploads]
  * @param {{setTier: (subject: string, tier: "free" | "paid" | "admin") => Promise<void>, getTier?: (subject: string) => Promise<string | null>}} [deps.tiers]
  * @param {ReturnType<typeof import("../billing/stripe.js").createStripeBilling>} [deps.billing]
+ * @param {{all: () => Promise<Record<string, unknown>>, set: (c: Record<string, unknown>) => Promise<void>}} [deps.settings]  Server-side knobs (tier caps, playlists).
+ * @param {{has: (a: string, s: string) => Promise<boolean>, add: (a: string, s: string, via: string) => Promise<boolean>, countedToday: (a: string) => Promise<number>}} [deps.picks]
+ *   When present, the limit counts first picks (cached or not), replays are free, and
+ *   package downloads need an entitlement (picked, or served in a playlist).
+ * @param {{isServed: (song: string, athleteId: string | null, via: string) => Promise<boolean>}} [deps.playlists]
  * @param {() => Promise<unknown>} [deps.onQueued]  Called after new work is queued (e.g. start a GPU worker). Errors are ignored.
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, options = {} }) {
+  /** @param {{provider: string, mapId: string}} ref */
+  const songKey = (ref) => `${ref.provider}:${ref.provider === "beatsaver" ? ref.mapId.toLowerCase() : ref.mapId}`;
+  const isServed = (/** @type {string} */ song, /** @type {string | null} */ who, /** @type {string} */ via) => playlists ? playlists.isServed(song, who, via) : Promise.resolve(false);
   const inline = options.inline ?? !usage;
   /** @param {string} subject */
   const readUsage = async (subject) => usage ? usage.read(subject) : { coldToday: usedToday ? await usedToday(subject) : 0, youtubeThisHour: 0 };
@@ -107,6 +115,17 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         const principal = principalFromClaims(await resolveIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "admin actions need a signed-in admin");
         if (principal.tier !== "admin") throw new ServiceError("forbidden_tier", "admin actions need an admin account");
+        // GET/PUT /v1/admin/settings  — server-side knobs (no code change needed)
+        if (parts[2] === "settings" && settings) {
+          if (request.method === "GET") return { status: 200, body: await settings.all() };
+          if (request.method === "PUT") {
+            const body = /** @type {any} */ (request.body) ?? {};
+            if (typeof body.reason !== "string" || !body.reason.trim()) throw new ServiceError("invalid_request", "a reason is required");
+            if (!body.changes || typeof body.changes !== "object") throw new ServiceError("invalid_request", "changes must be an object");
+            await settings.set(body.changes);
+            return { status: 200, body: await settings.all() };
+          }
+        }
         // POST /v1/admin/athletes/:subject/tier  {tier, reason}
         if (request.method === "POST" && parts[2] === "athletes" && parts[3] && parts[4] === "tier") {
           if (!tiers) throw new ServiceError("invalid_request", "tier changes are not enabled");
@@ -193,6 +212,12 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         if (!result.hit) {
           throw new ServiceError("provider_not_found", "no package is cached for this map");
         }
+        if (picks) {
+          const who = principalFromClaims(await resolveIdentity(token));
+          const song = songKey(ref);
+          const ok = who?.tier === "admin" || (who && await picks.has(who.subject, song)) || await isServed(song, who?.subject ?? null, "any");
+          if (!ok) throw new ServiceError("forbidden_tier", "Pick this song first (POST /v1/picks), or play it from a playlist.");
+        }
         const bytes = await pipeline.fetchPackage(result.record);
         if (!bytes) throw new ServiceError("internal", "artifact record exists but its package is missing");
         return {
@@ -207,7 +232,55 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         };
       }
 
-      // POST /v1/requests  — cold generation
+      // POST /v1/picks  {provider, mapId, via?}  — an athlete chooses a song.
+      // First picks count against the tier's daily cap (cached or not); replays and songs
+      // served in the daily or recommended playlists are free. Queues generation if needed.
+      if (request.method === "POST" && (parts[1] === "picks" || (parts[1] === "requests" && picks))) {
+        if (!picks || !settings) throw new ServiceError("invalid_request", "picks are not enabled");
+        const body = /** @type {any} */ (request.body) ?? {};
+        const ref = { provider: String(body.provider ?? "beatsaver"), mapId: String(body.mapId ?? "") };
+        if (!ref.mapId) throw new ServiceError("invalid_request", "mapId is required");
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal) throw new ServiceError("unauthenticated", "Sign in to pick songs. The daily playlist works without an account.");
+        const song = songKey(ref);
+        const via = ["daily", "recommended"].includes(body.via) ? body.via : "pick";
+        const cfg = await settings.all();
+        let counted = false;
+        if (!(await picks.has(principal.subject, song))) {
+          const free = via !== "pick" && await isServed(song, principal.subject, via);
+          if (!free) {
+            const cap = Number(cfg[`tiers.${principal.tier}.dailyNewSongs`] ?? 0);
+            if (cap <= 0) throw new ServiceError("forbidden_tier", "Free accounts play the daily playlist. Upgrade to pick any song.");
+            if ((await picks.countedToday(principal.subject)) >= cap) throw new ServiceError("quota_exhausted", `You have picked ${cap} new songs today. Songs you already picked, and playlist songs, still work.`);
+          }
+          if (ref.provider === "youtube") {
+            const used = usage ? await usage.read(principal.subject) : { youtubeThisHour: 0 };
+            const yt = admitYouTube(/** @type {any} */ (principal), used.youtubeThisHour);
+            if (!yt.ok) throw new ServiceError(/** @type {any} */ (yt.code), yt.message);
+          }
+          await picks.add(principal.subject, song, free ? via : "pick");
+          counted = !free;
+          if (usage && ref.provider === "youtube") await usage.charge(principal.subject, { cold: 0, youtube: 1 });
+        }
+        const priority = principal.tier === "admin" ? 3 : principal.tier === "paid" ? 2 : 1;
+        const submitted = await pipeline.submit(ref, body.recipe ?? {}, { priority });
+        if (submitted.state === "done") {
+          return { status: 200, body: { state: "done", counted, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars } };
+        }
+        if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
+        return { status: 202, headers: { location: `/v1/requests/${submitted.jobId}` }, body: { state: submitted.state, counted, jobId: submitted.jobId, chartKey: submitted.chartKey } };
+      }
+
+      // GET /v1/picks/today  — how many counted picks the athlete has left today
+      if (request.method === "GET" && parts[1] === "picks" && parts[2] === "today" && picks && settings) {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal) throw new ServiceError("unauthenticated", "not signed in");
+        const cap = Number((await settings.all())[`tiers.${principal.tier}.dailyNewSongs`] ?? 0);
+        const used = await picks.countedToday(principal.subject);
+        return { status: 200, body: { tier: principal.tier, cap, used, left: Math.max(0, cap - used) } };
+      }
+
+      // POST /v1/requests  — cold generation (legacy behaviour when picks are not enabled)
       if (request.method === "POST" && parts[1] === "requests") {
         const body = /** @type {any} */ (request.body);
         if (!body || typeof body !== "object") {
