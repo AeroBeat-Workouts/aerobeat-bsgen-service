@@ -47,6 +47,8 @@ export function normalizeEvent(b, athleteId, now) {
     ...(Array.isArray(b.sections) ? { sections: b.sections.slice(0, 64).map((/** @type {any} */ x) => ({ stars: num(x?.stars, 10), notes: num(x?.notes, 10000), s: num(x?.s, 1) }))
       .filter((/** @type {any} */ x) => x.stars !== undefined && x.notes !== undefined && x.s !== undefined) } : {}),
     ...(num(b.punches, 100000) !== undefined ? { punches: num(b.punches, 100000) } : {}),
+    // hits: every judged hit (Flow cuts and Boxing punches); punches stays as the Boxing subset.
+    ...(num(b.hits, 100000) !== undefined ? { hits: num(b.hits, 100000) } : {}),
     ...(typeof b.region === "string" && /^[A-Z]{2}$/.test(b.region) ? { region: b.region } : {}),
     ...(num(b.accuracy, 100) !== undefined ? { accuracy: num(b.accuracy, 100) } : {}),
     ...(num(b.avgStars, 10) !== undefined ? { avgStars: num(b.avgStars, 10) } : {}),
@@ -125,10 +127,11 @@ export function forYou({ archive, events, library, popular, catalogInfo, athlete
  * and per playlist (weekly athletes on a playlist for the Playlist detail screen).
  * @param {ActivityEvent[]} events
  */
+export const REGION_FLOOR = 50;
 export function communityTotals(events) {
-  const blank = () => ({ athletes: new Set(), plays: 0, seconds: 0, punches: 0 });
+  const blank = () => ({ athletes: new Set(), plays: 0, seconds: 0, punches: 0, hits: 0 });
   const global = blank(); /** @type {Map<string, any>} */ const region = new Map(); /** @type {Map<string, any>} */ const playlist = new Map(); /** @type {Map<string, any>} */ const song = new Map();
-  const add = (/** @type {any} */ t, /** @type {any} */ e) => { t.athletes.add(e.athleteId); if (e.kind === "song_play") { t.plays++; t.seconds += e.durationSec ?? 0; t.punches += e.punches ?? 0; } };
+  const add = (/** @type {any} */ t, /** @type {any} */ e) => { t.athletes.add(e.athleteId); if (e.kind === "song_play") { t.plays++; t.seconds += e.durationSec ?? 0; t.punches += e.punches ?? 0; t.hits += e.hits ?? e.punches ?? 0; } };
   for (const e of events) {
     if (e.kind !== "song_play" && e.kind !== "playlist_play") continue;
     add(global, e);
@@ -136,6 +139,8 @@ export function communityTotals(events) {
     if (e.playlist) add(playlist.get(e.playlist) ?? playlist.set(e.playlist, blank()).get(e.playlist), e);
     if (e.song && e.kind === "song_play") add(song.get(e.song) ?? song.set(e.song, blank()).get(e.song), e);
   }
-  const out = (/** @type {any} */ t) => ({ athletes: t.athletes.size, plays: t.plays, minutes: Math.round(t.seconds / 60), punches: t.punches });
+  const out = (/** @type {any} */ t) => ({ athletes: t.athletes.size, plays: t.plays, minutes: Math.round(t.seconds / 60), punches: t.punches, hits: t.hits });
+  // Privacy floor: a country appears only with at least 50 athletes in the window.
+  for (const [k, v] of [...region]) if (v.athletes.size < REGION_FLOOR) region.delete(k);
   return { global: out(global), regions: Object.fromEntries([...region].map(([k, v]) => [k, out(v)])), playlists: Object.fromEntries([...playlist].map(([k, v]) => [k, out(v)])), songs: Object.fromEntries([...song].map(([k, v]) => [k, out(v)])) };
 }

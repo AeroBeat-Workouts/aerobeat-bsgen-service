@@ -64,9 +64,16 @@ test("community totals: weekly athletes per playlist, punches and minutes, globa
   await h.call("POST", "/v1/activity", "p2", { kind: "song_play", song: "beatsaver:2", playlist: "edm", durationSec: 120, punches: 200, region: "CA" });
   await h.call("POST", "/v1/activity", "f", { kind: "playlist_play", playlist: "rock", region: "US" });
   const r = /** @type {any} */ ((await h.call("GET", "/v1/community", undefined)).body);
-  assert.deepEqual(r.global, { athletes: 3, plays: 2, minutes: 5, punches: 500 });
+  assert.deepEqual(r.global, { athletes: 3, plays: 2, minutes: 5, punches: 500, hits: 500 });
   const q = /** @type {any} */ ((await h.api.handle({ method: "GET", path: "/v1/community", query: { playlist: "edm", region: "US" }, headers: {} })).body);
-  assert.equal(q.playlist.athletes, 2); assert.equal(q.region.punches, 300);
+  assert.equal(q.playlist.athletes, 2); assert.equal(q.region.hidden, true, "under the 50-athlete floor");
   const sq = /** @type {any} */ ((await h.api.handle({ method: "GET", path: "/v1/community", query: { song: "beatsaver:1" }, headers: {} })).body);
-  assert.deepEqual(sq.song, { id: "beatsaver:1", athletes: 1, plays: 1, minutes: 3, punches: 300 });
+  assert.deepEqual(sq.song, { id: "beatsaver:1", athletes: 1, plays: 1, minutes: 3, punches: 300, hits: 300 });
+});
+
+test("region floor: a country with 50+ athletes is shown", async () => {
+  const { communityTotals } = await import("../src/domain/activity.js");
+  const ev = Array.from({ length: 50 }, (_, i) => ({ athleteId: `a${i}`, kind: "song_play", region: "DE", durationSec: 60, hits: 10 }));
+  assert.equal(/** @type {any} */ (communityTotals(/** @type {any} */ (ev))).regions.DE.athletes, 50);
+  assert.equal(/** @type {any} */ (communityTotals(/** @type {any} */ (ev.slice(1)))).regions.DE, undefined);
 });

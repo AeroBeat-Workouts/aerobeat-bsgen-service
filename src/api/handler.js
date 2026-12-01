@@ -352,6 +352,8 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         const principal = principalFromClaims(await resolveIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
         let e; try { e = normalizeEvent(request.body, principal.subject, Date.now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+        // Country opt-out: the region is never stored for athletes who turned it off.
+        if (/** @type {any} */ (await resolveIdentity(token))?.prefs?.regionOptOut === true) delete /** @type {any} */ (e).region;
         let rating = null;
         if (ratings && e.kind === "song_play" && e.ratingKey && e.sections?.length) {
           const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
@@ -387,11 +389,12 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         }
         const t = /** @type {any} */ (cur.rows);
         const pl = request.query?.playlist, rg = request.query?.region, sg = request.query?.song;
-        const zero = { athletes: 0, plays: 0, minutes: 0, punches: 0 };
+        const zero = { athletes: 0, plays: 0, minutes: 0, punches: 0, hits: 0 };
         return { status: 200, body: { window: `${days}d`, updatedAt: cur.at, global: t.global,
-          ...(rg ? { region: { code: rg, ...(t.regions[rg] ?? { athletes: 0, plays: 0, minutes: 0, punches: 0 }) } } : {}),
+          // Countries under the privacy floor are not reported (hidden: true).
+          ...(rg ? { region: t.regions[rg] ? { code: rg, ...t.regions[rg] } : { code: rg, hidden: true } } : {}),
           ...(sg ? { song: { id: sg, ...((t.songs ?? {})[sg] ?? zero) } } : {}),
-          ...(pl ? { playlist: { id: pl, ...(t.playlists[pl] ?? { athletes: 0, plays: 0, minutes: 0, punches: 0 }) } } : {}) } };
+          ...(pl ? { playlist: { id: pl, ...(t.playlists[pl] ?? zero) } } : {}) } };
       }
 
       // GET /v1/playlists/mine  (paid) — the For You group
@@ -458,8 +461,8 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         const principal = principalFromClaims(await resolveIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const b = /** @type {any} */ (request.body) ?? {};
-        const prefs = {}; if (typeof b.captureOptOut === "boolean") prefs.captureOptOut = b.captureOptOut;
-        if (Object.keys(prefs).length === 0) throw new ServiceError("invalid_request", "known prefs: captureOptOut (boolean)");
+        const prefs = {}; if (typeof b.captureOptOut === "boolean") prefs.captureOptOut = b.captureOptOut; if (typeof b.regionOptOut === "boolean") prefs.regionOptOut = b.regionOptOut;
+        if (Object.keys(prefs).length === 0) throw new ServiceError("invalid_request", "known prefs: captureOptOut, regionOptOut (booleans)");
         await tiers.setPrefs(principal.subject, prefs);
         return { status: 200, body: { prefs } };
       }
