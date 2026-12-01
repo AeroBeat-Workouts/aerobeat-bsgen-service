@@ -15,7 +15,7 @@
 
 import { ServiceError, toClientError } from "../domain/errors.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
-import { normalizeEvent, popularity, forYou } from "../domain/activity.js";
+import { normalizeEvent, popularity, forYou, communityTotals } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
 import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
 import { randomUUID } from "node:crypto";
@@ -373,6 +373,23 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         if (principal?.tier !== "paid" && principal?.tier !== "admin") throw new ServiceError("forbidden_tier", "Stats are part of AeroBeat Premium.");
         const rows = await popularRows();
         return { status: 200, body: { window: "30d", playlists: rows.filter((/** @type {any} */ x) => x.kind === "playlist").slice(0, 25), songs: rows.filter((/** @type {any} */ x) => x.kind === "song").slice(0, 25) } };
+      }
+
+      // GET /v1/community?window=7d&playlist=<id>&region=US — community totals (anyone).
+      // Weekly by default; cached for an hour so heavy screens don't rescan activity.
+      if (request.method === "GET" && parts[1] === "community" && activity) {
+        const days = request.query?.window === "30d" ? 30 : 7;
+        const key = `community${days}d`;
+        let cur = await activity.getPopularity(key);
+        if (!cur || Date.now() - Date.parse(cur.at) > 3_600_000) {
+          const rows = communityTotals(await activity.since(new Date(Date.now() - days * 86_400_000).toISOString()));
+          await activity.putPopularity(key, /** @type {any} */ (rows)); cur = { at: new Date().toISOString(), rows };
+        }
+        const t = /** @type {any} */ (cur.rows);
+        const pl = request.query?.playlist, rg = request.query?.region;
+        return { status: 200, body: { window: `${days}d`, updatedAt: cur.at, global: t.global,
+          ...(rg ? { region: { code: rg, ...(t.regions[rg] ?? { athletes: 0, plays: 0, minutes: 0, punches: 0 }) } } : {}),
+          ...(pl ? { playlist: { id: pl, ...(t.playlists[pl] ?? { athletes: 0, plays: 0, minutes: 0, punches: 0 }) } } : {}) } };
       }
 
       // GET /v1/playlists/mine  (paid) — the For You group

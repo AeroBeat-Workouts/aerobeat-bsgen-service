@@ -26,7 +26,7 @@ async function harness() {
   await add("rock", -3, [{ provider: "beatsaver", mapId: "r1", tags: ["rock"], bpm: 100, artist: "R" }]);
   await add("edm", -2, [{ provider: "beatsaver", mapId: "e2", tags: ["electronic"], bpm: 130, artist: "A" }]);
   await add("newest", -1, [{ provider: "beatsaver", mapId: "n1", tags: ["pop"], bpm: 110 }]);
-  return { call, activity };
+  return { call, activity, api };
 }
 
 suite("activity");
@@ -56,4 +56,15 @@ test("For You: Recommended follows taste, Popular from what athletes play, New T
   assert.equal((await h.call("GET", "/v1/playlists/mine", "f")).status, 403);
   const pop = /** @type {any} */ ((await h.call("GET", "/v1/stats/popular", "p1")).body);
   assert.equal(pop.playlists[0].id, "rock");
+});
+
+test("community totals: weekly athletes per playlist, punches and minutes, global and regional", async () => {
+  const h = await harness();
+  await h.call("POST", "/v1/activity", "p1", { kind: "song_play", song: "beatsaver:1", playlist: "edm", durationSec: 180, punches: 300, region: "US", mode: "boxing" });
+  await h.call("POST", "/v1/activity", "p2", { kind: "song_play", song: "beatsaver:2", playlist: "edm", durationSec: 120, punches: 200, region: "CA" });
+  await h.call("POST", "/v1/activity", "f", { kind: "playlist_play", playlist: "rock", region: "US" });
+  const r = /** @type {any} */ ((await h.call("GET", "/v1/community", undefined)).body);
+  assert.deepEqual(r.global, { athletes: 3, plays: 2, minutes: 5, punches: 500 });
+  const q = /** @type {any} */ ((await h.api.handle({ method: "GET", path: "/v1/community", query: { playlist: "edm", region: "US" }, headers: {} })).body);
+  assert.equal(q.playlist.athletes, 2); assert.equal(q.region.punches, 300);
 });
