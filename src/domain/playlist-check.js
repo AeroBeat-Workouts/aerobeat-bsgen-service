@@ -4,11 +4,12 @@
 // need a passing report. Taste and theme are judged by the agents, not here.
 
 import { songKey } from "./playlists.js";
+import { chartSanity } from "./chart-sanity.js";
 
 const EXPLICIT = /\b(fuck|shit|bitch|nigg|cunt|porn|sex|nsfw|hentai)\b/i;
 
 /**
- * @param {{playlist: any, settings: Record<string, unknown>, lookupChart: (song: {provider: string, mapId: string}) => Promise<{hit: boolean, difficulties?: string[]}>,
+ * @param {{playlist: any, settings: Record<string, unknown>, lookupChart: (song: {provider: string, mapId: string}) => Promise<{hit: boolean, difficulties?: string[], bundle?: any}>,
  *   songInfo: (song: string) => Promise<{title?: string, artist?: string, bpm?: number, seconds?: number, nsfw?: boolean, available?: boolean} | null>,
  *   recentSongs: Set<string>}} o
  */
@@ -25,6 +26,7 @@ export async function checkPlaylist({ playlist, settings, lookupChart, songInfo,
     const [chart, info] = await Promise.all([lookupChart(s), songInfo(key).catch(() => null)]);
     infos.push({ key, info });
     add(`${key}: chart ready`, chart.hit && (chart.difficulties?.length ?? 0) >= 5, chart.hit ? `${chart.difficulties?.length ?? 0} difficulties` : "not generated");
+    if (chart.bundle) { const v = chartSanity(chart.bundle); add(`${key}: notes within audio, no empty difficulty`, v.ok, v.problems.slice(0, 2).join("; ")); }
     add(`${key}: audio available`, Boolean(info?.available), info ? "" : "source lookup failed");
     add(`${key}: not explicit`, !info?.nsfw && !EXPLICIT.test(`${info?.title ?? ""} ${info?.artist ?? ""} ${s.title ?? ""}`));
     add(`${key}: not used in the last 12 weeks`, !recentSongs.has(key));

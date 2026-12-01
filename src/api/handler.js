@@ -151,7 +151,7 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
               .flatMap((/** @type {any} */ x) => x.songs.map((/** @type {any} */ s) => `${s.provider}:${s.provider === "beatsaver" ? String(s.mapId).toLowerCase() : s.mapId}`)));
             const report = await checkPlaylist({
               playlist: p, settings: settings ? await settings.all() : {}, recentSongs,
-              lookupChart: async (s) => { const r = await pipeline.lookup(s, {}); return { hit: r.hit, difficulties: r.hit ? r.record.difficulties : [] }; },
+              lookupChart: async (s) => { const r = await pipeline.lookup(s, {}); if (!r.hit) return { hit: false }; const bytes = await pipeline.fetchPackage(r.record); return { hit: true, difficulties: r.record.difficulties, bundle: bytes ? JSON.parse(new TextDecoder().decode(bytes)) : undefined }; },
               songInfo: async (k) => (fetchSongInfo ? fetchSongInfo(k) : null),
             });
             await playlists.saveCheck(p.id, report, by);
