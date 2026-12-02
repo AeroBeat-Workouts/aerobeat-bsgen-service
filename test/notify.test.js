@@ -206,14 +206,18 @@ test("temporary email failure retains queued mail for retry", async () => {
   assert.equal((await h.social.query("notifyq", "")).length, 1);
 });
 
-test("complete postal setting is appended verbatim once", async () => {
+test("complete postal setting is retained below the company line once", async () => {
   const h = await harness();
   const postal = "Gambit Games LLC, 123 Test St, Testville, FL 00000";
   await h.settings.set({ "notify.email.enabled": true, "notify.postalAddress": postal });
   await h.setup("a"); await h.notify.notify(await h.id("a"), "friend_request");
   assert.equal((await h.notify.deliver()).emailed, 1);
-  assert.ok(h.sentEmail[0].text.endsWith(`\n\n${postal}`));
+  assert.ok(h.sentEmail[0].text.endsWith("\n\nAeroBeat by Gambit Games LLC\n123 Test St, Testville, FL 00000"));
   assert.equal(h.sentEmail[0].text.split("Gambit Games LLC").length - 1, 1);
+  const footer = h.sentEmail[0].html.split('<div style="max-width:520px')[1].split("</body>")[0];
+  const lines = [...footer.matchAll(/<div(?: style="[^"]*")?>([^<]*)<\/div>/g)].map((m) => m[1]);
+  assert.deepEqual(lines, ["AeroBeat by Gambit Games LLC", "123 Test St, Testville, FL 00000"]);
+  assert.equal(footer.split("Gambit Games LLC").length - 1, 1);
   assert.match(h.sentEmail[0].html, />Open AeroBeat<\/a>/);
   assert.match(h.sentEmail[0].html, />Unsubscribe<\/a>/);
   assert.match(h.sentEmail[0].html, /font-size:11px;color:#737B84/);

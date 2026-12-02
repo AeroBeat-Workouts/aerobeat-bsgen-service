@@ -8,14 +8,16 @@ const message = {
   subject: "You have a new friend request on AeroBeat",
   text: "Someone new is cheering you on. Open AeroBeat to say hello!",
   unsubscribeUrl: "https://example.test/unsubscribe?a=synthetic&t=test",
-  postalAddress: "Example Company LLC, 123 Placeholder Street, Sample City, ZZ 00000",
+  postalAddress: "Gambit Games LLC, 123 Placeholder Street, Sample City, ZZ 00000",
 };
 suite("notification email");
 const visibleText = (html) => html.replace(/<[^>]*>/g, "");
 
 check("branded inline HTML has one labelled CTA, unsubscribe and no visible raw URLs", () => {
   const { html, text } = renderNotificationEmail(message);
-  assert.match(html, /Aero<span[^>]*>Beat<\/span>/);
+  const wordmark = html.match(/<div style="font-size:30px[^>]*>.*?<\/div>/)?.[0];
+  assert.equal(wordmark, '<div style="font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-1px;color:#1E5BD6">AeroBeat</div>');
+  assert.doesNotMatch(wordmark, /<span|#0B3470|#1BC6C6/);
   assert.match(html, /#1E5BD6/);
   assert.match(html, /#1BC6C6/);
   assert.match(html, /#F7FBFF/);
@@ -28,28 +30,40 @@ check("branded inline HTML has one labelled CTA, unsubscribe and no visible raw 
   assert.ok(text.includes(`Unsubscribe: ${message.unsubscribeUrl}`));
 });
 
-check("small grey footer derives company and city and retains the entire address", () => {
-  const { html, text } = renderNotificationEmail(message);
-  assert.ok(html.includes("Example Company LLC · Sample City, ZZ"));
-  assert.ok(html.includes(message.postalAddress));
-  assert.ok(text.endsWith(message.postalAddress));
-  assert.match(html, /font-size:11px;color:#737B84/);
-});
+const company = "AeroBeat by Gambit Games LLC";
+const address = "123 Placeholder Street, Suite 7, Sample City, ZZ 00000-1234";
+const footer = (html) => html.split('<div style="max-width:520px')[1].split("</body>")[0];
 
-check("multiline runtime address stays complete with a structured city summary", () => {
-  const postalAddress = "Different Company Inc\n456 Synthetic Avenue\nOther City, YY 00001";
-  const { html, text } = renderNotificationEmail({ ...message, postalAddress });
-  assert.ok(html.includes("Different Company Inc · Other City, YY"));
-  assert.ok(html.includes("Different Company Inc<br>456 Synthetic Avenue<br>Other City, YY 00001"));
-  assert.ok(text.endsWith(postalAddress));
-});
+for (const prefix of ["", "Gambit Games LLC, ", "Gambit Games, L.L.C.\n", "AeroBeat by Gambit Games LLC — ", "AeroBeat\nGambit Games LLC:\n"]) {
+  check(`footer has two lines and strips only known leading identity (${JSON.stringify(prefix)})`, () => {
+    const postalAddress = `${prefix}123 Placeholder Street,\nSuite 7\nSample City, ZZ 00000-1234`;
+    const { html, text } = renderNotificationEmail({ ...message, postalAddress });
+    const foot = footer(html);
+    const lines = [...foot.matchAll(/<div(?: style="[^"]*")?>([^<]*)<\/div>/g)].map((m) => m[1]);
+    assert.deepEqual(lines, [company, address]);
+    assert.equal((foot.match(/Gambit Games LLC/g) ?? []).length, 1);
+    assert.equal((foot.match(/123 Placeholder Street/g) ?? []).length, 1);
+    assert.equal((text.match(/Gambit Games LLC/g) ?? []).length, 1);
+    assert.equal((text.match(/123 Placeholder Street/g) ?? []).length, 1);
+    assert.ok(text.endsWith(`${company}\n${address}`));
+    assert.doesNotMatch(foot, /<br| · /);
+    assert.match(foot, /font-size:11px;color:#737B84/);
+    assert.equal((foot.match(/>Unsubscribe<\/a>/g) ?? []).length, 1);
+  });
+}
 
-check("free-form address gets a generic business summary without losing full details", () => {
-  const postalAddress = "Placeholder postal location";
-  const { html, text } = renderNotificationEmail({ ...message, postalAddress });
-  assert.ok(html.includes("Gambit Games LLC, Placeholder postal location"));
-  assert.ok(text.endsWith("Gambit Games LLC, Placeholder postal location"));
-  assert.doesNotMatch(html, / · /);
+check("unrecognized leading identities and company-like street names retain all address components", () => {
+  for (const postalAddress of [
+    "Example Company LLC\n123 Placeholder Street\nSample City, ZZ 00000",
+    "123 Gambit Games LLC Lane\nSample City, ZZ 00000",
+    "Gambit Games LLC Plaza\nUnit 2\nSample City, ZZ 00000",
+    "AeroBeat Boulevard\nUnit 2\nSample City, ZZ 00000",
+    "Placeholder postal location",
+  ]) {
+    const { html, text } = renderNotificationEmail({ ...message, postalAddress });
+    assert.ok(text.endsWith(`${company}\n${postalAddress.replace(/\n/g, ", ")}`));
+    assert.ok(html.includes(postalAddress.replace(/\n/g, ", ")));
+  }
 });
 
 check("transactional notices preserve all plain text and paragraphs, without unsubscribe", () => {

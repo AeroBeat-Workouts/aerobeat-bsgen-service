@@ -190,8 +190,10 @@ source, fixtures, screenshots or logs.
 
 Email has a lightweight AeroBeat HTML view and a plain-text alternative. The HTML
 uses one labelled Open AeroBeat button, a labelled Unsubscribe link for social
-alerts, and a small grey mailing footer. Legally required notices retain their
-complete text and omit the social unsubscribe link. Both formats go through the
+alerts, and a small grey two-line mailing footer: “AeroBeat by Gambit Games LLC”,
+then the complete street/city/state/postal address without repeating the company.
+The wordmark is one blue. Legally required notices retain their complete text
+and omit the social unsubscribe link. Both formats go through the
 injected `email.send(to, subject, text, unsubscribeUrl, html)` adapter. A permanent
 `email_suppressed` result drops that row; other provider errors retain it for retry.
 The AWS adapter checks SES bounce/complaint suppression before every send.
