@@ -168,7 +168,7 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
       unreplacedDays: days.filter((x) => !x.to).map((x) => x.date),
       notify: {
         uploaders: uploaders.size,
-        uploaderText: sample ? uploaderMessage(sample.key, n.claimant?.name, (strikes[0]?.strikesAfter ?? 1), Number(c["dmca.strikeLimit"])) : null,
+        uploaderText: sample && uploaders.size ? uploaderMessage(sample.key, n.claimant?.name, (strikes[0]?.strikesAfter ?? 1), Number(c["dmca.strikeLimit"])) : null,
         holderText: TEXT.songRemoved,
       },
       strikes: { athletes: strikes.length, uploadsTurnedOff: strikes.filter((s) => s.uploadsOff).length },
