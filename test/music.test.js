@@ -184,6 +184,50 @@ test("YouTube link: relay fetch, then stored and generated like an upload", asyn
   assert.equal((await h.call("POST", "/v1/music/youtube", "paid", { url: "dQw4w9WgXcQ", attest: true })).status, 409, "already in the library");
 });
 
+test("YouTube link: relayed audio over the file or storage cap is refused, not stored or generated", async () => {
+  const h = await harness();
+  const bytes = await tone(h.root, 850);
+  /** Relay the same audio for a video id. @param {string} id */
+  const relay = async (id) => {
+    await h.blobs.put(`relay-audio/${id}/audio.ogg`, bytes);
+    await h.blobs.put(`relay-audio/${id}/meta.json`, new TextEncoder().encode(JSON.stringify({ id, title: "Big", file: "audio.ogg" })));
+  };
+  /** @param {string} id @param {RegExp} reason */
+  const refused = async (id, reason) => {
+    assert.equal((await h.call("POST", "/v1/music/youtube", "paid", { url: id, attest: true })).status, 202);
+    await relay(id);
+    const v = /** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body);
+    const row = v.songs.find((/** @type {any} */ s) => s.youtubeId === id);
+    assert.equal(row?.state, "failed", "the link stays visible as failed");
+    assert.match(row.error, reason);
+    assert.equal(await h.blobs.has(`library-audio/paid/${sha(bytes)}.ogg`), false, "no private copy kept");
+    assert.equal(await h.blobs.has(`upload-meta/${sha(bytes)}.json`), false, "no generator pointer");
+    assert.equal(await h.social.get("ath#paid", `music#${sha(bytes)}`), null, "no library entry");
+    assert.equal(await h.pipeline.processNext({ leaseMs: 60_000 }), null, "nothing queued");
+    assert.equal(v.usage.bytes, 0);
+  };
+  await h.settings.set({ "music.maxFileBytes": bytes.byteLength - 1 });
+  await refused("aaaaaaaaaaa", /too big/);
+  await h.settings.set({ "music.maxFileBytes": 1e8, "music.paid.maxBytes": bytes.byteLength - 1 });
+  await refused("bbbbbbbbbbb", /out of space/);
+  // A failed link doesn't hold a slot; with room again, the same audio is added once.
+  await h.settings.set({ "music.paid.maxBytes": 1e9 });
+  assert.equal(/** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body).usage.songs, 0);
+  await h.call("POST", "/v1/music/youtube", "paid", { url: "ccccccccccc", attest: true });
+  await relay("ccccccccccc");
+  const ok = /** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body);
+  assert.equal(ok.songs.find((/** @type {any} */ s) => s.youtubeId === "ccccccccccc")?.state, "generating");
+  assert.deepEqual(ok.usage, { songs: 1, bytes: bytes.byteLength });
+  // The same audio again (another link) is the existing song: no second copy, no double charge, even at the cap.
+  await h.settings.set({ "music.paid.maxBytes": bytes.byteLength });
+  await h.call("POST", "/v1/music/youtube", "paid", { url: "ddddddddddd", attest: true });
+  await relay("ddddddddddd");
+  const same = /** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body);
+  assert.equal(same.songs.filter((/** @type {any} */ s) => s.sha === sha(bytes)).length, 1);
+  assert.equal(same.songs.some((/** @type {any} */ s) => s.youtubeId === "ddddddddddd" && s.state === "fetching"), false, "the pending link is settled");
+  assert.deepEqual(same.usage, { songs: 1, bytes: bytes.byteLength });
+});
+
 test("a failed song can be retried and its maps made", async () => {
   const h = await harness();
   const bytes = await tone(h.root, 1200);

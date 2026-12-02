@@ -132,8 +132,8 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
   /** Write the generator's pointer to a copy of this file. @param {any} e */
   const writeMeta = (e) => blobs.put(`upload-meta/${e.sha}.json`, new TextEncoder().encode(JSON.stringify({ title: e.title, artist: e.artist, ext: e.ext, objectKey: e.objectKey, bytes: e.bytes })));
 
-  /** Bring states up to date: finished jobs, stale uploads, relayed YouTube links. @param {string} a @param {number} priority */
-  async function refresh(a, priority) {
+  /** Bring states up to date: finished jobs, stale uploads, relayed YouTube links. @param {string} a @param {string} tier @param {number} priority */
+  async function refresh(a, tier, priority) {
     let checks = 0;
     for (const s of await songs(a)) {
       if (s.state === "uploading" && !s.removed && now() - Date.parse(s.addedAt) > UPLOAD_WINDOW_MS) {
@@ -145,11 +145,11 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
         else if (st?.state === "failed") await putEntry(a, { ...s, state: "failed", error: String(st.error ?? "generation failed").slice(0, 200) });
       }
     }
-    for (const r of await social.query(P(a), "ytreq#")) if (r.state !== "failed") await finishYouTube(a, r, priority);
+    for (const r of await social.query(P(a), "ytreq#")) if (r.state !== "failed") await finishYouTube(a, tier, r, priority);
   }
 
-  /** A relayed YouTube link becomes a library song. @param {string} a @param {any} r @param {number} priority */
-  async function finishYouTube(a, r, priority) {
+  /** A relayed YouTube link becomes a library song. @param {string} a @param {string} tier @param {any} r @param {number} priority */
+  async function finishYouTube(a, tier, r, priority) {
     const raw = await blobs.get(`relay-audio/${r.videoId}/meta.json`);
     if (!raw) {
       if (!(await blobs.has(`relay-requests/${r.videoId}.json`))) await blobs.put(`relay-requests/${r.videoId}.json`, new TextEncoder().encode(JSON.stringify({ id: r.videoId, requestedAt: iso() })));
@@ -163,9 +163,13 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     const sha = sha256(bytes);
     const ext = AUDIO_EXTS.includes(String(m.file).split(".").pop() ?? "") ? String(m.file).split(".").pop() : sniffAudio(bytes) ?? "webm";
     if (await isTombstoned("upload", sha)) return fail("Removed after a copyright notice.");
-    await social.del(P(a), `ytreq#${r.videoId}`);
     const have = await entry(a, sha);
-    if (have && !have.removed && have.state !== "missing") return have;
+    if (have && !have.removed && have.state !== "missing") { await social.del(P(a), `ytreq#${r.videoId}`); return have; }
+    // The size is known only now (the link was admitted with 0 bytes): check it before keeping a copy.
+    const lim = await limitsFor(tier);
+    if (bytes.byteLength > lim.maxFileBytes) return fail(`This song is too big (over ${Math.floor(lim.maxFileBytes / 1024 / 1024)} MB).`);
+    if ((await usage(a)).bytes + bytes.byteLength > lim.maxBytes) return fail("Your library is out of space. Remove a song to add another.");
+    await social.del(P(a), `ytreq#${r.videoId}`);
     const e = { sha, song: `upload:${sha}`, title: clean(r.title || m.title) || "YouTube song", artist: clean(r.artist || m.uploader), ext, bytes: bytes.byteLength,
       objectKey: `library-audio/${a}/${sha}.${ext}`, source: "youtube", youtubeId: r.videoId, attestedAt: r.attestedAt, addedAt: iso(), state: "generating" };
     await blobs.put(e.objectKey, bytes);
@@ -233,7 +237,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
 
     /** GET /v1/music. @param {string} a @param {string} tier @param {number} priority */
     async view(a, tier, priority) {
-      if (tier !== "free") await refresh(a, priority);
+      if (tier !== "free") await refresh(a, tier, priority);
       const lim = await limitsFor(tier);
       const list = (await songs(a)).filter((s) => s.state !== "uploading" || s.removed);
       const pending = (await social.query(P(a), "ytreq#")).map((r) => ({ youtubeId: r.videoId, title: r.title || null, state: r.state === "failed" ? "failed" : "fetching", ...(r.error ? { error: r.error } : {}), addedAt: r.requestedAt }));
@@ -286,7 +290,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       await admit(a, tier, body, 0, dmca);
       const r = { videoId, title: clean(body.title), artist: clean(body.artist), attestedAt: iso(), requestedAt: iso(), state: "fetching" };
       await social.put(P(a), `ytreq#${videoId}`, r);
-      const done = await finishYouTube(a, r, priority);
+      const done = await finishYouTube(a, tier, r, priority);
       return done ? publicSong(done) : { youtubeId: videoId, state: "fetching" };
     },
 
