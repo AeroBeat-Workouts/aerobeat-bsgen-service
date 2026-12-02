@@ -158,10 +158,13 @@ Mechanical checks run independent songs concurrently and keep report rows in pla
 order. A chart lookup error produces a failed `chart ready` row, not a passing check
 or a missing-chart assumption. Other song checks still run.
 
-`createBeatSaverProvider({ timeoutMs, attempts })` defaults to 30 seconds per attempt
-and three attempts for workers. Each attempt includes the response body download;
-metadata and the complete archive are still fetched, and the archive SHA-256 remains
-the cache identity. The AWS API selects a shorter budget (see the vendor README).
+`createBeatSaverProvider({ timeoutMs, attempts, resolveTimeoutMs })` defaults to
+30 seconds per attempt and three attempts for workers, with no overall resolve cap.
+Optional `resolveTimeoutMs` shares one deadline across metadata, archive, response
+bodies and retry backoff for each lookup; it does not reset on retry. Each attempt
+also has its own `timeoutMs` limit. The complete archive is still fetched and its
+SHA-256 remains the cache identity. The AWS API selects 8 seconds per attempt,
+two attempts, and a 20-second overall resolve budget (see the vendor README).
 
 ## Age corrections and teen safety
 

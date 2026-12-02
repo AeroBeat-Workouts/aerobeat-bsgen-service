@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { mkdir, writeFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { setTimeout as delay } from "node:timers/promises";
 
 const API = "https://api.beatsaver.com";
 
@@ -23,9 +24,9 @@ const API = "https://api.beatsaver.com";
  */
 
 /**
- * @param {{fetchImpl?: typeof fetch, timeoutMs?: number, attempts?: number}} [options]
+ * @param {{fetchImpl?: typeof fetch, timeoutMs?: number, attempts?: number, resolveTimeoutMs?: number}} [options]
  */
-export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000, attempts = 3 } = {}) {
+export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000, attempts = 3, resolveTimeoutMs } = {}) {
   if (!Number.isInteger(attempts) || attempts < 1) throw new RangeError("attempts must be a positive integer");
   /**
    * Consume the body inside the attempt: its download shares the fetch deadline,
@@ -33,15 +34,18 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
    * @template T
    * @param {string} url
    * @param {(response: Response) => Promise<T>} read
+   * @param {AbortSignal} [resolveSignal]
    */
-  async function get(url, read) {
+  async function get(url, read, resolveSignal) {
     /** @type {Error | undefined} */
     let last;
     for (let i = 0; i < attempts; i += 1) {
+      if (resolveSignal?.aborted) { last = resolveSignal.reason; break; }
       try {
+        const attemptSignal = AbortSignal.timeout(timeoutMs);
         const res = await fetchImpl(url, {
           redirect: "follow",
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: resolveSignal ? AbortSignal.any([attemptSignal, resolveSignal]) : attemptSignal,
         });
         if (res.ok) return await read(res);
         await res.body?.cancel();
@@ -60,7 +64,10 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
         if (code === "provider_not_found" || code === "provider_payload") throw error;
         last = /** @type {Error} */ (error);
       }
-      if (i + 1 < attempts) await new Promise((r) => setTimeout(r, 500 * 2 ** i));
+      if (i + 1 < attempts) {
+        try { await delay(500 * 2 ** i, undefined, { signal: resolveSignal }); }
+        catch { last = resolveSignal?.reason; break; }
+      }
     }
     // Native fetch timeouts can be DOMExceptions with a read-only `code`.
     throw Object.assign(new Error(last?.message ?? "provider unavailable", { cause: last }), { code: "provider_unavailable" });
@@ -72,7 +79,9 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
       if (ref.provider !== "beatsaver") {
         throw Object.assign(new Error(`not a BeatSaver ref: ${ref.provider}`), { code: "invalid_request" });
       }
-      const detail = await get(`${API}/maps/id/${encodeURIComponent(ref.mapId)}`, (res) => res.json());
+      // One deadline per lookup, not per attempt or per provider instance.
+      const resolveSignal = resolveTimeoutMs === undefined ? undefined : AbortSignal.timeout(resolveTimeoutMs);
+      const detail = await get(`${API}/maps/id/${encodeURIComponent(ref.mapId)}`, (res) => res.json(), resolveSignal);
 
       const versions = Array.isArray(detail?.versions) ? detail.versions : [];
       const downloadURL = versions[0]?.downloadURL;
@@ -84,7 +93,7 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
 
       // Digest the archive now: it is the cache identity input, and it is the only
       // way to notice a mapper replaced their upload under the same key.
-      const bytes = new Uint8Array(await get(downloadURL, (res) => res.arrayBuffer()));
+      const bytes = new Uint8Array(await get(downloadURL, (res) => res.arrayBuffer(), resolveSignal));
       const digest = createHash("sha256").update(bytes).digest("hex");
 
       const md = detail.metadata ?? {};
