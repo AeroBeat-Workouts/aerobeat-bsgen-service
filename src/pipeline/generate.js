@@ -464,6 +464,9 @@ export function createPipeline(deps) {
       return { removed: records.length };
     },
 
+    /** @param {{provider: string, mapId: string}} ref */
+    async isTakenDown(ref) { return Boolean(takedowns && await takedowns.get(ref.provider, ref.mapId)); },
+
     /**
      * Lift a tombstone. Charts are not restored; the next request regenerates.
      * @param {{provider: string, mapId: string}} ref

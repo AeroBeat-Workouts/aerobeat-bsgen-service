@@ -15,6 +15,9 @@ export const STATUS_FLOW = Object.freeze({
   derrick_pending: ["scheduled", "rejected"],
   scheduled: ["rejected"],
   rejected: [],
+  // Set only by a DMCA action (dmca.js), never by a curator transition; a restore returns
+  // the playlist to its previous status.
+  removed: [],
 });
 
 /**
@@ -35,9 +38,10 @@ function normalizeMapId(r) {
 }
 
 /**
- * @param {{store: PlaylistStore, settings: {all: () => Promise<Record<string, unknown>>}, now?: () => number}} o
+ * @param {{store: PlaylistStore, settings: {all: () => Promise<Record<string, unknown>>}, now?: () => number,
+ *   isBlocked?: (songKey: string) => Promise<boolean>}} o  isBlocked: a tombstone exists (DMCA); the daily fallback skips such playlists.
  */
-export function createPlaylists({ store, settings, now = Date.now }) {
+export function createPlaylists({ store, settings, now = Date.now, isBlocked = async () => false }) {
   async function today() {
     const hour = Number((await settings.all())["daily.releaseHourUtc"] ?? 5);
     return new Date(now() - hour * 3_600_000).toISOString().slice(0, 10);
@@ -57,13 +61,21 @@ export function createPlaylists({ store, settings, now = Date.now }) {
     const id = await store.getDay(day);
     const p = id ? await store.get(id) : null;
     if (p && p.status === "scheduled") return { ...p, date: day, fallback: false };
+    // Fallback: the least recently released archive playlist with no tombstoned song.
     const arch = await archive();
-    const fb = arch.at(-1) ?? null;
+    let fb = null;
+    for (const c of [...arch].reverse()) { let ok = true; for (const s of c.songs) if (await isBlocked(songKey(s))) { ok = false; break; } if (ok) { fb = c; break; } }
     return fb ? { ...fb, date: day, fallback: true } : null;
   }
 
+  /** Released playlists removed after a copyright notice (shown as the removed card). */
+  async function removedReleased() {
+    const day = await today();
+    return (await store.all()).filter((p) => p.status === "removed" && /** @type {any} */ (p).removed?.previousStatus === "scheduled" && Boolean(p.date) && /** @type {string} */ (p.date) <= day);
+  }
+
   return {
-    store, today, daily, archive,
+    store, today, daily, archive, removedReleased,
     /** @param {string} id */
     async get(id) { return store.get(id); },
 

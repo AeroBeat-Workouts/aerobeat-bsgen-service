@@ -150,3 +150,26 @@ AeroBeat, the AeroBeat logo and AeroBeat art are trademarks of Gambit Games LLC.
 - **Athlete rating:** song_play v2 sections update the rating (`src/domain/athlete-rating.js`, vendored from aerobeat-web-gameplay 21bdbf8); `/v1/rating`, `/v1/rating/claim`, `/v1/rating/history`.
 - **Capture Data:** `POST /v1/captures {bytes}` → size-locked presigned upload; `complete` is idempotent; opt-out via `PUT /v1/me/prefs {captureOptOut}`.
 - **Chart sanity in the pipeline:** small overshoots past the audio are trimmed; anything else fails the job.
+
+## Copyright notices (DMCA)
+
+`src/domain/dmca.js` handles a copyright notice from intake to restore. The plan is in `aerobeat-web-assembly/.plans/2026-12-02-dmca-tombstone.md`.
+
+1. **Record the notice.** `POST /v1/admin/dmca/notices` takes the claimant, the work, and the items named in the notice: songs (`beatsaver:<id>`, `youtube:<id>`, `upload:<sha256>`) or AeroBeat playlist ids.
+2. **Preview it.** `GET …/:id/plan` is a dry run. It lists the songs, the objects to delete, the playlists, each calendar day with its replacement, the people to notify and the strikes. It changes nothing.
+3. **Act on it.** `POST …/:id/action` does the following:
+   - tombstones each song (charts deleted, regeneration and re-upload blocked) and deletes library audio;
+   - removes every AeroBeat playlist containing a removed song;
+   - re-points today and future calendar days to the least recently released clean archive playlist that wasn't on the calendar within 14 days;
+   - gives every uploader a strike;
+   - sends inbox messages, plus a held email to each uploader.
+4. **Handle a counter-notice.** `POST …/:id/counter` pauses the strike and sets the restore date (10 business days). The nightly `POST /v1/admin/dmca/run` restores the material unless `…/lawsuit` was recorded.
+
+A notice that fails §512(c)(3) is closed with `POST …/:id/reject {reason}`.
+
+What athletes see:
+- A removed playlist comes back from `GET /v1/playlists[/:id]` as `{removed, replacement, songs: []}`.
+- The daily carries `swapped: true` when today was re-pointed.
+- `GET /v1/inbox` lists messages; `POST /v1/inbox/:id/read` marks one read.
+
+Settings: `dmca.strikeLimit` (3), `dmca.strikeWindowDays` (365), `dmca.counterBusinessDays` (10), `dmca.replacementGapDays` (14).

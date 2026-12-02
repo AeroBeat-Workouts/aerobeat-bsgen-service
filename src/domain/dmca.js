@@ -1,0 +1,372 @@
+// @ts-check
+// DMCA notices: intake, tombstone, playlist removal with calendar auto-replace, strikes
+// (repeat-infringer policy), counter-notice restore, and the in-game inbox.
+// Plan: aerobeat-web-assembly/.plans/2026-12-02-dmca-tombstone.md (design in
+// .plans/2026-12-02-music-sourcing-research.md, "DMCA tombstone mechanism").
+//
+// Records live in the generic social item store (no new table):
+//   dmca / notice#<id>           the notice, its status and what was done
+//   dmca / swap#<date>           a calendar day re-pointed away from a removed playlist
+//   ath#<a> / strike#<noticeId>  one strike per notice per uploader
+//   ath#<a> / inbox#<id>         in-game messages
+// Tombstones stay in the takedown store (the existing takedown deletes charts and
+// transient audio; athlete library audio is deleted through the `library` dependency).
+
+import { randomInt } from "node:crypto";
+import { songKey } from "./playlists.js";
+
+const DAY = 86_400_000;
+export const STATUS = ["received", "actioned", "counter_received", "restored", "closed"];
+export const DEFAULTS = Object.freeze({ "dmca.strikeLimit": 3, "dmca.strikeWindowDays": 365, "dmca.counterBusinessDays": 10, "dmca.counterBusinessDaysMax": 14, "dmca.replacementGapDays": 14 });
+export const TEXT = Object.freeze({
+  playlistRemoved: "This playlist was removed after a copyright notice.",
+  dailySwapped: "Today's original playlist was removed after a copyright notice, so here's another favourite.",
+  songRemoved: "Removed after a copyright notice.",
+  helpLink: "/help/copyright/",
+});
+
+const err = (/** @type {string} */ code, /** @type {string} */ m) => Object.assign(new Error(m), { code });
+const bad = (/** @type {string} */ m) => { throw err("invalid_request", m); };
+
+/** "provider:mapId" → ref, normalised like every other song key. @param {string} key */
+export function parseSongKey(key) {
+  const i = String(key).indexOf(":");
+  if (i < 1 || i === key.length - 1) bad(`song key must be provider:mapId, got ${key}`);
+  const provider = key.slice(0, i);
+  let mapId = key.slice(i + 1);
+  if (!["beatsaver", "youtube", "upload"].includes(provider)) bad(`unknown provider in ${key}`);
+  if (provider === "upload") { mapId = mapId.toLowerCase(); if (!/^[0-9a-f]{64}$/.test(mapId)) bad(`upload keys are upload:<sha256>, got ${key}`); }
+  const norm = songKey({ provider, mapId });
+  return { provider, mapId: norm.slice(provider.length + 1), key: norm };
+}
+
+/** Add business days (Mon–Fri) to a time. @param {number} t @param {number} n */
+export function addBusinessDays(t, n) {
+  let x = t, left = n;
+  while (left > 0) { x += DAY; const d = new Date(x).getUTCDay(); if (d !== 0 && d !== 6) left--; }
+  return x;
+}
+
+/**
+ * @typedef {{ownersOf: (sha: string) => Promise<{athlete: string, objectKey?: string, bytes?: number, title?: string}[]>,
+ *   markRemoved: (sha: string, o: {noticeId: string, at: string}) => Promise<{deleted?: {key: string, bytes?: number}[], athletes?: string[], playlists?: {owner: string, id: string}[], sharedWith?: string[]}>,
+ *   clearRemoved: (sha: string) => Promise<unknown>}} Library
+ */
+
+/**
+ * @param {{social: import("./friend-graph.js").SocialItems,
+ *   settings?: {all: () => Promise<Record<string, unknown>>},
+ *   playlists: any,
+ *   takedowns: {get: (provider: string, mapId: string) => Promise<any>},
+ *   pipeline: {takedown: (ref: any, by: any) => Promise<any>, restore: (ref: any, by: any) => Promise<any>},
+ *   chartsFor?: (provider: string, mapId: string) => Promise<any[]>,
+ *   library?: Library,
+ *   notify?: {transactional: (m: {athleteId?: string, to?: string, subject: string, text: string}) => Promise<unknown>},
+ *   now?: () => number}} o
+ */
+export function createDmca({ social, settings, playlists, takedowns, pipeline, chartsFor, library, notify, now = Date.now }) {
+  const conf = async () => ({ ...DEFAULTS, ...(settings ? await settings.all() : {}) });
+  const iso = () => new Date(now()).toISOString();
+  const P = (/** @type {string} */ a) => `ath#${a}`;
+  const getNotice = async (/** @type {string} */ id) => social.get("dmca", `notice#${id}`);
+  const putNotice = async (/** @type {any} */ n) => social.put("dmca", `notice#${n.id}`, n);
+  const dayOf = (/** @type {number} */ t) => new Date(t).toISOString().slice(0, 10);
+  const blocked = async (/** @type {string} */ key) => { const r = parseSongKey(key); return Boolean(await takedowns.get(r.provider, r.mapId)); };
+
+  async function mustNotice(/** @type {string} */ id) {
+    const n = await getNotice(id);
+    if (!n) throw err("provider_not_found", `no notice ${id}`);
+    return n;
+  }
+
+  // ---------- inbox ----------
+  /** @param {string} a @param {{kind: string, title: string, body: string, link?: string}} m */
+  async function notifyInbox(a, m) {
+    const id = `${iso().replace(/[:.]/g, "")}-${randomInt(1e6)}`;
+    await social.put(P(a), `inbox#${id}`, { kind: m.kind, title: m.title, body: m.body, ...(m.link ? { link: m.link } : {}), at: iso(), read: false });
+    return id;
+  }
+
+  // ---------- strikes ----------
+  /** @param {string} a */
+  async function strikes(a) { return social.query(P(a), "strike#"); }
+  /** @param {string} a */
+  async function uploadsAllowed(a) {
+    const c = await conf();
+    const limit = Number(c["dmca.strikeLimit"]), since = now() - Number(c["dmca.strikeWindowDays"]) * DAY;
+    const active = (await strikes(a)).filter((s) => s.status === "active" && Date.parse(s.at) >= since).length;
+    return { allowed: active < limit, strikes: active, limit };
+  }
+
+  // ---------- planning ----------
+  /** The archive candidates a removed playlist can be replaced with, best first. @param {Set<string>} removing @param {Set<string>} newlyBlocked */
+  async function replacementCandidates(removing, newlyBlocked) {
+    const c = await conf();
+    const today = await playlists.today();
+    const gap = Number(c["dmca.replacementGapDays"]);
+    const recent = new Set();
+    const start = Date.parse(`${today}T00:00:00Z`);
+    for (let i = -gap; i <= gap; i++) { const id = await playlists.store.getDay(dayOf(start + i * DAY)); if (id) recent.add(id); }
+    /** @type {any[]} */ const out = [];
+    for (const p of await playlists.archive()) {
+      if (removing.has(p.id) || recent.has(p.id)) continue;
+      let ok = true;
+      for (const s of p.songs) { const k = songKey(s); if (newlyBlocked.has(k) || await blocked(k)) { ok = false; break; } }
+      if (ok) out.push(p);
+    }
+    // Least recently released first (the same rule as the daily fallback).
+    return out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  }
+
+  /** Work out everything an action would do; writes nothing. @param {any} n */
+  async function plan(n) {
+    const songKeys = [...new Set((n.items ?? []).filter((/** @type {any} */ i) => i.kind === "song").map((/** @type {any} */ i) => parseSongKey(i.key).key))];
+    const songSet = new Set(songKeys);
+    const today = await playlists.today();
+    /** @type {any[]} */ const songs = [];
+    const uploaders = new Map();
+    for (const key of songKeys) {
+      const ref = parseSongKey(key);
+      const charts = chartsFor ? await chartsFor(ref.provider, ref.mapId) : [];
+      const owners = ref.provider === "upload" && library ? await library.ownersOf(ref.mapId) : [];
+      for (const o of owners) uploaders.set(o.athlete, [...(uploaders.get(o.athlete) ?? []), { key, title: o.title }]);
+      songs.push({ key, alreadyTombstoned: await blocked(key), charts: charts.length,
+        objects: [...charts.flatMap((r) => [r.packageBlobKey, r.audioBlobKey, r.rawChartsKey].filter(Boolean).map((k) => ({ key: k }))),
+          ...owners.filter((o) => o.objectKey).map((o) => ({ key: /** @type {string} */ (o.objectKey), bytes: o.bytes ?? null }))],
+        uploaders: owners.length });
+    }
+    const explicit = new Set((n.items ?? []).filter((/** @type {any} */ i) => i.kind === "playlist").map((/** @type {any} */ i) => String(i.id)));
+    const all = await playlists.store.all();
+    for (const id of explicit) if (!all.some((/** @type {any} */ p) => p.id === id)) bad(`no playlist ${id}`);
+    const affected = all.filter((/** @type {any} */ p) => p.status !== "removed" && p.status !== "rejected" && (explicit.has(p.id) || p.songs.some((/** @type {any} */ s) => songSet.has(songKey(s)))));
+    const removing = new Set(affected.map((/** @type {any} */ p) => p.id));
+    const candidates = await replacementCandidates(removing, songSet);
+    const used = new Set();
+    const pick = () => { const c = candidates.find((p) => !used.has(p.id)); if (c) used.add(c.id); return c ?? null; };
+    /** @type {any[]} */ const days = [];
+    /** @type {any[]} */ const plRows = [];
+    for (const p of affected) {
+      const ownDay = p.date && p.date >= today && (await playlists.store.getDay(p.date)) === p.id ? p.date : null;
+      const repl = ownDay ? pick() : (candidates.find((c) => !used.has(c.id)) ?? candidates[0] ?? null);
+      if (ownDay) days.push({ date: ownDay, from: p.id, to: repl?.id ?? null, toTitle: repl?.title ?? null });
+      plRows.push({ id: p.id, title: p.title, status: p.status, date: p.date ?? null, replacement: repl ? { id: repl.id, title: repl.title } : null,
+        songs: p.songs.filter((/** @type {any} */ s) => songSet.has(songKey(s))).map((/** @type {any} */ s) => songKey(s)) });
+    }
+    // Today's daily served by the fallback rule from a playlist we are removing: the fallback
+    // skips removed playlists by itself; it is listed so the operator sees it.
+    const d = await playlists.daily();
+    const dailyFallbackHit = Boolean(d?.fallback && removing.has(d.id));
+    const c = await conf();
+    const strikes = [];
+    for (const [a] of uploaders) { const s = await uploadsAllowed(a); strikes.push({ strikesAfter: s.strikes + 1, limit: s.limit, uploadsOff: s.strikes + 1 >= s.limit }); }
+    const sample = songs[0];
+    return {
+      notice: { id: n.id, status: n.status, claimant: n.claimant?.name ?? null, work: n.work ?? null },
+      songs, playlists: plRows, days, dailyFallbackHit,
+      unreplacedDays: days.filter((x) => !x.to).map((x) => x.date),
+      notify: {
+        uploaders: uploaders.size,
+        uploaderText: sample ? uploaderMessage(sample.key, n.claimant?.name, (strikes[0]?.strikesAfter ?? 1), Number(c["dmca.strikeLimit"])) : null,
+        holderText: TEXT.songRemoved,
+      },
+      strikes: { athletes: strikes.length, uploadsTurnedOff: strikes.filter((s) => s.uploadsOff).length },
+    };
+  }
+
+  /** @param {string} title @param {string | undefined} claimant @param {number} k @param {number} limit */
+  function uploaderMessage(title, claimant, k, limit) {
+    return `We removed '${title}' from your library after a copyright notice from ${claimant ?? "a rights holder"}. If you believe this was a mistake, you can send a counter-notice: https://www.aerobeat-workouts.com${TEXT.helpLink}#counter-notice. This is notice ${k} of ${limit}; after ${limit}, uploads are turned off.`;
+  }
+
+  // ---------- actions ----------
+  /** @param {any} b @param {string} by */
+  async function receive(b, by) {
+    if (!b || typeof b !== "object") bad("body must be an object");
+    const name = String(b.claimant?.name ?? "").trim();
+    if (!name) bad("claimant.name is required");
+    if (!Array.isArray(b.items) || b.items.length === 0) bad("items must list at least one song or playlist");
+    const items = b.items.map((/** @type {any} */ i) => {
+      if (i?.kind === "song") return { kind: "song", key: parseSongKey(String(i.key)).key };
+      if (i?.kind === "playlist" && typeof i.id === "string" && i.id) return { kind: "playlist", id: i.id };
+      return bad("each item is {kind: 'song', key} or {kind: 'playlist', id}");
+    });
+    const id = b.id ?? `n-${iso().slice(0, 10).replace(/-/g, "")}-${randomInt(1e6).toString().padStart(6, "0")}`;
+    if (!/^[a-z0-9][a-z0-9-]{2,63}$/.test(id)) bad("id must be lowercase letters, digits and dashes");
+    if (await getNotice(id)) bad(`notice ${id} already exists`);
+    const n = { id, receivedAt: b.receivedAt ?? iso(), claimant: { name, ...(b.claimant?.contact ? { contact: String(b.claimant.contact) } : {}) },
+      work: b.work ? String(b.work) : null, urls: Array.isArray(b.urls) ? b.urls.map(String) : [], items, status: "received", log: [{ at: iso(), by, action: "received" }] };
+    await putNotice(n);
+    return n;
+  }
+
+  /** @param {string} id @param {string} by */
+  async function action(id, by) {
+    const n = await mustNotice(id);
+    if (n.status !== "received") bad(`notice ${id} is ${n.status}`);
+    const p = await plan(n);
+    const at = iso();
+    const c = await conf();
+    const limit = Number(c["dmca.strikeLimit"]);
+    // 1. Tombstone each song (deletes charts and transient audio), then library audio.
+    /** @type {Map<string, {key: string, title: string}[]>} */ const uploaders = new Map();
+    const holders = new Set();
+    /** @type {any[]} */ const deleted = [];
+    for (const s of p.songs) {
+      const ref = parseSongKey(s.key);
+      if (!s.alreadyTombstoned) await pipeline.takedown(ref, { actor: by, reason: `dmca ${id}` });
+      if (ref.provider === "upload" && library) {
+        const owners = await library.ownersOf(ref.mapId);
+        const r = await library.markRemoved(ref.mapId, { noticeId: id, at });
+        deleted.push(...(r.deleted ?? []));
+        for (const o of owners) uploaders.set(o.athlete, [...(uploaders.get(o.athlete) ?? []), { key: s.key, title: o.title ?? s.key }]);
+        for (const a of r.athletes ?? []) if (!uploaders.has(a)) uploaders.set(a, [{ key: s.key, title: s.key }]);
+        for (const a of r.sharedWith ?? []) holders.add(a);
+      }
+    }
+    // 2–3. Remove affected AeroBeat playlists; re-point their calendar days.
+    for (const row of p.playlists) {
+      const pl = await playlists.store.get(row.id);
+      pl.removed = { reason: "copyright", noticeId: id, at, previousStatus: pl.status, replacementId: row.replacement?.id ?? null };
+      pl.log.push({ at, by, from: pl.status, to: "removed", reason: `dmca ${id}` });
+      pl.status = "removed";
+      await playlists.store.put(pl);
+    }
+    for (const d of p.days) {
+      await playlists.store.setDay(d.date, d.to);
+      await social.put("dmca", `swap#${d.date}`, { from: d.from, to: d.to, noticeId: id, at });
+    }
+    // 4. Strike each uploader. 5. Tell them (inbox + email) and the other holders (inbox).
+    for (const [a, songs] of uploaders) {
+      await social.put(P(a), `strike#${id}`, { noticeId: id, songs: songs.map((s) => s.key), at, status: "active" });
+      const k = (await uploadsAllowed(a)).strikes;
+      for (const s of songs) {
+        const body = uploaderMessage(s.title, n.claimant.name, k, limit);
+        await notifyInbox(a, { kind: "dmca_removed", title: "A song was removed after a copyright notice", body, link: TEXT.helpLink });
+        if (notify) await notify.transactional({ athleteId: a, subject: "AeroBeat: a song was removed after a copyright notice", text: body });
+      }
+    }
+    for (const a of holders) if (!uploaders.has(a)) await notifyInbox(a, { kind: "dmca_removed", title: "A song in a shared playlist was removed", body: `A song in a playlist shared with you was ${TEXT.songRemoved.toLowerCase()}`, link: TEXT.helpLink });
+    n.status = "actioned";
+    n.actionedAt = at;
+    n.result = { songs: p.songs.map((s) => s.key), playlists: p.playlists.map((x) => ({ id: x.id, replacement: x.replacement?.id ?? null })), days: p.days,
+      unreplacedDays: p.unreplacedDays, deletedObjects: deleted.length + p.songs.reduce((m, s) => m + s.objects.length - s.uploaders, 0), uploaders: [...uploaders.keys()], holders: holders.size };
+    n.log.push({ at, by, action: "actioned" });
+    await putNotice(n);
+    // The summary for the coordinator/operator is the response body.
+    return { notice: n, plan: p };
+  }
+
+  /** @param {string} id @param {string} by @param {string} reason */
+  async function reject(id, by, reason) {
+    const n = await mustNotice(id);
+    if (n.status !== "received") bad(`notice ${id} is ${n.status}`);
+    if (!reason) bad("a reason is required (which §512(c)(3) element is missing)");
+    Object.assign(n, { status: "closed", rejectedReason: reason });
+    n.log.push({ at: iso(), by, action: "rejected", reason });
+    await putNotice(n);
+    return n;
+  }
+
+  /** @param {string} id @param {any} b @param {string} by */
+  async function counter(id, b, by) {
+    const n = await mustNotice(id);
+    if (n.status !== "actioned") bad(`notice ${id} is ${n.status}; counter-notices apply to actioned notices`);
+    if (!b?.from) bad("from (the athlete or their name) is required");
+    const c = await conf();
+    const after = addBusinessDays(now(), Number(c["dmca.counterBusinessDays"]));
+    const by14 = addBusinessDays(now(), Math.max(Number(c["dmca.counterBusinessDays"]), Number(c["dmca.counterBusinessDaysMax"])));
+    n.counter = { receivedAt: iso(), from: String(b.from), ...(b.statement ? { statement: String(b.statement) } : {}), restoreAfter: new Date(after).toISOString(), restoreBy: new Date(by14).toISOString() };
+    n.status = "counter_received";
+    for (const a of n.result?.uploaders ?? []) {
+      const s = await social.get(P(a), `strike#${id}`);
+      if (s) await social.put(P(a), `strike#${id}`, { ...s, status: "paused" });
+    }
+    // §512(g)(2)(B): send the claimant a copy. Queued until email sending is on.
+    if (notify && n.claimant.contact && /@/.test(n.claimant.contact)) {
+      await notify.transactional({ to: n.claimant.contact, subject: `Counter-notice for your copyright notice ${id}`,
+        text: `We received a counter-notice for the material you asked us to remove (notice ${id}). Unless you tell us you have filed a court action, we will restore it after ${n.counter.restoreAfter.slice(0, 10)}.\n\n${n.counter.statement ?? ""}` });
+      n.counter.claimantCopy = "queued";
+    }
+    n.log.push({ at: iso(), by, action: "counter_received" });
+    await putNotice(n);
+    return n;
+  }
+
+  /** @param {string} id @param {any} b @param {string} by */
+  async function lawsuit(id, b, by) {
+    const n = await mustNotice(id);
+    if (n.status !== "counter_received" && n.status !== "actioned") bad(`notice ${id} is ${n.status}`);
+    n.lawsuit = { at: iso(), note: String(b?.note ?? "") };
+    n.status = "closed";
+    for (const a of n.result?.uploaders ?? []) { const s = await social.get(P(a), `strike#${id}`); if (s) await social.put(P(a), `strike#${id}`, { ...s, status: "active" }); }
+    n.log.push({ at: iso(), by, action: "lawsuit" });
+    await putNotice(n);
+    return n;
+  }
+
+  /** Restore everything a notice removed. @param {any} n @param {string} by */
+  async function restore(n, by) {
+    const at = iso();
+    for (const key of n.result?.songs ?? []) {
+      const ref = parseSongKey(key);
+      await pipeline.restore(ref, { actor: by, reason: `dmca ${n.id} counter-notice restore` });
+      if (ref.provider === "upload" && library) await library.clearRemoved(ref.mapId);
+    }
+    for (const r of n.result?.playlists ?? []) {
+      const pl = await playlists.store.get(r.id);
+      if (!pl || pl.status !== "removed" || pl.removed?.noticeId !== n.id) continue;
+      const prev = pl.removed.previousStatus;
+      pl.log.push({ at, by, from: "removed", to: prev, reason: `dmca ${n.id} restored` });
+      pl.status = prev;
+      pl.restored = { noticeId: n.id, at };
+      delete pl.removed;
+      await playlists.store.put(pl);
+    }
+    for (const a of n.result?.uploaders ?? []) {
+      await social.del(P(a), `strike#${n.id}`);
+      await notifyInbox(a, { kind: "dmca_restored", title: "Your song was restored", body: "After your counter-notice, the song removed after a copyright notice is back in your library. Upload the file again to play it; the strike was removed.", link: TEXT.helpLink });
+    }
+    n.status = "restored";
+    n.restoredAt = at;
+    n.log.push({ at, by, action: "restored" });
+    await putNotice(n);
+    return n;
+  }
+
+  /** Nightly: restore notices whose counter-notice clock has run out without a lawsuit. @param {string} [by] */
+  async function run(by = "dmca-nightly") {
+    /** @type {string[]} */ const restored = [];
+    for (const n of await social.query("dmca", "notice#")) {
+      if (n.status === "counter_received" && !n.lawsuit && Date.parse(n.counter.restoreAfter) <= now()) { await restore(n, by); restored.push(n.id); }
+    }
+    return { restored };
+  }
+
+  return {
+    TEXT, notifyInbox, uploadsAllowed, strikes, plan: async (/** @type {string} */ id) => plan(await mustNotice(id)), planFor: plan,
+    receive, action, reject, counter, lawsuit, run,
+    get: getNotice,
+    async list() { return (await social.query("dmca", "notice#")).map(({ sk: _sk, ...n }) => n).sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt))); },
+    /** The swap record for a calendar day, if a removal re-pointed it. @param {string} date */
+    async swapped(date) { return social.get("dmca", `swap#${date}`); },
+    /** Delete a notice and its swap rows (rehearsal cleanup only). @param {string} id */
+    async purge(id) {
+      const n = await getNotice(id);
+      for (const d of n?.result?.days ?? []) await social.del("dmca", `swap#${d.date}`);
+      await social.del("dmca", `notice#${id}`);
+      return { purged: Boolean(n) };
+    },
+    /** @param {string} a */
+    async inbox(a) {
+      const items = (await social.query(P(a), "inbox#")).map(({ sk, ...m }) => ({ id: String(sk).slice(6), ...m })).sort((x, y) => String(y.at).localeCompare(String(x.at)));
+      return { items, unread: items.filter((m) => !m.read).length };
+    },
+    /** @param {string} a @param {string} id */
+    async markRead(a, id) {
+      const m = await social.get(P(a), `inbox#${id}`);
+      if (!m) throw err("provider_not_found", "no such message");
+      await social.put(P(a), `inbox#${id}`, { ...m, read: true });
+      return { id, read: true };
+    },
+  };
+}

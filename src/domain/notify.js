@@ -178,6 +178,14 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
       return { queued: channels };
     },
 
+    /** Queue a transactional email (DMCA removal, counter-notice copy). Held until email sending is on.
+     *  @param {{athleteId?: string, to?: string, subject: string, text: string}} m */
+    async transactional(m) {
+      const id = `${iso()}#${randomInt(1e6)}`;
+      await social.put("notifyq", `email#${id}#${m.athleteId ?? "claimant"}`, { ...m, event: "transactional", channel: "email", at: iso(), notBefore: now() }, Math.floor(Date.now() / 1000) + 30 * 86_400);
+      return { queued: ["email"] };
+    },
+
     /** Deliver due messages (scheduled). Sending stays off until enabled. */
     async deliver() {
       const c = await conf();
@@ -205,6 +213,12 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
           await /** @type {any} */ (sms).send(n.sms.phone, SMS_TEXT[/** @type {keyof typeof SMS_TEXT} */ (m.event)] ?? "AeroBeat: you have a new friend update. Reply STOP to opt out.");
           await social.put(P(m.athleteId), `smssent#${iso()}`, { at: iso() }, Math.floor(Date.now() / 1000) + 8 * 86_400);
           out.texted++;
+        } else if (m.event === "transactional") {
+          // Legally required notices (DMCA): not a marketing switch, so no per-event opt-out.
+          const to = m.to ?? (m.athleteId ? (await athletes.get(m.athleteId))?.email : null);
+          if (!to) { await social.del("notifyq", m.sk); out.dropped++; continue; }
+          await /** @type {any} */ (email).send(to, m.subject, `${m.text}\n\nGambit Games LLC, ${postal}`, "");
+          out.emailed++;
         } else {
           const ath = await athletes.get(m.athleteId);
           if (!ath?.email || !n.email[m.event]) { await social.del("notifyq", m.sk); out.dropped++; continue; }

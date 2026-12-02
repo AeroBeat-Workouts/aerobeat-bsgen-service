@@ -18,7 +18,7 @@ import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domai
 import { normalizeEvent, popularity, forYou, communityTotals } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
 import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 
 /**
  * @typedef {object} ApiRequest
@@ -53,6 +53,7 @@ import { randomUUID } from "node:crypto";
  * @param {{presignPut: (key: string, maxBytes: number) => Promise<string>, presignGet: (key: string) => Promise<string>}} [deps.captures]  Capture file storage.
  * @param {ReturnType<typeof import("../domain/device-auth.js").createDeviceAuth>} [deps.deviceAuth]  Device-code sign-in (headsets).
  * @param {() => Promise<Array<{provider: string, mapId: string}>>} [deps.catalogMaps]  Maps with stored charts (for the offline mirror).
+ * @param {ReturnType<typeof import("../domain/dmca.js").createDmca>} [deps.dmca]  DMCA notices, strikes, inbox.
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
  * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
@@ -67,10 +68,11 @@ import { randomUUID } from "node:crypto";
 
 /** Playlist as athletes see it (no review log). @param {any} p */
 function publicPlaylist(p) {
-  return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
+  if (p.status === "removed") return { id: p.id, title: p.title, date: p.date, songs: [], removed: { reason: "copyright", at: p.removed?.at }, replacement: p.replacement ?? null };
+  return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -263,6 +265,32 @@ function normalizeMapId(r) {
           await tiers.setTier(decodeURIComponent(parts[3]), body.tier);
           return { status: 200, body: { subject: decodeURIComponent(parts[3]), tier: body.tier, by: principal.subject, reason: body.reason.trim(), effective: "next request" } };
         }
+        // DMCA (plan .plans/2026-12-02-dmca-tombstone.md):
+        //   POST /v1/admin/dmca/notices {claimant:{name,contact?}, work?, urls?, items:[{kind:"song",key}|{kind:"playlist",id}], id?}
+        //   GET  /v1/admin/dmca/notices[/:id]   GET /v1/admin/dmca/notices/:id/plan (dry run)
+        //   POST /v1/admin/dmca/notices/:id/{action|reject|counter|lawsuit}   DELETE /v1/admin/dmca/notices/:id (rehearsal cleanup)
+        //   POST /v1/admin/dmca/run (nightly restore job)   GET /v1/admin/dmca/strikes/:athlete
+        if (parts[2] === "dmca" && dmca) {
+          const by = String(request.headers?.["x-aerobeat-actor"] ?? principal.subject);
+          const b = /** @type {any} */ (request.body) ?? {};
+          const id = parts[4] ? decodeURIComponent(parts[4]) : "";
+          try {
+            if (parts[3] === "notices") {
+              if (request.method === "POST" && !id) return { status: 200, body: await dmca.receive(b, by) };
+              if (request.method === "GET" && !id) return { status: 200, body: { notices: await dmca.list() } };
+              if (request.method === "GET" && !parts[5]) { const n = await dmca.get(id); if (!n) throw new ServiceError("provider_not_found", "no such notice"); return { status: 200, body: n }; }
+              if (request.method === "DELETE" && !parts[5]) return { status: 200, body: await dmca.purge(id) };
+              if (request.method === "GET" && parts[5] === "plan") return { status: 200, body: await dmca.plan(id) };
+              if (request.method === "POST" && parts[5] === "action") return { status: 200, body: await dmca.action(id, by) };
+              if (request.method === "POST" && parts[5] === "reject") return { status: 200, body: await dmca.reject(id, by, String(b.reason ?? "").trim()) };
+              if (request.method === "POST" && parts[5] === "counter") return { status: 200, body: await dmca.counter(id, b, by) };
+              if (request.method === "POST" && parts[5] === "lawsuit") return { status: 200, body: await dmca.lawsuit(id, b, by) };
+            }
+            if (parts[3] === "run" && request.method === "POST") return { status: 200, body: await dmca.run(by) };
+            if (parts[3] === "strikes" && parts[4] && request.method === "GET") { const a = decodeURIComponent(parts[4]); return { status: 200, body: { ...(await dmca.uploadsAllowed(a)), items: await dmca.strikes(a) } }; }
+          } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+          throw new ServiceError("invalid_request", `no admin dmca route for ${request.method} ${request.path}`);
+        }
         const ref = parts[2] === "maps" && parts[3] && parts[4] ? { provider: parts[3], mapId: parts[4] } : null;
         const reason = /** @type {any} */ (request.body)?.reason;
         if (!ref) throw new ServiceError("invalid_request", "malformed admin path");
@@ -313,6 +341,9 @@ function normalizeMapId(r) {
         const principal = principalFromClaims(await resolveIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "sign in to upload a song");
         if (!(request.body instanceof Uint8Array)) throw new ServiceError("invalid_request", "upload body must be the raw audio bytes");
+        // Repeat-infringer policy: uploads stop at the strike limit; a tombstoned file can't come back (DMCA).
+        if (dmca && principal.tier !== "admin" && !(await dmca.uploadsAllowed(principal.subject)).allowed) throw new ServiceError("forbidden_tier", "Uploads are turned off for this account after repeated copyright notices.");
+        if (dmca && await pipeline.isTakenDown?.({ provider: "upload", mapId: createHash("sha256").update(request.body).digest("hex") })) throw new ServiceError("taken_down", "This file was removed after a copyright notice and can't be uploaded again.");
         const q = request.query ?? {};
         const staged = await uploads.stage(request.body, { title: q.title, artist: q.artist });
         return { status: 201, body: { provider: "upload", ...staged } };
@@ -669,20 +700,45 @@ function normalizeMapId(r) {
         return { status: 200, body: { songs: await picks.list(principal.subject) } };
       }
 
+      // In-game inbox: GET /v1/inbox, POST /v1/inbox/:id/read
+      if (parts[1] === "inbox" && dmca) {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        if (request.method === "GET" && !parts[2]) return { status: 200, body: await dmca.inbox(principal.subject) };
+        if (request.method === "POST" && parts[2] && parts[3] === "read") {
+          try { return { status: 200, body: await dmca.markRead(principal.subject, decodeURIComponent(parts[2])) }; }
+          catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+        }
+        throw new ServiceError("invalid_request", `no inbox route for ${request.method} ${request.path}`);
+      }
+
       // Playlists: GET /v1/playlists/daily (anyone), /v1/playlists (archive, paid), /v1/playlists/:id
+      // A playlist removed after a copyright notice comes back as a card: {removed, replacement, songs: []}.
       if (request.method === "GET" && parts[1] === "playlists" && playlists) {
+        /** @param {any} p */
+        const withReplacement = async (p) => {
+          const rid = p.removed?.replacementId;
+          const r = rid ? await playlists.get(rid) : null;
+          return { ...p, replacement: r && r.status === "scheduled" ? { id: r.id, title: r.title } : null };
+        };
         if (parts[2] === "daily") {
           const d = await playlists.daily();
           if (!d) throw new ServiceError("provider_not_found", "no daily playlist today");
-          return { status: 200, body: publicPlaylist(d) };
+          const swap = dmca ? await dmca.swapped(d.date) : null;
+          return { status: 200, body: publicPlaylist({ ...d, swapped: Boolean(swap && swap.to === d.id) }) };
         }
         const principal = principalFromClaims(await resolveIdentity(token));
         const paid = principal?.tier === "paid" || principal?.tier === "admin";
         if (!parts[2]) {
           if (!paid) throw new ServiceError("forbidden_tier", "The playlist archive is part of AeroBeat Premium.");
-          return { status: 200, body: { playlists: (await playlists.archive()).map(publicPlaylist) } };
+          const removed = playlists.removedReleased ? await Promise.all((await playlists.removedReleased()).map(withReplacement)) : [];
+          const rows = [...(await playlists.archive()), ...removed].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+          return { status: 200, body: { playlists: rows.map(publicPlaylist) } };
         }
         const p = await playlists.get(parts[2]);
+        if (p?.status === "removed" && /** @type {any} */ (p).removed?.previousStatus === "scheduled" && p.date && p.date <= await playlists.today()) {
+          return { status: 200, body: publicPlaylist(await withReplacement(p)) };
+        }
         const d = await playlists.daily();
         const released = p && (await playlists.archive()).some((/** @type {any} */ x) => x.id === p.id);
         if (!p || (!released && principal?.tier !== "admin")) throw new ServiceError("provider_not_found", "no such playlist");
