@@ -13,7 +13,8 @@ import { createNotify, nextSendable, normalizePhone, localHour } from "../src/do
 import { createAccounts } from "../src/domain/accounts.js";
 import { createApi } from "../src/api/handler.js";
 
-async function harness() {
+/** @param {Error|null} [emailFailure] */
+async function harness(emailFailure = null) {
   let t = Date.parse("2026-12-01T17:00:00Z"); // noon New York
   const now = () => t;
   const root = await mkdtemp(join(tmpdir(), "notify-"));
@@ -21,7 +22,7 @@ async function harness() {
   const athletes = createLocalAthleteStore({ root, now });
   const sentSms = /** @type {any[]} */ ([]), sentEmail = /** @type {any[]} */ ([]);
   const notify = createNotify({ social, athletes, settings, now,
-    sms: { async send(to, text) { sentSms.push({ to, text }); } }, email: { async send(to, subject, text, unsub) { sentEmail.push({ to, subject, text, unsub }); } } });
+    sms: { async send(to, text) { sentSms.push({ to, text }); } }, email: { async send(to, subject, text, unsub, html) { if (emailFailure) throw emailFailure; sentEmail.push({ to, subject, text, unsub, html }); } } });
   const identity = async (/** @type {string | undefined} */ tk) => (tk ? { identity: `test:${tk}`, email: `${tk}@x.com`, emailVerified: true } : null);
   const accounts = createAccounts({ identity, athletes });
   const api = createApi({ pipeline: /** @type {any} */ ({}), ...accounts, friends: createFriends({ social, now }), graph: createFriendGraph({ social, settings, now }), notify, settings });
@@ -88,7 +89,7 @@ test("friend request queues alerts; nothing is sent while sending is off", async
 
 test("when enabled: email with unsubscribe link; SMS without handles; quiet hours; 1/day cap", async () => {
   const h = await harness();
-  await h.settings.set({ "notify.email.enabled": true, "notify.sms.enabled": true, "notify.postalAddress": "123 Test St, Testville, FL 00000" });
+  await h.settings.set({ "notify.email.enabled": true, "notify.sms.enabled": true, "notify.postalAddress": "Gambit Games LLC, 123 Test St, Testville, FL 00000" });
   const code = await h.setup("a"); await h.setup("b"); await h.setup("c");
   await h.optIn("a"); h.sentSms.length = 0;
   await h.call("POST", "/v1/friends/requests", "b", { code });
@@ -121,6 +122,8 @@ test("STOP opts out; HELP replies; one-click email unsubscribe", async () => {
   const url = new URL(h.notify.unsubscribeUrl(a));
   assert.equal((await h.call("GET", "/v1/notify/unsubscribe", null, undefined, { a, t: "forged" })).status, 400);
   assert.equal((await h.call("GET", "/v1/notify/unsubscribe", null, undefined, { a, t: url.searchParams.get("t") })).status, 200);
+  assert.equal((await h.call("POST", "/v1/notify/unsubscribe", null, "List-Unsubscribe=One-Click", { a, t: "forged" })).status, 400);
+  assert.equal((await h.call("POST", "/v1/notify/unsubscribe", null, "List-Unsubscribe=One-Click", { a, t: url.searchParams.get("t") })).status, 200, "mailbox one-click POST works without sign-in");
   assert.ok(Object.values((await h.call("GET", "/v1/notify/me", "a")).body.email).every((v) => v === false));
 });
 
@@ -160,7 +163,7 @@ test("adult to teen cancels SMS ownership/pending and unsafe queued email; adult
   await h.social.put(`ath#${a}`, "smspending", pend);
   assert.equal((await h.call("POST", "/v1/notify/sms/confirm", "a", { code: pend.code })).status, 400);
   await h.call("PUT", "/v1/me/age", "a", { month: 1, year: 2011 });
-  await h.settings.set({ "notify.email.enabled": true, "notify.sms.enabled": true, "notify.postalAddress": "123 Test St" });
+  await h.settings.set({ "notify.email.enabled": true, "notify.sms.enabled": true, "notify.postalAddress": "Gambit Games LLC, 123 Test St" });
   const delivered = await h.notify.deliver();
   assert.equal(delivered.texted, 0); assert.equal(delivered.emailed, 0); assert.ok(delivered.dropped >= 4);
   assert.equal(h.sentSms.length + h.sentEmail.length, 0);
@@ -178,11 +181,43 @@ test("delivery rechecks teen rules even with stale adult notification settings",
   await h.notify.notify(a, "request_accepted");
   const p = await h.social.getProfile(a);
   await h.social.putProfile(a, { ...p, ageBand: "teen", adultFrom: "2030-01" });
-  await h.settings.set({ "notify.email.enabled": true, "notify.sms.enabled": true, "notify.postalAddress": "123 Test St" });
+  await h.settings.set({ "notify.email.enabled": true, "notify.sms.enabled": true, "notify.postalAddress": "Gambit Games LLC, 123 Test St" });
   assert.equal((await h.notify.deliver()).dropped, 2);
   assert.equal(h.sentSms.length + h.sentEmail.length, 0);
   await h.notify.notify(a, "friend_request");
   assert.equal((await h.notify.deliver()).emailed, 1, "friend-request email still allowed");
+});
+
+test("bounce/complaint suppression drops standard and transactional mail without retry", async () => {
+  const h = await harness(Object.assign(new Error("suppressed"), { code: "email_suppressed" }));
+  await h.settings.set({ "notify.email.enabled": true, "notify.postalAddress": "Gambit Games LLC, 123 Test St" });
+  await h.setup("a");
+  await h.notify.notify(await h.id("a"), "friend_request");
+  await h.notify.transactional({ to: "owned@example.test", subject: "Test notice", text: "Test only" });
+  assert.deepEqual(await h.notify.deliver(), { emailed: 0, texted: 0, held: 0, dropped: 2 });
+  assert.equal((await h.social.query("notifyq", "")).length, 0);
+});
+
+test("temporary email failure retains queued mail for retry", async () => {
+  const h = await harness(new Error("temporary provider failure"));
+  await h.settings.set({ "notify.email.enabled": true, "notify.postalAddress": "Gambit Games LLC, 123 Test St" });
+  await h.setup("a"); await h.notify.notify(await h.id("a"), "friend_request");
+  await assert.rejects(h.notify.deliver(), /temporary provider failure/);
+  assert.equal((await h.social.query("notifyq", "")).length, 1);
+});
+
+test("complete postal setting is appended verbatim once", async () => {
+  const h = await harness();
+  const postal = "Gambit Games LLC, 123 Test St, Testville, FL 00000";
+  await h.settings.set({ "notify.email.enabled": true, "notify.postalAddress": postal });
+  await h.setup("a"); await h.notify.notify(await h.id("a"), "friend_request");
+  assert.equal((await h.notify.deliver()).emailed, 1);
+  assert.ok(h.sentEmail[0].text.endsWith(`\n\n${postal}`));
+  assert.equal(h.sentEmail[0].text.split("Gambit Games LLC").length - 1, 1);
+  assert.match(h.sentEmail[0].html, />Open AeroBeat<\/a>/);
+  assert.match(h.sentEmail[0].html, />Unsubscribe<\/a>/);
+  assert.match(h.sentEmail[0].html, /font-size:11px;color:#737B84/);
+  assert.doesNotMatch(h.sentEmail[0].html.replace(/<[^>]*>/g, ""), /https?:\/\//);
 });
 
 test("no postal address: email stays queued even when enabled", async () => {

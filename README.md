@@ -181,6 +181,21 @@ rules before sending. Becoming adult does not turn sharing or notifications back
 on automatically. Under-13 corrections use account removal and delete the social
 profile, unique keys and friend graph. Guest play remains available.
 
+## Notification delivery
+
+Email and SMS delivery default to OFF. The dispatcher rechecks current preferences
+and age rules before sending, and holds email without `notify.postalAddress`.
+Store the complete mailing address only in live settings; never copy it into
+source, fixtures, screenshots or logs.
+
+Email has a lightweight AeroBeat HTML view and a plain-text alternative. The HTML
+uses one labelled Open AeroBeat button, a labelled Unsubscribe link for social
+alerts, and a small grey mailing footer. Legally required notices retain their
+complete text and omit the social unsubscribe link. Both formats go through the
+injected `email.send(to, subject, text, unsubscribeUrl, html)` adapter. A permanent
+`email_suppressed` result drops that row; other provider errors retain it for retry.
+The AWS adapter checks SES bounce/complaint suppression before every send.
+
 ## Copyright notices (DMCA)
 
 `src/domain/dmca.js` handles a copyright notice from intake to restore. The plan is in `aerobeat-web-assembly/.plans/2026-12-02-dmca-tombstone.md`.

@@ -11,6 +11,7 @@
 // 3 a week. Message bodies never include another athlete's handle.
 
 import { randomInt, createHmac } from "node:crypto";
+import { renderNotificationEmail } from "./notify-email.js";
 
 export const EVENTS = ["friend_request", "request_accepted", "reactions_digest", "weekly_digest", "referral_earned"];
 const EMAIL_DEFAULT = { friend_request: true, request_accepted: true, reactions_digest: false, weekly_digest: false, referral_earned: true };
@@ -80,7 +81,7 @@ export async function stopSms(social, a, via, now) {
 /**
  * @param {{social: import("./friend-graph.js").SocialItems & {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any) => Promise<void>},
  *   athletes: {get: (a: string) => Promise<any>}, settings?: {all: () => Promise<Record<string, unknown>>},
- *   email?: {send: (to: string, subject: string, text: string, unsubscribeUrl: string) => Promise<void>},
+ *   email?: {send: (to: string, subject: string, text: string, unsubscribeUrl: string, html?: string) => Promise<void>},
  *   sms?: {send: (to: string, text: string) => Promise<void>},
  *   unsubscribeSecret?: string, now?: () => number}} o
  */
@@ -205,6 +206,13 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
     async deliver() {
       const c = await conf();
       const out = { emailed: 0, texted: 0, held: 0, dropped: 0 };
+      /** Known bounce/complaint suppression is permanent; other failures retain the queued row.
+       * @param {string} to @param {string} subject @param {string} text @param {string} unsub @param {string} postal */
+      const sendEmail = async (to, subject, text, unsub, postal) => {
+        const view = renderNotificationEmail({ subject, text, unsubscribeUrl: unsub, postalAddress: postal });
+        try { await /** @type {any} */ (email).send(to, subject, view.text, unsub, view.html); out.emailed++; }
+        catch (e) { if (/** @type {any} */ (e).code !== "email_suppressed") throw e; out.dropped++; }
+      };
       for (const m of await social.query("notifyq", "")) {
         if (m.notBefore > now()) { out.held++; continue; }
         // CAN-SPAM: no email goes out without the sender's postal address (setting notify.postalAddress).
@@ -232,14 +240,13 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
           // Legally required notices (DMCA): not a marketing switch, so no per-event opt-out.
           const to = m.to ?? (m.athleteId ? (await athletes.get(m.athleteId))?.email : null);
           if (!to) { await social.del("notifyq", m.sk); out.dropped++; continue; }
-          await /** @type {any} */ (email).send(to, m.subject, `${m.text}\n\nGambit Games LLC, ${postal}`, "");
-          out.emailed++;
+          await sendEmail(to, m.subject, m.text, "", postal);
         } else {
           const ath = await athletes.get(m.athleteId);
           if (!p?.ageBand || !ath?.email || !n.email[m.event]) { await social.del("notifyq", m.sk); out.dropped++; continue; }
           const subj = { friend_request: "You have a new friend request on AeroBeat", request_accepted: "Your AeroBeat friend request was accepted", reactions_digest: "Your friends cheered your workouts", weekly_digest: "Your AeroBeat week", referral_earned: "You've earned a free month of AeroBeat" }[/** @type {"friend_request"} */ (m.event)];
-          await /** @type {any} */ (email).send(ath.email, subj, `${subj}.\n\nOpen AeroBeat to see it: https://www.aerobeat-workouts.com/\n\nUnsubscribe: ${this.unsubscribeUrl(m.athleteId)}\n\nGambit Games LLC, ${postal}`, this.unsubscribeUrl(m.athleteId));
-          out.emailed++;
+          const text = { friend_request: "Someone would like to move with you. Say hello on AeroBeat.", request_accepted: "You're connected! Your next workout has a little more encouragement.", reactions_digest: "Your friends sent some encouragement. Take a look at their cheers.", weekly_digest: "Another week of moving, together. See your latest progress.", referral_earned: "Thanks for sharing AeroBeat. Enjoy your free month." }[/** @type {"friend_request"} */ (m.event)];
+          await sendEmail(ath.email, subj, text, this.unsubscribeUrl(m.athleteId), postal);
         }
         await social.del("notifyq", m.sk);
       }
