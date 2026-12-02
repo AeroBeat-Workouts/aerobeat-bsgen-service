@@ -57,6 +57,7 @@ import { randomUUID } from "node:crypto";
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
  * @param {ReturnType<typeof import("../domain/friends.js").createFriends>} [deps.friends]  Friends profiles (age band, handle, code, share switches).
  * @param {ReturnType<typeof import("../domain/friend-graph.js").createFriendGraph>} [deps.graph]  Friend graph (requests, friends, blocks, invites, reports).
+ * @param {ReturnType<typeof import("../domain/friend-activity.js").createFriendActivity>} [deps.friendActivity]  Summaries, feed, reactions, news, trends.
  * @param {() => Promise<unknown>} [deps.onQueued]  Called after new work is queued (e.g. start a GPU worker). Errors are ignored.
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
@@ -66,7 +67,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${ref.provider === "beatsaver" ? ref.mapId.toLowerCase() : ref.mapId}`;
   /** Popularity over 30 days, rebuilt at most once a day (cheap at current scale). */
@@ -105,7 +106,7 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
       const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
 
       // GET /v1/me  — the signed-in athlete (id, email, tier)
-      if (request.method === "GET" && parts[1] === "me") {
+      if (request.method === "GET" && parts[1] === "me" && !parts[2]) {
         const me = /** @type {any} */ (await resolveIdentity(token));
         if (!me) throw new ServiceError("unauthenticated", "not signed in");
         const roles = me.roles ?? [];
@@ -210,7 +211,11 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
             }
             if (typeof body.reason !== "string" || !body.reason.trim()) throw new ServiceError("invalid_request", "a reason is required");
             if (parts[4] === "handle-reset" && request.method === "POST") return { status: 200, body: await friends.resetHandle(decodeURIComponent(parts[3])) };
-            if (parts[4] === "social" && request.method === "DELETE") { const id = decodeURIComponent(parts[3]); await graph.forget(id); await friends.forget(id); return { status: 200, body: { forgotten: id } }; }
+            if (parts[4] === "social" && request.method === "DELETE") {
+              const id = decodeURIComponent(parts[3]);
+              if (friendActivity) { for (const f of (await graph.list(id).catch(() => ({ friends: [] }))).friends) await friendActivity.unreact(id, f.athleteId); await friendActivity.forget(id); }
+              await graph.forget(id); await friends.forget(id); return { status: 200, body: { forgotten: id } };
+            }
           } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
           throw new ServiceError("invalid_request", `no admin friends route for ${request.method} ${request.path}`);
         }
@@ -393,6 +398,8 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
           rating = ratingView(out.record);
         }
         await activity.add(e);
+        // Friends: fold the play into the athlete's summary (a failure here never loses the play).
+        if (friendActivity) await friendActivity.onActivity(e).catch(() => {});
         return { status: 201, body: { id: e.id, ...(rating ? { rating } : {}) } };
       }
 
@@ -500,9 +507,17 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
           if (parts[2] === "requests" && m === "POST" && parts[4] === "decline") return { status: 200, body: await graph.decline(a, decodeURIComponent(parts[3])) };
           if (parts[2] === "invites" && m === "POST") return { status: 201, body: await graph.invite(a) };
           if (!parts[2] && m === "GET") return { status: 200, body: await graph.list(a) };
-          if (target && parts[3] === "block" && m === "POST") return { status: 200, body: await graph.block(a, target) };
+          // Slice 4: GET /v1/friends/view (cards + weekly card), /v1/friends/feed, /v1/friends/news,
+          // /v1/friends/playlist/:id; PUT|DELETE /v1/friends/feed/:athlete/:eventId/reaction {emoji}.
+          if (friendActivity && m === "GET" && parts[2] === "view") return { status: 200, body: await friendActivity.friendsView(a) };
+          if (friendActivity && m === "GET" && parts[2] === "feed") return { status: 200, body: await friendActivity.feed(a) };
+          if (friendActivity && m === "GET" && parts[2] === "news") return { status: 200, body: await friendActivity.news(a) };
+          if (friendActivity && m === "GET" && parts[2] === "playlist" && parts[3]) return { status: 200, body: await friendActivity.playlist(a, decodeURIComponent(parts[3])) };
+          if (friendActivity && parts[2] === "feed" && parts[3] && parts[4] && parts[5] === "reaction" && (m === "PUT" || m === "DELETE"))
+            return { status: 200, body: await friendActivity.react(a, decodeURIComponent(parts[3]), decodeURIComponent(parts[4]), m === "DELETE" ? null : b.emoji) };
+          if (target && parts[3] === "block" && m === "POST") { const r = await graph.block(a, target); if (friendActivity) await friendActivity.unreact(a, target); return { status: 200, body: r }; }
           if (target && parts[3] === "block" && m === "DELETE") return { status: 200, body: await graph.unblock(a, target) };
-          if (target && !parts[3] && m === "DELETE") return { status: 200, body: await graph.remove(a, target) };
+          if (target && !parts[3] && m === "DELETE") { const r = await graph.remove(a, target); if (friendActivity) await friendActivity.unreact(a, target); return { status: 200, body: r }; }
         } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
         throw new ServiceError("invalid_request", `no friends route for ${m} ${request.path}`);
       }
@@ -521,6 +536,14 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         if (parts[2] === "me" && request.method === "PUT") return { status: 200, body: await wrap(() => friends.update(a, request.body)) };
         if (parts[2] === "code" && parts[3] === "rotate" && request.method === "POST") return { status: 200, body: await wrap(() => friends.rotateCode(a)) };
         throw new ServiceError("invalid_request", `no friends route for ${request.method} ${request.path}`);
+      }
+
+      // GET /v1/me/trends  (paid) — weekly minutes, songs and points over 26 weeks.
+      if (request.method === "GET" && parts[1] === "me" && parts[2] === "trends" && friendActivity) {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal) throw new ServiceError("unauthenticated", "not signed in");
+        if (principal.tier !== "paid" && principal.tier !== "admin") throw new ServiceError("forbidden_tier", "Trends are part of AeroBeat Premium.");
+        return { status: 200, body: await friendActivity.trends(principal.subject) };
       }
 
       // PUT /v1/me/prefs  {captureOptOut?: boolean}  — athlete-controlled settings
