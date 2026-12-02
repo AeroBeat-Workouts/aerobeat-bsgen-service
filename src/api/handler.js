@@ -58,6 +58,7 @@ import { randomUUID } from "node:crypto";
  * @param {ReturnType<typeof import("../domain/friends.js").createFriends>} [deps.friends]  Friends profiles (age band, handle, code, share switches).
  * @param {ReturnType<typeof import("../domain/friend-graph.js").createFriendGraph>} [deps.graph]  Friend graph (requests, friends, blocks, invites, reports).
  * @param {ReturnType<typeof import("../domain/friend-activity.js").createFriendActivity>} [deps.friendActivity]  Summaries, feed, reactions, news, trends.
+ * @param {ReturnType<typeof import("../domain/referrals.js").createReferrals>} [deps.referrals]  Two-sided referral (trial for the friend, credit for the inviter).
  * @param {() => Promise<unknown>} [deps.onQueued]  Called after new work is queued (e.g. start a GPU worker). Errors are ignored.
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
@@ -67,7 +68,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${ref.provider === "beatsaver" ? ref.mapId.toLowerCase() : ref.mapId}`;
   /** Popularity over 30 days, rebuilt at most once a day (cheap at current scale). */
@@ -138,7 +139,10 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         const principal = principalFromClaims(await resolveIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "sign in to subscribe");
         const claims = /** @type {any} */ (await resolveIdentity(token));
-        if (parts[2] === "checkout") return { status: 200, body: await billing.checkout({ subject: principal.subject, email: claims?.email }) };
+        if (parts[2] === "checkout") {
+          const trialDays = referrals ? await referrals.trialDays(principal.subject).catch(() => 0) : 0;
+          return { status: 200, body: { ...(await billing.checkout({ subject: principal.subject, email: claims?.email, trialDays })), ...(trialDays ? { trialDays } : {}) } };
+        }
         if (parts[2] === "portal") return { status: 200, body: await billing.portal({ subject: principal.subject }) };
         throw new ServiceError("invalid_request", `no billing route for ${request.path}`);
       }
@@ -198,6 +202,13 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
             await settings.set(body.changes);
             return { status: 200, body: await settings.all() };
           }
+        }
+        // Referrals: POST /v1/admin/referrals/run (nightly job, also on a schedule), POST /v1/admin/referrals/:invitee/void {reason}
+        if (referrals && parts[2] === "referrals" && request.method === "POST") {
+          if (parts[3] === "run") return { status: 200, body: await referrals.run() };
+          const body = /** @type {any} */ (request.body) ?? {};
+          if (typeof body.reason !== "string" || !body.reason.trim()) throw new ServiceError("invalid_request", "a reason is required");
+          if (parts[4] === "void") { try { return { status: 200, body: await referrals.void(decodeURIComponent(parts[3]), body.reason.trim()) }; } catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); } }
         }
         // Friends moderation: GET /v1/admin/reports, POST /v1/admin/reports/:id {status},
         // POST /v1/admin/athletes/:subject/handle-reset {reason}, DELETE /v1/admin/athletes/:subject/social {reason}
@@ -502,7 +513,14 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         const target = parts[2] ? decodeURIComponent(parts[2]) : "";
         try {
           if (parts[1] === "reports" && m === "POST") return { status: 201, body: await graph.report(a, b) };
-          if (parts[2] === "requests" && m === "POST" && !parts[3]) return { status: 200, body: await graph.request(a, b) };
+          if (parts[2] === "requests" && m === "POST" && !parts[3]) {
+            const r = await graph.request(a, b);
+            // A brand-new account adding by invite link or code is referred by that athlete.
+            if (referrals && (b.invite || b.code) && r.target) await referrals.claim(a, r.target, b.invite ? "invite" : "code").catch(() => false);
+            const { target: _t, ...body } = r;
+            return { status: 200, body };
+          }
+          if (referrals && parts[2] === "referrals" && m === "GET") return { status: 200, body: await referrals.mine(a) };
           if (parts[2] === "requests" && m === "POST" && parts[4] === "accept") return { status: 200, body: await graph.accept(a, decodeURIComponent(parts[3])) };
           if (parts[2] === "requests" && m === "POST" && parts[4] === "decline") return { status: 200, body: await graph.decline(a, decodeURIComponent(parts[3])) };
           if (parts[2] === "invites" && m === "POST") return { status: 201, body: await graph.invite(a) };
