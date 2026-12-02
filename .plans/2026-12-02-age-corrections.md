@@ -1,6 +1,8 @@
 # Repeatable age corrections
 
-Status: backend complete and source-verified (2026-12-02); parent deployment/live E2E pending.
+Status: backend deployed and live-verified (2026-12-02 13:35 ET). Frontend browser acceptance belongs to the friends Lead.
+
+Parent verification: reviewed d7a422a, deployed via vendor-aws, and ran disposable Cognito-account production regression `ops/e2e-age-corrections.py`: 15/15 passed, test data cleaned up (vendor commit 954f6db). Repeated adult updates preserve handle/code; adult→teen locks search/score/notifications; becoming adult does not opt in; band changes logged without DOB; under13 removes account. Source suite 202/202. Initial deployment guard observed one 29-second chart lookup timeout for 11d65; independent retry passed 92/92. No claim that age change caused or repaired that transient lookup failure. Friends Lead informed live contract is ready.
 Owner: delegated backend coder under bsgen/API Lead. No deployment or browser work.
 Bead: `aerobeat-web-assembly-qcko`, claimed by `bsgen-api-age-coder` in the integration ledger. Service and gambit-bsgen have no Beads database; no parallel ledger was initialized.
 
