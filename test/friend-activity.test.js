@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { createLocalSocialStore, createLocalSettingsStore, createLocalActivityStore } from "../src/local/settings-picks.js";
 import { createFriends } from "../src/domain/friends.js";
 import { createFriendGraph } from "../src/domain/friend-graph.js";
-import { createFriendActivity, applyEvent, weekOf, when } from "../src/domain/friend-activity.js";
+import { createFriendActivity, applyEvent, weekOf, when, workoutId } from "../src/domain/friend-activity.js";
 import { createApi } from "../src/api/handler.js";
 
 async function harness() {
@@ -74,6 +74,7 @@ test("friends see shared categories only, never calories, ratings, input or time
   assert.equal(card.score, 61);
   assert.equal(card.workouts.length, 2);
   const text = JSON.stringify(v);
+  assert.ok(!/\d{4}-\d\d-\d\dT\d\d:/.test(text), "no timestamps (workout ids are opaque)");
   for (const k of ["calories", "input", "\"at\"", "\"day\"", "ratings", "email", "T12:"]) assert.ok(!text.includes(k), `leaked ${k}`);
   assert.ok(["today", "this week", "earlier"].includes(card.workouts[0].when));
   await h.call("PUT", "/v1/friends/me", "b", { share: { workouts: false, bests: false, score: false } });
@@ -129,7 +130,7 @@ test("feed and reactions: friends only, one per workout, five emoji, removed wit
   const h = await harness();
   await h.setup("a"); await h.setup("b"); await h.setup("c");
   await h.befriend("a", "b");
-  const id = (await h.play("b", { kind: "song_play", song: "beatsaver:1", durationSec: 180, completed: true })).body.id;
+  const id = workoutId((await h.play("b", { kind: "song_play", song: "beatsaver:1", durationSec: 180, completed: true })).body.id);
   const feed = (await h.call("GET", "/v1/friends/feed", "a")).body.items;
   assert.equal(feed.length, 1); assert.equal(feed[0].id, id);
   const path = `/v1/friends/feed/b/${encodeURIComponent(id)}/reaction`;

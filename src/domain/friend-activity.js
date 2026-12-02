@@ -10,6 +10,10 @@
 // not partial (no skips or rewinds). Comparisons are friendly: no ranks, no positions.
 
 export const REACTIONS = ["thumbs_up", "hundred", "high_five", "heart", "fire"]; // 👍 💯 🙌 ❤️ 🔥
+import { createHash } from "node:crypto";
+
+// Activity ids start with the exact timestamp, so friends get an opaque workout id instead.
+export const workoutId = (/** @type {string} */ eventId) => createHash("sha256").update(String(eventId)).digest("base64url").slice(0, 12);
 const RECENT = 20, WEEKS = 26, BESTS = 50;
 const err = (/** @type {string} */ code, /** @type {string} */ m) => Object.assign(new Error(m), { code });
 
@@ -46,10 +50,10 @@ export function applyEvent(s, e) {
       if (out.lastDay !== d) out.streakDays = out.lastDay === addDays(d, -1) ? out.streakDays + 1 : 1;
       out.lastDay = d > (out.lastDay ?? "") ? d : out.lastDay;
     }
-    if (!e.playlist) out.recent.unshift({ id: e.id, song: e.song, minutes, points, day: d });
+    if (!e.playlist) out.recent.unshift({ id: workoutId(e.id), song: e.song, minutes, points, day: d });
   }
   if (e.kind === "playlist_play" && e.completed === true) {
-    out.recent.unshift({ id: e.id, playlist: e.playlist, minutes, points, day: d, ...(e.partial ? { partial: true } : {}) });
+    out.recent.unshift({ id: workoutId(e.id), playlist: e.playlist, minutes, points, day: d, ...(e.partial ? { partial: true } : {}) });
     const cur = out.bests[e.playlist];
     if (e.partial !== true && points > 0 && (!cur || points > cur.points)) out.bests[e.playlist] = { points, day: d };
   }
