@@ -2,7 +2,7 @@
 // Friends, slice 2: age band and the social profile (handle, friend code, share switches).
 // Plan: aerobeat-web-assembly/.plans/2026-12-01-friends-design.md (sections 1–4).
 //
-// - Age is asked once, at account setup (birth month and year). Only the band is kept:
+// - Age is asked at account setup and can be corrected later. Only the band is kept:
 //   "adult", or "teen" (13–17) with the month the athlete turns 18. Under 13: no account.
 // - Friends are on by default and every category is shared. Teens get locked defaults:
 //   no handle search and no athlete score, until they turn 18.
@@ -10,7 +10,8 @@
 //   by the athlete (never pre-filled), changeable once every 30 days.
 // - Friend codes are 6 characters with no look-alikes (no 0/O, 1/I/L), shown "K7QM-2P".
 
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
+import { stopSms, teenNotifyPreferences } from "./notify.js";
 
 export const SHARE_KEYS = ["workouts", "streak", "week", "bests", "score"];
 export const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // 31 characters
@@ -121,7 +122,7 @@ export function profileView(p, now) {
 
 /**
  * Friends service, slice 2. Stores are vendor-neutral seams.
- * @param {{social: {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any) => Promise<void>, deleteProfile: (a: string) => Promise<void>,
+ * @param {{social: import("./friend-graph.js").SocialItems & {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any) => Promise<void>, deleteProfile: (a: string) => Promise<void>,
  *   claim: (key: string, athleteId: string) => Promise<boolean>, release: (key: string) => Promise<void>},
  *   removeAccount?: (athleteId: string) => Promise<void>, now?: () => number}} o
  */
@@ -136,21 +137,35 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
     async get(a) { return social.getProfile(a); },
 
     /**
-     * Record the age band, once. Under 13 removes the account and keeps nothing.
+     * Set or correct the age band. Never retain the submitted birth month/year.
+     * Under 13 removes the account; band changes use the existing social item log.
      * @param {string} a @param {any} body
      */
     async setAge(a, body) {
       const cur = await social.getProfile(a);
-      if (cur?.ageBand) bad("age is already set");
-      const r = ageBand(body, now());
+      const t = now(), r = ageBand(body, t);
+      const previous = currentBand(cur, t);
+      if (r.band !== "adult") await stopSms(social, a, "age_change", t);
       if (r.band === "under13") {
         if (removeAccount) await removeAccount(a);
+        await this.forget(a);
+        if (previous) await social.put(`ath#${a}`, `audit#${new Date(t).toISOString()}#${randomUUID()}`, { action: "age_band_changed", from: previous, to: r.band, at: new Date(t).toISOString() });
         return { band: "under13", removed: Boolean(removeAccount) };
       }
-      const code = await claimFresh(() => `code#${newFriendCode()}`, a);
-      const p = { ...defaultProfile(r.band, r.adultFrom), code: code.slice(5), createdAt: new Date(now()).toISOString() };
+      // Existing profiles retain identity and all choices; becoming adult never opts in.
+      const p = cur ? { ...cur, ageBand: r.band } : {
+        ...defaultProfile(r.band), code: (await claimFresh(() => `code#${newFriendCode()}`, a)).slice(5), createdAt: new Date(t).toISOString(),
+      };
+      if (r.adultFrom) p.adultFrom = r.adultFrom;
+      else delete p.adultFrom;
+      if (r.band === "teen") {
+        p.searchable = false;
+        p.share = { ...p.share, score: false };
+        p.notify = teenNotifyPreferences(p);
+      }
       await social.putProfile(a, p);
-      return { band: r.band, profile: profileView(p, now()) };
+      if (previous && previous !== r.band) await social.put(`ath#${a}`, `audit#${new Date(t).toISOString()}#${randomUUID()}`, { action: "age_band_changed", from: previous, to: r.band, at: new Date(t).toISOString() });
+      return { band: r.band, profile: profileView(p, t) };
     },
 
     /** @param {string} a @param {any} body */
@@ -194,7 +209,7 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
 
     /**
      * Delete friends data: profile, handle and code. Self-service deletion keeps only the age
-     * band (so a teen can't re-answer as an adult) with Friends off; account deletion keeps nothing.
+     * band with Friends off; account deletion keeps no profile.
      * @param {string} a @param {{keepAge?: boolean}} [o]
      */
     async forget(a, o = {}) {

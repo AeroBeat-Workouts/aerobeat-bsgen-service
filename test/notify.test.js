@@ -137,6 +137,54 @@ test("teen email defaults: friend requests only; can't turn others on; consent p
   assert.ok((await h.social.query("sms#+14155552671", "consent#"))[0].exp > Date.now() / 1000 + 4 * 365 * 86400);
 });
 
+test("adult to teen cancels SMS ownership/pending and unsafe queued email; adult again does not opt in", async () => {
+  const h = await harness();
+  await h.setup("a"); await h.optIn("a");
+  const a = await h.id("a");
+  assert.equal((await h.call("PUT", "/v1/me/prefs", "a", { captureOptOut: true, regionOptOut: true })).status, 200);
+  await h.call("PUT", "/v1/notify/me", "a", { email: { friend_request: false, weekly_digest: true, reactions_digest: true } });
+  await h.notify.notify(a, "friend_request"); // queued SMS while adult
+  for (const event of ["request_accepted", "weekly_digest", "reactions_digest", "referral_earned"]) await h.notify.notify(a, event);
+  await h.call("POST", "/v1/notify/sms/start", "a", { phone: "4155552671", consent: true });
+  const pend = await h.social.get(`ath#${a}`, "smspending");
+  assert.ok(pend);
+  assert.equal((await h.call("PUT", "/v1/me/age", "a", { month: 1, year: 2011 })).status, 200);
+  assert.equal(await h.social.get(`ath#${a}`, "smspending"), null);
+  assert.equal(await h.social.get("sms#+14155552671", "owner"), null);
+  assert.ok((await h.social.query("sms#+14155552671", "consent#"))[0].exp, "existing opt-out proof expiry retained");
+  const prefs = (await h.call("GET", "/v1/notify/me", "a")).body;
+  assert.equal(prefs.sms.on, false); assert.equal(prefs.sms.available, false);
+  assert.ok(Object.values(prefs.email).every((v) => v === false), "friend-request opt-out preserved");
+  assert.equal((await h.call("POST", "/v1/notify/sms/start", "a", { phone: "4155552671", consent: true })).status, 400);
+  // Even a pending record left by an old request cannot activate SMS for a teen.
+  await h.social.put(`ath#${a}`, "smspending", pend);
+  assert.equal((await h.call("POST", "/v1/notify/sms/confirm", "a", { code: pend.code })).status, 400);
+  await h.call("PUT", "/v1/me/age", "a", { month: 1, year: 2011 });
+  await h.settings.set({ "notify.email.enabled": true, "notify.sms.enabled": true, "notify.postalAddress": "123 Test St" });
+  const delivered = await h.notify.deliver();
+  assert.equal(delivered.texted, 0); assert.equal(delivered.emailed, 0); assert.ok(delivered.dropped >= 4);
+  assert.equal(h.sentSms.length + h.sentEmail.length, 0);
+  await h.call("PUT", "/v1/me/age", "a", { month: 1, year: 1990 });
+  const adult = (await h.call("GET", "/v1/notify/me", "a")).body;
+  assert.equal(adult.sms.on, false); assert.deepEqual(adult.email, prefs.email);
+  assert.deepEqual((await h.call("GET", "/v1/me", "a")).body.prefs, { captureOptOut: true, regionOptOut: true }, "athlete preferences survive every correction");
+});
+
+test("delivery rechecks teen rules even with stale adult notification settings", async () => {
+  const h = await harness();
+  await h.setup("a"); await h.optIn("a");
+  const a = await h.id("a");
+  await h.notify.notify(a, "friend_request");
+  await h.notify.notify(a, "request_accepted");
+  const p = await h.social.getProfile(a);
+  await h.social.putProfile(a, { ...p, ageBand: "teen", adultFrom: "2030-01" });
+  await h.settings.set({ "notify.email.enabled": true, "notify.sms.enabled": true, "notify.postalAddress": "123 Test St" });
+  assert.equal((await h.notify.deliver()).dropped, 2);
+  assert.equal(h.sentSms.length + h.sentEmail.length, 0);
+  await h.notify.notify(a, "friend_request");
+  assert.equal((await h.notify.deliver()).emailed, 1, "friend-request email still allowed");
+});
+
 test("no postal address: email stays queued even when enabled", async () => {
   const h = await harness();
   await h.settings.set({ "notify.email.enabled": true });

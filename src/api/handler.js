@@ -617,7 +617,11 @@ function normalizeMapId(r) {
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const a = principal.subject;
         const wrap = async (/** @type {() => Promise<any>} */ fn) => { try { return await fn(); } catch (err) { const c = /** @type {any} */ (err).code; if (c === "invalid_request" || c === "age_required") throw new ServiceError(c, /** @type {Error} */ (err).message); throw err; } };
-        if (parts[2] === "age" && request.method === "PUT") return { status: 200, body: await wrap(() => friends.setAge(a, request.body)) };
+        if (parts[2] === "age" && request.method === "PUT") {
+          const result = await wrap(() => friends.setAge(a, request.body));
+          if (result.band === "under13") await forgetSocial(a);
+          return { status: 200, body: result };
+        }
         if (parts[2] === "me" && request.method === "GET") {
           const p = await friends.get(a);
           if (!p?.ageBand) throw new ServiceError("age_required", "age is required first");

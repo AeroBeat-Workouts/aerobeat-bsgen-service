@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { createLocalSocialStore } from "../src/local/settings-picks.js";
 import { createFriends, ageBand, checkHandleName, CODE_ALPHABET } from "../src/domain/friends.js";
 import { createApi } from "../src/api/handler.js";
+import { createFriendGraph } from "../src/domain/friend-graph.js";
 
 const NOW = Date.parse("2026-12-15T12:00:00Z");
 
@@ -16,7 +17,7 @@ async function harness(now = () => NOW) {
   const removed = [];
   const friends = createFriends({ social, now, removeAccount: async (a) => { removed.push(a); } });
   const who = { a: { subject: "a", tier: "free", verified: true }, t: { subject: "t", tier: "paid", verified: true }, k: { subject: "k", tier: "free", verified: true }, b: { subject: "b", tier: "free", verified: true } };
-  const api = createApi({ pipeline: /** @type {any} */ ({}), friends, resolveIdentity: async (tk) => /** @type {any} */ (who)[tk ?? ""] ?? null });
+  const api = createApi({ pipeline: /** @type {any} */ ({}), friends, graph: createFriendGraph({ social }), resolveIdentity: async (tk) => /** @type {any} */ (who)[tk ?? ""] ?? null });
   const call = (/** @type {string} */ method, /** @type {string} */ path, /** @type {string | null} */ tok, /** @type {any} */ body) => api.handle({ method, path, headers: tok ? { authorization: `Bearer ${tok}` } : {}, body });
   return { call, social, removed };
 }
@@ -56,7 +57,7 @@ test("adult: friends on, everything shared, code issued, handle chosen", async (
   assert.equal(r.profile.enabled, true); assert.equal(r.profile.searchable, true); assert.deepEqual(r.profile.locks, []);
   assert.match(r.profile.code, new RegExp(`^[${CODE_ALPHABET}]{4}-[${CODE_ALPHABET}]{2}$`));
   assert.equal(r.profile.handle, null, "never pre-filled");
-  assert.equal((await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 2012 })).status, 400, "age is set once");
+  assert.equal((await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 1988 })).status, 200, "same band may be repeated");
   const p = /** @type {any} */ ((await h.call("PUT", "/v1/friends/me", "a", { handle: "sunny_sam" })).body);
   assert.match(p.handle, /^sunny_sam#\d{4}$/);
   const me = /** @type {any} */ ((await h.call("GET", "/v1/me", "a")).body);
@@ -118,6 +119,56 @@ test("handles are unique per name+number, changeable once in 30 days; old key re
   assert.match(pa2.handle, /^sammy#/);
   assert.equal(await h.social.owner(`handle#sam#${pa.handle.split("#")[1]}`), null, "old handle released");
   assert.equal(await h.social.owner(`handle#sammy#${pa2.handle.split("#")[1]}`), "a");
+});
+
+test("age corrections preserve profile identity and choices; log only band changes", async () => {
+  const h = await harness();
+  await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 1988 });
+  await h.call("PUT", "/v1/friends/me", "a", { handle: "sunny_sam", enabled: false, share: { workouts: false } });
+  const before = await h.social.getProfile("a");
+  assert.equal((await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 1988 })).status, 200);
+  assert.deepEqual(await h.social.getProfile("a"), before);
+  assert.deepEqual(await h.social.query("ath#a", "audit#"), []);
+  const teen = await h.call("PUT", "/v1/me/age", "a", { month: 6, year: 2010 });
+  assert.equal(teen.status, 200);
+  const p = await h.social.getProfile("a");
+  for (const k of ["handle", "number", "code", "createdAt", "handleChangedAt", "enabled"]) assert.equal(p[k], before[k], k);
+  assert.equal(p.share.workouts, false); assert.equal(p.searchable, false); assert.equal(p.share.score, false);
+  assert.equal(p.adultFrom, "2028-07");
+  assert.equal((await h.call("PUT", "/v1/friends/me", "a", { searchable: true })).status, 400);
+  assert.equal((await h.call("PUT", "/v1/friends/me", "a", { share: { score: true } })).status, 400);
+  await h.call("PUT", "/v1/me/age", "a", { month: 6, year: 2010 });
+  await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 1988 });
+  const adult = await h.social.getProfile("a");
+  assert.equal(adult.searchable, false); assert.equal(adult.share.score, false);
+  assert.equal(adult.adultFrom, undefined);
+  assert.deepEqual(adult.notify, p.notify, "no notification opt-ins when becoming adult");
+  const log = await h.social.query("ath#a", "audit#");
+  assert.equal(log.length, 2);
+  assert.deepEqual(log.map(({ from, to }) => [from, to]), [["adult", "teen"], ["teen", "adult"]]);
+  for (const x of log) assert.deepEqual(Object.keys(x).sort(), ["action", "at", "from", "sk", "to"]);
+  assert.equal(adult.month, undefined); assert.equal(adult.year, undefined);
+});
+
+test("adult correction to under13 removes existing profile and unique keys", async () => {
+  const h = await harness();
+  await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 1988 });
+  await h.call("PUT", "/v1/friends/me", "a", { handle: "sunny_sam" });
+  const p = await h.social.getProfile("a");
+  await h.social.put("ath#a", "friend#b", { since: new Date(NOW).toISOString() });
+  await h.social.put("ath#b", "friend#a", { since: new Date(NOW).toISOString() });
+  await h.social.put("ath#a", "out#c", { at: new Date(NOW).toISOString() });
+  await h.social.put("ath#c", "in#a", { at: new Date(NOW).toISOString() });
+  const r = await h.call("PUT", "/v1/me/age", "a", { month: 1, year: 2016 });
+  assert.deepEqual(r.body, { band: "under13", removed: true });
+  assert.deepEqual(h.removed, ["a"]);
+  assert.equal(await h.social.getProfile("a"), null);
+  assert.equal(await h.social.owner(`code#${p.code}`), null);
+  assert.equal(await h.social.owner(`handle#${p.handle.toLowerCase()}#${p.number}`), null);
+  assert.equal(await h.social.get("ath#b", "friend#a"), null);
+  assert.equal(await h.social.get("ath#c", "in#a"), null);
+  assert.deepEqual(await h.social.query("ath#a", "friend#"), []);
+  assert.deepEqual(await h.social.query("ath#a", "out#"), []);
 });
 
 test("friend code rotates; the old one stops resolving", async () => {

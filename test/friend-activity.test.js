@@ -187,7 +187,9 @@ test("self-service delete: all friends data gone, both sides, even with Friends 
   assert.deepEqual([left.ageBand, left.enabled, left.handle, left.code], ["adult", false, undefined, undefined], "only the age band stays");
   assert.equal((await h.call("GET", "/v1/friends", "b")).body.friends.length, 0);
   assert.equal((await h.social.query("ath#b", "react#")).length, 0, "reaction given removed");
-  assert.equal((await h.call("PUT", "/v1/me/age", "a", { month: 1, year: 1990 })).status, 400, "age can't be re-answered");
+  assert.equal((await h.call("PUT", "/v1/me/age", "a", { month: 1, year: 1990 })).status, 200, "age may be corrected after Friends deletion");
+  const corrected = await h.social.getProfile("a");
+  assert.deepEqual([corrected.enabled, corrected.handle, corrected.code], [false, undefined, undefined], "age correction does not restore deleted Friends data");
 });
 
 test("self-service delete removes unexpired invite links", async () => {

@@ -152,6 +152,21 @@ AeroBeat, the AeroBeat logo and AeroBeat art are trademarks of Gambit Games LLC.
 - **Chart sanity in the pipeline:** small overshoots past the audio are trimmed; anything else fails the job.
 - **My Music (paid):** a private song library from file uploads (size-locked presigned PUT, then `complete`) or YouTube links (home-network relay); each song is `upload:<sha256>` and its charts are shared by hash. Personal playlists shared with friends; limits in server settings (`music.*`); repeat copyright strikes return `uploads_disabled`. Routes `/v1/me/rights`, `/v1/music…`, audio via `GET /v1/maps/upload/:sha/audio`. Code: `src/domain/music.js`. Plan: `aerobeat-web-assembly/.plans/2026-12-02-my-music.md`.
 
+## Age corrections and teen safety
+
+`PUT /v1/me/age {month, year}` can be repeated after account setup. Only the age
+band and, for teens, the existing `adultFrom` month are stored; the submitted birth
+month/year are never retained. Repeating an answer preserves the handle, friend
+code, profile identity and athlete preferences. Band changes are logged as
+`audit#…` social items containing only the old/new bands and time.
+
+An adult-to-teen correction locks handle search and score sharing off, cancels
+active and pending SMS opt-in (retaining the existing consent proof), and turns off
+all social email except friend requests. Queued alerts recheck the current teen
+rules before sending. Becoming adult does not turn sharing or notifications back
+on automatically. Under-13 corrections use account removal and delete the social
+profile, unique keys and friend graph. Guest play remains available.
+
 ## Copyright notices (DMCA)
 
 `src/domain/dmca.js` handles a copyright notice from intake to restore. The plan is in `aerobeat-web-assembly/.plans/2026-12-02-dmca-tombstone.md`.
