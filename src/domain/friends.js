@@ -182,6 +182,16 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       return profileView(next, now());
     },
 
+    /** Admin: reset an offensive handle to athlete#nnnn. The old name stays claimed so it can't be reused. @param {string} a */
+    async resetHandle(a) {
+      const cur = await social.getProfile(a);
+      if (!cur) throw Object.assign(new Error("no friends profile"), { code: "provider_not_found" });
+      const key = await claimFresh(() => `handle#athlete#${handleNumber()}`, a);
+      const next = { ...cur, handle: "athlete", number: key.split("#")[2], handleChangedAt: null, handleResetAt: new Date(now()).toISOString() };
+      await social.putProfile(a, next);
+      return profileView(next, now());
+    },
+
     /** Account deletion: profile, handle and code. @param {string} a */
     async forget(a) {
       const cur = await social.getProfile(a);

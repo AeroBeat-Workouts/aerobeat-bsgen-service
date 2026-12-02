@@ -145,5 +145,18 @@ export function createLocalSocialStore({ root }) {
     async release(k) { const d = await f.load(); delete d.keys?.[k]; await f.save(d); },
     /** @param {string} k */
     async owner(k) { return (await f.load()).keys?.[k] ?? null; },
+    // Generic items (friend graph): pk/sk with data and an optional expiry (epoch seconds).
+    /** @param {string} pk @param {string} sk @param {any} d @param {number} [exp] */
+    async put(pk, sk, d, exp) { const x = await f.load(); ((x.items ??= {})[pk] ??= {})[sk] = { d, ...(exp ? { exp } : {}) }; await f.save(x); },
+    /** @param {string} pk @param {string} sk */
+    async get(pk, sk) { const it = (await f.load()).items?.[pk]?.[sk]; return it && (!it.exp || it.exp * 1000 > Date.now()) ? it.d : null; },
+    /** @param {string} pk @param {string} sk */
+    async del(pk, sk) { const x = await f.load(); delete x.items?.[pk]?.[sk]; await f.save(x); },
+    /** @param {string} pk @param {string} prefix */
+    async query(pk, prefix) { return Object.entries((await f.load()).items?.[pk] ?? {}).filter(([k, v]) => k.startsWith(prefix) && (!v.exp || v.exp * 1000 > Date.now())).map(([sk, v]) => ({ sk, ...v.d })); },
+    /** All items whose pk starts with prefix (admin lists). @param {string} prefix */
+    async scan(prefix) { return Object.entries((await f.load()).items ?? {}).filter(([k]) => k.startsWith(prefix)).flatMap(([pk, m]) => Object.entries(m).map(([sk, v]) => ({ pk, sk, ...v.d }))); },
+    /** Count within a window (rate limits). @param {string} k @param {number} ttlSec */
+    async bump(k, ttlSec) { const x = await f.load(); const c = (x.counters ??= {})[k]; const n = c && c.exp > Date.now() ? c.n + 1 : 1; x.counters[k] = { n, exp: c && c.exp > Date.now() ? c.exp : Date.now() + ttlSec * 1000 }; await f.save(x); return n; },
   };
 }

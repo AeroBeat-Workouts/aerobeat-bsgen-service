@@ -56,6 +56,7 @@ import { randomUUID } from "node:crypto";
  * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
  * @param {ReturnType<typeof import("../domain/friends.js").createFriends>} [deps.friends]  Friends profiles (age band, handle, code, share switches).
+ * @param {ReturnType<typeof import("../domain/friend-graph.js").createFriendGraph>} [deps.graph]  Friend graph (requests, friends, blocks, invites, reports).
  * @param {() => Promise<unknown>} [deps.onQueued]  Called after new work is queued (e.g. start a GPU worker). Errors are ignored.
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
@@ -65,7 +66,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${ref.provider === "beatsaver" ? ref.mapId.toLowerCase() : ref.mapId}`;
   /** Popularity over 30 days, rebuilt at most once a day (cheap at current scale). */
@@ -197,6 +198,22 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
             return { status: 200, body: await settings.all() };
           }
         }
+        // Friends moderation: GET /v1/admin/reports, POST /v1/admin/reports/:id {status},
+        // POST /v1/admin/athletes/:subject/handle-reset {reason}, DELETE /v1/admin/athletes/:subject/social {reason}
+        if (graph && friends && (parts[2] === "reports" || (parts[2] === "athletes" && (parts[4] === "handle-reset" || parts[4] === "social")))) {
+          const body = /** @type {any} */ (request.body) ?? {};
+          try {
+            if (parts[2] === "reports" && request.method === "GET") return { status: 200, body: { reports: await graph.reports() } };
+            if (parts[2] === "reports" && request.method === "POST" && parts[3]) {
+              if (!["open", "actioned", "dismissed"].includes(body.status)) throw new ServiceError("invalid_request", "status must be open, actioned or dismissed");
+              return { status: 200, body: await graph.closeReport(decodeURIComponent(parts[3]), body.status) };
+            }
+            if (typeof body.reason !== "string" || !body.reason.trim()) throw new ServiceError("invalid_request", "a reason is required");
+            if (parts[4] === "handle-reset" && request.method === "POST") return { status: 200, body: await friends.resetHandle(decodeURIComponent(parts[3])) };
+            if (parts[4] === "social" && request.method === "DELETE") { const id = decodeURIComponent(parts[3]); await graph.forget(id); await friends.forget(id); return { status: 200, body: { forgotten: id } }; }
+          } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+          throw new ServiceError("invalid_request", `no admin friends route for ${request.method} ${request.path}`);
+        }
         // POST /v1/admin/athletes/:subject/roles  {roles: ("admin"|"dev")[], reason}
         if (request.method === "POST" && parts[2] === "athletes" && parts[3] && parts[4] === "roles") {
           if (!tiers?.setRoles) throw new ServiceError("invalid_request", "roles are not enabled");
@@ -276,6 +293,12 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
         const result = await pipeline.lookup(ref, recipeFromQuery(request.query ?? {}));
         if (!result.hit) throw new ServiceError("provider_not_found", "no charts are cached for this map");
+        // Server-delivered audio goes only to athletes who requested (picked) this song.
+        if (picks) {
+          const who = principalFromClaims(await resolveIdentity(token));
+          if (!who) throw new ServiceError("unauthenticated", "Sign in to get this song's audio.");
+          if (who.tier !== "admin" && !(await picks.has(who.subject, songKey(ref)))) throw new ServiceError("forbidden_tier", "Only the athlete who requested this song can download its audio.");
+        }
         const bytes = await pipeline.fetchDeliveredAudio(result.record);
         if (!bytes) {
           throw new ServiceError("audio_unavailable", "the service does not hold audio for this map (fetch it from the source, or it has expired)");
@@ -462,6 +485,28 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
 
       // Friends, slice 2: PUT /v1/me/age {month, year} (once; under 13 removes the account),
       // GET/PUT /v1/friends/me (handle, on/off, share switches, searchable), POST /v1/friends/code/rotate.
+      // Slice 3 (graph): POST /v1/friends/requests {code|handle|invite}, POST /v1/friends/requests/:athlete/accept|decline,
+      // GET /v1/friends, DELETE /v1/friends/:athlete, POST|DELETE /v1/friends/:athlete/block, POST /v1/friends/invites,
+      // POST /v1/reports {athlete, reason}.
+      if (graph && ((parts[1] === "friends" && parts[2] !== "me" && parts[2] !== "code") || parts[1] === "reports")) {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        const a = principal.subject, b = /** @type {any} */ (request.body) ?? {}, m = request.method;
+        const target = parts[2] ? decodeURIComponent(parts[2]) : "";
+        try {
+          if (parts[1] === "reports" && m === "POST") return { status: 201, body: await graph.report(a, b) };
+          if (parts[2] === "requests" && m === "POST" && !parts[3]) return { status: 200, body: await graph.request(a, b) };
+          if (parts[2] === "requests" && m === "POST" && parts[4] === "accept") return { status: 200, body: await graph.accept(a, decodeURIComponent(parts[3])) };
+          if (parts[2] === "requests" && m === "POST" && parts[4] === "decline") return { status: 200, body: await graph.decline(a, decodeURIComponent(parts[3])) };
+          if (parts[2] === "invites" && m === "POST") return { status: 201, body: await graph.invite(a) };
+          if (!parts[2] && m === "GET") return { status: 200, body: await graph.list(a) };
+          if (target && parts[3] === "block" && m === "POST") return { status: 200, body: await graph.block(a, target) };
+          if (target && parts[3] === "block" && m === "DELETE") return { status: 200, body: await graph.unblock(a, target) };
+          if (target && !parts[3] && m === "DELETE") return { status: 200, body: await graph.remove(a, target) };
+        } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+        throw new ServiceError("invalid_request", `no friends route for ${m} ${request.path}`);
+      }
+
       if (friends && ((parts[1] === "me" && parts[2] === "age") || (parts[1] === "friends" && (parts[2] === "me" || parts[2] === "code")))) {
         const principal = principalFromClaims(await resolveIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
