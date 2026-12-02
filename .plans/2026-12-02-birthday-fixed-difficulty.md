@@ -1,6 +1,6 @@
 # Birthday greetings and premium fixed difficulty — server plan
 
-Status: approved via Coordinator at15:27 ET on2026-12-02, targeting0.1.3. Begin implementation only after0.1.2 freeze work is clear; preserve active SES/public-QA edits. The amendment is approved: fixed runs count toward workouts, minutes, activity and streaks but do not change adaptive rating. No product code changed yet. Next: confirm freeze lane clear with Release Lead, then claim the two Beads and coordinate client work.
+Status: approved via Coordinator at15:27 ET on2026-12-02, targeting0.1.3. Begin implementation only after0.1.2 freeze work is clear; preserve active SES/public-QA edits. The amendment is approved: fixed runs count toward workouts, minutes, activity and streaks but do not change adaptive rating. No product code changed yet. Release Lead confirmed at15:28 ET that freeze work is NOT clear: candidate/vendor pins and public API-dependent gates remain, with Spark testing16:00–21:00. Hold implementation and deployment until its explicit lane-clear notice; preserve live behavior and active QA. Then claim the two Beads and coordinate client work.
 
 Owner: bsgen/API Lead session6364dc40. Dependencies: friends Lead ce35fc1e, athlete score Lead dda2cd23, menu integration4672642e. Beads in the assembly ledger: aerobeat-web-assembly-d9af (birthday), aerobeat-web-assembly-t9rb (fixed difficulty). Implementation not claimed or started.
 
