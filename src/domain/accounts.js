@@ -58,11 +58,11 @@ export function createAccounts({ identity, athletes, billing, adminToken, sessio
   };
 
   const api = billing ? {
-    /** @param {{subject: string}} p */
+    /** @param {{subject: string, trialDays?: number}} p  trialDays: a referred friend's free month. */
     async checkout(p) {
       const a = await athletes.get(p.subject);
       if (!a) throw Object.assign(new Error("sign in again"), { code: "unauthenticated" });
-      const { url, billingRef } = await billing.checkout(a);
+      const { url, billingRef } = await billing.checkout(a, p.trialDays ? { trialDays: p.trialDays } : {});
       if (billingRef !== a.billingRef) await athletes.setBillingRef(a.athleteId, billingRef);
       return { url };
     },

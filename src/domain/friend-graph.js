@@ -113,12 +113,12 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
       const target = await resolveTarget(a, body);
       const sent = { sent: true };
       if (!target || target === a) return target === a ? bad("that's your own code") : sent;
-      if (await areFriends(a, target)) return { sent: true, already: true };
+      if (await areFriends(a, target)) return { sent: true, already: true, target };
       if (await blocked(a, target)) bad("you blocked this athlete; unblock them first");
       const via = body.code ? "code" : body.handle ? "handle" : "invite";
       // An invite or a crossing request becomes a friendship request the inviter accepts; a
       // request crossing one already sent to me is accepted straight away (both consented).
-      if (await social.get(P(a), `in#${target}`)) { await this.accept(a, target); return { sent: true, friends: true }; }
+      if (await social.get(P(a), `in#${target}`)) { await this.accept(a, target); return { sent: true, friends: true, target }; }
       const outs = await social.query(P(a), "out#");
       if (outs.length >= Number(c["friends.pendingOut"])) throw err("rate_limited", "too many pending requests; wait for some answers");
       if ((await social.query(P(a), "friend#")).length >= Number(c["friends.max"])) bad("you have the most friends allowed");
@@ -128,7 +128,7 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
       await social.put(P(a), `out#${target}`, { at, via }, exp);
       // Silently dropped on the other side when they blocked us or have Friends off.
       if (!(await blocked(target, a)) && (await active(target))) await social.put(P(target), `in#${a}`, { at, via }, exp);
-      return sent;
+      return { ...sent, target };
     },
 
     /** @param {string} a @param {string} from */
