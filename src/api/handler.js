@@ -52,6 +52,7 @@ import { randomUUID } from "node:crypto";
  * @param {{get: (a: string) => Promise<any>, put: (a: string, rec: any) => Promise<void>}} [deps.ratings]  Athlete rating records.
  * @param {{presignPut: (key: string, maxBytes: number) => Promise<string>, presignGet: (key: string) => Promise<string>}} [deps.captures]  Capture file storage.
  * @param {ReturnType<typeof import("../domain/device-auth.js").createDeviceAuth>} [deps.deviceAuth]  Device-code sign-in (headsets).
+ * @param {() => Promise<Array<{provider: string, mapId: string}>>} [deps.catalogMaps]  Maps with stored charts (for the offline mirror).
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
  * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
@@ -69,7 +70,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -496,6 +497,14 @@ function normalizeMapId(r) {
           for (const x of ev) byDay.set(`${x.at.slice(0, 10)}|${x.ratingKey}`, { day: x.at.slice(0, 10), ratingKey: x.ratingKey, R: x.rating.after });
           return { status: 200, body: { days, points: [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)) } };
         }
+      }
+
+      // GET /v1/catalog/maps?provider=beatsaver — ids of maps that have stored (gate- and
+      // sanity-passed) charts. Public, read-only; used by the weekly offline mirror.
+      if (request.method === "GET" && parts[1] === "catalog" && parts[2] === "maps" && catalogMaps) {
+        const want = request.query?.provider;
+        const ids = [...new Set((await catalogMaps()).filter((m) => !want || m.provider === want).map((m) => `${m.provider}:${m.mapId}`))].sort();
+        return { status: 200, body: { count: ids.length, maps: ids } };
       }
 
       // Device-code sign-in: POST /v1/auth/device, /device/token, /device/approve, /refresh

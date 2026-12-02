@@ -55,3 +55,10 @@ test("presigned upload, idempotent complete, list, read; opt-out honoured", asyn
   assert.equal((await h.call("POST", "/v1/captures", "a", { bytes: 100 })).status, 403);
   assert.equal((await h.call("POST", "/v1/captures")).status, 401);
 });
+
+suite("catalog maps");
+test("GET /v1/catalog/maps lists charted maps, filtered by provider", async () => {
+  const api = createApi({ pipeline: /** @type {any} */ ({}), catalogMaps: async () => [{ provider: "beatsaver", mapId: "1a" }, { provider: "beatsaver", mapId: "1a" }, { provider: "youtube", mapId: "x" }] });
+  const r = /** @type {any} */ ((await api.handle({ method: "GET", path: "/v1/catalog/maps", query: { provider: "beatsaver" }, headers: {} })).body);
+  assert.deepEqual(r, { count: 1, maps: ["beatsaver:1a"] });
+});
