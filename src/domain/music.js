@@ -135,7 +135,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
   async function refresh(a, priority) {
     let checks = 0;
     for (const s of await songs(a)) {
-      if (s.state === "uploading" && now() - Date.parse(s.addedAt) > UPLOAD_WINDOW_MS) {
+      if (s.state === "uploading" && !s.removed && now() - Date.parse(s.addedAt) > UPLOAD_WINDOW_MS) {
         await blobs.delete(s.objectKey).catch(() => {});
         await social.del(P(a), `music#${s.sha}`); await social.del(`music#${s.sha}`, `own#${a}`);
       } else if (s.state === "generating" && s.jobId && checks++ < 20) {
@@ -234,7 +234,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     async view(a, tier, priority) {
       if (tier !== "free") await refresh(a, priority);
       const lim = await limitsFor(tier);
-      const list = (await songs(a)).filter((s) => s.state !== "uploading");
+      const list = (await songs(a)).filter((s) => s.state !== "uploading" || s.removed);
       const pending = (await social.query(P(a), "ytreq#")).map((r) => ({ youtubeId: r.videoId, title: r.title || null, state: r.state === "failed" ? "failed" : "fetching", ...(r.error ? { error: r.error } : {}), addedAt: r.requestedAt }));
       return { tier, limits: lim, usage: await usage(a), rightsAcceptedAt: await this.rightsAcceptedAt(a),
         songs: [...list.map(publicSong), ...pending].sort((x, y) => String(y.addedAt).localeCompare(String(x.addedAt))),
