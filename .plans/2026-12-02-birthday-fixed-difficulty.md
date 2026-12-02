@@ -1,6 +1,6 @@
 # Birthday greetings and premium fixed difficulty — server plan
 
-Status: planning only, nonurgent. Coordinator relayed Derrick's requests at15:23 ET on2026-12-02. No product code changed. Next: Coordinator reviews the contract and rating-policy amendment; preserve friends Lead's active SMS/public-QA source edits.
+Status: approved via Coordinator at15:27 ET on2026-12-02, targeting0.1.3. Begin implementation only after0.1.2 freeze work is clear; preserve active SES/public-QA edits. The amendment is approved: fixed runs count toward workouts, minutes, activity and streaks but do not change adaptive rating. No product code changed yet. Next: confirm freeze lane clear with Release Lead, then claim the two Beads and coordinate client work.
 
 Owner: bsgen/API Lead session6364dc40. Dependencies: friends Lead ce35fc1e, athlete score Lead dda2cd23, menu integration4672642e. Beads in the assembly ledger: aerobeat-web-assembly-d9af (birthday), aerobeat-web-assembly-t9rb (fixed difficulty). Implementation not claimed or started.
 
@@ -24,7 +24,7 @@ Proposed shared value: `difficulty: {mode:'automatic'} | {mode:'fixed', level:'E
 
 Use the existing playlist Options persistence boundary after inspecting its source; don't create a second options store. Options writes and fixed-mode POST /v1/activity validate authoritative account entitlement, never client tier. Free fixed writes/submissions return403. Effective options after downgrade are Automatic. Tier downgrade does not require new receipt/provenance machinery.
 
-Athlete score Lead recommends fixed runs continue normal history/workout/community totals but skip rating, sigma, adaptive-section counters and adaptive blend weights, returning current rating unchanged; client must skip its local adaptive update too. **This is a proposed rating-policy amendment, not yet implementation authority.** Coordinator must confirm alongside the original no-selector plan amendment. Never trust client-supplied rating as authoritative.
+Athlete score Lead recommends fixed runs continue normal history/workout/community totals but skip rating, sigma, adaptive-section counters and adaptive blend weights, returning current rating unchanged; client must skip its local adaptive update too. **Approved by Coordinator at15:27 ET for0.1.3, after0.1.2 freeze work is clear.** This supersedes the original no-selector scope only for that follow-on release. Never trust client-supplied rating as authoritative.
 
 Acceptance after approval: premium fixed options persist; free fixed rejected403; downgrade effective Automatic; omitted field backwards compatible; fixed play records workout without adaptive rating mutation if policy approved; Automatic remains unchanged. Coordinate exact event/storage/host shape with score and menu owners before coding.
 
