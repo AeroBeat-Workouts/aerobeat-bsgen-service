@@ -205,6 +205,7 @@ export function createPipeline(deps) {
    */
   async function prepare(rawRef, recipeInput, purpose) {
     const recipe = normalizeRecipe(applyVersion(recipeInput, purpose));
+    await assertNotTakenDown(earlyRef(rawRef));
     const provider = providerFor(rawRef.provider);
     const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId });
     // The provider's normalized ref is the identity: a URL and a bare id for the
@@ -278,6 +279,9 @@ export function createPipeline(deps) {
     return JSON.parse(gunzipSync(bytes).toString("utf8"));
   }
 
+  /** The ref as tombstones store it (BeatSaver and upload ids lowercase), before provider resolution. @param {{provider: string, mapId: string}} r */
+  const earlyRef = (r) => ({ provider: r.provider, mapId: r.provider === "beatsaver" || r.provider === "upload" ? String(r.mapId).toLowerCase() : String(r.mapId) });
+
   /** @param {{provider: string, mapId: string}} ref */
   async function assertNotTakenDown(ref) {
     const stone = takedowns ? await takedowns.get(ref.provider, ref.mapId) : null;
@@ -318,7 +322,9 @@ export function createPipeline(deps) {
      * @param {Partial<import("../domain/identity.js").Recipe>} recipeInput
      */
     async lookup(rawRef, recipeInput) {
-            const recipe = safeRecipe(applyVersion(recipeInput, "lookup"));
+      const recipe = safeRecipe(applyVersion(recipeInput, "lookup"));
+      // A tombstone answers 410 before any provider call (the provider may not even exist here).
+      await assertNotTakenDown(earlyRef(rawRef));
       const provider = providerFor(rawRef.provider);
       const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId });
       // The provider's normalized ref is the identity: a URL and a bare id for the
