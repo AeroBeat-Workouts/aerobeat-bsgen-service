@@ -153,7 +153,7 @@ export function createLocalSocialStore({ root }) {
     /** @param {string} pk @param {string} sk */
     async del(pk, sk) { const x = await f.load(); delete x.items?.[pk]?.[sk]; await f.save(x); },
     /** @param {string} pk @param {string} prefix */
-    async query(pk, prefix) { return Object.entries((await f.load()).items?.[pk] ?? {}).filter(([k, v]) => k.startsWith(prefix) && (!v.exp || v.exp * 1000 > Date.now())).map(([sk, v]) => ({ sk, ...v.d })); },
+    async query(pk, prefix) { return Object.entries((await f.load()).items?.[pk] ?? {}).filter(([k, v]) => k.startsWith(prefix) && (!v.exp || v.exp * 1000 > Date.now())).map(([sk, v]) => ({ sk, ...v.d, ...(v.exp ? { exp: v.exp } : {}) })); },
     /** All items whose pk starts with prefix (admin lists). @param {string} prefix */
     async scan(prefix) { return Object.entries((await f.load()).items ?? {}).filter(([k]) => k.startsWith(prefix)).flatMap(([pk, m]) => Object.entries(m).map(([sk, v]) => ({ pk, sk, ...v.d }))); },
     /** Count within a window (rate limits). @param {string} k @param {number} ttlSec */

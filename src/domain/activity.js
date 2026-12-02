@@ -5,7 +5,9 @@
 //
 // Events are validated here (known kinds, bounded fields) so stored data stays clean.
 
-export const ACTIVITY_SCHEMA = 2;
+// v3 (friends): `partial` (skips or rewinds) on playlist_play; a finished playlist sends a
+// second playlist_play with completed: true and the total score, which sets playlist bests.
+export const ACTIVITY_SCHEMA = 3;
 const KINDS = new Set(["song_play", "playlist_play", "capture"]);
 export const RATING_KEYS = ["flow-webcam", "flow-vr", "boxing-webcam", "boxing-vr"];
 const MODES = new Set(["flow", "boxing"]);
@@ -38,6 +40,7 @@ export function normalizeEvent(b, athleteId, now) {
     ...(b.playlist ? { playlist: String(b.playlist).slice(0, 80) } : {}),
     ...(num(b.durationSec, 6 * 3600) !== undefined ? { durationSec: num(b.durationSec, 6 * 3600) } : {}),
     ...(typeof b.completed === "boolean" ? { completed: b.completed } : {}),
+    ...(typeof b.partial === "boolean" ? { partial: b.partial } : {}),
     ...(b.mode ? { mode: b.mode } : {}), ...(b.input ? { input: b.input } : {}),
     ...(typeof b.difficulty === "string" ? { difficulty: b.difficulty.slice(0, 20) } : {}),
     ...(b.score && typeof b.score === "object" ? { score: Object.fromEntries(["points", "accuracy", "combo"].map((k) => [k, num(b.score[k], 1e9)]).filter(([, v]) => v !== undefined)) } : {}),

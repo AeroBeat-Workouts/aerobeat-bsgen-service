@@ -162,3 +162,30 @@ test("plays without a friends profile don't create summaries", async () => {
   await h.play("c", { kind: "song_play", song: "x", durationSec: 60, completed: true });
   assert.equal(await h.social.get("ath#c", "summary"), null);
 });
+
+test("activity v3: playlist start then finish (with partial) sets bests through the real route", async () => {
+  const h = await harness();
+  await h.setup("a"); await h.setup("b"); await h.befriend("a", "b");
+  await h.play("b", { kind: "playlist_play", playlist: "winter" });                                   // start
+  await h.play("b", { kind: "playlist_play", playlist: "winter", completed: true, partial: true, durationSec: 1200, score: { points: 90000 } });
+  assert.equal((await h.call("GET", "/v1/friends/playlist/winter", "a")).body.friends.length, 0, "partial run is no best");
+  await h.play("b", { kind: "playlist_play", playlist: "winter", completed: true, partial: false, durationSec: 1200, score: { points: 48200 } });
+  assert.equal((await h.call("GET", "/v1/friends/playlist/winter", "a")).body.friends[0].points, 48200);
+  const feed = (await h.call("GET", "/v1/friends/feed", "a")).body.items;
+  assert.equal(feed.filter((/** @type {any} */ i) => i.playlist === "winter").length, 2, "start events don't appear; finishes do");
+});
+
+test("self-service delete: all friends data gone, both sides, even with Friends off", async () => {
+  const h = await harness();
+  await h.setup("a"); await h.setup("b"); await h.befriend("a", "b");
+  const ev = (await h.play("b", { kind: "song_play", song: "x", durationSec: 60, completed: true })).body.id;
+  const { workoutId } = await import("../src/domain/friend-activity.js");
+  await h.call("PUT", `/v1/friends/feed/b/${encodeURIComponent(workoutId(ev))}/reaction`, "a", { emoji: "heart" });
+  await h.call("PUT", "/v1/friends/me", "a", { enabled: false });
+  assert.equal((await h.call("DELETE", "/v1/friends/me", "a")).status, 200);
+  const left = await h.social.getProfile("a");
+  assert.deepEqual([left.ageBand, left.enabled, left.handle, left.code], ["adult", false, undefined, undefined], "only the age band stays");
+  assert.equal((await h.call("GET", "/v1/friends", "b")).body.friends.length, 0);
+  assert.equal((await h.social.query("ath#b", "react#")).length, 0, "reaction given removed");
+  assert.equal((await h.call("PUT", "/v1/me/age", "a", { month: 1, year: 1990 })).status, 400, "age can't be re-answered");
+});

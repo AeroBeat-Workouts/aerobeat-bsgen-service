@@ -83,6 +83,16 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
   }
   const isServed = (/** @type {string} */ song, /** @type {string | null} */ who, /** @type {string} */ via, /** @type {string | undefined} */ tier) => playlists ? playlists.isServed(song, who, via, tier) : Promise.resolve(false);
   const inline = options.inline ?? !usage;
+  /** Delete every friends record for an athlete (self-service or admin). @param {string} id */
+  async function forgetSocial(id, keepAge = false) {
+    if (notify) await notify.smsStop(id, "deleted").catch(() => {});
+    if (friendActivity && graph) {
+      for (const f of await graph.friendIds(id)) await friendActivity.unreact(id, f);
+      await friendActivity.forget(id);
+    }
+    if (graph) await graph.forget(id);
+    if (friends) await friends.forget(id, { keepAge });
+  }
   /** @param {string} subject */
   const readUsage = async (subject) => usage ? usage.read(subject) : { coldToday: usedToday ? await usedToday(subject) : 0, youtubeThisHour: 0 };
   /**
@@ -223,11 +233,7 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
             }
             if (typeof body.reason !== "string" || !body.reason.trim()) throw new ServiceError("invalid_request", "a reason is required");
             if (parts[4] === "handle-reset" && request.method === "POST") return { status: 200, body: await friends.resetHandle(decodeURIComponent(parts[3])) };
-            if (parts[4] === "social" && request.method === "DELETE") {
-              const id = decodeURIComponent(parts[3]);
-              if (friendActivity) { for (const f of (await graph.list(id).catch(() => ({ friends: [] }))).friends) await friendActivity.unreact(id, f.athleteId); await friendActivity.forget(id); }
-              await graph.forget(id); await friends.forget(id); return { status: 200, body: { forgotten: id } };
-            }
+            if (parts[4] === "social" && request.method === "DELETE") { const id = decodeURIComponent(parts[3]); await forgetSocial(id); return { status: 200, body: { forgotten: id } }; }
           } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
           throw new ServiceError("invalid_request", `no admin friends route for ${request.method} ${request.path}`);
         }
@@ -559,6 +565,9 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
           return { status: 200, body: friends.view(p) };
         }
         if (parts[2] === "me" && request.method === "PUT") return { status: 200, body: await wrap(() => friends.update(a, request.body)) };
+        // DELETE /v1/friends/me — the athlete deletes all their friends data (profile, handle, code,
+        // friendships both sides, requests, blocks, reactions given and received, summary, SMS opt-out).
+        if (parts[2] === "me" && request.method === "DELETE") { await forgetSocial(a, true); return { status: 200, body: { deleted: true } }; }
         if (parts[2] === "code" && parts[3] === "rotate" && request.method === "POST") return { status: 200, body: await wrap(() => friends.rotateCode(a)) };
         throw new ServiceError("invalid_request", `no friends route for ${request.method} ${request.path}`);
       }

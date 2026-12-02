@@ -203,6 +203,8 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
       return { ...r, status };
     },
 
+    /** Friend ids regardless of Friends on/off (deletion). @param {string} a */
+    async friendIds(a) { return (await social.query(P(a), "friend#")).map((x) => String(x.sk).slice(7)); },
     /** Account deletion: both sides of every friendship and request, own blocks. @param {string} a */
     async forget(a) {
       for (const pre of ["friend#", "in#", "out#"]) for (const x of await social.query(P(a), pre)) await unlink(a, String(x.sk).slice(pre.length));

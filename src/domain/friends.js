@@ -192,13 +192,18 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       return profileView(next, now());
     },
 
-    /** Account deletion: profile, handle and code. @param {string} a */
-    async forget(a) {
+    /**
+     * Delete friends data: profile, handle and code. Self-service deletion keeps only the age
+     * band (so a teen can't re-answer as an adult) with Friends off; account deletion keeps nothing.
+     * @param {string} a @param {{keepAge?: boolean}} [o]
+     */
+    async forget(a, o = {}) {
       const cur = await social.getProfile(a);
       if (!cur) return;
       if (cur.handle) await social.release(`handle#${cur.handle.toLowerCase()}#${cur.number}`);
       if (cur.code) await social.release(`code#${cur.code}`);
-      await social.deleteProfile(a);
+      if (o.keepAge && cur.ageBand) await social.putProfile(a, { ...defaultProfile(cur.ageBand, cur.adultFrom), enabled: false, createdAt: new Date(now()).toISOString() });
+      else await social.deleteProfile(a);
     },
     view: (/** @type {any} */ p) => profileView(p, now()),
   };
