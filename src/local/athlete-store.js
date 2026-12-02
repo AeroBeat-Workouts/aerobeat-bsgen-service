@@ -31,6 +31,8 @@ export function createLocalAthleteStore({ root, now = Date.now }) {
     async setPrefs(id, prefs) { await update(id, (a) => { a.prefs = { ...(a.prefs ?? {}), ...prefs }; }); },
     async setRoles(id, roles) { await update(id, (a) => { a.roles = roles; }); },
     async setBillingRef(id, ref) { await update(id, (a) => { a.billingRef = ref; }); },
+    /** Remove an athlete (under-13 at the age step). @param {string} id */
+    async remove(id) { const d = await load(); delete d[id]; await save(d); },
     async findByEmail(email) { return Object.values(await load()).find((a) => a.email?.toLowerCase() === email.toLowerCase()) ?? null; },
   };
 }

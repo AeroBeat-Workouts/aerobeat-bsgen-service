@@ -35,6 +35,8 @@ export const CODES = Object.freeze({
   // Device-code sign-in (RFC 8628 names).
   authorization_pending: { httpStatus: 400, retryable: true },
   expired_token: { httpStatus: 400, retryable: false },
+  // Friends: the athlete must answer the age step (birth month and year) first.
+  age_required: { httpStatus: 403, retryable: false },
 });
 
 export class ServiceError extends Error {

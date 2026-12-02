@@ -1,0 +1,195 @@
+// @ts-check
+// Friends, slice 2: age band and the social profile (handle, friend code, share switches).
+// Plan: aerobeat-web-assembly/.plans/2026-12-01-friends-design.md (sections 1–4).
+//
+// - Age is asked once, at account setup (birth month and year). Only the band is kept:
+//   "adult", or "teen" (13–17) with the month the athlete turns 18. Under 13: no account.
+// - Friends are on by default and every category is shared. Teens get locked defaults:
+//   no handle search and no athlete score, until they turn 18.
+// - Handles are "name#1234": 3–16 letters, digits or underscores, word-filtered, chosen
+//   by the athlete (never pre-filled), changeable once every 30 days.
+// - Friend codes are 6 characters with no look-alikes (no 0/O, 1/I/L), shown "K7QM-2P".
+
+import { randomInt } from "node:crypto";
+
+export const SHARE_KEYS = ["workouts", "streak", "week", "bests", "score"];
+export const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // 31 characters
+const HANDLE_RE = /^[A-Za-z0-9_]{3,16}$/;
+const HANDLE_CHANGE_DAYS = 30;
+// Substring match on the lower-cased handle with underscores removed; deliberately broad.
+const BLOCKED = ["fuck", "shit", "bitch", "nigg", "cunt", "porn", "sex", "nsfw", "hentai", "rape", "nazi", "hitler", "kkk", "fag", "slut", "whore", "dick", "cock", "pussy", "penis", "vagina", "anal", "cum", "kys", "killyourself", "retard", "admin", "aerobeat", "moderator", "official"];
+
+const bad = (/** @type {string} */ m) => { throw Object.assign(new Error(m), { code: "invalid_request" }); };
+
+/**
+ * Age band from a birth month and year. The birthday within the month is unknown, so an
+ * athlete counts as a given age from the first day of the month after their birth month.
+ * @param {{month: unknown, year: unknown}} b @param {number} now
+ * @returns {{band: "adult" | "teen" | "under13", adultFrom?: string}}
+ */
+export function ageBand(b, now) {
+  const month = Number(b?.month), year = Number(b?.year);
+  const today = new Date(now), thisYear = today.getUTCFullYear();
+  if (!Number.isInteger(month) || month < 1 || month > 12) bad("month must be 1–12");
+  if (!Number.isInteger(year) || year < thisYear - 120 || year > thisYear) bad("year is out of range");
+  // Whole months lived, counting the birth month as not yet complete.
+  const months = (thisYear - year) * 12 + (today.getUTCMonth() + 1 - month) - 1;
+  if (months < 0) bad("that date is in the future");
+  const years = Math.floor(months / 12);
+  if (years < 13) return { band: "under13" };
+  if (years < 18) {
+    // First month in which the athlete is certainly 18.
+    const m = month % 12 + 1, y = year + 18 + (month === 12 ? 1 : 0);
+    return { band: "teen", adultFrom: `${y}-${String(m).padStart(2, "0")}` };
+  }
+  return { band: "adult" };
+}
+
+/** A teen whose adultFrom month has arrived is an adult. @param {any} p @param {number} now */
+export function currentBand(p, now) {
+  if (p?.ageBand === "teen" && p.adultFrom && new Date(now).toISOString().slice(0, 7) >= p.adultFrom) return "adult";
+  return p?.ageBand ?? null;
+}
+
+/** @param {string} name */
+export function checkHandleName(name) {
+  if (typeof name !== "string" || !HANDLE_RE.test(name)) bad("handle must be 3–16 letters, digits or underscores");
+  const flat = name.toLowerCase().replace(/_/g, "").replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s").replace(/7/g, "t");
+  if (BLOCKED.some((w) => flat.includes(w))) bad("that handle isn't allowed; please choose another");
+  return name;
+}
+
+export function newFriendCode() { let s = ""; for (let i = 0; i < 6; i++) s += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]; return s; }
+export const showCode = (/** @type {string} */ c) => `${c.slice(0, 4)}-${c.slice(4)}`;
+export function handleNumber() { return String(randomInt(10000)).padStart(4, "0"); }
+
+/** Defaults for a new profile: Friends on, everything shared; teens locked down. @param {"adult" | "teen"} band */
+export function defaultProfile(band, adultFrom) {
+  const teen = band === "teen";
+  return {
+    enabled: true,
+    searchable: !teen,
+    share: { workouts: true, streak: true, week: true, bests: true, score: !teen },
+    ageBand: band, ...(adultFrom ? { adultFrom } : {}),
+  };
+}
+
+/**
+ * Apply an athlete's changes to their profile. Teen locks hold: handle search and score
+ * sharing can't be turned on. Unknown keys are refused.
+ * @param {any} cur @param {any} body @param {number} now
+ */
+export function applyProfileChanges(cur, body, now) {
+  if (!body || typeof body !== "object") bad("body must be an object");
+  const teen = currentBand(cur, now) === "teen";
+  const next = { ...cur, share: { ...cur.share } };
+  for (const k of Object.keys(body)) if (!["enabled", "searchable", "share", "handle"].includes(k)) bad(`unknown field ${k}`);
+  if (body.enabled !== undefined) { if (typeof body.enabled !== "boolean") bad("enabled must be true or false"); next.enabled = body.enabled; }
+  if (body.searchable !== undefined) {
+    if (typeof body.searchable !== "boolean") bad("searchable must be true or false");
+    if (teen && body.searchable) bad("handle search is off for athletes under 18");
+    next.searchable = body.searchable;
+  }
+  if (body.share !== undefined) {
+    if (!body.share || typeof body.share !== "object") bad("share must be an object");
+    for (const [k, v] of Object.entries(body.share)) {
+      if (!SHARE_KEYS.includes(k)) bad(`unknown share category ${k}`);
+      if (typeof v !== "boolean") bad(`share.${k} must be true or false`);
+      if (teen && k === "score" && v) bad("athlete score sharing is off for athletes under 18");
+      next.share[k] = v;
+    }
+  }
+  return next;
+}
+
+/** May the handle change now? @param {any} p @param {number} now */
+export function handleChangeAllowed(p, now) {
+  if (!p.handle || !p.handleChangedAt) return true;
+  return now - Date.parse(p.handleChangedAt) >= HANDLE_CHANGE_DAYS * 86_400_000;
+}
+
+/** What the athlete sees about their own profile. @param {any} p @param {number} now */
+export function profileView(p, now) {
+  const band = currentBand(p, now);
+  return {
+    enabled: p.enabled, handle: p.handle ? `${p.handle}#${p.number}` : null, code: p.code ? showCode(p.code) : null,
+    searchable: p.searchable, share: p.share, ageBand: band,
+    locks: band === "teen" ? ["searchable", "share.score"] : [],
+    ...(p.handleChangedAt ? { handleChangeableAt: new Date(Date.parse(p.handleChangedAt) + HANDLE_CHANGE_DAYS * 86_400_000).toISOString() } : {}),
+  };
+}
+
+/**
+ * Friends service, slice 2. Stores are vendor-neutral seams.
+ * @param {{social: {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any) => Promise<void>, deleteProfile: (a: string) => Promise<void>,
+ *   claim: (key: string, athleteId: string) => Promise<boolean>, release: (key: string) => Promise<void>},
+ *   removeAccount?: (athleteId: string) => Promise<void>, now?: () => number}} o
+ */
+export function createFriends({ social, removeAccount, now = Date.now }) {
+  /** Claim a fresh unique key built by make(); retries on collision. @param {() => string} make @param {string} who */
+  async function claimFresh(make, who) {
+    for (let i = 0; i < 20; i++) { const k = make(); if (await social.claim(k, who)) return k; }
+    throw Object.assign(new Error("could not allocate a unique value; try again"), { code: "internal" });
+  }
+  return {
+    /** @param {string} a */
+    async get(a) { return social.getProfile(a); },
+
+    /**
+     * Record the age band, once. Under 13 removes the account and keeps nothing.
+     * @param {string} a @param {any} body
+     */
+    async setAge(a, body) {
+      const cur = await social.getProfile(a);
+      if (cur?.ageBand) bad("age is already set");
+      const r = ageBand(body, now());
+      if (r.band === "under13") {
+        if (removeAccount) await removeAccount(a);
+        return { band: "under13", removed: Boolean(removeAccount) };
+      }
+      const code = await claimFresh(() => `code#${newFriendCode()}`, a);
+      const p = { ...defaultProfile(r.band, r.adultFrom), code: code.slice(5), createdAt: new Date(now()).toISOString() };
+      await social.putProfile(a, p);
+      return { band: r.band, profile: profileView(p, now()) };
+    },
+
+    /** @param {string} a @param {any} body */
+    async update(a, body) {
+      const cur = await social.getProfile(a);
+      if (!cur?.ageBand) throw Object.assign(new Error("age is required first"), { code: "age_required" });
+      let next = applyProfileChanges(cur, body, now());
+      if (body.handle !== undefined) {
+        const name = checkHandleName(body.handle);
+        if (cur.handle?.toLowerCase() !== name.toLowerCase() || cur.handle !== name) {
+          if (!handleChangeAllowed(cur, now())) bad("handles can be changed once every 30 days");
+          const key = await claimFresh(() => `handle#${name.toLowerCase()}#${handleNumber()}`, a);
+          if (cur.handle) await social.release(`handle#${cur.handle.toLowerCase()}#${cur.number}`);
+          next = { ...next, handle: name, number: key.split("#")[2], handleChangedAt: new Date(now()).toISOString() };
+        }
+      }
+      await social.putProfile(a, next);
+      return profileView(next, now());
+    },
+
+    /** New friend code; the old one stops working. @param {string} a */
+    async rotateCode(a) {
+      const cur = await social.getProfile(a);
+      if (!cur?.ageBand) throw Object.assign(new Error("age is required first"), { code: "age_required" });
+      const key = await claimFresh(() => `code#${newFriendCode()}`, a);
+      if (cur.code) await social.release(`code#${cur.code}`);
+      const next = { ...cur, code: key.slice(5) };
+      await social.putProfile(a, next);
+      return profileView(next, now());
+    },
+
+    /** Account deletion: profile, handle and code. @param {string} a */
+    async forget(a) {
+      const cur = await social.getProfile(a);
+      if (!cur) return;
+      if (cur.handle) await social.release(`handle#${cur.handle.toLowerCase()}#${cur.number}`);
+      if (cur.code) await social.release(`code#${cur.code}`);
+      await social.deleteProfile(a);
+    },
+    view: (/** @type {any} */ p) => profileView(p, now()),
+  };
+}

@@ -128,3 +128,22 @@ export function createLocalKv({ root, now = Date.now }) {
     async del(k) { const d = await f.load(); delete d[k]; await f.save(d); },
   };
 }
+
+/** Local social store (friends profiles and unique keys: codes, handles). @param {{root: string}} o */
+export function createLocalSocialStore({ root }) {
+  const f = loader(join(root, "social.json"));
+  return {
+    /** @param {string} a */
+    async getProfile(a) { return (await f.load()).profiles?.[a] ?? null; },
+    /** @param {string} a @param {any} p */
+    async putProfile(a, p) { const d = await f.load(); (d.profiles ??= {})[a] = p; await f.save(d); },
+    /** @param {string} a */
+    async deleteProfile(a) { const d = await f.load(); delete d.profiles?.[a]; await f.save(d); },
+    /** Claim a unique key; false if taken. @param {string} k @param {string} a */
+    async claim(k, a) { const d = await f.load(); d.keys ??= {}; if (d.keys[k]) return false; d.keys[k] = a; await f.save(d); return true; },
+    /** @param {string} k */
+    async release(k) { const d = await f.load(); delete d.keys?.[k]; await f.save(d); },
+    /** @param {string} k */
+    async owner(k) { return (await f.load()).keys?.[k] ?? null; },
+  };
+}

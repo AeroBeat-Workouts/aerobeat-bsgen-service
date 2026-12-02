@@ -55,6 +55,7 @@ import { randomUUID } from "node:crypto";
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
  * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
+ * @param {ReturnType<typeof import("../domain/friends.js").createFriends>} [deps.friends]  Friends profiles (age band, handle, code, share switches).
  * @param {() => Promise<unknown>} [deps.onQueued]  Called after new work is queued (e.g. start a GPU worker). Errors are ignored.
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
@@ -64,7 +65,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${ref.provider === "beatsaver" ? ref.mapId.toLowerCase() : ref.mapId}`;
   /** Popularity over 30 days, rebuilt at most once a day (cheap at current scale). */
@@ -110,7 +111,10 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         // devMode: the game shows its dev settings (hidden stats) for admin and dev accounts.
         const prefs = me.prefs ?? {};
         // capture: recording is on for every signed-in athlete unless they opted out (Derrick, 2026-12-01).
-        return { status: 200, body: { athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, ...(me.email ? { email: me.email } : {}) } };
+        // ageRequired: the game shows the birth month/year step before anything else.
+        const social = friends && me.subject !== "admin-token" ? await friends.get(me.subject) : null;
+        return { status: 200, body: { athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, ...(me.email ? { email: me.email } : {}),
+          ...(friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
       }
 
       // POST /v1/billing/webhook   — Stripe (signature-verified, no athlete token)
@@ -454,6 +458,24 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
           if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "Sign in on this device first.");
           return await wrap(async () => ({ status: 200, body: await deviceAuth.approve(String(b.userCode ?? ""), principal.subject) }));
         }
+      }
+
+      // Friends, slice 2: PUT /v1/me/age {month, year} (once; under 13 removes the account),
+      // GET/PUT /v1/friends/me (handle, on/off, share switches, searchable), POST /v1/friends/code/rotate.
+      if (friends && ((parts[1] === "me" && parts[2] === "age") || (parts[1] === "friends" && (parts[2] === "me" || parts[2] === "code")))) {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        const a = principal.subject;
+        const wrap = async (/** @type {() => Promise<any>} */ fn) => { try { return await fn(); } catch (err) { const c = /** @type {any} */ (err).code; if (c === "invalid_request" || c === "age_required") throw new ServiceError(c, /** @type {Error} */ (err).message); throw err; } };
+        if (parts[2] === "age" && request.method === "PUT") return { status: 200, body: await wrap(() => friends.setAge(a, request.body)) };
+        if (parts[2] === "me" && request.method === "GET") {
+          const p = await friends.get(a);
+          if (!p?.ageBand) throw new ServiceError("age_required", "age is required first");
+          return { status: 200, body: friends.view(p) };
+        }
+        if (parts[2] === "me" && request.method === "PUT") return { status: 200, body: await wrap(() => friends.update(a, request.body)) };
+        if (parts[2] === "code" && parts[3] === "rotate" && request.method === "POST") return { status: 200, body: await wrap(() => friends.rotateCode(a)) };
+        throw new ServiceError("invalid_request", `no friends route for ${request.method} ${request.path}`);
       }
 
       // PUT /v1/me/prefs  {captureOptOut?: boolean}  — athlete-controlled settings
