@@ -1,0 +1,201 @@
+// @ts-check
+// Friends, slice 6: notifications. Plan: aerobeat-web-assembly/.plans/2026-12-01-friends-design.md §7.
+//
+// Channels: in-game (always), email (per-event switches), SMS (adults only, explicit
+// double opt-in). Sending stays OFF until the providers are ready (SES production access,
+// a registered toll-free number): `notify.email.enabled` and `notify.sms.enabled` settings.
+// Until then messages are only queued and logged, never sent.
+//
+// SMS rules: consent text versioned and kept 5 years (TCPA); STOP/HELP keywords; quiet hours
+// 9 am–8 pm in the athlete's time zone (anything else waits until 9 am); at most 1 a day and
+// 3 a week. Message bodies never include another athlete's handle.
+
+import { randomInt, createHmac } from "node:crypto";
+
+export const EVENTS = ["friend_request", "request_accepted", "reactions_digest", "weekly_digest", "referral_earned"];
+const EMAIL_DEFAULT = { friend_request: true, request_accepted: true, reactions_digest: false, weekly_digest: false, referral_earned: true };
+const SMS_EVENTS = new Set(["friend_request", "referral_earned"]);
+export const CONSENT_VERSION = "2026-12-01";
+export const CONSENT_TEXT = "Text me AeroBeat friend alerts. Up to 3 msgs/week. Msg & data rates may apply. Reply STOP to cancel, HELP for help. Consent is not required to use AeroBeat.";
+const SMS_TEXT = {
+  friend_request: "AeroBeat: you have a new friend request. Reply STOP to opt out.",
+  referral_earned: "AeroBeat: a friend you invited subscribed, so you've earned a free month. Reply STOP to opt out.",
+};
+const HELP_TEXT = "AeroBeat friend alerts. Help: aerobeat.workouts@gmail.com. Reply STOP to opt out.";
+const QUIET_START = 9, QUIET_END = 20; // local hours allowed: [9, 20)
+const DAY = 86_400_000;
+// Store expiries (TTL) use the wall clock, since stores compare against it; logic uses now().
+
+const err = (/** @type {string} */ code, /** @type {string} */ m) => Object.assign(new Error(m), { code });
+const bad = (/** @type {string} */ m) => { throw err("invalid_request", m); };
+
+/** US numbers only for now, E.164. @param {unknown} p */
+export function normalizePhone(p) {
+  const d = String(p ?? "").replace(/[^\d+]/g, "");
+  const m = /^(?:\+?1)?([2-9]\d{2}[2-9]\d{6})$/.exec(d);
+  if (!m) bad("enter a US mobile number");
+  return `+1${/** @type {RegExpExecArray} */ (m)[1]}`;
+}
+
+/** Local hour in a time zone. @param {number} t @param {string} tz */
+export function localHour(t, tz) {
+  return Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date(t)));
+}
+/** Next time (≥ t) inside 9 am–8 pm local. @param {number} t @param {string} tz */
+export function nextSendable(t, tz) {
+  let x = t;
+  for (let i = 0; i < 48 && !(localHour(x, tz) >= QUIET_START && localHour(x, tz) < QUIET_END); i++) x = Math.ceil((x + 1) / 3_600_000) * 3_600_000;
+  return x;
+}
+/** @param {unknown} tz */
+function checkTz(tz) {
+  try { new Intl.DateTimeFormat("en-US", { timeZone: String(tz) }); return String(tz); } catch { return bad("unknown time zone"); }
+}
+
+/**
+ * @param {{social: import("./friend-graph.js").SocialItems & {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any) => Promise<void>},
+ *   athletes: {get: (a: string) => Promise<any>}, settings?: {all: () => Promise<Record<string, unknown>>},
+ *   email?: {send: (to: string, subject: string, text: string, unsubscribeUrl: string) => Promise<void>},
+ *   sms?: {send: (to: string, text: string) => Promise<void>},
+ *   unsubscribeSecret?: string, now?: () => number}} o
+ */
+export function createNotify({ social, athletes, settings, email, sms, unsubscribeSecret = "dev", now = Date.now }) {
+  const conf = async () => ({ "notify.email.enabled": false, "notify.sms.enabled": false, ...(settings ? await settings.all() : {}) });
+  const P = (/** @type {string} */ a) => `ath#${a}`;
+  const iso = () => new Date(now()).toISOString();
+  /** @param {any} p */
+  const prefsOf = (p) => ({ email: { ...EMAIL_DEFAULT, ...(p?.notify?.email ?? {}) }, sms: p?.notify?.sms ?? null, tz: p?.notify?.tz ?? "America/New_York" });
+  const adult = (/** @type {any} */ p) => p?.ageBand === "adult" || (p?.ageBand === "teen" && p.adultFrom && iso().slice(0, 7) >= p.adultFrom);
+  const unsubToken = (/** @type {string} */ a) => createHmac("sha256", unsubscribeSecret).update(`unsub:${a}`).digest("base64url").slice(0, 24);
+
+  return {
+    CONSENT_TEXT,
+    /** @param {string} a */
+    async get(a) {
+      const p = await social.getProfile(a);
+      if (!p?.ageBand) throw err("age_required", "age is required first");
+      const n = prefsOf(p);
+      return { email: n.email, sms: n.sms ? { phone: `***-***-${n.sms.phone.slice(-4)}`, on: true } : { on: false, available: adult(p) }, tz: n.tz, consentText: adult(p) ? CONSENT_TEXT : null };
+    },
+    /** Email switches and time zone. @param {string} a @param {any} b */
+    async update(a, b) {
+      const p = await social.getProfile(a);
+      if (!p?.ageBand) throw err("age_required", "age is required first");
+      const n = prefsOf(p);
+      if (b?.email !== undefined) {
+        if (!b.email || typeof b.email !== "object") bad("email must be an object");
+        for (const [k, v] of Object.entries(b.email)) { if (!EVENTS.includes(k)) bad(`unknown event ${k}`); if (typeof v !== "boolean") bad(`email.${k} must be true or false`); n.email[k] = v; }
+      }
+      if (b?.tz !== undefined) n.tz = checkTz(b.tz);
+      await social.putProfile(a, { ...p, notify: { ...(p.notify ?? {}), email: n.email, tz: n.tz } });
+      return this.get(a);
+    },
+
+    /** SMS step 1: phone + explicit consent; sends a 6-digit code. Adults only. @param {string} a @param {any} b @param {string} [ip] */
+    async smsStart(a, b, ip) {
+      const p = await social.getProfile(a);
+      if (!adult(p)) bad("text messages are for athletes 18 and over");
+      if (b?.consent !== true) bad("tick the box to agree to text messages");
+      const phone = normalizePhone(b?.phone);
+      const n = await social.bump(`smsstart#${a}#${iso().slice(0, 10)}`, 2 * 86_400);
+      if (n > 5) throw err("rate_limited", "too many codes today");
+      const code = String(randomInt(1_000_000)).padStart(6, "0");
+      await social.put(P(a), "smspending", { phone, code, ip: ip ?? null, at: iso(), tries: 0 }, Math.floor(Date.now() / 1000) + 900);
+      const c = await conf();
+      if (c["notify.sms.enabled"] === true && sms) await sms.send(phone, `AeroBeat code: ${code}. Reply STOP to opt out.`);
+      return { sent: c["notify.sms.enabled"] === true && Boolean(sms), ...(c["notify.sms.enabled"] === true ? {} : { pending: "text messages aren't switched on yet" }) };
+    },
+    /** SMS step 2: the code proves the phone; consent is recorded. @param {string} a @param {any} b */
+    async smsConfirm(a, b) {
+      const pend = await social.get(P(a), "smspending");
+      if (!pend) bad("start again: the code expired");
+      if (pend.tries >= 5) bad("too many tries; start again");
+      if (String(b?.code ?? "") !== pend.code) { await social.put(P(a), "smspending", { ...pend, tries: pend.tries + 1 }, Math.floor(Date.now() / 1000) + 900); bad("that code doesn't match"); }
+      await social.del(P(a), "smspending");
+      // Proof of consent, kept 5 years after opt-out (TCPA's 4-year window plus margin).
+      await social.put(`sms#${pend.phone}`, `consent#${iso()}`, { athleteId: a, version: CONSENT_VERSION, text: CONSENT_TEXT, at: iso(), ip: pend.ip, method: "web double opt-in" });
+      await social.put(`sms#${pend.phone}`, "owner", { athleteId: a });
+      const p = await social.getProfile(a);
+      await social.putProfile(a, { ...p, notify: { ...(p.notify ?? {}), sms: { phone: pend.phone, since: iso(), version: CONSENT_VERSION } } });
+      return { on: true };
+    },
+    /** Opt out (Settings, or STOP). @param {string} a @param {string} via */
+    async smsStop(a, via = "settings") {
+      const p = await social.getProfile(a);
+      const phone = p?.notify?.sms?.phone;
+      if (!phone) return { on: false };
+      await social.put(`sms#${phone}`, `optout#${iso()}`, { athleteId: a, at: iso(), via }, Math.floor(Date.now() / 1000) + 5 * 365 * 86_400);
+      await social.del(`sms#${phone}`, "owner");
+      await social.putProfile(a, { ...p, notify: { ...(p.notify ?? {}), sms: null } });
+      return { on: false };
+    },
+    /** Inbound keyword (from the SMS provider). @param {string} phone @param {string} text */
+    async inbound(phone, text) {
+      const kw = String(text ?? "").trim().toUpperCase();
+      const owner = (await social.get(`sms#${phone}`, "owner"))?.athleteId;
+      if (["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"].includes(kw)) { if (owner) await this.smsStop(owner, "STOP"); return { reply: null }; }
+      if (kw === "HELP" || kw === "INFO") return { reply: HELP_TEXT };
+      return { reply: null };
+    },
+
+    /** One-click email unsubscribe (link and List-Unsubscribe). @param {string} a @param {string} token */
+    async unsubscribe(a, token) {
+      if (token !== unsubToken(a)) bad("invalid unsubscribe link");
+      const p = await social.getProfile(a);
+      if (!p) return { unsubscribed: true };
+      await social.putProfile(a, { ...p, notify: { ...(p.notify ?? {}), email: Object.fromEntries(EVENTS.map((e) => [e, false])) } });
+      return { unsubscribed: true };
+    },
+    unsubscribeUrl: (/** @type {string} */ a) => `https://api.aerobeat-workouts.com/v1/notify/unsubscribe?a=${encodeURIComponent(a)}&t=${unsubToken(a)}`,
+
+    /**
+     * Queue an event for an athlete. In-game alerts read the queue; email and SMS go out from
+     * deliver() when enabled. @param {string} a @param {string} event
+     */
+    async notify(a, event) {
+      if (!EVENTS.includes(event)) bad(`unknown event ${event}`);
+      const p = await social.getProfile(a);
+      if (!p?.ageBand) return { queued: false };
+      const n = prefsOf(p);
+      const channels = [...(n.email[event] ? ["email"] : []), ...(n.sms && SMS_EVENTS.has(event) && adult(p) ? ["sms"] : [])];
+      const id = `${iso()}#${randomInt(1e6)}`;
+      for (const ch of channels) await social.put("notifyq", `${ch}#${id}#${a}`, { athleteId: a, event, channel: ch, at: iso(), notBefore: ch === "sms" ? nextSendable(now(), n.tz) : now() }, Math.floor(Date.now() / 1000) + 7 * 86_400);
+      return { queued: channels };
+    },
+
+    /** Deliver due messages (scheduled). Sending stays off until enabled. */
+    async deliver() {
+      const c = await conf();
+      const out = { emailed: 0, texted: 0, held: 0, dropped: 0 };
+      for (const m of await social.query("notifyq", "")) {
+        if (m.notBefore > now()) { out.held++; continue; }
+        const on = m.channel === "email" ? c["notify.email.enabled"] === true && email : c["notify.sms.enabled"] === true && sms;
+        if (!on) { out.held++; continue; }
+        const p = await social.getProfile(m.athleteId);
+        const n = prefsOf(p);
+        if (m.channel === "sms") {
+          if (!n.sms) { await social.del("notifyq", m.sk); out.dropped++; continue; }
+          const h = localHour(now(), n.tz);
+          if (h < QUIET_START || h >= QUIET_END) { out.held++; continue; }
+          const day = await social.bump(`smsday#${m.athleteId}#${iso().slice(0, 10)}`, 2 * 86_400);
+          const wk = (await social.query(P(m.athleteId), "smssent#")).filter((x) => now() - Date.parse(x.at) < 7 * DAY).length;
+          if (day > 1 || wk >= 3) { await social.del("notifyq", m.sk); out.dropped++; continue; }
+          await /** @type {any} */ (sms).send(n.sms.phone, SMS_TEXT[/** @type {keyof typeof SMS_TEXT} */ (m.event)] ?? "AeroBeat: you have a new friend update. Reply STOP to opt out.");
+          await social.put(P(m.athleteId), `smssent#${iso()}`, { at: iso() }, Math.floor(Date.now() / 1000) + 8 * 86_400);
+          out.texted++;
+        } else {
+          const ath = await athletes.get(m.athleteId);
+          if (!ath?.email || !n.email[m.event]) { await social.del("notifyq", m.sk); out.dropped++; continue; }
+          const subj = { friend_request: "You have a new friend request on AeroBeat", request_accepted: "Your AeroBeat friend request was accepted", reactions_digest: "Your friends cheered your workouts", weekly_digest: "Your AeroBeat week", referral_earned: "You've earned a free month of AeroBeat" }[/** @type {"friend_request"} */ (m.event)];
+          await /** @type {any} */ (email).send(ath.email, subj, `${subj}.\n\nOpen AeroBeat to see it: https://www.aerobeat-workouts.com/\n\nGambit Games LLC`, this.unsubscribeUrl(m.athleteId));
+          out.emailed++;
+        }
+        await social.del("notifyq", m.sk);
+      }
+      return out;
+    },
+
+    /** In-game alerts: pending friend requests count (the dot). @param {string} a */
+    async alerts(a) { return { requests: (await social.query(P(a), "in#")).length }; },
+  };
+}

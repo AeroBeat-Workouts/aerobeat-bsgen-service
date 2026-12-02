@@ -39,9 +39,9 @@ export function normalizeEmail(e) {
  * @param {{social: import("./friend-graph.js").SocialItems & {getProfile: (a: string) => Promise<any>},
  *   athletes: {get: (a: string) => Promise<any>, setBillingRef?: (a: string, ref: string) => Promise<void>},
  *   billing?: {referralFacts: (c: string) => Promise<any>, adjustBalance: (c: string, cents: number, key: string, d: string) => Promise<any>, ensureCustomer: (a: any) => Promise<string>},
- *   settings?: {all: () => Promise<Record<string, unknown>>}, now?: () => number}} o
+ *   settings?: {all: () => Promise<Record<string, unknown>>}, onCredited?: (inviter: string) => Promise<unknown>, now?: () => number}} o
  */
-export function createReferrals({ social, athletes, billing, settings, now = Date.now }) {
+export function createReferrals({ social, athletes, billing, settings, onCredited, now = Date.now }) {
   const conf = async () => ({ ...REFERRAL_DEFAULTS, ...(settings ? await settings.all() : {}) });
   const iso = () => new Date(now()).toISOString();
   /** @param {string} invitee @param {any} r */
@@ -138,6 +138,7 @@ export function createReferrals({ social, athletes, billing, settings, now = Dat
         await billing.adjustBalance(customer, -Number(c["referral.creditCents"]), `referral-${r.invitee}`, "Referral: one free month (a friend you invited subscribed)");
         await save(r.invitee, move(r, "credited", { creditedAt: iso() }));
         out.credited++;
+        if (onCredited) await onCredited(r.inviter).catch(() => {});
       }
       return out;
     },

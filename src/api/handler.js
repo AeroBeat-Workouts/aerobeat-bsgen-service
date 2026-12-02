@@ -59,6 +59,7 @@ import { randomUUID } from "node:crypto";
  * @param {ReturnType<typeof import("../domain/friend-graph.js").createFriendGraph>} [deps.graph]  Friend graph (requests, friends, blocks, invites, reports).
  * @param {ReturnType<typeof import("../domain/friend-activity.js").createFriendActivity>} [deps.friendActivity]  Summaries, feed, reactions, news, trends.
  * @param {ReturnType<typeof import("../domain/referrals.js").createReferrals>} [deps.referrals]  Two-sided referral (trial for the friend, credit for the inviter).
+ * @param {ReturnType<typeof import("../domain/notify.js").createNotify>} [deps.notify]  Notifications (email/SMS; sending off until enabled).
  * @param {() => Promise<unknown>} [deps.onQueued]  Called after new work is queued (e.g. start a GPU worker). Errors are ignored.
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
@@ -68,7 +69,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${ref.provider === "beatsaver" ? ref.mapId.toLowerCase() : ref.mapId}`;
   /** Popularity over 30 days, rebuilt at most once a day (cheap at current scale). */
@@ -517,11 +518,17 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
             const r = await graph.request(a, b);
             // A brand-new account adding by invite link or code is referred by that athlete.
             if (referrals && (b.invite || b.code) && r.target) await referrals.claim(a, r.target, b.invite ? "invite" : "code").catch(() => false);
-            const { target: _t, ...body } = r;
+            // Friend-request alert to the recipient, only when the request was actually delivered.
+            if (notify && r.target && r.delivered) await notify.notify(r.target, "friend_request").catch(() => {});
+            const { target: _t, delivered: _d, ...body } = r;
             return { status: 200, body };
           }
           if (referrals && parts[2] === "referrals" && m === "GET") return { status: 200, body: await referrals.mine(a) };
-          if (parts[2] === "requests" && m === "POST" && parts[4] === "accept") return { status: 200, body: await graph.accept(a, decodeURIComponent(parts[3])) };
+          if (parts[2] === "requests" && m === "POST" && parts[4] === "accept") {
+            const r = await graph.accept(a, decodeURIComponent(parts[3]));
+            if (notify) await notify.notify(decodeURIComponent(parts[3]), "request_accepted").catch(() => {});
+            return { status: 200, body: r };
+          }
           if (parts[2] === "requests" && m === "POST" && parts[4] === "decline") return { status: 200, body: await graph.decline(a, decodeURIComponent(parts[3])) };
           if (parts[2] === "invites" && m === "POST") return { status: 201, body: await graph.invite(a) };
           if (!parts[2] && m === "GET") return { status: 200, body: await graph.list(a) };
@@ -554,6 +561,25 @@ export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads
         if (parts[2] === "me" && request.method === "PUT") return { status: 200, body: await wrap(() => friends.update(a, request.body)) };
         if (parts[2] === "code" && parts[3] === "rotate" && request.method === "POST") return { status: 200, body: await wrap(() => friends.rotateCode(a)) };
         throw new ServiceError("invalid_request", `no friends route for ${request.method} ${request.path}`);
+      }
+
+      // Notifications: GET/PUT /v1/notify/me {email:{event:bool}, tz}, POST /v1/notify/sms/start {phone, consent:true},
+      // POST /v1/notify/sms/confirm {code}, DELETE /v1/notify/sms, GET /v1/notify/alerts,
+      // GET /v1/notify/unsubscribe?a=&t= (one-click, no sign-in).
+      if (notify && parts[1] === "notify") {
+        try {
+          if (parts[2] === "unsubscribe") return { status: 200, body: await notify.unsubscribe(String(request.query?.a ?? ""), String(request.query?.t ?? "")) };
+          const principal = principalFromClaims(await resolveIdentity(token));
+          if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+          const a = principal.subject, b = /** @type {any} */ (request.body) ?? {}, m = request.method;
+          if (parts[2] === "me" && m === "GET") return { status: 200, body: await notify.get(a) };
+          if (parts[2] === "me" && m === "PUT") return { status: 200, body: await notify.update(a, b) };
+          if (parts[2] === "alerts" && m === "GET") return { status: 200, body: await notify.alerts(a) };
+          if (parts[2] === "sms" && parts[3] === "start" && m === "POST") return { status: 200, body: await notify.smsStart(a, b, request.headers?.["x-forwarded-for"]?.split(",")[0]) };
+          if (parts[2] === "sms" && parts[3] === "confirm" && m === "POST") return { status: 200, body: await notify.smsConfirm(a, b) };
+          if (parts[2] === "sms" && !parts[3] && m === "DELETE") return { status: 200, body: await notify.smsStop(a, "settings") };
+        } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+        throw new ServiceError("invalid_request", `no notify route for ${request.method} ${request.path}`);
       }
 
       // GET /v1/me/trends  (paid) — weekly minutes, songs and points over 26 weeks.

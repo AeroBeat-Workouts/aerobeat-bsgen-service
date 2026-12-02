@@ -1,0 +1,123 @@
+// @ts-check
+// Friends slice 6: notifications (sending off by default), SMS consent, quiet hours, caps, STOP, unsubscribe.
+import assert from "node:assert/strict";
+import { suite, test } from "../scripts/run-tests.js";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createLocalSocialStore, createLocalSettingsStore } from "../src/local/settings-picks.js";
+import { createLocalAthleteStore } from "../src/local/athlete-store.js";
+import { createFriends } from "../src/domain/friends.js";
+import { createFriendGraph } from "../src/domain/friend-graph.js";
+import { createNotify, nextSendable, normalizePhone, localHour } from "../src/domain/notify.js";
+import { createAccounts } from "../src/domain/accounts.js";
+import { createApi } from "../src/api/handler.js";
+
+async function harness() {
+  let t = Date.parse("2026-12-01T17:00:00Z"); // noon New York
+  const now = () => t;
+  const root = await mkdtemp(join(tmpdir(), "notify-"));
+  const social = createLocalSocialStore({ root }), settings = createLocalSettingsStore({ root });
+  const athletes = createLocalAthleteStore({ root, now });
+  const sentSms = /** @type {any[]} */ ([]), sentEmail = /** @type {any[]} */ ([]);
+  const notify = createNotify({ social, athletes, settings, now,
+    sms: { async send(to, text) { sentSms.push({ to, text }); } }, email: { async send(to, subject, text, unsub) { sentEmail.push({ to, subject, text, unsub }); } } });
+  const identity = async (/** @type {string | undefined} */ tk) => (tk ? { identity: `test:${tk}`, email: `${tk}@x.com`, emailVerified: true } : null);
+  const accounts = createAccounts({ identity, athletes });
+  const api = createApi({ pipeline: /** @type {any} */ ({}), ...accounts, friends: createFriends({ social, now }), graph: createFriendGraph({ social, settings, now }), notify, settings });
+  const call = async (/** @type {string} */ method, /** @type {string} */ path, /** @type {string | null} */ tok, /** @type {any} */ body, query = {}) => {
+    const r = await api.handle({ method, path, query, headers: tok ? { authorization: `Bearer ${tok}` } : {}, body });
+    return { status: r.status, body: /** @type {any} */ (r.body) };
+  };
+  const setup = async (/** @type {string} */ tk, year = 1990) => { await call("PUT", "/v1/me/age", tk, { month: 1, year }); return (await call("GET", "/v1/friends/me", tk)).body.code; };
+  const id = async (/** @type {string} */ tk) => (await call("GET", "/v1/me", tk)).body.athleteId;
+  const optIn = async (/** @type {string} */ tk) => {
+    await call("POST", "/v1/notify/sms/start", tk, { phone: "(415) 555-2671", consent: true });
+    const pend = await social.get(`ath#${await id(tk)}`, "smspending");
+    return call("POST", "/v1/notify/sms/confirm", tk, { code: pend.code });
+  };
+  return { call, setup, id, optIn, social, settings, sentSms, sentEmail, notify, advance: (/** @type {number} */ h) => { t += h * 3_600_000; }, now };
+}
+
+suite("notify");
+
+test("phone and quiet-hours helpers", () => {
+  assert.equal(normalizePhone("(415) 555-2671"), "+14155552671");
+  assert.throws(() => normalizePhone("12345"));
+  const late = Date.parse("2026-12-02T02:00:00Z"); // 21:00 New York
+  const next = nextSendable(late, "America/New_York");
+  assert.equal(localHour(next, "America/New_York"), 9);
+});
+
+test("defaults: email on for requests/accepts/referrals; SMS off; teens can't opt in", async () => {
+  const h = await harness();
+  await h.setup("a"); await h.setup("t", 2011);
+  const me = (await h.call("GET", "/v1/notify/me", "a")).body;
+  assert.deepEqual(me.email, { friend_request: true, request_accepted: true, reactions_digest: false, weekly_digest: false, referral_earned: true });
+  assert.equal(me.sms.on, false); assert.equal(me.sms.available, true); assert.match(me.consentText, /Reply STOP/);
+  const tm = (await h.call("GET", "/v1/notify/me", "t")).body;
+  assert.equal(tm.sms.available, false); assert.equal(tm.consentText, null);
+  assert.equal((await h.call("POST", "/v1/notify/sms/start", "t", { phone: "4155552671", consent: true })).status, 400);
+});
+
+test("SMS needs ticked consent and the code; consent proof is kept", async () => {
+  const h = await harness();
+  await h.setup("a");
+  assert.equal((await h.call("POST", "/v1/notify/sms/start", "a", { phone: "4155552671" })).status, 400, "consent unticked");
+  const s = (await h.call("POST", "/v1/notify/sms/start", "a", { phone: "4155552671", consent: true })).body;
+  assert.equal(s.sent, false, "sending is off"); assert.equal(h.sentSms.length, 0);
+  assert.equal((await h.call("POST", "/v1/notify/sms/confirm", "a", { code: "000000x" })).status, 400);
+  const pend = await h.social.get(`ath#${await h.id("a")}`, "smspending");
+  assert.equal((await h.call("POST", "/v1/notify/sms/confirm", "a", { code: pend.code })).body.on, true);
+  const proof = await h.social.query("sms#+14155552671", "consent#");
+  assert.equal(proof.length, 1); assert.match(proof[0].text, /Consent is not required/);
+  assert.equal((await h.call("GET", "/v1/notify/me", "a")).body.sms.phone, "***-***-2671");
+});
+
+test("friend request queues alerts; nothing is sent while sending is off", async () => {
+  const h = await harness();
+  const code = await h.setup("a"); await h.setup("b");
+  await h.optIn("a");
+  await h.call("POST", "/v1/friends/requests", "b", { code });
+  assert.equal((await h.call("GET", "/v1/notify/alerts", "a")).body.requests, 1);
+  const r = await h.notify.deliver();
+  assert.deepEqual(r, { emailed: 0, texted: 0, held: 2, dropped: 0 });
+  assert.equal(h.sentSms.length + h.sentEmail.length, 0);
+});
+
+test("when enabled: email with unsubscribe link; SMS without handles; quiet hours; 1/day cap", async () => {
+  const h = await harness();
+  await h.settings.set({ "notify.email.enabled": true, "notify.sms.enabled": true });
+  const code = await h.setup("a"); await h.setup("b"); await h.setup("c");
+  await h.optIn("a"); h.sentSms.length = 0;
+  await h.call("POST", "/v1/friends/requests", "b", { code });
+  await h.notify.deliver();
+  assert.equal(h.sentEmail.length, 1); assert.match(h.sentEmail[0].unsub, /\/v1\/notify\/unsubscribe\?a=/);
+  assert.equal(h.sentSms.length, 1); assert.doesNotMatch(h.sentSms[0].text, /b_|#\d{4}/); assert.match(h.sentSms[0].text, /STOP/);
+  await h.call("POST", "/v1/friends/requests", "c", { code });
+  await h.notify.deliver();
+  assert.equal(h.sentSms.length, 1, "1 text a day");
+  // Quiet hours: 22:00 New York → held until 9 am.
+  const h2 = await harness();
+  await h2.settings.set({ "notify.sms.enabled": true });
+  const code2 = await h2.setup("a"); await h2.setup("b"); await h2.optIn("a"); h2.sentSms.length = 0;
+  h2.advance(10);
+  await h2.call("POST", "/v1/friends/requests", "b", { code: code2 });
+  assert.equal((await h2.notify.deliver()).texted, 0);
+  h2.advance(11);
+  assert.equal((await h2.notify.deliver()).texted, 1);
+});
+
+test("STOP opts out; HELP replies; one-click email unsubscribe", async () => {
+  const h = await harness();
+  await h.setup("a"); await h.optIn("a");
+  assert.match((await h.notify.inbound("+14155552671", "help")).reply, /STOP/);
+  await h.notify.inbound("+14155552671", "STOP");
+  assert.equal((await h.call("GET", "/v1/notify/me", "a")).body.sms.on, false);
+  assert.equal((await h.social.query("sms#+14155552671", "optout#")).length, 1);
+  const a = await h.id("a");
+  const url = new URL(h.notify.unsubscribeUrl(a));
+  assert.equal((await h.call("GET", "/v1/notify/unsubscribe", null, undefined, { a, t: "forged" })).status, 400);
+  assert.equal((await h.call("GET", "/v1/notify/unsubscribe", null, undefined, { a, t: url.searchParams.get("t") })).status, 200);
+  assert.ok(Object.values((await h.call("GET", "/v1/notify/me", "a")).body.email).every((v) => v === false));
+});

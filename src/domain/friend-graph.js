@@ -127,8 +127,9 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
       const exp = sec(now()) + REQUEST_DAYS * 86_400, at = new Date(now()).toISOString();
       await social.put(P(a), `out#${target}`, { at, via }, exp);
       // Silently dropped on the other side when they blocked us or have Friends off.
-      if (!(await blocked(target, a)) && (await active(target))) await social.put(P(target), `in#${a}`, { at, via }, exp);
-      return { ...sent, target };
+      const delivered = !(await blocked(target, a)) && Boolean(await active(target));
+      if (delivered) await social.put(P(target), `in#${a}`, { at, via }, exp);
+      return { ...sent, target, delivered };
     },
 
     /** @param {string} a @param {string} from */
