@@ -245,7 +245,7 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
           const ath = await athletes.get(m.athleteId);
           if (!p?.ageBand || !ath?.email || !n.email[m.event]) { await social.del("notifyq", m.sk); out.dropped++; continue; }
           const subj = { friend_request: "You have a new friend request on AeroBeat", request_accepted: "Your AeroBeat friend request was accepted", reactions_digest: "Your friends cheered your workouts", weekly_digest: "Your AeroBeat week", referral_earned: "You've earned a free month of AeroBeat" }[/** @type {"friend_request"} */ (m.event)];
-          const text = { friend_request: "Someone would like to move with you. Say hello on AeroBeat.", request_accepted: "You're connected! Your next workout has a little more encouragement.", reactions_digest: "Your friends sent some encouragement. Take a look at their cheers.", weekly_digest: "Another week of moving, together. See your latest progress.", referral_earned: "Thanks for sharing AeroBeat. Enjoy your free month." }[/** @type {"friend_request"} */ (m.event)];
+          const text = { friend_request: "Someone would like to workout with you. Say hello on AeroBeat.", request_accepted: "You're connected! Your next workout has a little more encouragement.", reactions_digest: "Your friends sent some encouragement. Take a look at their cheers.", weekly_digest: "Another week of moving, together. See your latest progress.", referral_earned: "Thanks for sharing AeroBeat. Enjoy your free month." }[/** @type {"friend_request"} */ (m.event)];
           await sendEmail(ath.email, subj, text, this.unsubscribeUrl(m.athleteId), postal);
         }
         await social.del("notifyq", m.sk);

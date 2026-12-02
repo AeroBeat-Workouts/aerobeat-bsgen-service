@@ -100,6 +100,11 @@ test("when enabled: email with unsubscribe link; SMS without handles; quiet hour
   await h.notify.deliver(); await h.notify.deliver();
   assert.equal(h.sentSms.length, 1, "1 text a day");
   assert.equal(h.sentEmail.length, 1, "over the cap falls back to email"); assert.match(h.sentEmail[0].text, /123 Test St/); assert.match(h.sentEmail[0].unsub, /\/v1\/notify\/unsubscribe\?a=/);
+  const emailCopy = "Someone would like to workout with you. Say hello on AeroBeat.";
+  assert.ok(h.sentEmail[0].text.startsWith(emailCopy));
+  assert.ok(h.sentEmail[0].html.includes(emailCopy));
+  assert.doesNotMatch(h.sentEmail[0].text, /\bmove\b/);
+  assert.equal(h.sentSms[0].text, "AeroBeat: you have a new friend request. Reply STOP to opt out.");
   // Quiet hours: 22:00 New York → held until 9 am.
   const h2 = await harness();
   await h2.settings.set({ "notify.sms.enabled": true });
