@@ -162,6 +162,7 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
       const token = randomBytes(12).toString("base64url");
       const exp = sec(now()) + Number(c["friends.inviteDays"]) * 86_400;
       await social.put(`invite#${token}`, "invite", { athleteId: a, usesLeft: Number(c["friends.inviteUses"]), exp }, exp);
+      await social.put(P(a), `invite#${token}`, { at: new Date(now()).toISOString() }, exp); // so deletion can find them
       return { token, url: `https://www.aerobeat-workouts.com/f/${token}`, expiresAt: new Date(exp * 1000).toISOString() };
     },
 
@@ -209,6 +210,7 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
     async forget(a) {
       for (const pre of ["friend#", "in#", "out#"]) for (const x of await social.query(P(a), pre)) await unlink(a, String(x.sk).slice(pre.length));
       for (const x of await social.query(P(a), "block#")) await social.del(P(a), x.sk);
+      for (const x of await social.query(P(a), "invite#")) { await social.del(String(x.sk), "invite"); await social.del(P(a), x.sk); }
     },
     showCode,
   };

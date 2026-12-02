@@ -184,7 +184,9 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
       const out = { emailed: 0, texted: 0, held: 0, dropped: 0 };
       for (const m of await social.query("notifyq", "")) {
         if (m.notBefore > now()) { out.held++; continue; }
-        const on = m.channel === "email" ? c["notify.email.enabled"] === true && email : c["notify.sms.enabled"] === true && sms;
+        // CAN-SPAM: no email goes out without the sender's postal address (setting notify.postalAddress).
+        const postal = String(c["notify.postalAddress"] ?? "").trim();
+        const on = m.channel === "email" ? c["notify.email.enabled"] === true && email && postal : c["notify.sms.enabled"] === true && sms;
         if (!on) { out.held++; continue; }
         const p = await social.getProfile(m.athleteId);
         const n = prefsOf(p);
@@ -207,7 +209,7 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
           const ath = await athletes.get(m.athleteId);
           if (!ath?.email || !n.email[m.event]) { await social.del("notifyq", m.sk); out.dropped++; continue; }
           const subj = { friend_request: "You have a new friend request on AeroBeat", request_accepted: "Your AeroBeat friend request was accepted", reactions_digest: "Your friends cheered your workouts", weekly_digest: "Your AeroBeat week", referral_earned: "You've earned a free month of AeroBeat" }[/** @type {"friend_request"} */ (m.event)];
-          await /** @type {any} */ (email).send(ath.email, subj, `${subj}.\n\nOpen AeroBeat to see it: https://www.aerobeat-workouts.com/\n\nGambit Games LLC`, this.unsubscribeUrl(m.athleteId));
+          await /** @type {any} */ (email).send(ath.email, subj, `${subj}.\n\nOpen AeroBeat to see it: https://www.aerobeat-workouts.com/\n\nUnsubscribe: ${this.unsubscribeUrl(m.athleteId)}\n\nGambit Games LLC, ${postal}`, this.unsubscribeUrl(m.athleteId));
           out.emailed++;
         }
         await social.del("notifyq", m.sk);

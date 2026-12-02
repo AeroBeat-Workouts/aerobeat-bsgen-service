@@ -88,7 +88,7 @@ test("friend request queues alerts; nothing is sent while sending is off", async
 
 test("when enabled: email with unsubscribe link; SMS without handles; quiet hours; 1/day cap", async () => {
   const h = await harness();
-  await h.settings.set({ "notify.email.enabled": true, "notify.sms.enabled": true });
+  await h.settings.set({ "notify.email.enabled": true, "notify.sms.enabled": true, "notify.postalAddress": "123 Test St, Testville, FL 00000" });
   const code = await h.setup("a"); await h.setup("b"); await h.setup("c");
   await h.optIn("a"); h.sentSms.length = 0;
   await h.call("POST", "/v1/friends/requests", "b", { code });
@@ -98,7 +98,7 @@ test("when enabled: email with unsubscribe link; SMS without handles; quiet hour
   await h.call("POST", "/v1/friends/requests", "c", { code });
   await h.notify.deliver(); await h.notify.deliver();
   assert.equal(h.sentSms.length, 1, "1 text a day");
-  assert.equal(h.sentEmail.length, 1, "over the cap falls back to email"); assert.match(h.sentEmail[0].unsub, /\/v1\/notify\/unsubscribe\?a=/);
+  assert.equal(h.sentEmail.length, 1, "over the cap falls back to email"); assert.match(h.sentEmail[0].text, /123 Test St/); assert.match(h.sentEmail[0].unsub, /\/v1\/notify\/unsubscribe\?a=/);
   // Quiet hours: 22:00 New York → held until 9 am.
   const h2 = await harness();
   await h2.settings.set({ "notify.sms.enabled": true });
@@ -135,4 +135,12 @@ test("teen email defaults: friend requests only; can't turn others on; consent p
   assert.equal((await h.social.query("sms#+14155552671", "consent#"))[0].exp, undefined);
   await h.call("DELETE", "/v1/notify/sms", "a");
   assert.ok((await h.social.query("sms#+14155552671", "consent#"))[0].exp > Date.now() / 1000 + 4 * 365 * 86400);
+});
+
+test("no postal address: email stays queued even when enabled", async () => {
+  const h = await harness();
+  await h.settings.set({ "notify.email.enabled": true });
+  const code = await h.setup("a"); await h.setup("b");
+  await h.call("POST", "/v1/friends/requests", "b", { code });
+  assert.equal((await h.notify.deliver()).emailed, 0); assert.equal(h.sentEmail.length, 0);
 });

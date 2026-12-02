@@ -189,3 +189,13 @@ test("self-service delete: all friends data gone, both sides, even with Friends 
   assert.equal((await h.social.query("ath#b", "react#")).length, 0, "reaction given removed");
   assert.equal((await h.call("PUT", "/v1/me/age", "a", { month: 1, year: 1990 })).status, 400, "age can't be re-answered");
 });
+
+test("self-service delete removes unexpired invite links", async () => {
+  const h = await harness();
+  await h.setup("a"); await h.setup("b");
+  const inv = (await h.call("POST", "/v1/friends/invites", "a")).body.token;
+  await h.call("DELETE", "/v1/friends/me", "a");
+  assert.equal(await h.social.get(`invite#${inv}`, "invite"), null);
+  await h.call("POST", "/v1/friends/requests", "b", { invite: inv });
+  assert.equal((await h.call("GET", "/v1/friends", "b")).body.outgoing.length, 0);
+});
