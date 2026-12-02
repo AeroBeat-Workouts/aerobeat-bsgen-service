@@ -74,7 +74,8 @@ const ytId = (/** @type {string} */ u) => (String(u).match(/(?:v=|youtu\.be\/|sh
  * }} o
  */
 export function createMusic({ social, blobs, files, pipeline, picks, settings, takedowns, onQueued, now = Date.now }) {
-  const conf = async () => /** @type {Record<string, any>} */ ({ ...MUSIC_DEFAULTS, ...(settings ? await settings.all() : {}) });
+  // A stored null (or other non-number) falls back to the default rather than meaning 0.
+  const conf = async () => { const c = /** @type {Record<string, any>} */ ({ ...MUSIC_DEFAULTS, ...(settings ? await settings.all() : {}) }); for (const k of Object.keys(MUSIC_DEFAULTS)) if (typeof c[k] !== "number") c[k] = /** @type {any} */ (MUSIC_DEFAULTS)[k]; return c; };
   const limitsFor = async (/** @type {string} */ tier) => {
     const c = await conf();
     const t = ["free", "paid", "admin"].includes(tier) ? tier : "free";
