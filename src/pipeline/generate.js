@@ -146,7 +146,8 @@ export function createPipeline(deps) {
           // sent once with the charts. Expires after 24 h; the sweeper deletes it.
           /** @type {{audioBlobKey: string, audioExpiresAt: string} | Record<string, never>} */
           let delivered = {};
-          if (audio.deliverAudio) {
+          // A library song (keepCopy false) is already stored per athlete; no transient copy.
+          if (audio.deliverAudio && /** @type {any} */ (audio).keepCopy !== false) {
             const audioBlobKey = `transient-audio/${key}`;
             await blobs.put(audioBlobKey, new Uint8Array(await readFile(audioPath)));
             delivered = { audioBlobKey, audioExpiresAt: new Date(Date.now() + AUDIO_RETENTION_MS).toISOString() };

@@ -37,6 +37,8 @@ export const CODES = Object.freeze({
   expired_token: { httpStatus: 400, retryable: false },
   // Friends: the athlete must answer the age step (birth month and year) first.
   age_required: { httpStatus: 403, retryable: false },
+  // My Music: uploads are off after repeated copyright notices (DMCA repeat-infringer policy).
+  uploads_disabled: { httpStatus: 403, retryable: false },
 });
 
 export class ServiceError extends Error {

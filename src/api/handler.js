@@ -62,6 +62,7 @@ import { randomUUID, createHash } from "node:crypto";
  * @param {ReturnType<typeof import("../domain/friend-activity.js").createFriendActivity>} [deps.friendActivity]  Summaries, feed, reactions, news, trends.
  * @param {ReturnType<typeof import("../domain/referrals.js").createReferrals>} [deps.referrals]  Two-sided referral (trial for the friend, credit for the inviter).
  * @param {ReturnType<typeof import("../domain/notify.js").createNotify>} [deps.notify]  Notifications (email/SMS; sending off until enabled).
+ * @param {ReturnType<typeof import("../domain/music.js").createMusic>} [deps.music]  My Music: library uploads, YouTube links, personal playlists, sharing.
  * @param {() => Promise<unknown>} [deps.onQueued]  Called after new work is queued (e.g. start a GPU worker). Errors are ignored.
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
@@ -72,7 +73,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -354,6 +355,15 @@ function normalizeMapId(r) {
       if (request.method === "GET" && parts[1] === "maps" && parts[4] === "audio") {
         const ref = parseMapPath(parts);
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
+        // My Music: the athlete's own stored copy (or a sharing friend's), as a short-lived URL.
+        if (ref.provider === "upload" && music) {
+          const who = principalFromClaims(await resolveIdentity(token));
+          if (!who) throw new ServiceError("unauthenticated", "Sign in to get this song's audio.");
+          let url;
+          try { url = await music.audioUrl(who.subject, String(ref.mapId).toLowerCase()); } catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+          if (request.query?.as === "url") return { status: 200, body: { url, expiresIn: 3600 } };
+          return { status: 302, body: null, headers: { location: url, "cache-control": "no-store" } };
+        }
         const result = await pipeline.lookup(ref, recipeFromQuery(request.query ?? {}));
         if (!result.hit) throw new ServiceError("provider_not_found", "no charts are cached for this map");
         // Server-delivered audio goes only to athletes who requested (picked) this song.
@@ -381,7 +391,8 @@ function normalizeMapId(r) {
         if (picks) {
           const who = principalFromClaims(await resolveIdentity(token));
           const song = songKey(ref);
-          const ok = who?.tier === "admin" || (who && await picks.has(who.subject, song)) || await isServed(song, who?.subject ?? null, "any", who?.tier);
+          const ok = who?.tier === "admin" || (who && await picks.has(who.subject, song)) || await isServed(song, who?.subject ?? null, "any", who?.tier)
+            || (music && who && await music.sharedHas(who.subject, song));
           if (!ok) throw new ServiceError("forbidden_tier", "Pick this song first (POST /v1/picks), or play it from a playlist.");
         }
         const bytes = await pipeline.fetchPackage(result.record);
@@ -692,6 +703,49 @@ function normalizeMapId(r) {
           if (!/^[0-9a-f-]{36}$/.test(parts[2])) throw new ServiceError("invalid_request", "bad capture id");
           return { status: 200, body: { captureId: parts[2], downloadUrl: await captures.presignGet(key(parts[2])), expiresIn: 3600 } };
         }
+      }
+
+      // My Music (plan .plans/2026-12-02-my-music.md): PUT /v1/me/rights, GET /v1/music,
+      // POST /v1/music/uploads, POST /v1/music/uploads/:sha/complete, POST /v1/music/youtube,
+      // DELETE /v1/music/:sha, POST /v1/music/playlists, PUT|DELETE /v1/music/playlists/:id,
+      // PUT /v1/music/playlists/:id/shares, GET /v1/music/shared/:owner/:id.
+      if (music && (parts[1] === "music" || (parts[1] === "me" && parts[2] === "rights"))) {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "Sign in to use My Music.");
+        const a = principal.subject, tier = principal.tier, m = request.method, b = /** @type {any} */ (request.body) ?? {};
+        const priority = tier === "admin" ? 3 : tier === "paid" ? 2 : 1;
+        const id = parts[3] ? decodeURIComponent(parts[3]) : "";
+        try {
+          if (parts[1] === "me" && m === "PUT") {
+            if (b.accepted !== true) throw new ServiceError("invalid_request", "accepted must be true");
+            return { status: 200, body: await music.acceptRights(a) };
+          }
+          if (m === "GET" && !parts[2]) return { status: 200, body: await music.view(a, tier, priority) };
+          if (parts[2] === "uploads" && m === "POST" && !parts[3]) return { status: 201, body: await music.startUpload(a, tier, b, dmca) };
+          if (parts[2] === "uploads" && m === "POST" && parts[4] === "complete") return { status: 200, body: await music.completeUpload(a, id, priority) };
+          if (parts[2] === "youtube" && m === "POST") {
+            const used = usage ? await usage.read(a) : { youtubeThisHour: 0 };
+            const yt = admitYouTube(/** @type {any} */ (principal), used.youtubeThisHour);
+            if (!yt.ok && yt.code === "rate_limited") throw new ServiceError("rate_limited", yt.message);
+            const out = await music.addYouTube(a, tier, b, priority, dmca);
+            if (usage) await usage.charge(a, { cold: 0, youtube: 1 });
+            return { status: out.state === "fetching" ? 202 : 201, body: out };
+          }
+          if (parts[2] === "shared" && m === "GET" && parts[3] && parts[4]) return { status: 200, body: await music.shared(a, id, decodeURIComponent(parts[4])) };
+          if (parts[2] === "playlists") {
+            if (m === "POST" && !parts[3]) return { status: 201, body: await music.createPlaylist(a, tier, b) };
+            if (m === "PUT" && parts[3] && !parts[4]) return { status: 200, body: await music.updatePlaylist(a, tier, id, b) };
+            if (m === "DELETE" && parts[3] && !parts[4]) return { status: 200, body: await music.deletePlaylist(a, id) };
+            if (m === "PUT" && parts[4] === "shares") {
+              const prof = friends ? await friends.get(a) : null;
+              const out = await music.setShares(a, tier, id, b, prof?.handle ? `${prof.handle}#${prof.number}` : null);
+              if (dmca?.notifyInbox) for (const f of out.added) await dmca.notifyInbox(f, { kind: "playlist_shared", title: "A friend shared a playlist", body: `${prof?.handle ? `${prof.handle}#${prof.number}` : "A friend"} shared "${out.playlist.title}" with you.`, link: `/music/shared/${a}/${id}` }).catch(() => {});
+              return { status: 200, body: out.playlist };
+            }
+          }
+          if (m === "DELETE" && parts[2] && !parts[3]) return { status: 200, body: await music.remove(a, decodeURIComponent(parts[2])) };
+        } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+        throw new ServiceError("invalid_request", `no My Music route for ${m} ${request.path}`);
       }
 
       // GET /v1/library  — songs this athlete has added
