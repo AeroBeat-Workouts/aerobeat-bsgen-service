@@ -4,6 +4,28 @@ import { suite, test } from "../scripts/run-tests.js";
 import { checkPlaylist } from "../src/domain/playlist-check.js";
 
 suite("playlist checks");
+
+test("starts all songs independently and emits complete rows in playlist order", async () => {
+  const started = [], pending = new Map();
+  const checking = checkPlaylist({ playlist: { songs: ["a", "b", "c", "d"].map((mapId) => ({ provider: "beatsaver", mapId })) },
+    settings: {}, recentSongs: new Set(["beatsaver:c"]),
+    lookupChart: (s) => { started.push(s.mapId); return new Promise((resolve, reject) => pending.set(s.mapId, { resolve, reject })); },
+    songInfo: async (key) => ({ available: true, artist: key, bpm: 100, seconds: 330 }),
+  });
+  assert.deepEqual(started, ["a", "b", "c", "d"], "all lookups start before any completes");
+  pending.get("d").resolve({ hit: true, difficulties: ["1", "2", "3", "4", "5"] });
+  pending.get("c").reject(new Error("upstream timed out"));
+  pending.get("b").resolve({ hit: true, difficulties: ["1", "2", "3", "4", "5"] });
+  pending.get("a").resolve({ hit: false });
+  const report = await checking;
+  assert.equal(report.passed, false);
+  assert.deepEqual(report.results.filter((r) => r.rule.endsWith(": chart ready")).map((r) => r.rule),
+    ["a", "b", "c", "d"].map((id) => `beatsaver:${id}: chart ready`));
+  assert.equal(report.results.find((r) => r.rule === "beatsaver:c: chart ready").detail, "chart lookup failed; retry check");
+  assert.equal(report.results.find((r) => r.rule === "beatsaver:a: chart ready").detail, "not generated");
+  assert.equal(report.results.find((r) => r.rule === "beatsaver:c: not used in the last 12 weeks").ok, false);
+  assert.equal(report.results.filter((r) => r.rule.endsWith(": audio available")).length, 4);
+});
 const S = { "daily.size": 4, "daily.minSongs": 3, "daily.minMinutes": 15, "daily.maxMinutes": 25 };
 const song = (id) => ({ provider: "beatsaver", mapId: id });
 const info = { "beatsaver:a": { artist: "A", bpm: 100, seconds: 330, available: true }, "beatsaver:b": { artist: "B", bpm: 128, seconds: 330, available: true },

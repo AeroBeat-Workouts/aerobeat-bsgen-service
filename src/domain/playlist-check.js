@@ -20,12 +20,18 @@ export async function checkPlaylist({ playlist, settings, lookupChart, songInfo,
   const minSongs = Number(settings["daily.minSongs"] ?? 3), maxSongs = Number(settings["daily.size"] ?? 4);
   add("song count", songs.length >= minSongs && songs.length <= maxSongs, `${songs.length} (want ${minSongs}–${maxSongs})`);
 
-  const infos = [];
-  for (const s of songs) {
+  // Independent songs share the HTTP budget. Promise.all retains playlist order
+  // even when upstream requests finish out of order; only emit rows afterwards.
+  const infos = await Promise.all(songs.map(async (s) => {
     const key = songKey(s);
-    const [chart, info] = await Promise.all([lookupChart(s), songInfo(key).catch(() => null)]);
-    infos.push({ key, info });
-    add(`${key}: chart ready`, chart.hit && (chart.difficulties?.length ?? 0) >= 5, chart.hit ? `${chart.difficulties?.length ?? 0} difficulties` : "not generated");
+    const [lookup, info] = await Promise.all([
+      lookupChart(s).then((chart) => ({ chart, failed: false }), () => ({ chart: { hit: false }, failed: true })),
+      songInfo(key).catch(() => null),
+    ]);
+    return { key, info, s, ...lookup };
+  }));
+  for (const { key, info, s, chart, failed } of infos) {
+    add(`${key}: chart ready`, chart.hit && (chart.difficulties?.length ?? 0) >= 5, failed ? "chart lookup failed; retry check" : chart.hit ? `${chart.difficulties?.length ?? 0} difficulties` : "not generated");
     if (chart.bundle) { const v = chartSanity(chart.bundle); add(`${key}: notes within audio, no empty difficulty`, v.ok, v.problems.slice(0, 2).join("; ")); }
     add(`${key}: audio available`, Boolean(info?.available), info ? "" : "source lookup failed");
     add(`${key}: not explicit`, !info?.nsfw && !EXPLICIT.test(`${info?.title ?? ""} ${info?.artist ?? ""} ${s.title ?? ""}`));

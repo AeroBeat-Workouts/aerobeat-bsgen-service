@@ -152,6 +152,17 @@ AeroBeat, the AeroBeat logo and AeroBeat art are trademarks of Gambit Games LLC.
 - **Chart sanity in the pipeline:** small overshoots past the audio are trimmed; anything else fails the job.
 - **My Music (paid):** a private song library from file uploads (size-locked presigned PUT, then `complete`) or YouTube links (home-network relay); each song is `upload:<sha256>` and its charts are shared by hash. Personal playlists shared with friends; limits in server settings (`music.*`); repeat copyright strikes return `uploads_disabled`. Routes `/v1/me/rights`, `/v1/music…`, audio via `GET /v1/maps/upload/:sha/audio`. Code: `src/domain/music.js`. Plan: `aerobeat-web-assembly/.plans/2026-12-02-my-music.md`.
 
+## Playlist check network budget
+
+Mechanical checks run independent songs concurrently and keep report rows in playlist
+order. A chart lookup error produces a failed `chart ready` row, not a passing check
+or a missing-chart assumption. Other song checks still run.
+
+`createBeatSaverProvider({ timeoutMs, attempts })` defaults to 30 seconds per attempt
+and three attempts for workers. Each attempt includes the response body download;
+metadata and the complete archive are still fetched, and the archive SHA-256 remains
+the cache identity. The AWS API selects a shorter budget (see the vendor README).
+
 ## Age corrections and teen safety
 
 `PUT /v1/me/age {month, year}` can be repeated after account setup. Only the age

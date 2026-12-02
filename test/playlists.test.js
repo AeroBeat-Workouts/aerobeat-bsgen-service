@@ -9,12 +9,12 @@ import { createPlaylists } from "../src/domain/playlists.js";
 import { createApi } from "../src/api/handler.js";
 
 const DAY = Date.parse("2026-12-10T12:00:00Z");
-async function harness() {
+async function harness({ failLookup = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), "pl-"));
   const settings = createLocalSettingsStore({ root }), picks = createLocalPickStore({ root, now: () => DAY });
   const playlists = createPlaylists({ store: createLocalPlaylistStore({ root }), settings, now: () => DAY });
   const record = { chartKey: "k", packageSha256: "s", stars: [2] };
-  const pipeline = /** @type {any} */ ({ async submit() { return { state: "done", record }; }, async lookup() { return { hit: true, record }; }, async fetchPackage() { return new Uint8Array([1]); } });
+  const pipeline = /** @type {any} */ ({ async submit() { return { state: "done", record }; }, async lookup() { if (failLookup) throw Object.assign(new Error("provider timed out"), { code: "provider_unavailable" }); return { hit: true, record }; }, async fetchPackage() { return new Uint8Array([1]); } });
   const who = { "t-paid": { subject: "p", tier: "paid", verified: true }, "t-free": { subject: "f", tier: "free", verified: true }, "t-admin": { subject: "a", tier: "admin", verified: true } };
   const api = createApi({ pipeline, settings, picks, playlists, resolveIdentity: async (t) => /** @type {any} */ (who)[t ?? ""] ?? null });
   const call = (method, path, tok, body) => api.handle({ method, path, headers: tok ? { authorization: `Bearer ${tok}`, "x-aerobeat-actor": "test" } : {}, body });
@@ -31,6 +31,17 @@ async function harness() {
 }
 
 suite("playlists");
+
+test("POST check persists lookup failure as a failed report and blocks submission", async () => {
+  const h = await harness({ failLookup: true });
+  await h.call("POST", "/v1/admin/playlists", "t-admin", { id: "timeout", title: "Timeout", songs: ["a", "b", "c", "d"].map((mapId) => ({ provider: "beatsaver", mapId })) });
+  const checked = await h.call("POST", "/v1/admin/playlists/timeout/check", "t-admin");
+  assert.equal(checked.status, 200);
+  const report = /** @type {any} */ (checked.body);
+  assert.equal(report.passed, false);
+  assert.equal(report.results.filter((r) => r.rule.endsWith(": chart ready") && !r.ok && r.detail === "chart lookup failed; retry check").length, 4);
+  assert.equal((await h.call("POST", "/v1/admin/playlists/timeout/status", "t-admin", { to: "submitted" })).status, 400);
+});
 
 test("review states must follow the flow; scheduling needs a free date", async () => {
   const h = await harness();

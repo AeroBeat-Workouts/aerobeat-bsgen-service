@@ -23,14 +23,18 @@ const API = "https://api.beatsaver.com";
  */
 
 /**
- * @param {{fetchImpl?: typeof fetch, timeoutMs?: number}} [options]
+ * @param {{fetchImpl?: typeof fetch, timeoutMs?: number, attempts?: number}} [options]
  */
-export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000 } = {}) {
+export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000, attempts = 3 } = {}) {
+  if (!Number.isInteger(attempts) || attempts < 1) throw new RangeError("attempts must be a positive integer");
   /**
+   * Consume the body inside the attempt: its download shares the fetch deadline,
+   * and body errors follow the same retry policy as connection errors.
+   * @template T
    * @param {string} url
-   * @param {number} attempts
+   * @param {(response: Response) => Promise<T>} read
    */
-  async function get(url, attempts = 3) {
+  async function get(url, read) {
     /** @type {Error | undefined} */
     let last;
     for (let i = 0; i < attempts; i += 1) {
@@ -39,7 +43,8 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000 
           redirect: "follow",
           signal: AbortSignal.timeout(timeoutMs),
         });
-        if (res.ok) return res;
+        if (res.ok) return await read(res);
+        await res.body?.cancel();
         if (res.status === 404) {
           throw Object.assign(new Error(`map not found: ${url}`), { code: "provider_not_found" });
         }
@@ -55,9 +60,10 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000 
         if (code === "provider_not_found" || code === "provider_payload") throw error;
         last = /** @type {Error} */ (error);
       }
-      await new Promise((r) => setTimeout(r, 500 * 2 ** i));
+      if (i + 1 < attempts) await new Promise((r) => setTimeout(r, 500 * 2 ** i));
     }
-    throw Object.assign(last ?? new Error("provider unavailable"), { code: "provider_unavailable" });
+    // Native fetch timeouts can be DOMExceptions with a read-only `code`.
+    throw Object.assign(new Error(last?.message ?? "provider unavailable", { cause: last }), { code: "provider_unavailable" });
   }
 
   return {
@@ -66,8 +72,7 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000 
       if (ref.provider !== "beatsaver") {
         throw Object.assign(new Error(`not a BeatSaver ref: ${ref.provider}`), { code: "invalid_request" });
       }
-      const res = await get(`${API}/maps/id/${encodeURIComponent(ref.mapId)}`);
-      const detail = await res.json();
+      const detail = await get(`${API}/maps/id/${encodeURIComponent(ref.mapId)}`, (res) => res.json());
 
       const versions = Array.isArray(detail?.versions) ? detail.versions : [];
       const downloadURL = versions[0]?.downloadURL;
@@ -79,8 +84,7 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000 
 
       // Digest the archive now: it is the cache identity input, and it is the only
       // way to notice a mapper replaced their upload under the same key.
-      const archive = await get(downloadURL);
-      const bytes = new Uint8Array(await archive.arrayBuffer());
+      const bytes = new Uint8Array(await get(downloadURL, (res) => res.arrayBuffer()));
       const digest = createHash("sha256").update(bytes).digest("hex");
 
       const md = detail.metadata ?? {};
@@ -99,8 +103,7 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000 
 
     /** @param {SongRef} ref @returns {Promise<AudioHandle>} */
     async audio(ref) {
-      const res = await get(`${API}/maps/id/${encodeURIComponent(ref.mapId)}`);
-      const detail = await res.json();
+      const detail = await get(`${API}/maps/id/${encodeURIComponent(ref.mapId)}`, (res) => res.json());
       const url = detail?.versions?.[0]?.downloadURL;
       if (typeof url !== "string") {
         throw Object.assign(new Error(`map ${ref.mapId} has no downloadable archive`), {
@@ -112,8 +115,7 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000 
       await mkdir(dir, { recursive: true });
       const zipPath = join(dir, "archive.zip");
 
-      const archive = await get(url);
-      const bytes = new Uint8Array(await archive.arrayBuffer());
+      const bytes = new Uint8Array(await get(url, (res) => res.arrayBuffer()));
       await writeFile(zipPath, bytes);
 
       // audio is the song file inside the archive; the pipeline extracts it.
