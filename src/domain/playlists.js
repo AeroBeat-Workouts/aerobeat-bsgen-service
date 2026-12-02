@@ -25,7 +25,14 @@ export const STATUS_FLOW = Object.freeze({
  */
 
 /** @param {{provider: string, mapId: string}} s */
-export const songKey = (s) => `${s.provider}:${s.provider === "beatsaver" ? s.mapId.toLowerCase() : s.mapId}`;
+export const songKey = (s) => `${s.provider}:${normalizeMapId(s)}`;
+/** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
+function normalizeMapId(r) {
+  const id = String(r.mapId);
+  if (r.provider === "beatsaver") return id.toLowerCase();
+  if (r.provider === "youtube") { const m = id.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/) ?? id.match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : id; }
+  return id;
+}
 
 /**
  * @param {{store: PlaylistStore, settings: {all: () => Promise<Record<string, unknown>>}, now?: () => number}} o

@@ -66,3 +66,11 @@ test("admin can read and change settings with a reason", async () => {
   assert.equal(/** @type {any} */ ((await put({ changes: { "daily.size": 6 }, reason: "test" })).body)["daily.size"], 6);
   assert.equal((await h.api.handle({ method: "GET", path: "/v1/admin/settings", headers: { authorization: "Bearer t-paid" } })).status, 403);
 });
+
+test("a YouTube URL pick and the bare video id are the same song", async () => {
+  const h = await harness();
+  await h.settings.set({ "tiers.paid.dailyNewSongs": 5 });
+  const r = await h.api.handle({ method: "POST", path: "/v1/picks", headers: { authorization: "Bearer t-paid" }, body: { provider: "youtube", mapId: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } });
+  assert.equal(r.status, 200);
+  assert.equal((await h.api.handle({ method: "GET", path: "/v1/maps/youtube/dQw4w9WgXcQ/package", headers: { authorization: "Bearer t-paid" } })).status, 200);
+});

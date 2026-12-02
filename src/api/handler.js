@@ -71,7 +71,14 @@ function publicPlaylist(p) {
 
 export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
-  const songKey = (ref) => `${ref.provider}:${ref.provider === "beatsaver" ? ref.mapId.toLowerCase() : ref.mapId}`;
+  const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
+/** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
+function normalizeMapId(r) {
+  const id = String(r.mapId);
+  if (r.provider === "beatsaver") return id.toLowerCase();
+  if (r.provider === "youtube") { const m = id.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/) ?? id.match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : id; }
+  return id;
+}
   /** Popularity over 30 days, rebuilt at most once a day (cheap at current scale). */
   async function popularRows() {
     if (!activity) return [];
