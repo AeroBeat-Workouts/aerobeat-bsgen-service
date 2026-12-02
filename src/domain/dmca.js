@@ -168,16 +168,21 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
       unreplacedDays: days.filter((x) => !x.to).map((x) => x.date),
       notify: {
         uploaders: uploaders.size,
-        uploaderText: sample && uploaders.size ? uploaderMessage(sample.key, n.claimant?.name, (strikes[0]?.strikesAfter ?? 1), Number(c["dmca.strikeLimit"])) : null,
-        holderText: TEXT.songRemoved,
+        uploaderText: sample && uploaders.size ? uploaderMessage(sample.key, n.claimant?.name, (strikes[0]?.strikesAfter ?? 1), Number(c["dmca.strikeLimit"]), n.id) : null,
+        holderText: holderMessage(n.id, n.claimant?.name),
       },
       strikes: { athletes: strikes.length, uploadsTurnedOff: strikes.filter((s) => s.uploadsOff).length },
     };
   }
 
-  /** @param {string} title @param {string | undefined} claimant @param {number} k @param {number} limit */
-  function uploaderMessage(title, claimant, k, limit) {
-    return `We removed '${title}' from your library after a copyright notice from ${claimant ?? "a rights holder"}. If you believe this was a mistake, you can send a counter-notice: https://www.aerobeat-workouts.com${TEXT.helpLink}#counter-notice. This is notice ${k} of ${limit}; after ${limit}, uploads are turned off.`;
+  /** @param {string} title @param {string | undefined} claimant @param {number} k @param {number} limit @param {string} noticeId */
+  function uploaderMessage(title, claimant, k, limit, noticeId) {
+    return `We removed '${title}' from your library after a copyright notice from ${claimant ?? "a rights holder"}. Notice ID: ${noticeId}. If you believe this was a mistake, you can send a counter-notice: https://www.aerobeat-workouts.com${TEXT.helpLink}#counter-notice. This is notice ${k} of ${limit}; after ${limit}, uploads are turned off.`;
+  }
+
+  /** @param {string} noticeId @param {string | undefined} claimant */
+  function holderMessage(noticeId, claimant) {
+    return `A song in a playlist shared with you was ${TEXT.songRemoved.toLowerCase()} Notice ID: ${noticeId}. Claimant: ${claimant ?? "a rights holder"}. Copyright and counter-notice guidance: https://www.aerobeat-workouts.com${TEXT.helpLink}#counter-notice.`;
   }
 
   // ---------- actions ----------
@@ -247,12 +252,12 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
       await social.put(P(a), `strike#${id}`, { noticeId: id, songs: songs.map((s) => s.key), at, status: "active" });
       const k = (await uploadsAllowed(a)).strikes;
       for (const s of songs) {
-        const body = uploaderMessage(s.title, n.claimant.name, k, limit);
+        const body = uploaderMessage(s.title, n.claimant.name, k, limit, id);
         await notifyInbox(a, { kind: "dmca_removed", title: "A song was removed after a copyright notice", body, link: TEXT.helpLink });
         if (notify) await notify.transactional({ athleteId: a, subject: "AeroBeat: a song was removed after a copyright notice", text: body });
       }
     }
-    for (const a of holders) if (!uploaders.has(a)) await notifyInbox(a, { kind: "dmca_removed", title: "A song in a shared playlist was removed", body: `A song in a playlist shared with you was ${TEXT.songRemoved.toLowerCase()}`, link: TEXT.helpLink });
+    for (const a of holders) if (!uploaders.has(a)) await notifyInbox(a, { kind: "dmca_removed", title: "A song in a shared playlist was removed", body: holderMessage(id, n.claimant.name), link: TEXT.helpLink });
     n.status = "actioned";
     n.actionedAt = at;
     n.result = { songs: p.songs.map((s) => s.key), playlists: p.playlists.map((x) => ({ id: x.id, replacement: x.replacement?.id ?? null })), days: p.days,

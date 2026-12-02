@@ -217,6 +217,6 @@ A notice that fails §512(c)(3) is closed with `POST …/:id/reject {reason}`.
 What athletes see:
 - A removed playlist comes back from `GET /v1/playlists[/:id]` as `{removed, replacement, songs: []}`.
 - The daily carries `swapped: true` when today was re-pointed.
-- `GET /v1/inbox` lists messages; `POST /v1/inbox/:id/read` marks one read.
+- `GET /v1/inbox` lists messages; `POST /v1/inbox/:id/read` marks one read. New removal messages identify the notice ID and claimant and link to counter-notice guidance. Uploaders receive the same text in the held email; shared recipients are not given an uploader's strike. Existing saved messages are unchanged.
 
 Settings: `dmca.strikeLimit` (3), `dmca.strikeWindowDays` (365), `dmca.counterBusinessDays` (10), `dmca.replacementGapDays` (14).
