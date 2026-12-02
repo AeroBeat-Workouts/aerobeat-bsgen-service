@@ -269,7 +269,7 @@ function normalizeMapId(r) {
         //   POST /v1/admin/dmca/notices {claimant:{name,contact?}, work?, urls?, items:[{kind:"song",key}|{kind:"playlist",id}], id?}
         //   GET  /v1/admin/dmca/notices[/:id]   GET /v1/admin/dmca/notices/:id/plan (dry run)
         //   POST /v1/admin/dmca/notices/:id/{action|reject|counter|lawsuit}   DELETE /v1/admin/dmca/notices/:id (rehearsal cleanup)
-        //   POST /v1/admin/dmca/run (nightly restore job)   GET /v1/admin/dmca/strikes/:athlete
+        //   POST /v1/admin/dmca/plan {notice body} (dry run, writes nothing)   POST /v1/admin/dmca/run (nightly restore job)   GET /v1/admin/dmca/strikes/:athlete
         if (parts[2] === "dmca" && dmca) {
           const by = String(request.headers?.["x-aerobeat-actor"] ?? principal.subject);
           const b = /** @type {any} */ (request.body) ?? {};
@@ -286,6 +286,7 @@ function normalizeMapId(r) {
               if (request.method === "POST" && parts[5] === "counter") return { status: 200, body: await dmca.counter(id, b, by) };
               if (request.method === "POST" && parts[5] === "lawsuit") return { status: 200, body: await dmca.lawsuit(id, b, by) };
             }
+            if (parts[3] === "plan" && request.method === "POST") return { status: 200, body: await dmca.planBody(b) };
             if (parts[3] === "run" && request.method === "POST") return { status: 200, body: await dmca.run(by) };
             if (parts[3] === "strikes" && parts[4] && request.method === "GET") { const a = decodeURIComponent(parts[4]); return { status: 200, body: { ...(await dmca.uploadsAllowed(a)), items: await dmca.strikes(a) } }; }
           } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }

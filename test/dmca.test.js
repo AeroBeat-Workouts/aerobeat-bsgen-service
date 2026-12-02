@@ -84,6 +84,9 @@ test("dry-run plan writes nothing and fails visibly when a day has no replacemen
   assert.deepEqual(p.days, [{ date: "2026-12-10", from: "today", to: null, toTitle: null }]);
   assert.deepEqual(p.unreplacedDays, ["2026-12-10"]);
   assert.equal(await h.takedowns.get("beatsaver", "s1"), null, "nothing tombstoned");
+  const unrecorded = (await h.call("POST", "/v1/admin/dmca/plan", "t-admin", { claimant: { name: "L" }, items: [{ kind: "song", key: "beatsaver:s1" }] })).body;
+  assert.deepEqual(unrecorded.unreplacedDays, ["2026-12-10"]);
+  assert.equal((await h.call("GET", "/v1/admin/dmca/notices", "t-admin", null)).body.notices.length, 1, "the body dry run stores nothing");
   assert.equal((await h.playlists.get("today")).status, "scheduled");
 });
 

@@ -179,8 +179,8 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
   }
 
   // ---------- actions ----------
-  /** @param {any} b @param {string} by */
-  async function receive(b, by) {
+  /** Validate a notice body into a notice record (not stored). @param {any} b @param {string} by */
+  async function parseNotice(b, by) {
     if (!b || typeof b !== "object") bad("body must be an object");
     const name = String(b.claimant?.name ?? "").trim();
     if (!name) bad("claimant.name is required");
@@ -192,9 +192,14 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     });
     const id = b.id ?? `n-${iso().slice(0, 10).replace(/-/g, "")}-${randomInt(1e6).toString().padStart(6, "0")}`;
     if (!/^[a-z0-9][a-z0-9-]{2,63}$/.test(id)) bad("id must be lowercase letters, digits and dashes");
-    if (await getNotice(id)) bad(`notice ${id} already exists`);
     const n = { id, receivedAt: b.receivedAt ?? iso(), claimant: { name, ...(b.claimant?.contact ? { contact: String(b.claimant.contact) } : {}) },
       work: b.work ? String(b.work) : null, urls: Array.isArray(b.urls) ? b.urls.map(String) : [], items, status: "received", log: [{ at: iso(), by, action: "received" }] };
+    return n;
+  }
+  /** @param {any} b @param {string} by */
+  async function receive(b, by) {
+    const n = await parseNotice(b, by);
+    if (await getNotice(n.id)) bad(`notice ${n.id} already exists`);
     await putNotice(n);
     return n;
   }
@@ -343,7 +348,9 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
   }
 
   return {
-    TEXT, notifyInbox, uploadsAllowed, strikes, plan: async (/** @type {string} */ id) => plan(await mustNotice(id)), planFor: plan,
+    TEXT, notifyInbox, uploadsAllowed, strikes, plan: async (/** @type {string} */ id) => plan(await mustNotice(id)),
+    /** Dry run for a notice that has not been recorded. Writes nothing. @param {any} b */
+    planBody: async (b) => plan(await parseNotice(b, "dry-run")),
     receive, action, reject, counter, lawsuit, run,
     get: getNotice,
     async list() { return (await social.query("dmca", "notice#")).map(({ sk: _sk, ...n }) => n).sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt))); },
