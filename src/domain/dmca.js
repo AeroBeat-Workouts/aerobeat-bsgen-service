@@ -107,15 +107,17 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     const recent = new Set();
     const start = Date.parse(`${today}T00:00:00Z`);
     for (let i = -gap; i <= gap; i++) { const id = await playlists.store.getDay(dayOf(start + i * DAY)); if (id) recent.add(id); }
-    /** @type {any[]} */ const out = [];
+    /** @type {any[]} */ const out = [], recentOk = [];
     for (const p of await playlists.archive()) {
-      if (removing.has(p.id) || recent.has(p.id)) continue;
+      if (removing.has(p.id)) continue;
       let ok = true;
       for (const s of p.songs) { const k = songKey(s); if (newlyBlocked.has(k) || await blocked(k)) { ok = false; break; } }
-      if (ok) out.push(p);
+      if (ok) (recent.has(p.id) ? recentOk : out).push(p);
     }
-    // Least recently released first (the same rule as the daily fallback).
-    return out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    // Least recently released first (the same rule as the daily fallback). Playlists on the
+    // calendar within the gap are a last resort: a repeat beats an empty day.
+    const byDate = (/** @type {any} */ a, /** @type {any} */ b) => String(a.date).localeCompare(String(b.date));
+    return [...out.sort(byDate), ...recentOk.sort(byDate)];
   }
 
   /** Work out everything an action would do; writes nothing. @param {any} n */

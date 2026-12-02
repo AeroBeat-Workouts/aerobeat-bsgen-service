@@ -106,6 +106,11 @@ test("actioning a song: tombstone, playlist removed, today and future days re-po
   for (const id of ["old2", "today", "future"]) assert.equal((await h.playlists.get(id)).status, "removed", id);
   assert.equal(await h.playlists.store.getDay("2026-12-10"), "old1");
   assert.equal(await h.playlists.store.getDay("2027-01-20"), "old3");
+  // Only a recent playlist left: it is used rather than leaving a day empty.
+  await h.make("later", "2027-02-01", ["s1"]);
+  await h.call("POST", "/v1/admin/dmca/notices", "t-admin", { id: "n-late", claimant: { name: "L" }, items: [{ kind: "playlist", id: "later" }, { kind: "playlist", id: "old1" }, { kind: "playlist", id: "old3" }] });
+  const late = (await h.call("GET", "/v1/admin/dmca/notices/n-late/plan", "t-admin", null)).body;
+  assert.equal(late.days.find((/** @type {any} */ d) => d.from === "later")?.to, "recent", "falls back to a recent playlist");
   const daily = (await h.call("GET", "/v1/playlists/daily", null, null)).body;
   assert.equal(daily.id, "old1");
   assert.equal(daily.swapped, true);
