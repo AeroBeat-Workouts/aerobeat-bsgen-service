@@ -175,6 +175,7 @@ test("counter-notice: strike paused, claimant copy queued, restore after 10 busi
   await h.call("POST", "/v1/admin/dmca/notices", "t-admin", { id: "n-c", claimant: { name: "Label Co", contact: "legal@label.example" }, items: [{ kind: "song", key: `upload:${SHA}` }, { kind: "playlist", id: "p" }] });
   await h.call("POST", "/v1/admin/dmca/notices/n-c/action", "t-admin", {});
   assert.equal((await h.call("POST", "/v1/admin/dmca/notices/n-c/counter", "t-admin", {})).status, 400, "from is required");
+  assert.equal((await h.call("POST", "/v1/admin/dmca/notices/n-c/counter", "t-admin", { from: "u1", testClockBusinessDays: 0 })).status, 400, "real notices can't shorten the clock");
   const c = (await h.call("POST", "/v1/admin/dmca/notices/n-c/counter", "t-admin", { from: "u1", statement: "I own it" })).body;
   assert.equal(c.status, "counter_received");
   assert.equal(c.counter.restoreAfter.slice(0, 10), "2026-12-24");

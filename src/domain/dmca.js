@@ -278,6 +278,9 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     if (n.status !== "actioned") bad(`notice ${id} is ${n.status}; counter-notices apply to actioned notices`);
     if (!b?.from) bad("from (the athlete or their name) is required");
     const c = await conf();
+    // Rehearsals (notice ids starting "rehearsal-") may shorten the clock; real notices never can.
+    if (b.testClockBusinessDays !== undefined && !id.startsWith("rehearsal-")) bad("testClockBusinessDays is only for rehearsal notices");
+    if (b.testClockBusinessDays !== undefined) c["dmca.counterBusinessDays"] = c["dmca.counterBusinessDaysMax"] = Number(b.testClockBusinessDays);
     const after = addBusinessDays(now(), Number(c["dmca.counterBusinessDays"]));
     const by14 = addBusinessDays(now(), Math.max(Number(c["dmca.counterBusinessDays"]), Number(c["dmca.counterBusinessDaysMax"])));
     n.counter = { receivedAt: iso(), from: String(b.from), ...(b.statement ? { statement: String(b.statement) } : {}), restoreAfter: new Date(after).toISOString(), restoreBy: new Date(by14).toISOString() };
