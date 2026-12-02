@@ -743,6 +743,7 @@ function normalizeMapId(r) {
               return { status: 200, body: out.playlist };
             }
           }
+          if (m === "POST" && parts[2] && parts[3] === "retry" && !parts[4]) return { status: 200, body: await music.retry(a, decodeURIComponent(parts[2]), priority) };
           if (m === "DELETE" && parts[2] && !parts[3]) return { status: 200, body: await music.remove(a, decodeURIComponent(parts[2])) };
         } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
         throw new ServiceError("invalid_request", `no My Music route for ${m} ${request.path}`);

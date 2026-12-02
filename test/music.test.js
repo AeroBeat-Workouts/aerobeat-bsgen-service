@@ -184,6 +184,19 @@ test("YouTube link: relay fetch, then stored and generated like an upload", asyn
   assert.equal((await h.call("POST", "/v1/music/youtube", "paid", { url: "dQw4w9WgXcQ", attest: true })).status, 409, "already in the library");
 });
 
+test("a failed song can be retried and its maps made", async () => {
+  const h = await harness();
+  const bytes = await tone(h.root, 1200);
+  await h.upload("paid", bytes);
+  const e = await h.social.get("ath#paid", `music#${sha(bytes)}`);
+  await h.social.put("ath#paid", `music#${sha(bytes)}`, { ...e, state: "failed", error: "unknown provider: upload" });
+  const r = await h.call("POST", `/v1/music/${sha(bytes)}/retry`, "paid");
+  assert.equal(r.status, 200);
+  assert.equal(/** @type {any} */ (r.body).state, "generating");
+  assert.equal((await h.pipeline.processNext({ leaseMs: 60_000 }))?.ok, true);
+  assert.equal(/** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body).songs[0].state, "ready");
+});
+
 test("delete removes the file and drops the song from playlists", async () => {
   const h = await harness();
   const bytes = await tone(h.root, 900);

@@ -290,6 +290,16 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       return done ? publicSong(done) : { youtubeId: videoId, state: "fetching" };
     },
 
+    /** POST /v1/music/:sha/retry: make the maps again after a failure (no new daily slot). @param {string} a @param {string} sha @param {number} priority */
+    async retry(a, sha, priority) {
+      const e = await entry(a, String(sha).toLowerCase());
+      if (!e || e.removed) throw err("provider_not_found", "that song is not in your library");
+      if (e.state !== "failed") return publicSong(e);
+      if (!(await blobs.has(e.objectKey))) throw err("audio_unavailable", "The file is missing; remove the song and add it again.");
+      await writeMeta(e);
+      return publicSong(await generate(a, { ...e, state: "generating", error: undefined }, priority));
+    },
+
     /** DELETE /v1/music/:sha (or a pending YouTube id). @param {string} a @param {string} id */
     async remove(a, id) {
       if (await social.get(P(a), `ytreq#${id}`)) { await social.del(P(a), `ytreq#${id}`); return { removed: id }; }
