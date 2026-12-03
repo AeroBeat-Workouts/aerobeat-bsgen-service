@@ -19,7 +19,7 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, f
       const at = now();
       const [catalog, events, library, popularity] = await Promise.all([
         catalogMaps(),
-        athleteId ? activity.recent(athleteId, new Date(at - 365 * DAY).toISOString()) : [],
+        athleteId ? activity.recent(athleteId, new Date(at - 30 * DAY).toISOString()) : [],
         athleteId && picks ? picks.list(athleteId) : [],
         popular(),
       ]);
@@ -27,12 +27,24 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, f
       // Only catalog members can enter; private/shared/upload identities never do.
       const known = new Map(catalog.filter((ref) => ref.provider === "beatsaver" && /^[0-9a-f]+$/i.test(String(ref.mapId)))
         .map((ref) => [key(ref), { provider: "beatsaver", mapId: String(ref.mapId).toLowerCase() }]));
-      const ordered = [...new Set([
-        ...library.map((row) => row.song),
-        ...events.filter((event) => event.kind === "song_play" && event.completed === true).map((event) => event.song),
-        ...popularity.filter((row) => row.kind === "song").map((row) => row.id),
-        ...[...known.keys()].sort(),
-      ])].filter((song) => known.has(song)).slice(0, MAX_CANDIDATES);
+      const seeds = [
+        events.filter((event) => event.kind === "song_play" && event.completed === true
+          && Date.parse(event.at) >= at - 30 * DAY && Date.parse(event.at) <= at)
+          .sort((a, b) => String(b.at).localeCompare(String(a.at))).map((event) => event.song),
+        popularity.filter((row) => row.kind === "song").map((row) => row.id),
+        library.map((row) => row.song),
+      ].map((rows) => [...new Set(rows)].filter((song) => known.has(song)));
+      // One large library or repeated-play history must not hide every other signal.
+      const ordered = [];
+      for (let i = 0; i < Math.max(...seeds.map((rows) => rows.length)); i++) {
+        for (const rows of seeds) if (rows[i] && !ordered.includes(rows[i])) ordered.push(rows[i]);
+        if (ordered.length >= MAX_CANDIDATES) break;
+      }
+      for (const song of [...known.keys()].sort()) {
+        if (ordered.length >= MAX_CANDIDATES) break;
+        if (!ordered.includes(song)) ordered.push(song);
+      }
+      ordered.length = Math.min(ordered.length, MAX_CANDIDATES);
       const candidates = [];
       // At most two parallel waves of provider probes (4s metadata + 4s availability
       // per probe), below the deployed 29s API deadline. Warm reads use the cache.

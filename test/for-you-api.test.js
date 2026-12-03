@@ -6,7 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { suite, test } from "../scripts/run-tests.js";
 import { createApi } from "../src/api/handler.js";
-import { createLocalActivityStore, createLocalPickStore, createLocalSettingsStore } from "../src/local/settings-picks.js";
+import { createMusic } from "../src/domain/music.js";
+import { ServiceError } from "../src/domain/errors.js";
+import { createLocalActivityStore, createLocalPickStore, createLocalSettingsStore, createLocalSocialStore } from "../src/local/settings-picks.js";
 
 suite("For You real local HTTP");
 
@@ -23,26 +25,52 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
     beatSaverDownloads: i < 4 ? 10 : 100,
   }]));
   const identities = { free: { subject: "free", tier: "free", verified: true }, paid: { subject: "paid", tier: "paid", verified: true }, terminated: { subject: "terminated", tier: "paid", verified: true } };
+  const pipeline = /** @type {any} */ ({
+    async isTakenDown(ref) { return blocked.has(ref.mapId); },
+    async lookup(ref) {
+      if (blocked.has(ref.mapId)) throw new ServiceError("taken_down", "Removed map");
+      return { hit: true, record: { packageSha256: "synthetic-local-chart", chartKey: "synthetic-local-chart" } };
+    },
+    async fetchPackage() { return new TextEncoder().encode(JSON.stringify({ charts: true })); },
+    async submit() { throw new Error("For You Save must not generate charts"); },
+    async jobStatus() { throw new Error("unexpected job read"); },
+  });
+  const isKnownPublicSong = async (ref) => {
+    if (!catalog.some((song) => song.provider === ref.provider && song.mapId === ref.mapId)) return false;
+    const cached = await activity.getSongInfo(`beatsaver:${ref.mapId}`);
+    return cached?.available === true && cached.nsfw !== true;
+  };
+  const music = createMusic({
+    social: createLocalSocialStore({ root }), picks, settings, pipeline,
+    blobs: /** @type {any} */ ({}), files: /** @type {any} */ ({}),
+    takedowns: { get: async (_provider, id) => blocked.has(id) ? { removed: true } : null },
+    isKnownPublicSong,
+  });
   const api = createApi({
-    pipeline: /** @type {any} */ ({ async isTakenDown(ref) { return blocked.has(ref.mapId); } }), activity, picks, settings,
+    pipeline, activity, picks, settings, music, isKnownPublicSong,
     catalogMaps: async () => [...catalog, { provider: "upload", mapId: "private" }, { provider: "youtube", mapId: "private" }],
     fetchSongInfo: async (song) => { calls.push(song); return invalid.has(song.slice(10)) ? { ...info.get(song), nps: null } : info.get(song); },
     resolveIdentity: async (token) => identities[token] ?? null,
     dmca: /** @type {any} */ ({ accountStatus: async (athlete) => ({ terminated: athlete === "terminated" }) }),
   });
   const server = createServer(async (req, res) => {
-    const result = await api.handle({ method: req.method, path: req.url, headers: /** @type {any} */ (req.headers) });
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    const result = await api.handle({ method: req.method, path: req.url, headers: /** @type {any} */ (req.headers), body: raw ? JSON.parse(raw) : undefined });
     res.writeHead(result.status, { "content-type": "application/json", ...result.headers });
-    res.end(JSON.stringify(result.body));
+    res.end(result.body instanceof Uint8Array ? result.body : JSON.stringify(result.body));
   });
   try {
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     const origin = `http://127.0.0.1:${/** @type {any} */ (server.address()).port}`;
-    const get = async (token) => {
-      const response = await fetch(`${origin}/v1/workouts/for-you`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+    const call = async (method, path, token, body) => {
+      const response = await fetch(`${origin}${path}`, { method,
+        headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
       return { status: response.status, cache: response.headers.get("cache-control"), body: await response.json() };
     };
-    await run({ get, activity, info, calls });
+    const get = (token) => call("GET", "/v1/workouts/for-you", token);
+    await run({ get, call, activity, picks, info, calls });
   } finally {
     server.closeAllConnections();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
@@ -89,6 +117,59 @@ test("more completed plays change personal taste without changing guest fallback
   });
 });
 
+test("generated free workout saves a private ordered snapshot independent of later taste", async () => {
+  await withServer(async ({ get, call, activity, picks }) => {
+    const generated = await get("free");
+    assert.equal(generated.body.state, "ready");
+    const refs = generated.body.workout.songs.map(({ provider, mapId }) => ({ provider, mapId }));
+    const saved = await call("POST", "/v1/music/playlists", "free", { title: generated.body.workout.title, songs: refs });
+    assert.equal(saved.status, 201);
+    assert.deepEqual(saved.body.songs, refs);
+    assert.deepEqual(saved.body.shares, []);
+    await activity.add({ athleteId: "free", at: new Date().toISOString(), id: "new-private-taste", schema: 3, kind: "song_play", song: "beatsaver:1", completed: true });
+    assert.notDeepEqual((await get("free")).body.workout.songs, generated.body.workout.songs);
+    const library = await call("GET", "/v1/music", "free");
+    assert.equal(library.status, 200);
+    assert.deepEqual(library.body.playlists[0].songs, refs);
+    assert.equal(library.body.playlists[0].id, saved.body.id);
+    assert.deepEqual((await call("GET", "/v1/music", "paid")).body.playlists, []);
+    assert.deepEqual(await picks.list("free"), []);
+    assert.equal(await picks.countedToday("free"), 0);
+    assert.equal((await call("POST", "/v1/music/playlists", undefined, { title: "For You", songs: refs })).status, 401);
+  });
+});
+
+test("public BeatSaver chart packages are guest/free; other delivery and quotas stay gated", async () => {
+  const blocked = new Set();
+  await withServer(async ({ get, call, activity, picks }) => {
+    const workout = (await get()).body.workout;
+    const song = workout.songs[0];
+    for (const token of [undefined, "free", "paid"]) {
+      const chart = await call("GET", `/v1/maps/beatsaver/${song.mapId.toUpperCase()}/package`, token);
+      assert.equal(chart.status, 200);
+      assert.deepEqual(chart.body, { charts: true });
+    }
+    assert.equal((await call("GET", `/v1/maps/beatsaver/${song.mapId}/package`, "terminated")).status, 403);
+    assert.equal((await call("GET", "/v1/maps/beatsaver/ffff/package")).status, 403, "not in known public catalog");
+    await activity.putSongInfo(`beatsaver:${song.mapId}`, { available: false });
+    assert.equal((await call("GET", `/v1/maps/beatsaver/${song.mapId}/package`)).status, 403);
+    await activity.putSongInfo(`beatsaver:${song.mapId}`, { available: true, nsfw: true });
+    assert.equal((await call("GET", `/v1/maps/beatsaver/${song.mapId}/package`)).status, 403);
+    await activity.putSongInfo(`beatsaver:${song.mapId}`, { available: true, nsfw: false });
+    blocked.add(song.mapId.toLowerCase());
+    assert.equal((await call("GET", `/v1/maps/beatsaver/${song.mapId}/package`)).status, 410);
+    for (const provider of ["youtube", "upload"]) {
+      assert.equal((await call("GET", `/v1/maps/${provider}/private/package`)).status, 403);
+      assert.equal((await call("GET", `/v1/maps/${provider}/private/package`, "free")).status, 403);
+    }
+    assert.equal((await call("GET", "/v1/maps/youtube/private/audio")).status, 401);
+    assert.equal((await call("GET", "/v1/maps/youtube/private/audio", "free")).status, 403);
+    assert.equal((await call("POST", "/v1/picks", "free", { provider: "beatsaver", mapId: "1" })).status, 403, "ordinary zero-allowance first-pick gate is unchanged");
+    assert.deepEqual(await picks.list("free"), []);
+    assert.equal(await picks.countedToday("free"), 0);
+  }, { blocked });
+});
+
 test("current account standing and removed/unknown metrics remain enforced", async () => {
   const blocked = new Set(["1"]);
   await withServer(async ({ get }) => {
@@ -101,6 +182,36 @@ test("current account standing and removed/unknown metrics remain enforced", asy
     assert.equal(empty.body.state, "insufficient_catalog");
     assert.equal(empty.body.workout, null);
   }, { blocked, invalid: new Set(["2"]) });
+});
+
+test("old plays cannot crowd valid popular fallback out of the probe pool", async () => {
+  await withServer(async ({ get, activity, info }) => {
+    const oldAt = new Date(Date.now() - 90 * 86_400_000).toISOString();
+    for (let i = 1; i <= 24; i++) {
+      const song = `beatsaver:${i.toString(16)}`;
+      info.get(song).nps = null;
+      await activity.add({ athleteId: "free", at: oldAt, id: `old-${i}`, schema: 3, kind: "song_play", song, completed: true });
+    }
+    await activity.putPopularity("30d", [25, 26, 27, 28].map((i) => ({ kind: "song", id: `beatsaver:${i.toString(16)}`, athletes: 100 })));
+    const guest = await get();
+    const athlete = await get("free");
+    assert.equal(guest.body.state, "ready");
+    assert.equal(athlete.body.state, "ready");
+    assert.deepEqual(athlete.body.workout, guest.body.workout);
+  }, { count: 28 });
+});
+
+test("a full library cannot hide subsequent completed-play taste", async () => {
+  await withServer(async ({ get, activity, picks, calls }) => {
+    for (let i = 1; i <= 24; i++) await picks.add("free", `beatsaver:${i.toString(16)}`, "pick");
+    const before = await get("free");
+    for (let i = 0; i < 10; i++) await activity.add({ athleteId: "free", at: new Date().toISOString(), id: `new-${i}`, schema: 3, kind: "song_play", song: "beatsaver:19", completed: true });
+    const after = await get("free");
+    assert.equal(after.body.state, "ready");
+    assert.ok(calls.includes("beatsaver:19"), "recent-play identity competes before the24-probe cap");
+    assert.notDeepEqual(after.body.workout.songs, before.body.workout.songs);
+    assert.ok(after.body.workout.songs.some((song) => song.mapId === "19"));
+  }, { count: 28 });
 });
 
 test("metadata lookups are bounded on a large known catalog", async () => {

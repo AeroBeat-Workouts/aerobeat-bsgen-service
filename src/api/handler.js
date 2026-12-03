@@ -65,6 +65,7 @@ import { randomUUID, createHash } from "node:crypto";
  * @param {ReturnType<typeof import("../domain/referrals.js").createReferrals>} [deps.referrals]  Two-sided referral (trial for the friend, credit for the inviter).
  * @param {ReturnType<typeof import("../domain/notify.js").createNotify>} [deps.notify]  Notifications (email/SMS; sending off until enabled).
  * @param {ReturnType<typeof import("../domain/music.js").createMusic>} [deps.music]  My Music: library uploads, YouTube links, personal playlists, sharing.
+ * @param {(ref: {provider: string, mapId: string}) => Promise<boolean>} [deps.isKnownPublicSong] Eligible catalog BeatSaver songs; charts-only public access.
  * @param {() => Promise<unknown>} [deps.onQueued]  Called after new work is queued (e.g. start a GPU worker). Errors are ignored.
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
  */
@@ -75,7 +76,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, isKnownPublicSong, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -446,7 +447,10 @@ function normalizeMapId(r) {
           const who = principalFromClaims(await checkedIdentity(token));
           const song = songKey(ref);
           const ok = who?.tier === "admin" || (who && await picks.has(who.subject, song)) || await isServed(song, who?.subject ?? null, "any", who?.tier)
-            || (music && who && await music.sharedHas(who.subject, song));
+            || (music && who && await music.sharedHas(who.subject, song))
+            || (ref.provider === "beatsaver" && isKnownPublicSong && pipeline.isTakenDown
+              && !(await pipeline.isTakenDown({ provider: "beatsaver", mapId: normalizeMapId(ref) }))
+              && await isKnownPublicSong({ provider: "beatsaver", mapId: normalizeMapId(ref) }));
           if (!ok) throw new ServiceError("forbidden_tier", "Pick this song first (POST /v1/picks), or play it from a playlist.");
         }
         const bytes = await pipeline.fetchPackage(result.record);
