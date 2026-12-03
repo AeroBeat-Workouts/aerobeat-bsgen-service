@@ -1,0 +1,17 @@
+PASS unknown birthday is null
+PASS valid leap-day accepted over HTTP
+PASS own birthday has month/day but no year
+PASS friends view does not expose birthday
+PASS invalid Gregorian day rejected
+PASS explicit null day rejected
+PASS legacy same-month correction preserves known day
+PASS legacy different-month correction clears unknown day
+PASS paid fixed workout accepted
+PASS fixed workout leaves complete adaptive rating view unchanged
+PASS fixed workout contributes community minutes
+PASS fixed workout recorded once in actual file activity store
+PASS free cannot spoof entitlement for fixed activity
+PASS downgraded account cannot post fixed activity
+PASS missing difficulty remains Automatic/backward compatible
+PASS under13 still removes synthetic account
+Local HTTP API013: 16/16 passed; synthetic identity, real handler/domain/stores; NOT installed proof
