@@ -308,7 +308,7 @@ function normalizeMapId(r) {
         // DMCA (plan .plans/2026-12-02-dmca-tombstone.md):
         //   POST /v1/admin/dmca/notices {claimant:{name,contact?}, work?, urls?, items:[{kind:"song",key}|{kind:"playlist",id}], id?}
         //   GET  /v1/admin/dmca/notices[/:id]   GET /v1/admin/dmca/notices/:id/plan (dry run)
-        //   POST /v1/admin/dmca/notices/:id/{action|reject|counter|lawsuit}   DELETE /v1/admin/dmca/notices/:id (rehearsal cleanup)
+        //   POST /v1/admin/dmca/notices/:id/{action|reject|counter|lawsuit|restore}   DELETE /v1/admin/dmca/notices/:id (rehearsal cleanup)
         //   POST /v1/admin/dmca/plan {notice body} (dry run, writes nothing)   POST /v1/admin/dmca/run (nightly restore job)   GET /v1/admin/dmca/strikes/:athlete
         if (parts[2] === "dmca" && dmca) {
           // Legal review audit always names the authenticated reviewer, not a spoofable header.
@@ -328,6 +328,12 @@ function normalizeMapId(r) {
               if (request.method === "POST" && parts[5] === "reject") return { status: 200, body: await dmca.reject(id, by, String(b.reason ?? "").trim()) };
               if (request.method === "POST" && parts[5] === "counter") return { status: 200, body: await dmca.counter(id, b, by) };
               if (request.method === "POST" && parts[5] === "lawsuit") return { status: 200, body: await dmca.lawsuit(id, b, by) };
+              // A distinct exact route is safe against old/mixed domain versions:
+              // no selector body, fallback to the global runner, or extra path segments.
+              if (parts[5] === "restore") {
+                if (parts[0] !== "v1" || parts.length !== 6 || request.method !== "POST" || typeof dmca.restoreNotice !== "function") throw new ServiceError("provider_not_found", "no such per-notice put-back route");
+                return { status: 200, body: await dmca.restoreNotice(id, by) };
+              }
             }
             if (parts[3] === "plan" && request.method === "POST") return { status: 200, body: await dmca.planBody(b) };
             if (parts[3] === "run" && request.method === "POST") return { status: 200, body: await dmca.run(by) };

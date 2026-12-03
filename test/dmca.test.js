@@ -439,6 +439,66 @@ test("human-confirmed strikes and separate termination review deny stale bearer 
   } finally { await new Promise((resolve) => server.close(resolve)); }
 });
 
+test("exact HTTP put-back selects only one due notice and preserves timing, court, auth and independent holds", async () => {
+  const h = await harness();
+  const receipt = Date.parse("2026-12-10T12:00:00Z");
+  for (const [id, mapId] of [["exact-a", "aa01"], ["exact-b", "bb02"], ["exact-court", "cc03"], ["exact-legacy", "dd04"], ["exact-held", "ee05"]]) {
+    await h.dmca.receive({ id, claimant: { name: "Owned synthetic claimant" }, items: [{ kind: "song", key: `beatsaver:${mapId}` }] }, "fixture");
+    await h.dmca.action(id, "fixture");
+    await h.dmca.counter(id, validCounter(), "fixture");
+  }
+  await h.dmca.lawsuit("exact-court", { note: "Owned synthetic court-action fixture" }, "fixture");
+  const legacy = await h.dmca.get("exact-legacy"); delete legacy.counter.validationVersion;
+  await h.social.put("dmca", "notice#exact-legacy", legacy);
+  await h.takedowns.put({ provider: "beatsaver", mapId: "ee05", actor: "operator", reason: "Independent operator removal", createdAt: new Date(receipt).toISOString() });
+  let globalRuns = 0;
+  h.dmca.run = async () => { globalRuns++; throw new Error("Global runner must not be called by exact restore"); };
+  const oldDomainApi = createApi({ pipeline: {}, dmca: { ...h.dmca, restoreNotice: undefined }, resolveIdentity: async () => ({ subject: "fixture-admin", tier: "admin", verified: true }) });
+  const { createServer } = await import("node:http");
+  const server = createServer(async (req, res) => {
+    let raw = ""; for await (const chunk of req) raw += chunk;
+    const oldDomain = req.url.startsWith("/old-domain/");
+    const out = await (oldDomain ? oldDomainApi : h.api).handle({ method: req.method, path: oldDomain ? req.url.slice(11) : req.url, headers: req.headers, body: raw ? JSON.parse(raw) : undefined });
+    res.writeHead(out.status, { "content-type": "application/json" }); res.end(JSON.stringify(out.body));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const request = async (method, path, token = "t-admin", body = {}) => { const r = await fetch(url + path, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), "content-type": "application/json" }, ...(method === "POST" ? { body: JSON.stringify(body) } : {}) }); return { status: r.status, body: await r.json() }; };
+  const path = "/v1/admin/dmca/notices/exact-a/restore";
+  const beforeB = await h.dmca.get("exact-b"), beforeTombstoneB = await h.takedowns.get("beatsaver", "bb02");
+  try {
+    assert.equal((await request("POST", path, null)).status, 401);
+    assert.equal((await request("POST", path, "t-paid")).status, 403);
+    assert.equal((await request("POST", path, "t-admin", { testClockBusinessDays: 0, now: "2099-01-01" })).status, 400, "body cannot shorten clock");
+    h.setNow(addBusinessDays(receipt, 10) - 1);
+    assert.equal((await request("POST", path)).status, 400, "one millisecond early");
+    h.setNow(addBusinessDays(receipt, 10));
+    assert.equal((await request("POST", `/old-domain${path}`)).status, 404, "missing old domain method fails closed, never globally runs");
+    assert.equal((await request("POST", `${path}/extra`)).status, 404, "only the exact route is accepted");
+    assert.equal((await request("GET", path)).status, 404);
+    assert.equal((await request("POST", path.replace("/v1/", "/v2/"))).status, 404, "no alternate version alias");
+    assert.equal((await request("POST", "/v1/admin/dmca/notices/nonexistent/restore")).status, 404);
+    const result = await request("POST", path, "t-admin", { noticeId: "exact-b" });
+    assert.equal(result.status, 200); assert.equal(result.body.id, "exact-a");
+    assert.deepEqual(result.body.restoration.restoredSongs, ["beatsaver:aa01"]);
+    assert.equal(result.body.log.at(-1).by, "a");
+    assert.equal(await h.takedowns.get("beatsaver", "aa01"), null);
+    assert.deepEqual(await h.dmca.get("exact-b"), beforeB, "other due notice record untouched");
+    assert.deepEqual(await h.takedowns.get("beatsaver", "bb02"), beforeTombstoneB, "other due tombstone untouched");
+    assert.equal((await request("POST", path)).status, 400, "repeat does not repeat legal actions or dispatch global work");
+    assert.equal((await request("POST", "/v1/admin/dmca/notices/exact-court/restore")).status, 400);
+    assert.ok(await h.takedowns.get("beatsaver", "cc03"));
+    assert.equal((await request("POST", "/v1/admin/dmca/notices/exact-legacy/restore")).status, 400, "incomplete historical counter is not validated by assumption");
+    assert.ok(await h.takedowns.get("beatsaver", "dd04"));
+    const held = await request("POST", "/v1/admin/dmca/notices/exact-held/restore");
+    assert.equal(held.status, 200); assert.deepEqual(held.body.restoration.restoredSongs, []);
+    assert.deepEqual(held.body.restoration.heldSongs, ["beatsaver:ee05"]);
+    assert.equal((await h.takedowns.get("beatsaver", "ee05")).reason, "Independent operator removal");
+    assert.equal(globalRuns, 0);
+    assert.deepEqual(await h.dmca.get("exact-b"), beforeB);
+  } finally { await new Promise((resolve) => server.close(resolve)); }
+});
+
 test("standing excludes expired, disputed, reversed, future and unreviewed historical records", async () => {
   const h = await harness();
   const t = Date.parse("2026-12-10T12:00:00Z"), day = 86_400_000;

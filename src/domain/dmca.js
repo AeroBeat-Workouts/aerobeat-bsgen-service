@@ -506,12 +506,27 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     return n;
   }
 
+  /** Eligibility is shared by exact operator put-back and the unchanged nightly scope. @param {any} n */
+  function eligibleForRestore(n) {
+    return n.status === "counter_received" && n.counter?.validationVersion === 1 && !n.lawsuit
+      && Number.isFinite(Date.parse(n.counter.receivedAt)) && Date.parse(n.counter.restoreAfter) <= now()
+      && addBusinessDays(Date.parse(n.counter.receivedAt), 10) <= now();
+  }
+
+  /** Restore only the named notice; never dispatch the global runner.
+   * @param {string} id @param {string} by */
+  async function restoreNotice(id, by) {
+    const n = await mustNotice(id);
+    if (!eligibleForRestore(n)) bad("Put-back requires an actioned notice with a full validated counter-notice, at least10 business days elapsed, and no court action");
+    return restore(n, by);
+  }
+
   /** Nightly: restore notices whose counter-notice clock has run out without a lawsuit. @param {string} [by] */
   async function run(by = "dmca-nightly") {
     /** @type {string[]} */ const restored = [];
     const accountReviewRequired = [];
     for (const n of await social.query("dmca", "notice#")) {
-      if (n.status === "counter_received" && n.counter?.validationVersion === 1 && !n.lawsuit && Date.parse(n.counter.restoreAfter) <= now() && addBusinessDays(Date.parse(n.counter.receivedAt), 10) <= now()) {
+      if (eligibleForRestore(n)) {
         await restore(n, by); restored.push(n.id);
         accountReviewRequired.push(...n.restoration.accountReviewRequired.map((r) => ({ noticeId: n.id, ...r })));
       }
@@ -523,7 +538,7 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     TEXT, notifyInbox, uploadsAllowed, strikes, plan: async (/** @type {string} */ id) => plan(await mustNotice(id)),
     /** Dry run for a notice that has not been recorded. Writes nothing. @param {any} b */
     planBody: async (b) => plan(await parseNotice(b, "dry-run")),
-    receive, receivePublic, locatePlaylist, resolveItems, action, reject, counter, lawsuit, run, reviewStrike, reviewAccount,
+    receive, receivePublic, locatePlaylist, resolveItems, action, reject, counter, lawsuit, run, restoreNotice, reviewStrike, reviewAccount,
     accountStatus: async (/** @type {string} */ a) => (await social.get(P(a), "dmca-account")) ?? { terminated: false },
     get: getNotice,
     async list() { return (await social.query("dmca", "notice#")).map(({ sk: _sk, ...n }) => n).sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt))); },
