@@ -215,12 +215,36 @@ and athlete request bodies cannot enable it.
 Only stored boolean true relaxes the minimum duration and repeated artist/composer
 rules. Both report rows explicitly say “approved celebration exception”; length still
 fails above the configured maximum. False uses the normal rubric. Song counts,
-chart readiness/sanity, audio, explicit content, reuse, BPM and all existing theme,
+chart readiness/sanity, audio, explicit content, reuse, BPM spread, NPS curve and all existing theme,
 copyright and review requirements are unchanged. This operation does not grant a
 review approval or automatically rerun checks. Historical reports remain readable;
 run fresh checks through the normal curator/reviewer workflow. This slice has only
 isolated handler/domain proof; parent integration and real HTTP/installed proof are
 separate. Main and deployment remain frozen, with no real playlist flags changed.
+
+## NPS workout curve (isolated review contract)
+
+Mechanical playlist checks use the source Standard Expert chart's notes per second
+(NPS), or Standard Hard only if Expert is absent. The internal song-info DTO carries
+`nps: number | null` and `npsDifficulty: "Expert" | "Hard" | null`. BeatSaver's current
+`versions[0].diffs` supplies the metric; neither ExpertPlus, other characteristics,
+older versions nor BPM substitute for it. Missing or invalid metrics explicitly fail
+`<song>: NPS known`, including for celebration playlists.
+
+The opener must be lowest or second-lowest. Each upward step is at most **1.6 NPS
+absolute difference**, each song is at most **6.0 NPS**, and the maximum NPS cannot
+be last (including a tied maximum). Downward cooldown steps have no limit. Song
+count is unchanged; 6.0 is an NPS ceiling, not a song count. Independent BPM known
+and spread checks remain; BPM median/max no longer determine difficulty order.
+Celebration still waives only minimum minutes and repeated artist/composer.
+
+Checks fetch provider metadata fresh through the existing handler. Converted bundles
+currently expose Flow/Boxing targets but no source Standard NPS metric. YouTube and
+uploads therefore fail meaningfully when that metric is unavailable; no value is
+inferred from BPM or invented from gameplay targets. Existing source/audio metadata
+gaps for those providers are unchanged. Handler/domain and live read-only provider
+proof are not deployment acceptance; parent integration and local HTTP proof remain
+separate.
 
 ## Playlist check network budget
 

@@ -55,7 +55,7 @@ import { randomUUID, createHash } from "node:crypto";
  * @param {() => Promise<Array<{provider: string, mapId: string}>>} [deps.catalogMaps]  Maps with stored charts (for the offline mirror).
  * @param {ReturnType<typeof import("../domain/dmca.js").createDmca>} [deps.dmca]  DMCA notices, strikes, inbox.
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
- * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
+ * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string, title?: string, seconds?: number, available?: boolean, nsfw?: boolean, nps?: number | null, npsDifficulty?: string | null} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
  * @param {ReturnType<typeof import("../domain/friends.js").createFriends>} [deps.friends]  Friends profiles (age band, handle, code, share switches).
  * @param {ReturnType<typeof import("../domain/friend-graph.js").createFriendGraph>} [deps.graph]  Friend graph (requests, friends, blocks, invites, reports).
