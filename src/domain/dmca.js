@@ -451,14 +451,20 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
       delete pl.removed;
       await playlists.store.put(pl);
     }
+    const accountReviewRequired = [];
     for (const a of n.result?.uploaders ?? []) {
       const s = await social.get(P(a), `strike#${n.id}`);
       if (s) await social.put(P(a), `strike#${n.id}`, { ...s, status: "reversed", reversal: { at, by, reason: "counter-notice put-back", restoredSongs, heldSongs } });
+      if ((await social.get(P(a), "dmca-account"))?.terminated) {
+        const standing = await uploadsAllowed(a);
+        accountReviewRequired.push({ athlete: a, terminated: true, confirmedStrikes: standing.strikes, belowTerminationThreshold: standing.strikes < 3, reason: "Content put-back does not reinstate account/service access; separate human account review is required" });
+      }
       await notifyInbox(a, { kind: "dmca_restored", title: "Counter-notice reviewed", body: heldSongs.length ? "This notice's hold has ended. Other copyright holds still prevent access to some material. The strike for this notice was reversed." : "The original content is back in your library without reupload. The strike for this notice was reversed. Any account termination requires separate human reinstatement review.", link: TEXT.helpLink });
     }
     n.status = "restored";
     n.restoredAt = at;
-    n.log.push({ at, by, action: "restored", restoredSongs, heldSongs });
+    n.restoration = { restoredSongs, heldSongs, accountReviewRequired };
+    n.log.push({ at, by, action: "restored", restoredSongs, heldSongs, accountReviewRequired });
     await putNotice(n);
     return n;
   }
@@ -466,10 +472,14 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
   /** Nightly: restore notices whose counter-notice clock has run out without a lawsuit. @param {string} [by] */
   async function run(by = "dmca-nightly") {
     /** @type {string[]} */ const restored = [];
+    const accountReviewRequired = [];
     for (const n of await social.query("dmca", "notice#")) {
-      if (n.status === "counter_received" && n.counter?.validationVersion === 1 && !n.lawsuit && Date.parse(n.counter.restoreAfter) <= now() && addBusinessDays(Date.parse(n.counter.receivedAt), 10) <= now()) { await restore(n, by); restored.push(n.id); }
+      if (n.status === "counter_received" && n.counter?.validationVersion === 1 && !n.lawsuit && Date.parse(n.counter.restoreAfter) <= now() && addBusinessDays(Date.parse(n.counter.receivedAt), 10) <= now()) {
+        await restore(n, by); restored.push(n.id);
+        accountReviewRequired.push(...n.restoration.accountReviewRequired.map((r) => ({ noticeId: n.id, ...r })));
+      }
     }
-    return { restored };
+    return { restored, ...(accountReviewRequired.length ? { accountReviewRequired } : {}) };
   }
 
   return {

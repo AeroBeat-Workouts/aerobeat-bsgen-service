@@ -315,13 +315,27 @@ test("counter-notice disputes strike, forwards copy, and reverses retained strik
   assert.equal((await h.social.get("ath#u1", "strike#n-c")).status, "disputed");
   assert.deepEqual(await h.dmca.uploadsAllowed("u1"), { allowed: true, strikes: 0, limit: 3 });
   assert.deepEqual((await h.call("POST", "/v1/admin/dmca/run", "t-admin", {})).body.restored, [], "not yet");
+  // Synthetic prior termination fixture: put-back must never silently reinstate it.
+  await h.social.put("ath#u1", "dmca-account", { terminated: true, reason: "Synthetic prior human decision", log: [{ decision: "terminate", by: "prior-reviewer" }] });
   h.setNow(Date.parse("2026-12-24T13:00:00Z"));
-  assert.deepEqual((await h.call("POST", "/v1/admin/dmca/run", "t-admin", {})).body.restored, ["n-c"]);
+  const putBack = (await h.call("POST", "/v1/admin/dmca/run", "t-admin", {})).body;
+  assert.deepEqual(putBack.restored, ["n-c"]);
+  assert.equal(putBack.accountReviewRequired[0].noticeId, "n-c");
+  assert.equal(putBack.accountReviewRequired[0].athlete, "u1");
   assert.equal(await h.takedowns.get("upload", SHA), null);
   assert.equal((await h.social.get("ath#u1", "strike#n-c")).status, "reversed");
   assert.equal(h.lib.removed, null);
   assert.equal((await h.playlists.get("p")).status, "scheduled", "back in the archive");
-  assert.equal((await h.call("GET", "/v1/admin/dmca/notices/n-c", "t-admin", null)).body.status, "restored");
+  const restored = (await h.call("GET", "/v1/admin/dmca/notices/n-c", "t-admin", null)).body;
+  assert.equal(restored.status, "restored");
+  assert.equal(restored.restoration.accountReviewRequired.length, 1);
+  assert.equal(restored.restoration.accountReviewRequired[0].athlete, "u1");
+  assert.equal(restored.restoration.accountReviewRequired[0].belowTerminationThreshold, true);
+  assert.deepEqual(restored.log.at(-1).accountReviewRequired, restored.restoration.accountReviewRequired);
+  assert.equal((await h.call("GET", "/v1/me", "t-u1", null)).status, 403, "restored content is not restored account access");
+  assert.equal((await h.call("POST", "/v1/admin/dmca/accounts/u1", "t-admin", { decision: "reinstate", reason: "Human review after counter-notice reversal" })).status, 200);
+  assert.equal((await h.call("GET", "/v1/me", "t-u1", null)).status, 200, "access returns only after separate reviewed reinstatement");
+  assert.equal((await h.dmca.accountStatus("u1")).log.at(-1).decision, "reinstate");
 });
 
 test("a lawsuit notice stops put-back without fabricating a confirmed infringement", async () => {
