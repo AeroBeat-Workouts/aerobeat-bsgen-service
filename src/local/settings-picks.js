@@ -132,7 +132,7 @@ export function createLocalKv({ root, now = Date.now }) {
 /** Local social store (friends profiles and unique keys: codes, handles). @param {{root: string}} o */
 export function createLocalSocialStore({ root }) {
   const f = loader(join(root, "social.json"));
-  return {
+  const store = {
     /** @param {string} a */
     async getProfile(a) { return (await f.load()).profiles?.[a] ?? null; },
     /** @param {string} a @param {any} p */
@@ -159,4 +159,17 @@ export function createLocalSocialStore({ root }) {
     /** Count within a window (rate limits). @param {string} k @param {number} ttlSec */
     async bump(k, ttlSec) { const x = await f.load(); const c = (x.counters ??= {})[k]; const n = c && c.exp > Date.now() ? c.n + 1 : 1; x.counters[k] = { n, exp: c && c.exp > Date.now() ? c.exp : Date.now() + ttlSec * 1000 }; await f.save(x); return n; },
   };
+  // These read/modify/write operations share one file. Serialize them so concurrent
+  // HTTP decisions have the same conditional-claim behavior as the Dynamo store,
+  // without losing items or racing the temporary-file rename.
+  let tail = Promise.resolve();
+  for (const name of ["putProfile", "deleteProfile", "claim", "release", "put", "del", "bump"]) {
+    const operation = store[name];
+    store[name] = (...args) => {
+      const result = tail.then(() => operation(...args));
+      tail = result.then(() => {}, () => {});
+      return result;
+    };
+  }
+  return store;
 }

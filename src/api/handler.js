@@ -265,8 +265,8 @@ function normalizeMapId(r) {
           try {
             if (parts[2] === "reports" && request.method === "GET") return { status: 200, body: { reports: await graph.reports() } };
             if (parts[2] === "reports" && request.method === "POST" && parts[3]) {
-              if (!["open", "actioned", "dismissed"].includes(body.status)) throw new ServiceError("invalid_request", "status must be open, actioned or dismissed");
-              return { status: 200, body: await graph.closeReport(decodeURIComponent(parts[3]), body.status) };
+              // Finality and explicit punitive decisions are validated by the report domain.
+              return { status: 200, body: await graph.closeReport(decodeURIComponent(parts[3]), body, principal.subject, (a, snapshot) => friends.resetReportedHandle(a, snapshot)) };
             }
             if (typeof body.reason !== "string" || !body.reason.trim()) throw new ServiceError("invalid_request", "a reason is required");
             if (parts[4] === "handle-reset" && request.method === "POST") return { status: 200, body: await friends.resetHandle(decodeURIComponent(parts[3])) };
@@ -601,14 +601,21 @@ function normalizeMapId(r) {
       // GET/PUT /v1/friends/me (handle, on/off, share switches, searchable), POST /v1/friends/code/rotate.
       // Slice 3 (graph): POST /v1/friends/requests {code|handle|invite}, POST /v1/friends/requests/:athlete/accept|decline,
       // GET /v1/friends, DELETE /v1/friends/:athlete, POST|DELETE /v1/friends/:athlete/block, POST /v1/friends/invites,
-      // POST /v1/reports {athlete, reason}.
-      if (graph && ((parts[1] === "friends" && parts[2] !== "me" && parts[2] !== "code") || parts[1] === "reports")) {
+      // POST /v1/reports: authenticated athlete safety reports, or anonymous content reports.
+      if (graph && parts[1] === "reports" && !parts[2] && request.method === "POST") {
+        const principal = principalFromClaims(await resolveIdentity(token));
+        const a = principal && principal.subject !== "admin-token" ? principal.subject : null;
+        const body = /** @type {any} */ (request.body) ?? {};
+        if (!a && !(typeof body === "object" && Object.hasOwn(body, "category"))) throw new ServiceError("unauthenticated", "athlete reports need a signed-in account");
+        try { return { status: 201, body: await graph.report(a, body) }; }
+        catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+      }
+      if (graph && parts[1] === "friends" && parts[2] !== "me" && parts[2] !== "code") {
         const principal = principalFromClaims(await resolveIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const a = principal.subject, b = /** @type {any} */ (request.body) ?? {}, m = request.method;
         const target = parts[2] ? decodeURIComponent(parts[2]) : "";
         try {
-          if (parts[1] === "reports" && m === "POST") return { status: 201, body: await graph.report(a, b) };
           if (parts[2] === "requests" && m === "POST" && !parts[3]) {
             const r = await graph.request(a, b);
             // A brand-new account adding by invite link or code is referred by that athlete.

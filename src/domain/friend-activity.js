@@ -11,6 +11,7 @@
 
 export const REACTIONS = ["thumbs_up", "hundred", "high_five", "heart", "fire"]; // 👍 💯 🙌 ❤️ 🔥
 import { createHash } from "node:crypto";
+import { getFriendsModeration } from "./friends-moderation.js";
 
 // Activity ids start with the exact timestamp, so friends get an opaque workout id instead.
 export const workoutId = (/** @type {string} */ eventId) => createHash("sha256").update(String(eventId)).digest("base64url").slice(0, 12);
@@ -102,7 +103,7 @@ export function createFriendActivity({ social, score, playlistTitle, now = Date.
     const ids = (await social.query(P(a), "friend#")).map((x) => String(x.sk).slice(7));
     const rows = await Promise.all(ids.map(async (id) => {
       const p = await social.getProfile(id);
-      if (!p?.ageBand || !p.enabled) return null;
+      if (!p?.ageBand || !p.enabled || (await getFriendsModeration(social, id)).restricted) return null;
       return { id, p, s: await getSummary(id), handle: p.handle ? `${p.handle}#${p.number}` : null };
     }));
     return /** @type {{id: string, p: any, s: any, handle: string | null}[]} */ (rows.filter(Boolean));
@@ -112,7 +113,7 @@ export function createFriendActivity({ social, score, playlistTitle, now = Date.
     /** @type {Map<string, {from: string, emoji: string}[]>} */ const m = new Map();
     for (const r of await social.query(P(owner), "react#")) {
       const [, ev, from] = /** @type {RegExpMatchArray} */ (String(r.sk).match(/^react#(.+)#([^#]+)$/));
-      (m.get(ev) ?? m.set(ev, []).get(ev))?.push({ from, emoji: r.emoji });
+      if (!(await getFriendsModeration(social, from)).restricted) (m.get(ev) ?? m.set(ev, []).get(ev))?.push({ from, emoji: r.emoji });
     }
     return m;
   }
@@ -177,11 +178,12 @@ export function createFriendActivity({ social, score, playlistTitle, now = Date.
     /** React to a friend's workout (one per friend per workout; replaces). @param {string} a @param {string} owner @param {string} eventId @param {string | null} emoji */
     async react(a, owner, eventId, emoji) {
       await mustBeActive(a);
+      if (emoji === null) { await social.del(P(owner), `react#${eventId}#${a}`); return { reaction: null }; }
+      if ((await getFriendsModeration(social, a)).restricted) throw err("forbidden_tier", "Friends reactions are restricted after three confirmed moderation strikes.");
       if (owner === a) throw err("invalid_request", "you can't react to your own workout");
       if (!(await social.get(P(a), `friend#${owner}`))) throw err("provider_not_found", "no such workout");
       const op = await social.getProfile(owner); const s = await getSummary(owner);
-      if (!op?.share?.workouts || !(s?.recent ?? []).some((/** @type {any} */ r) => r.id === eventId)) throw err("provider_not_found", "no such workout");
-      if (emoji === null) { await social.del(P(owner), `react#${eventId}#${a}`); return { reaction: null }; }
+      if (!op?.enabled || !op?.share?.workouts || (await getFriendsModeration(social, owner)).restricted || !(s?.recent ?? []).some((/** @type {any} */ r) => r.id === eventId)) throw err("provider_not_found", "no such workout");
       if (!REACTIONS.includes(emoji)) throw err("invalid_request", `reaction must be one of ${REACTIONS.join(", ")}`);
       const n = await social.bump(`reacts#${a}#${dayOf(now())}`, 2 * 86_400);
       if (n > 200) throw err("rate_limited", "too many reactions today");

@@ -9,6 +9,8 @@
 
 import { randomBytes } from "node:crypto";
 import { currentBand, showCode } from "./friends.js";
+import { createReports } from "./reports.js";
+import { createFriendsModeration, getFriendsModeration } from "./friends-moderation.js";
 
 export const GRAPH_DEFAULTS = Object.freeze({
   "friends.max": 100,
@@ -27,6 +29,7 @@ const sec = (/** @type {number} */ ms) => Math.floor(ms / 1000);
 
 /**
  * @typedef {{getProfile: (a: string) => Promise<any>, owner: (k: string) => Promise<string | null>,
+ *   claim: (key: string, value: string) => Promise<boolean>,
  *   put: (pk: string, sk: string, d: any, exp?: number) => Promise<void>, get: (pk: string, sk: string) => Promise<any>,
  *   del: (pk: string, sk: string) => Promise<void>, query: (pk: string, prefix: string) => Promise<any[]>,
  *   scan: (prefix: string) => Promise<any[]>, bump: (k: string, ttlSec: number) => Promise<number>}} SocialItems
@@ -39,14 +42,17 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
   const P = (/** @type {string} */ a) => `ath#${a}`;
   const conf = async () => ({ ...GRAPH_DEFAULTS, ...(settings ? await settings.all() : {}) });
   const day = () => new Date(now()).toISOString().slice(0, 10);
+  const reports = createReports({ social, now });
+  const restricted = async (a) => (await getFriendsModeration(social, a)).restricted;
 
-  /** A profile that can take part: age answered and Friends on. @param {string} a */
-  async function active(a) { const p = await social.getProfile(a); return p?.ageBand && p.enabled ? p : null; }
-  /** @param {string} a */
-  async function mustBeActive(a) {
+  /** A discoverable participant; moderation does not rewrite privacy/profile choices. @param {string} a */
+  async function active(a) { const p = await social.getProfile(a); return p?.ageBand && p.enabled && !await restricted(a) ? p : null; }
+  /** Safety listing/actions remain available to restricted athletes. @param {string} a @param {boolean} [safety] */
+  async function mustBeActive(a, safety = false) {
     const p = await social.getProfile(a);
     if (!p?.ageBand) throw err("age_required", "age is required first");
     if (!p.enabled) bad("turn Friends on first");
+    if (!safety && await restricted(a)) throw err("forbidden_tier", "Friends are restricted after three confirmed moderation strikes. Safety actions and private fitness/music remain available.");
     return p;
   }
   /** @param {string} a @param {string} b */
@@ -65,7 +71,8 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
   async function resolveTarget(a, b) {
     if (typeof b?.code === "string") {
       await lookupLimit(a);
-      return social.owner(`code#${b.code.toUpperCase().replace(/[^A-Z0-9]/g, "")}`);
+      const who = await social.owner(`code#${b.code.toUpperCase().replace(/[^A-Z0-9]/g, "")}`);
+      return who && !await restricted(who) ? who : null;
     }
     if (typeof b?.handle === "string") {
       const me = await social.getProfile(a);
@@ -77,11 +84,11 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
       if (!who) return null;
       const p = await social.getProfile(who);
       // Teens and athletes who turned search off can't be found by handle.
-      return p && p.searchable && currentBand(p, now()) !== "teen" ? who : null;
+      return p && p.searchable && p.handle?.toLowerCase() === m[1].toLowerCase() && p.number === m[2] && currentBand(p, now()) !== "teen" && !await restricted(who) ? who : null;
     }
     if (typeof b?.invite === "string") {
       const inv = await social.get(`invite#${b.invite}`, "invite");
-      if (!inv || inv.usesLeft <= 0) return null;
+      if (!inv || inv.usesLeft <= 0 || await restricted(inv.athleteId)) return null;
       if (inv.athleteId !== a) await social.put(`invite#${b.invite}`, "invite", { ...inv, usesLeft: inv.usesLeft - 1 }, inv.exp);
       return inv.athleteId;
     }
@@ -135,6 +142,7 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
     /** @param {string} a @param {string} from */
     async accept(a, from) {
       await mustBeActive(a);
+      if (await restricted(from)) throw err("provider_not_found", "no such request");
       const c = await conf();
       if (!(await social.get(P(a), `in#${from}`))) throw err("provider_not_found", "no such request");
       if ((await social.query(P(a), "friend#")).length >= Number(c["friends.max"])) bad("you have the most friends allowed");
@@ -168,10 +176,11 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
 
     /** Friends and pending requests, with public profile fields only. @param {string} a */
     async list(a) {
-      await mustBeActive(a);
+      await mustBeActive(a, true);
       const card = async (/** @type {string} */ id) => {
         const p = await social.getProfile(id);
-        return { athleteId: id, handle: p?.handle ? `${p.handle}#${p.number}` : null, active: Boolean(p?.ageBand && p.enabled) };
+        const hidden = await restricted(id);
+        return { athleteId: id, handle: !hidden && p?.handle ? `${p.handle}#${p.number}` : null, active: Boolean(p?.ageBand && p.enabled && !hidden) };
       };
       const ids = (/** @type {any[]} */ xs, /** @type {string} */ pre) => xs.map((x) => ({ id: String(x.sk).slice(pre.length), at: x.since ?? x.at }));
       const friends = ids(await social.query(P(a), "friend#"), "friend#");
@@ -185,23 +194,16 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
       };
     },
 
-    /** @param {string} a @param {any} body */
-    async report(a, body) {
-      if (!REPORT_REASONS.includes(body?.reason)) bad(`reason must be one of ${REPORT_REASONS.join(", ")}`);
-      if (typeof body?.athlete !== "string" || body.athlete === a) bad("athlete is required");
-      const n = await social.bump(`report#${a}#${day()}`, 2 * 86_400);
-      if (n > 20) throw err("rate_limited", "too many reports today");
-      const id = `${new Date(now()).toISOString()}#${randomBytes(3).toString("hex")}`;
-      await social.put(`report#${id}`, "report", { id, reporter: a, target: body.athlete, reason: body.reason, at: new Date(now()).toISOString(), status: "open" });
-      return { reported: true };
-    },
-    async reports() { return (await social.scan("report#")).filter((r) => r.sk === "report").map(({ pk: _p, sk: _s, ...r }) => r).sort((x, y) => String(y.at).localeCompare(String(x.at))); },
-    /** @param {string} id @param {string} status */
-    async closeReport(id, status) {
-      const r = await social.get(`report#${id}`, "report");
-      if (!r) throw err("provider_not_found", "no such report");
-      await social.put(`report#${id}`, "report", { ...r, status });
-      return { ...r, status };
+    /** Legacy safety reports require identity; ordinary content reports may be anonymous.
+     * @param {string | null} a @param {any} body */
+    async report(a, body) { return reports.submit(a, body); },
+    async reports() { return reports.list(); },
+    /** The authenticated handler supplies the actual safe-reset operation.
+     * @param {string} id @param {any} body @param {string} [actor]
+     * @param {(a: string, snapshot: any) => Promise<{reset: boolean}>} [resetReportedHandle] */
+    async closeReport(id, body, actor = "admin", resetReportedHandle) {
+      const moderation = createFriendsModeration({ social, now, resetReportedHandle: resetReportedHandle ?? (async () => { throw err("invalid_request", "reported handle reset is not configured"); }) });
+      return moderation.closeReport(id, typeof body === "string" ? { status: body } : body, actor);
     },
 
     /** Friend ids regardless of Friends on/off (deletion). @param {string} a */
