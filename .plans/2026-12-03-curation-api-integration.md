@@ -1,36 +1,36 @@
-# Curation API integration — second 0.1.3 server batch
+# Curation and social API delivery — 0.1.3 backend
 
-Status: DEPLOYED and relevant installed checks completed, 2026-12-03 10:00 ET. The scheduled-date positive write still waits for normal replacement approval.
+Status: backend DEPLOYED; 2026-12-03 10:32 ET. Live code: servicef088ab9/vendorbe2fc95, worker template58. Later vendor2c968ad changes test labels only. No more backend deployment is in flight.
 
-## Installed boundary
+## Current decision and next check
 
-The live API is service8d44d71/vendorf7bb964, worker template57. Copyright site0aec7ab is unchanged. Deploy jobbash-7 exited0; vendor30/30 and post-deploy package guard244/244 passed. This live batch includes birthday, Fixed activity, title metadata, public DMCA, celebration, date move and canonical NPS. Reports/moderation98b30eee is integrated in source and its actual Lambda assembly passed, but is NOT deployed yet. Shared-song audio is not included or enabled.
+The approved API changes are live. Friends Lead ce35 owns genuine public report/moderation proof on its Center-approved SparkB slot through11:00. Curator f5bc owns the normal candidate/reviewer workflow. The API Lead owns final publishing only after Derrick approves the new content. Do not change either original calendar entry prematurely.
 
-All20 earlier approved playlists remain scheduled. The six title renames used the supported route and preserved content/review history. First-batch genuine birthday/Fixed proof73 assertions/37HTTP and the single public DMCA receipt/reject test remain historical evidence; the current native tracker identifies which build each result covers.
+Live required acceptance is in session6364dc40, not a second table in this plan. Existing keys include birthday-self-only-day-local-api, fixed-premium-activity-no-adaptive-local-api, playlist-title-only-admin-local-api, public-notice-received-operator-review, public-released-playlist-locator, celebration-approved-two-exceptions-installed, curation-canonical-nps-installed and scheduled-playlist-date-move-installed. Later reports/revision rows track their own installed evidence. Historical39d/8d results must not be presented as fresh f088 results.
 
-## Actual installed checks
+## Delivered and checked
 
-Parent jobbash-8 exited0 against the real API:
+- Celebration permits only the approved minimum-minutes and repeated-artist/composer exceptions. Actual Alien Signal flag200 preserved every other field/prior log and remained draft; its real check passed. The Curator independently checked/submitted it. Jan28 Move Mix remains in place; its later Feb1 move waits normal replacement approval. Actual same-date200/occupied-date400 checks preserved the entire record and calendar. Positive date movement is still pending.
+- Canonical source NPS is live: Standard Expert, Hard only if Expert is absent; opener lowest/second-lowest, each<=6.0NPS, absolute upstep<=1.6NPS, hardest not last. Actual generated Alien Signal and Dec29 checks passed. No BPM or inferred-target substitute is used.
+- Reports/moderation5a584986 is integrated and deployed, including the new-sharing-only restriction; existing sharing access/unsharing and ordinary exercise remain intact. Source293 plus later revision regressions passed. Friends owns the remaining installed public form/moderation journey.
+- Revision association is live. The real original is **daily-2026-12-29-release**, not the old Year in Rock draft daily-2026-12-29. Candidate daily-2026-12-29-celebration-revision contains c7b2/11d08/e7c1/72cd. Parent used supported draft save to add its missing date2026-12-29, retaining all other content/checks/flag/history, then supported PUT/revision200 to link only that original. Actual curator/check200 passed with no failed rows. The original's entire scheduled record remained unchanged and the candidate was not approved or replaced. Curator received the live route.
+- Linked publication uses one DynamoDB transaction for candidate scheduled/original archived/calendar switched. It retains the original and its audit. Parent found and fixed a post-swap check regression before deployment; closed/historical revision links now use ordinary checks and still detect other repeats. A real publication transaction is **not yet claimed**: it waits final Derrick approval.
+- Current source303/303, retained loopback HTTP57/57, social132checks/104requests, revision20requests and vendor51/51 passed;14 AWS-emulator-only cases were explicitly unavailable, not passed. Matching real Lambda build/Node syntax passed. Both deployed batches passed package guard244/244. Native AWS transaction serialization was tested; no real replacement was performed.
 
-- Set the approved celebration flag on exact Alien Signal candidate4b4/80b/2eece. Asserted all non-flag fields and the prior audit log unchanged; status remained draft. The recorded reason quotes Derrick's Dec3 08:20 exception approval.
-- Ran the real check as curator:200, passed=true, failed=[]. Standard source metrics were Expert4.057, Hard4.087 and Expert0.893. Warm-up, absolute upsteps,6.0NPS ceiling and hardest-not-last passed. Only minimum minutes and repeated composer were explicitly labelled exceptions. Generated charts/audio/other gates passed.
-- Exercised the real Move Mix same-date operation:200 with the entire playlist unchanged. An occupied Jan29 destination returned400. A second same-date call confirmed unchanged playlist/calendar ownership. No real date change was made. Jan28 stays occupied until Alien Signal clears normal reviewer/Derrick approval.
+## Current installed regression and website
 
-Curator received the live DTO and independently checked/submitted Alien Signal. The actual Feb1 move remains a later authorized user operation, not a claimed positive installed-move pass.
+Actual final-backend regression passed73 assertions/37HTTP using disposable genuine Cognito accounts and the supported authoritative tier endpoint. Paid/free/spoof/downgrade, birthday privacy and safety, Automatic and Fixed isolation passed. All owned Cognito/account/activity/rating/social rows were removed and absence verified. Report: vendor ops/evidence/api-013-installed-proof-f088ab9.json. The original39d evidence remains separately retained.
 
-## Reviewed source evidence
+Current relevant smokes also passed: closed synthetic copyright receipt/legal fields/audit retained, protected GET401, invalid public notice400, anonymous released locator200/four metadata-only songs and future404, title no-op identical and extra-field400. No second valid copyright submission or disruptive quota burst was made. Earlier actual six title renames remain original positive evidence; the function is unchanged.
 
-Celebratione28f5a4, move9060280/cd9e487 and NPS9dcbe54 were integrated as e0703a3/b933081/22b2bb0/6a28027. Parent resolved only overlapping route/type/README insertions. Source266/266 plus seams/taxonomy and actual local HTTP57/57 passed. The local runner uses declared metadata/chart-miss fixtures; it never claims missing generated charts passed.
+Report folder publication is complete: only index.html/report.css/report.js from websiteecb39af (identical to76f135b), correct MIME/no-cache/byte match. Scoped invalidationI4K207PWREGOWCIVNNEAR19POH completed. Existing auth/legal dependencies were GET-verified, not uploaded. Publication evidencebc8114d is on review/report-publication-ecb39af. Friends owns the actual single public report submission/browser proof. Copyright source0aec7ab and the game root were untouched.
 
-Evidence: evidence/api-013/curation-combined-check.txt and curation-local-http.txt; runner scripts/e2e-api-013-local.mjs. Native acceptance belongs to session6364dc40: celebration-approved-two-exceptions-installed, curation-canonical-nps-installed and scheduled-playlist-date-move-installed. Native build8d44/f7bb stales the earlier39d evidence; do not treat historical results as new-build acceptance without relevant checks.
+## Remaining boundaries and follow-ups
 
-## Remaining work
+1. Finish Friends' actual installed proof and record its results. Never substitute the source HTTP suite for this journey.
+2. After normal reviewer/Derrick approval, perform the authorized Jan28 Move Mix→Feb1 move and/or Dec29 atomic revision publication through supported routes. Do not raw-write, delete originals, borrow approval, or force failed checks.
+3. Shared-audio service de19728/clientdada4ba0/vendor7c84025 is a separate reviewed handoff, not included or enabled. Both flags must remain OFF until Derrick legal clearance. No production ingestion/delivery switch is authorized.
+4. Supported exact-job worker sourcef1750bf/e206040 and vendorbb12d4f remain a later canonical integration; their bounded3-job Spark run already completed. No worker/refill is authorized. All owned Sparks were returned.
+5. Original mw7f song-title/artist editing remains distinct from the completed playlist-title route. The inherited concurrent profile-write follow-up da54-fpn remains nonblocking.
 
-1. Publish only reviewed/tested later server work. Social5a584986 is integrated as98b30eee:293 source cases, actual reports HTTP132checks/104requests and existing HTTP57 passed; actual vendor/Lambda build and Node syntax passed. Its installed proof waits for deployment and the Friends Lead.
-2. Playlist-revision Beadhyh0 is a separate isolated slice: exclude only a controlled same-date original, then atomically archive original/schedule candidate/repoint calendar on normal Derrick approval. Parent review found a post-swap check regression and requested one bounded fix before publication. No production association/replacement occurred.
-3. Review default-OFF shared-audio de19728/clientdada4ba0/vendor7c84025 separately. Keep both flags OFF until Derrick legal clearance. Do not silently include unreviewed code or enable ingestion/delivery.
-4. Refresh relevant old API regression evidence after the final reviewed backend batch, retaining the original synthetic copyright audit rather than submitting duplicates.
-
-The three Metroid charts are generated and authenticated delivery/hash/decoded-byte checks passed. SparkB claim153a7787740a4928af1adf25a1667d16 was released09:13; no worker or timeout remains. No restart/refill is authorized. Scheduled moves retain their documented three-write limitation; linked revision replacement must use its distinct native transaction.
-
-Beads: e1jg celebration,3ud2 move,0nli NPS. Original mw7f song-title/artist metadata remains distinct from the completed playlist-title operation.
+Beads: e1jg celebration,0nli NPS,3ud2 move,hyh0 revisions; Friends owns its report/moderation Beads. All20 prior playlists remain scheduled. The three Metroid packages were genuinely generated and authenticated delivery/hash/decoded-byte checks passed. Scheduled moves retain their documented non-atomic limitation; linked replacements use the distinct atomic store operation.

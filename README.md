@@ -152,7 +152,7 @@ AeroBeat, the AeroBeat logo and AeroBeat art are trademarks of Gambit Games LLC.
 - **Chart sanity in the pipeline:** small overshoots past the audio are trimmed; anything else fails the job.
 - **My Music (paid):** a private song library from file uploads (size-locked presigned PUT, then `complete`) or YouTube links (home-network relay); each song is `upload:<sha256>` and its charts are shared by hash. Personal playlists shared with friends; limits in server settings (`music.*`); repeat copyright strikes return `uploads_disabled`. Routes `/v1/me/rights`, `/v1/music…`, audio via `GET /v1/maps/upload/:sha/audio`. Code: `src/domain/music.js`. Plan: `aerobeat-web-assembly/.plans/2026-12-02-my-music.md`.
 
-## Fixed difficulty (isolated review contract)
+## Fixed difficulty (server contract)
 
 `POST /v1/activity` (and the existing `/v1/plays` alias) accepts
 `difficulty: {mode: "automatic"}` or
@@ -168,8 +168,7 @@ Fixed runs still record exercise, minutes, scores, calories, streaks, workouts a
 community activity. Supplied rating/sections never update adaptive ratings, section
 counts or blend weights, and the response returns the current rating unchanged.
 Later Automatic runs exclude fixed minutes from rating blend weights. Automatic
-rating behavior is otherwise unchanged. This is handler/domain proof only; main
-and production remain frozen pending parent integration and installed checks.
+rating behavior is otherwise unchanged.
 
 Playlist Options remain client-local by approved design: there are no server
 Options calls and no customer need for a new endpoint or store. The host binds
@@ -178,7 +177,7 @@ into activity. Client integration makes a downgraded account's effective option
 Automatic and handles the server's fixed-activity 403. Existing capture/region
 preferences are unchanged.
 
-## Playlist title metadata (isolated review contract)
+## Playlist title metadata (server contract)
 
 `PATCH /v1/admin/playlists/:id` accepts exactly `{title: string}` for an
 `approved`, `derrick_pending` or `scheduled` playlist. Existing admin authentication
@@ -191,10 +190,9 @@ log entry change: the entry records `oldTitle`, `newTitle`, actor (`by`), time (
 and unchanged `from`/`to` status. Songs, maps, order, date/calendar, checks, review
 evidence and all other fields stay unchanged. An identical trimmed title returns
 200 without a write or log entry. This is not a draft-replacement or song-metadata
-route. Main/API/deployment remain frozen; six pending production renames stay held
-until authorized deployment and installed proof.
+route.
 
-## Controlled celebration playlists (isolated review contract)
+## Controlled celebration playlists (server contract)
 
 `PUT /v1/admin/playlists/:id/celebration` accepts exactly
 `{enabled: boolean, reason: string}` through the existing admin authorization.
@@ -218,11 +216,9 @@ fails above the configured maximum. False uses the normal rubric. Song counts,
 chart readiness/sanity, audio, explicit content, reuse, BPM spread, NPS curve and all existing theme,
 copyright and review requirements are unchanged. This operation does not grant a
 review approval or automatically rerun checks. Historical reports remain readable;
-run fresh checks through the normal curator/reviewer workflow. This slice has only
-isolated handler/domain proof; parent integration and real HTTP/installed proof are
-separate. Main and deployment remain frozen, with no real playlist flags changed.
+run fresh checks through the normal curator/reviewer workflow.
 
-## Scheduled playlist date move (isolated review contract)
+## Scheduled playlist date move (server contract)
 
 `POST /v1/admin/playlists/:id/move` accepts exactly
 `{date: "YYYY-MM-DD", reason: string}` with existing admin authentication and
@@ -246,17 +242,16 @@ and one appended log entry change. The entry records `oldDate`, `newDate`, `by`,
 order, themes, approvals, checks, evidence and earlier audit entries stay intact.
 No replacement playlist or review reset is involved.
 
-The existing store seam has no transaction or conditional writes. The move writes
+This date-move operation does not use a transaction or conditional writes. It writes
 the destination, then playlist/date/audit, then clears the source. A write failure
 returns 500 and stops; it can leave a partial move requiring operator inspection.
 There is no blind rollback or automatic repair. Concurrent calendar/playlist edits
 can race the preflight checks; serialize curator writes operationally. A failed
-request is not evidence that nothing changed. No new database or transaction layer
-is added. Parent owns real HTTP proof; installed proof remains pending. Main and
-deployment stay frozen. The actual Jan 28 Move Mix → Feb 1 move remains held until
-the supported route is deployed and its spacing is reviewed.
+request is not evidence that nothing changed. This operation is distinct from the
+atomic linked-revision replacement below. Coordinate the approved replacement and
+spacing before making a real calendar move.
 
-## NPS workout curve (isolated review contract)
+## NPS workout curve (server contract)
 
 Mechanical playlist checks use the source Standard Expert chart's notes per second
 (NPS), or Standard Hard only if Expert is absent. The internal song-info DTO carries
@@ -276,9 +271,7 @@ Checks fetch provider metadata fresh through the existing handler. Converted bun
 currently expose Flow/Boxing targets but no source Standard NPS metric. YouTube and
 uploads therefore fail meaningfully when that metric is unavailable; no value is
 inferred from BPM or invented from gameplay targets. Existing source/audio metadata
-gaps for those providers are unchanged. Handler/domain and live read-only provider
-proof are not deployment acceptance; parent integration and local HTTP proof remain
-separate.
+gaps for those providers are unchanged.
 
 ## Playlist check network budget
 
@@ -411,7 +404,7 @@ What athletes see:
 
 Settings: `dmca.strikeLimit` (3), `dmca.strikeWindowDays` (365), `dmca.counterBusinessDays` (10), `dmca.replacementGapDays` (14).
 
-## Controlled playlist revisions (isolated review)
+## Controlled playlist revisions (server contract)
 
 `PUT /v1/admin/playlists/:candidate/revision` accepts exactly
 `{revises: "originalId", reason: "operator explanation"}`. Existing admin identity
@@ -452,7 +445,7 @@ no sequential fallback. Stale state/ownership fails without partial replacement.
 The older unlinked scheduling and date-move behavior is deliberately unchanged;
 the move route remains non-atomic as documented above.
 
-Plan: `.plans/2026-12-03-playlist-revisions.md`. Tests use synthetic local identities
-and loopback HTTP; this is not deployed/installed acceptance. No real association,
-replacement or approval was performed. Parent owns deployment review and installed
-association proof. The real Dec 29 revision still needs Derrick's final approval.
+Implementation plan: `.plans/2026-12-03-playlist-revisions.md`. Current deployment
+and installed checks are recorded in `.plans/2026-12-03-curation-api-integration.md`.
+A linked draft is not approval: the real Dec 29 revision still needs Derrick's final
+approval before the replacement transaction is requested.
