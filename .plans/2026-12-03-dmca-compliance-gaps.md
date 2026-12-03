@@ -46,7 +46,7 @@ Existing outbound legal emails get stable subject tag [AeroBeat-DMCA]. The form
 currently returns an on-page ID/status receipt, not an outbound email confirmation;
 do not claim an email acknowledgment exists or silently add public email sending.
 
-## Current source and actual installed state — December3 16:30 ET
+## Checkpoint — original four verified December3 16:33 ET; C pending
 - Frozen APIa157c3d/vendor96172dc deployed Active/Successful, template60 and ZIP
   verified by owner; installed guard248/248. Source normal319/319 and HTTP22/22
   passed. Core3014e28 exact protected restore shares due/full-counter/court guards
@@ -63,11 +63,14 @@ do not claim an email acknowledgment exists or silently add public email sending
   Gmail inbox proof. Helper matches actual accepted MessageId to persisted Delivery.
   Approved DMCA-only enabled/ready TRUE readback; generic email/SMS FALSE, all other
   settings unchanged, no old untagged queue drain. Normal nightly dispatch remains.
-- Legal161 was published, but its older deletion sentence contradicted retention.
-  Minimal278159d clarifies removal from active service/retained inaccessible copies;
- 11/11 passed, pushed and narrow HTML refresh delegated. Independent final GET is
-  next. Handler/music ownership remains ForYouc726, not this lane. bsgen's current
-  main API16:15–16:35 window is held; no further API deploy needed for legal/C.
+- Final legal278159d is LIVE and independently verified Dec3 16:33 ET: both
+  copyright paths200/10299bytes, exact source SHA
+  ce08e10a00cd2aed1181cf8b290d211b44f6ad945703879b964424c4c8c95b4e;
+  all8 policy/privacy assertions true on each. Source11/11 passed. This removes
+  the earlier161 deletion-vs-retention contradiction. The original four required
+  installed outcomes are complete; the added C watchdog remains open. Native
+  tracker is authoritative. Handler/music ownership remains ForYouc726 and all
+  credentialed deployments remain bsgen-owned; no API change needed for C.
 - Coordinator confirms SES production access approved Dec2, not sandbox; bsgen
   can read back the nonsecret ProductionAccessEnabled boolean before Google setup.
 - cp6i source READY: inbound2bed609, dual metadata queryd30488c, local poll/ack
@@ -92,11 +95,11 @@ timely-human-review, copyright-watchdog. Beads/plan link these keys rather than
 copying a live matrix. Capture actual public policy/protected queue when a browser
 slot is available; no redesign/mockup/new dashboard scope exists.
 
-Next executable step: after publisher confirms278 refresh, independently GET both
-copyright HTML paths and assert the final approved copy. Record native original-four
-outcomes; backend143 proof is complete and does not need rerunning for this copy fix.
-Then bsgen provisions/verifies metadata-only receiving and Query-only reader; the
-Coordinator arms the15-minute timer only after an actual metadata query works.
+The original four installed outcomes are complete. Next executable step: bsgen
+provisions/verifies metadata-only receiving and Query-only reader, then proves one
+owned incoming/forwarded message. Coordinator arms the15-minute timer only after
+an actual metadata query works. Backend143 and final public copy have passed;
+no repeat backend run is needed for the completed copy-only clarification.
 
 Use the published registered-agent Gambit Gmail first, optional existing AeroBeat
 Gmail second (vendor docs73b40a3 corrected earlier AeroBeat-only instructions).
