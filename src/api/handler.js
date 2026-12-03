@@ -17,6 +17,7 @@ import { ServiceError, toClientError } from "../domain/errors.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
 import { normalizeEvent, popularity, forYou, communityTotals } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
+import { summarizeReviewQueue } from "../domain/dmca-review.js";
 import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
 import { randomUUID, createHash } from "node:crypto";
 
@@ -315,6 +316,7 @@ function normalizeMapId(r) {
           const b = /** @type {any} */ (request.body) ?? {};
           const id = parts[4] ? decodeURIComponent(parts[4]) : "";
           try {
+            if (parts[3] === "review-queue" && parts.length === 4 && request.method === "GET") return { status: 200, body: summarizeReviewQueue(await dmca.list()) };
             if (parts[3] === "notices") {
               if (request.method === "POST" && !id) return { status: 200, body: await dmca.receive(b, by) };
               if (request.method === "GET" && !id) return { status: 200, body: { notices: await dmca.list() } };
