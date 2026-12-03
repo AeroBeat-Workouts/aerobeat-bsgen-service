@@ -90,7 +90,7 @@
  * both publishing a result.
  * @typedef {object} QueueStore
  * @property {(item: {intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number}) => Promise<WorkItem>} enqueue
- * @property {(options: {leaseMs: number, now?: number}) => Promise<WorkItem | null>} claim
+ * @property {(options: {leaseMs: number, now?: number, minPriority?: number, jobIds?: string[]}) => Promise<WorkItem | null>} claim
  * @property {(id: string, leaseId: string) => Promise<void>} complete
  * @property {(id: string, leaseId: string, error: string) => Promise<void>} fail
  * @property {(id: string, leaseMs: number, now?: number) => Promise<WorkItem | null>} heartbeat

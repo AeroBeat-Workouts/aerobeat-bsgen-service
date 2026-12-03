@@ -67,6 +67,11 @@ rejected, which cost a failed delivery.
 
 ## Queue and leases
 
+`pipeline.processNext({ jobIds: [...] })` forwards optional explicit job selection
+to the queue adapter. The AWS adapter filters candidates before leasing; `[]`
+allows no work, while omission preserves normal priority selection. This is used
+by bounded Spark workers, not a new API or scheduling mode.
+
 Generation takes minutes, so workers can die mid-run. Each work item carries a lease
 with a fencing token. `complete` and `fail` reject a stale lease, which is what stops
 two workers from both publishing a result for the same map. `heartbeat` extends a live
