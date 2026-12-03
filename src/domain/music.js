@@ -3,10 +3,11 @@
 // Plan: aerobeat-web-assembly/.plans/2026-12-02-my-music.md.
 //
 // - Songs are files the athlete uploads (browser -> S3 through a size-locked presigned PUT) or
-//   YouTube links fetched by the home-network relay. Validated bytes live once at
-//   `song-audio/<sha256>`; browser PUTs only reach isolated `library-staging/<athlete>/...` keys.
-// - Charts and audio are shared by hash (provider "upload"). `upload-meta/<sha>.json` tells
-//   the generator where the validated audio is. Old per-athlete keys promote on use.
+//   YouTube links fetched by the home-network relay. Audio is per athlete by default:
+//   `library-audio/<athlete>/<sha256>.<ext>`. Browser PUTs only reach isolated staging keys.
+// - Charts are shared by hash. With explicit sharedSongAudio clearance, audio is also shared
+//   at `song-audio/<sha256>` and old per-athlete keys promote on use. `upload-meta/<sha>.json`
+//   tells the generator where the validated audio is.
 // - Every new song counts as a pick against the daily new-song cap, like any other first pick.
 // - Playlists may be shared with friends of any tier; a friend plays the owner's copy.
 // - Tombstone-ready: `takedowns.get("upload", sha)` refuses a removed file, and `forDmca`
@@ -71,10 +72,11 @@ const ytId = (/** @type {string} */ u) => (String(u).match(/(?:v=|youtu\.be\/|sh
  *   settings?: {all: () => Promise<Record<string, unknown>>},
  *   takedowns?: {get: (provider: string, mapId: string) => Promise<unknown>},
  *   onQueued?: () => Promise<unknown>,
+ *   sharedSongAudio?: boolean,
  *   now?: () => number,
  * }} o
  */
-export function createMusic({ social, blobs, files, pipeline, picks, settings, takedowns, onQueued, now = Date.now }) {
+export function createMusic({ social, blobs, files, pipeline, picks, settings, takedowns, onQueued, sharedSongAudio = false, now = Date.now }) {
   // A stored null (or other non-number) falls back to the default rather than meaning 0.
   const conf = async () => { const c = /** @type {Record<string, any>} */ ({ ...MUSIC_DEFAULTS, ...(settings ? await settings.all() : {}) }); for (const k of Object.keys(MUSIC_DEFAULTS)) if (typeof c[k] !== "number") c[k] = /** @type {any} */ (MUSIC_DEFAULTS)[k]; return c; };
   const limitsFor = async (/** @type {string} */ tier) => {
@@ -140,14 +142,14 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     }
   }
 
-  /** Validate before writing a shared object; never give a client a PUT to this key.
-   * @param {any} e @param {Uint8Array} bytes */
-  async function promote(e, bytes) {
+  /** Validate before durable storage; shared storage requires explicit legal clearance.
+   * @param {string} a @param {any} e @param {Uint8Array} bytes */
+  async function promote(a, e, bytes) {
     await assertAvailable(e);
     const ext = sniffAudio(bytes);
     if (sha256(bytes) !== e.sha || bytes.byteLength !== e.bytes || !ext) throw err("audio_mismatch", "The file does not match its audio identity.");
-    const objectKey = `song-audio/${e.sha}`;
-    if (!(await blobs.has(objectKey))) await blobs.put(objectKey, bytes);
+    const objectKey = sharedSongAudio ? `song-audio/${e.sha}` : `library-audio/${a}/${e.sha}.${ext}`;
+    if (!sharedSongAudio || !(await blobs.has(objectKey))) await blobs.put(objectKey, bytes);
     return { ...e, objectKey, ext };
   }
 
@@ -156,6 +158,10 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
    * @param {string} a @param {any} e */
   async function storedEntry(a, e) {
     await assertAvailable(e);
+    if (!sharedSongAudio) {
+      if (e.objectKey === `song-audio/${e.sha}`) throw err("audio_unavailable", "Shared song audio is not enabled.");
+      return e;
+    }
     if (e.objectKey === `song-audio/${e.sha}`) return e;
     const bytes = await blobs.get(e.objectKey);
     if (!bytes) {
@@ -165,7 +171,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       if (current && current.state !== "uploading" && current.state !== "missing" && current.objectKey === `song-audio/${e.sha}` && await blobs.has(current.objectKey)) return current;
       throw err("audio_unavailable", "The file is missing; remove the song and add it again.");
     }
-    const next = await promote(e, bytes);
+    const next = await promote(a, e, bytes);
     await putEntry(a, next);
     await writeMeta(next);
     await blobs.delete(e.objectKey);
@@ -210,7 +216,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     const lim = await limitsFor(tier);
     if (bytes.byteLength > lim.maxFileBytes) return fail(`This song is too big (over ${Math.floor(lim.maxFileBytes / 1024 / 1024)} MB).`);
     if ((await usage(a)).bytes + bytes.byteLength > lim.maxBytes) return fail("Your library is out of space. Remove a song to add another.");
-    const e = await promote({ sha, song: `upload:${sha}`, title: clean(r.title || m.title) || "YouTube song", artist: clean(r.artist || m.uploader), ext, bytes: bytes.byteLength,
+    const e = await promote(a, { sha, song: `upload:${sha}`, title: clean(r.title || m.title) || "YouTube song", artist: clean(r.artist || m.uploader), ext, bytes: bytes.byteLength,
       source: "youtube", youtubeId: r.videoId, attestedAt: r.attestedAt, addedAt: iso(), state: "generating" }, bytes);
     await writeMeta(e);
     await putEntry(a, e);
@@ -318,10 +324,10 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       const fail = async (/** @type {string} */ m) => { await blobs.delete(e.objectKey).catch(() => {}); await social.del(P(a), `music#${e.sha}`); await social.del(`music#${e.sha}`, `own#${a}`); return bad(m); };
       if (bytes.byteLength !== e.bytes || sha256(bytes) !== e.sha) return fail("the uploaded file does not match its SHA-256; try again");
       if (!sniffAudio(bytes)) return fail("that file is not a recognised audio file");
-      const next = { ...await promote(e, bytes), state: "generating" };
+      const next = { ...await promote(a, e, bytes), state: "generating" };
       await writeMeta(next);
       await putEntry(a, next);
-      await blobs.delete(e.objectKey);
+      if (e.objectKey !== next.objectKey) await blobs.delete(e.objectKey);
       return publicSong(await generate(a, next, priority));
     },
 
@@ -474,7 +480,8 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
         /** @type {string[]} */ const athletes = [];
         /** @type {{owner: string, id: string}[]} */ const lists = [];
         const sharedWithSet = new Set();
-        const objects = new Map([[`song-audio/${sha}`, 0]]);
+        const objects = new Map();
+        if (await blobs.has(`song-audio/${sha}`)) objects.set(`song-audio/${sha}`, 0);
         for (const o of await social.query(`music#${sha}`, "own#")) {
           const athlete = String(o.sk).slice(4);
           const e = await entry(athlete, sha);
