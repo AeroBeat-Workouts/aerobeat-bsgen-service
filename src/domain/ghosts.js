@@ -54,6 +54,18 @@ export function createGhosts({ social, blobs, files, graph, now = Date.now }) {
     return { ghostId: row.ghostId, athleteId: row.owner, name: p?.handle ? `${p.handle}#${p.number}` : "Athlete", score: row.score, format: row.format, schemaVersion: row.schemaVersion, compatibleIdentity: row.compatibleIdentity };
   };
   return {
+    // Actual account removal only. Friends profile/reset actions deliberately do not call this.
+    async forget(a) {
+      for (const pointer of await social.query(P(a), "ghost#")) {
+        const row = await read(pointer.ghostId);
+        if (!row || row.owner !== a) continue;
+        await social.put(`ghost#${row.ghostId}`, "withdrawn", { at: new Date(now()).toISOString() });
+        await blobs.delete(row.pendingKey);
+        await blobs.delete(row.objectKey);
+        await social.del(`ghost#${row.ghostId}`, "meta");
+        await social.del(P(a), `ghost#${row.ghostId}`);
+      }
+    },
     async list(a) {
       const ghosts = [];
       for (const pointer of await social.query(P(a), "ghost#")) {

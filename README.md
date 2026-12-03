@@ -50,7 +50,16 @@ Finalization copies validated bytes to the published key so an outstanding PUT
 cannot replace them. Social records are `ghost#<id>/meta`, `ghost#<id>/withdrawn`
 and owner `ath#<id>/ghost#<ghostId>` index entries. Withdrawing intentionally keeps
 bytes for already-issued URL expiry; it is not immediate physical account erasure.
-No production storage lifecycle is configured by this slice.
+`ghosts.forget(athlete)` is different: actual account removal first withdraws every
+indexed run, deletes its pending and published private objects, then deletes its
+full metadata and owner index. Only an opaque ghost-ID withdrawal timestamp remains,
+without athlete identity, score, compatibility or movement. The handler calls it
+explicitly in the actual under13/account-removal branch, alongside achievements
+cleanup. It is **not** part of generic Friends deletion: both self-service and admin
+Friends-only resets retain private owner recordings, while current-Friends access
+naturally stops. Other actual account-removal adapters must call forget explicitly.
+Existing object PUT grants cannot be individually recalled by this domain; their
+normal one-hour expiry still applies. No new storage policy or lifecycle is configured.
 
 Local composition: `createLocalPrivateFiles({blobs,origin,now?})` supplies the same
 private-file seam and `handle(req,res)` for a loopback HTTP host. It creates no

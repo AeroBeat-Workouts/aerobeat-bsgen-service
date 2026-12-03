@@ -20,7 +20,8 @@ const compatibleIdentity = { package: "synthetic-package", variant: "original", 
 async function boundary(run) {
   const root = await mkdtemp(join(tmpdir(), "ghosts-http-"));
   const social = createLocalSocialStore({ root }), blobs = createLocalBlobStore({ root: join(root, "blobs") });
-  const graph = createFriendGraph({ social }), friends = createFriends({ social });
+  const removed = [];
+  const graph = createFriendGraph({ social }), friends = createFriends({ social, removeAccount: async id => { removed.push(id); } });
   let clock = Date.now(), origin;
   const identities = { owner: { subject: "owner", tier: "paid", verified: true }, friend: { subject: "friend", tier: "paid", verified: true }, free: { subject: "free", tier: "free", verified: true }, stranger: { subject: "stranger", tier: "paid", verified: true }, admin: { subject: "friend", tier: "admin", verified: true } };
   const files = createLocalPrivateFiles({ blobs, origin: () => origin, now: () => clock });
@@ -53,7 +54,7 @@ async function boundary(run) {
       const r = await call("POST", "/v1/ghosts", "owner", body);
       return { ...r, bytes, request: body };
     };
-    await run({ call, create, social, graph, friends, blobs, identities, reload, advance: ms => { clock += ms; } });
+    await run({ call, create, social, graph, friends, blobs, identities, reload, removed, advance: ms => { clock += ms; } });
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await rm(root, { recursive: true, force: true }); }
 }
 const path = id => `/v1/ghosts/${id}`;
@@ -154,6 +155,42 @@ test("owner lists durable IDs after reload/downgrade and Friends off, then withd
   assert.deepEqual((await call("GET", "/v1/ghosts")).body.ghosts.map(g => g.ghostId), [pending.body.ghostId]);
   assert.equal((await call("DELETE", path(pending.body.ghostId))).status, 200);
   assert.deepEqual((await call("GET", "/v1/ghosts")).body, { ghosts: [] });
+}));
+
+test("only actual account removal erases ghost metadata/objects; self and admin Friends resets retain own records", async () => boundary(async ({ call, create, social, blobs, removed, reload }) => {
+  const c = await create(), id = await uploadComplete(call, c);
+  const pending = await create(undefined, { requestId: "erase-pending" });
+  assert.equal((await fetch(pending.body.uploadUrl, { method: "PUT", body: pending.bytes })).status, 200);
+  const withdrawn = await create(undefined, { requestId: "erase-withdrawn" });
+  const withdrawnId = await uploadComplete(call, withdrawn);
+  assert.equal((await call("DELETE", path(withdrawnId))).status, 200);
+  const rows = await Promise.all([id, pending.body.ghostId, withdrawnId].map(g => social.get(`ghost#${g}`, "meta")));
+  const keys = rows.flatMap(row => [row.pendingKey, row.objectKey]);
+  const issued = (await call("GET", path(id), "friend")).body.downloadUrl;
+  assert.equal((await call("DELETE", "/v1/friends/me")).status, 200);
+  assert.equal((await call("GET", "/v1/ghosts")).body.ghosts.length, 2);
+  assert.equal((await call("GET", path(id))).status, 200);
+  assert.equal((await call("GET", path(id), "friend")).status, 404);
+  assert.ok(await blobs.get(rows[0].objectKey));
+  assert.equal((await call("DELETE", "/v1/admin/athletes/owner/social", "admin", { reason: "synthetic Friends-only reset" })).status, 200);
+  assert.equal((await call("GET", "/v1/ghosts")).body.ghosts.length, 2);
+  assert.ok(await social.get(`ghost#${withdrawnId}`, "meta"));
+  assert.ok(await blobs.get(rows[0].objectKey));
+  assert.deepEqual(removed, []);
+  const year = new Date().getUTCFullYear();
+  const under13 = await call("PUT", "/v1/me/age", "owner", { month: 1, year: year - 5 });
+  assert.equal(under13.status, 200); assert.equal(under13.body.band, "under13"); assert.deepEqual(removed, ["owner"]);
+  reload();
+  assert.deepEqual((await call("GET", "/v1/ghosts")).body, { ghosts: [] });
+  for (const row of rows) {
+    assert.equal(await social.get(`ghost#${row.ghostId}`, "meta"), null);
+    assert.ok(await social.get(`ghost#${row.ghostId}`, "withdrawn"));
+    assert.equal((await call("GET", path(row.ghostId))).status, 404);
+    assert.equal((await call("POST", path(row.ghostId) + "/complete")).status, 404);
+  }
+  for (const key of keys) assert.equal(await blobs.get(key), null, key);
+  assert.deepEqual(await social.query("ath#owner", "ghost#"), []);
+  assert.equal((await fetch(issued)).status, 404, "account erasure physically removes private recording");
 }));
 
 test("XR numeric upload passes same private HTTP flow and stays input-incompatible with camera", async () => boundary(async ({ call, create }) => {
