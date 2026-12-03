@@ -200,6 +200,10 @@ function normalizeMapId(r) {
             try { return { status: 200, body: await playlists.renameTitle(parts[3], request.body, by) }; }
             catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
           }
+          if (request.method === "PUT" && parts[0] === "v1" && parts.length === 5 && parts[4] === "celebration") {
+            try { return { status: 200, body: await playlists.setCelebration(parts[3], request.body, by) }; }
+            catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+          }
           if (request.method === "PUT" && parts[4] === "theme-notes") {
             try { return { status: 200, body: await playlists.setThemeNotes(parts[3], request.body, by) }; }
             catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
