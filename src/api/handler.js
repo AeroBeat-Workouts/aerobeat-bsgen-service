@@ -17,6 +17,7 @@ import { ServiceError, toClientError } from "../domain/errors.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
 import { normalizeEvent, popularity, forYou, communityTotals } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
+import { createForYouWorkouts } from "../domain/for-you-service.js";
 import { summarizeReviewQueue } from "../domain/dmca-review.js";
 import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
 import { randomUUID, createHash } from "node:crypto";
@@ -93,6 +94,8 @@ function normalizeMapId(r) {
     await activity.putPopularity("30d", rows);
     return rows;
   }
+  const forYouWorkouts = catalogMaps && activity && fetchSongInfo
+    ? createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular: popularRows }) : null;
   const isServed = (/** @type {string} */ song, /** @type {string | null} */ who, /** @type {string} */ via, /** @type {string | undefined} */ tier) => playlists ? playlists.isServed(song, who, via, tier) : Promise.resolve(false);
   const inline = options.inline ?? !usage;
   /** Delete every friends record for an athlete (self-service or admin). @param {string} id */
@@ -552,6 +555,13 @@ function normalizeMapId(r) {
           ...(rg ? { region: t.regions[rg] ? { code: rg, ...t.regions[rg] } : { code: rg, hidden: true } } : {}),
           ...(sg ? { song: { id: sg, ...((t.songs ?? {})[sg] ?? zero) } } : {}),
           ...(pl ? { playlist: { id: pl, ...(t.playlists[pl] ?? zero) } } : {}) } };
+      }
+
+      // Free algorithmic workout; legacy daily/archive routes remain unchanged.
+      if (request.method === "GET" && parts[1] === "workouts" && parts[2] === "for-you" && parts.length === 3 && forYouWorkouts) {
+        const me = await checkedIdentity(token);
+        const result = await forYouWorkouts.get(me?.subject ?? null);
+        return { status: 200, body: result, headers: { "cache-control": "private, no-store" } };
       }
 
       // GET /v1/playlists/mine  (paid) — the For You group
