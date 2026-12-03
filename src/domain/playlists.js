@@ -22,7 +22,7 @@ export const STATUS_FLOW = Object.freeze({
 
 /**
  * @typedef {{id: string, title: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number}[],
- *   status: keyof typeof STATUS_FLOW, date?: string, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string, oldTitle?: string, newTitle?: string}[]}} Playlist
+ *   status: keyof typeof STATUS_FLOW, date?: string, celebration?: boolean, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string, oldTitle?: string, newTitle?: string, oldCelebration?: boolean, newCelebration?: boolean}[]}} Playlist
  * @typedef {{put: (p: Playlist) => Promise<void>, get: (id: string) => Promise<Playlist | null>, all: () => Promise<Playlist[]>,
  *   setDay: (date: string, id: string | null) => Promise<void>, getDay: (date: string) => Promise<string | null>}} PlaylistStore
  */
@@ -93,6 +93,7 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
     /** Curation: create or replace a draft. @param {Omit<Playlist, "status" | "log">} p @param {string} by */
     async createDraft(p, by) {
       if (!p.id || !p.title || !Array.isArray(p.songs) || p.songs.length === 0) throw Object.assign(new Error("id, title and songs are required"), { code: "invalid_request" });
+      if (Object.hasOwn(p, "celebration")) throw Object.assign(new Error("celebration may only be set through the admin celebration route with an approval reason"), { code: "invalid_request" });
       const existing = await store.get(p.id);
       if (existing && existing.status !== "draft" && existing.status !== "changes_requested") throw Object.assign(new Error(`playlist ${p.id} is ${existing.status}`), { code: "invalid_request" });
       const log = [...(existing?.log ?? []), { at: new Date(now()).toISOString(), by, from: existing?.status ?? "none", to: existing?.status ?? "draft", reason: "draft saved" }];
@@ -104,7 +105,26 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
       // themeId: kebab-case theme catalog id (aerobeat-web-contracts playlistThemeFieldName).
       const themeId = typeof /** @type {any} */ (p).themeId === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(/** @type {any} */ (p).themeId) ? /** @type {any} */ (p).themeId : /** @type {any} */ (existing)?.themeId;
       if (/** @type {any} */ (p).themeId !== undefined && !themeId) throw Object.assign(new Error("themeId must be kebab-case, e.g. winter-holidays"), { code: "invalid_request" });
-      await store.put({ ...p, ...(themeNotes ? { themeNotes } : {}), ...(themeId ? { themeId } : {}), status: existing?.status ?? "draft", log });
+      await store.put({ ...p, ...(themeNotes ? { themeNotes } : {}), ...(themeId ? { themeId } : {}), celebration: existing?.celebration === true, status: existing?.status ?? "draft", log });
+    },
+
+    /** Operator-approved exception only; keep review history and status unchanged.
+     * @param {string} id @param {unknown} body @param {string} by */
+    async setCelebration(id, body, by) {
+      const b = /** @type {{enabled?: unknown, reason?: unknown} | null} */ (body);
+      if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).length !== 2 || !Object.hasOwn(b, "enabled") || !Object.hasOwn(b, "reason") || typeof b.enabled !== "boolean" || typeof b.reason !== "string") {
+        throw Object.assign(new Error("body must contain only enabled (boolean) and reason (string)"), { code: "invalid_request" });
+      }
+      const reason = b.reason.trim();
+      if (!reason || reason.length > 2000) throw Object.assign(new Error("approval reason must be 1–2000 characters after trimming"), { code: "invalid_request" });
+      const p = await store.get(id);
+      if (!p) throw Object.assign(new Error("no such playlist"), { code: "provider_not_found" });
+      if (!["draft", "changes_requested", "submitted", "approved", "derrick_pending", "scheduled"].includes(p.status)) throw Object.assign(new Error(`cannot set celebration in ${p.status}`), { code: "invalid_request" });
+      const oldCelebration = p.celebration === true;
+      if (oldCelebration === b.enabled) return p;
+      const updated = { ...p, celebration: b.enabled, log: [...p.log, { at: new Date(now()).toISOString(), by, from: p.status, to: p.status, reason, oldCelebration, newCelebration: b.enabled }] };
+      await store.put(updated);
+      return updated;
     },
 
     /** Rename a reviewed playlist without replacing content or reopening review.

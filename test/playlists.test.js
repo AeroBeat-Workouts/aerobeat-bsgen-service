@@ -9,14 +9,16 @@ import { createPlaylists } from "../src/domain/playlists.js";
 import { createApi } from "../src/api/handler.js";
 
 const DAY = Date.parse("2026-12-10T12:00:00Z");
-async function harness({ failLookup = false } = {}) {
+async function harness({ failLookup = false, checkReady = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), "pl-"));
   const settings = createLocalSettingsStore({ root }), picks = createLocalPickStore({ root, now: () => DAY });
   const playlists = createPlaylists({ store: createLocalPlaylistStore({ root }), settings, now: () => DAY });
-  const record = { chartKey: "k", packageSha256: "s", stars: [2] };
-  const pipeline = /** @type {any} */ ({ async submit() { return { state: "done", record }; }, async lookup() { if (failLookup) throw Object.assign(new Error("provider timed out"), { code: "provider_unavailable" }); return { hit: true, record }; }, async fetchPackage() { return new Uint8Array([1]); } });
+  const record = { chartKey: "k", packageSha256: "s", stars: [2], ...(checkReady ? { difficulties: ["Easy", "Normal", "Hard", "Expert", "ExpertPlus"] } : {}) };
+  const bundle = { audioManifest: { sourceDurationSeconds: 120 }, packages: [{ difficulty: "Easy", package: { charts: [{ mode: "boxing", beats: [{ start: 1 }] }] } }] };
+  const pipeline = /** @type {any} */ ({ async submit() { return { state: "done", record }; }, async lookup() { if (failLookup) throw Object.assign(new Error("provider timed out"), { code: "provider_unavailable" }); return { hit: true, record }; }, async fetchPackage() { return checkReady ? new TextEncoder().encode(JSON.stringify(bundle)) : new Uint8Array([1]); } });
   const who = { "t-paid": { subject: "p", tier: "paid", verified: true }, "t-free": { subject: "f", tier: "free", verified: true }, "t-admin": { subject: "a", tier: "admin", verified: true } };
-  const api = createApi({ pipeline, settings, picks, playlists, resolveIdentity: async (t) => /** @type {any} */ (who)[t ?? ""] ?? null });
+  const api = createApi({ pipeline, settings, picks, playlists, resolveIdentity: async (t) => /** @type {any} */ (who)[t ?? ""] ?? null,
+    ...(checkReady ? { fetchSongInfo: async (k) => ({ artist: "Same composer", seconds: 120, available: true, bpm: ({ "beatsaver:a": 100, "beatsaver:b": 128, "beatsaver:c": 140, "beatsaver:d": 120 })[k] }) } : {}) });
   const call = (method, path, tok, body) => api.handle({ method, path, headers: tok ? { authorization: `Bearer ${tok}`, "x-aerobeat-actor": "test" } : {}, body });
   const make = async (id, date, songs, stopAt = "scheduled") => {
     await call("POST", "/v1/admin/playlists", "t-admin", { id, title: id, songs: songs.map((m) => ({ provider: "beatsaver", mapId: m })) });
@@ -33,6 +35,109 @@ async function harness({ failLookup = false } = {}) {
 }
 
 suite("playlists");
+
+test("celebration PUT is admin-only; public/me bodies cannot set the flag", async () => {
+  const h = await harness();
+  await h.make("celebrate", "2026-12-20", ["a"]);
+  const before = await h.playlists.get("celebrate");
+  for (const [token, status] of [[undefined, 401], ["t-free", 403], ["t-paid", 403]]) {
+    assert.equal((await h.call("PUT", "/v1/admin/playlists/celebrate/celebration", token, { enabled: true, reason: "Approved" })).status, status);
+    assert.deepEqual(await h.playlists.get("celebrate"), before);
+  }
+  for (const path of ["/v1/playlists/celebrate/celebration", "/v1/me/playlists/celebrate/celebration", "/v1/me/prefs"]) {
+    await h.call("PUT", path, "t-paid", { celebration: true, enabled: true, reason: "not an admin" });
+    assert.deepEqual(await h.playlists.get("celebrate"), before);
+  }
+});
+
+test("celebration updates only controlled flag and existing audit in active known statuses", async () => {
+  const h = await harness();
+  for (const status of ["draft", "changes_requested", "submitted", "approved", "derrick_pending", "scheduled"]) {
+    await h.make(status, "2026-12-20", ["b", "a"], "approved");
+    const seed = await h.playlists.get(status);
+    await h.playlists.store.put({ ...seed, status, date: "2026-12-20", themeNotes: { text: "Keep theme", tags: ["winter"] }, extraEvidence: { copyright: "retained" } });
+    const before = await h.playlists.get(status), day = await h.playlists.store.getDay(before.date);
+    const response = await h.call("PUT", `/v1/admin/playlists/${status}/celebration`, "t-admin", { enabled: true, reason: "  Derrick approved synthetic celebration  " });
+    assert.equal(response.status, 200);
+    const entry = { at: new Date(DAY).toISOString(), by: "test", from: status, to: status, reason: "Derrick approved synthetic celebration", oldCelebration: false, newCelebration: true };
+    assert.deepEqual(response.body, { ...before, celebration: true, log: [...before.log, entry] });
+    assert.deepEqual(await h.playlists.get(status), response.body);
+    assert.equal(await h.playlists.store.getDay(before.date), day);
+    const disabled = await h.call("PUT", `/v1/admin/playlists/${status}/celebration`, "t-admin", { enabled: false, reason: "Return to normal rubric" });
+    assert.equal(disabled.status, 200);
+    assert.equal(disabled.body.celebration, false);
+    assert.deepEqual(disabled.body.checks, before.checks);
+    assert.deepEqual(disabled.body.log.at(-1), { ...entry, reason: "Return to normal rubric", oldCelebration: true, newCelebration: false });
+  }
+});
+
+test("celebration validates exact small body, missing playlist and inactive/unknown status without writes", async () => {
+  const h = await harness();
+  await h.make("validation", "2026-12-20", ["a"]);
+  const before = await h.playlists.get("validation");
+  const invalid = [undefined, null, [], "true", {}, { enabled: true }, { reason: "Approved" }, { enabled: "true", reason: "Approved" }, { enabled: true, reason: null }, { enabled: true, reason: " \n " }, { enabled: true, reason: "x".repeat(2001) }];
+  for (const field of ["celebration", "status", "songs", "checks", "log", "evidence", "date", "unknown"]) invalid.push({ enabled: true, reason: "Approved", [field]: "forbidden" });
+  for (const body of invalid) {
+    assert.equal((await h.call("PUT", "/v1/admin/playlists/validation/celebration", "t-admin", body)).status, 400, JSON.stringify(body));
+    assert.deepEqual(await h.playlists.get("validation"), before);
+  }
+  await assert.rejects(() => h.playlists.setCelebration("validation", { enabled: true, reason: "Approved", songs: [] }, "test"), { code: "invalid_request" });
+  assert.equal((await h.call("PUT", "/v1/admin/playlists/missing/celebration", "t-admin", { enabled: true, reason: "Approved" })).status, 404);
+  for (const status of ["rejected", "removed", "unknown"]) {
+    await h.playlists.store.put({ ...before, status });
+    assert.equal((await h.call("PUT", "/v1/admin/playlists/validation/celebration", "t-admin", { enabled: true, reason: "Approved" })).status, 400);
+    assert.deepEqual(await h.playlists.get("validation"), { ...before, status });
+  }
+});
+
+test("celebration no-op does not write and draft payloads cannot enable or override controlled flag", async () => {
+  const h = await harness();
+  const draft = { id: "draft", title: "Draft", songs: [{ provider: "beatsaver", mapId: "a" }] };
+  for (const celebration of [true, false, "true", null]) {
+    assert.equal((await h.call("POST", "/v1/admin/playlists", "t-admin", { ...draft, celebration })).status, 400);
+    assert.equal(await h.playlists.get("draft"), null);
+  }
+  await h.playlists.createDraft(draft, "curator");
+  assert.equal((await h.playlists.get("draft")).celebration, false);
+  await h.playlists.setCelebration("draft", { enabled: true, reason: "Synthetic approval" }, "operator");
+  const before = await h.playlists.get("draft");
+  let writes = 0; const put = h.playlists.store.put;
+  h.playlists.store.put = async (p) => { writes++; await put(p); };
+  assert.deepEqual(await h.playlists.setCelebration("draft", { enabled: true, reason: "Still approved" }, "operator"), before);
+  assert.equal(writes, 0);
+  for (const celebration of [false, true, undefined]) {
+    await assert.rejects(() => h.playlists.createDraft({ ...draft, celebration }, "curator"), { code: "invalid_request" });
+    assert.deepEqual(await h.playlists.get("draft"), before);
+  }
+  await h.playlists.createDraft({ ...draft, title: "Replaced" }, "curator");
+  assert.equal((await h.playlists.get("draft")).celebration, true);
+  assert.deepEqual((await h.playlists.get("draft")).log.slice(0, -1), before.log);
+  await assert.rejects(() => h.playlists.transition("draft", "submitted", { by: "curator" }), /passing check/);
+});
+
+test("actual check handler reads controlled flag, labels stored exceptions and restores normal rubric", async () => {
+  const h = await harness({ checkReady: true });
+  await h.call("POST", "/v1/admin/playlists", "t-admin", { id: "short", title: "Short celebration", songs: ["a", "b", "c", "d"].map((mapId) => ({ provider: "beatsaver", mapId })) });
+  const check = () => h.call("POST", "/v1/admin/playlists/short/check", "t-admin");
+  const regular = await check();
+  assert.equal(regular.status, 200);
+  assert.deepEqual(regular.body.results.filter((r) => !r.ok).map((r) => r.rule), ["length", "no repeated artist"]);
+  await h.call("PUT", "/v1/admin/playlists/short/celebration", "t-admin", { enabled: true, reason: "Derrick approved synthetic exception" });
+  const special = await check();
+  assert.equal(special.status, 200);
+  assert.equal(special.body.passed, true);
+  assert.equal(special.body.results.filter((r) => r.detail?.includes("approved celebration exception")).length, 2);
+  let stored = await h.playlists.get("short");
+  assert.equal(stored.status, "draft", "passing exception never changes review status");
+  assert.deepEqual(stored.checks.at(-1), { ...special.body, by: "test" });
+  await h.call("PUT", "/v1/admin/playlists/short/celebration", "t-admin", { enabled: false, reason: "Normal rubric restored" });
+  const normalAgain = await check();
+  assert.equal(normalAgain.body.passed, false);
+  assert.deepEqual(normalAgain.body.results, regular.body.results);
+  stored = await h.playlists.get("short");
+  assert.deepEqual(stored.checks[1], { ...special.body, by: "test" }, "old exception evidence stays readable");
+  assert.equal((await h.call("POST", "/v1/admin/playlists/short/status", "t-admin", { to: "submitted" })).status, 400);
+});
 
 test("title metadata PATCH is admin-only and leaves denied requests unchanged", async () => {
   const h = await harness();

@@ -34,6 +34,50 @@ const info = { "beatsaver:a": { artist: "A", bpm: 100, seconds: 330, available: 
 const run = (ids, recent = []) => checkPlaylist({ playlist: { songs: ids.map(song) }, settings: S, recentSongs: new Set(recent),
   lookupChart: async (s) => ({ hit: s.mapId !== "x", difficulties: ["Easy", "Normal", "Hard", "Expert", "ExpertPlus"] }), songInfo: async (k) => /** @type {any} */ (info)[k] ?? null });
 
+const specialCheck = (celebration, { ids = ["a", "b", "c", "d"], overrides = {}, chart = {}, recent = [] } = {}) => checkPlaylist({
+  playlist: { celebration, songs: ids.map(song) }, settings: S, recentSongs: new Set(recent),
+  lookupChart: async () => ({ hit: true, difficulties: ["Easy", "Normal", "Hard", "Expert", "ExpertPlus"],
+    bundle: { audioManifest: { sourceDurationSeconds: 120 }, packages: [{ difficulty: "Easy", package: { charts: [{ mode: "boxing", beats: [{ start: 1 }] }] } }] }, ...chart }),
+  songInfo: async (k) => ({ ...info[k], artist: "Same composer", seconds: 120, ...overrides[k] }),
+});
+const failedRules = (r) => r.results.filter((x) => !x.ok).map((x) => x.rule);
+
+test("celebration relaxes exactly minimum duration and repeated artist with explicit exception labels", async () => {
+  const regular = await specialCheck(false), special = await specialCheck(true);
+  assert.deepEqual(failedRules(regular), ["length", "no repeated artist"]);
+  assert.equal(special.passed, true);
+  for (const rule of ["length", "no repeated artist"]) {
+    assert.match(special.results.find((r) => r.rule === rule).detail, /approved celebration exception/);
+  }
+  assert.deepEqual(special.results.filter((r) => !["length", "no repeated artist"].includes(r.rule)), regular.results.filter((r) => !["length", "no repeated artist"].includes(r.rule)));
+  for (const value of [undefined, "true", 1]) assert.deepEqual(failedRules(await specialCheck(value)), failedRules(regular), "only boolean true grants exception");
+});
+
+test("celebration retains maximum duration, count, chart, sanity, audio, explicit, reuse and BPM gates", async () => {
+  const cases = [
+    [{ overrides: { "beatsaver:a": { seconds: 1600 } } }, "length"],
+    [{ ids: ["a", "b"] }, "song count"],
+    [{ ids: ["a", "b", "c", "d", "a"] }, "song count"],
+    [{ chart: { hit: false } }, "beatsaver:a: chart ready"],
+    [{ chart: { difficulties: ["Easy"] } }, "beatsaver:a: chart ready"],
+    [{ chart: { bundle: { packages: [{ difficulty: "Easy", package: { charts: [{ beats: [] }] } }] } } }, "beatsaver:a: notes within audio, no empty difficulty"],
+    [{ overrides: { "beatsaver:a": { available: false } } }, "beatsaver:a: audio available"],
+    [{ overrides: { "beatsaver:a": { nsfw: true } } }, "beatsaver:a: not explicit"],
+    [{ overrides: { "beatsaver:a": { title: "Explicit shit" } } }, "beatsaver:a: not explicit"],
+    [{ recent: ["beatsaver:a"] }, "beatsaver:a: not used in the last 12 weeks"],
+    [{ overrides: { "beatsaver:a": { bpm: 0 } } }, "BPM known"],
+    [{ overrides: Object.fromEntries(["a", "b", "c", "d"].map((id) => [`beatsaver:${id}`, { bpm: 100 }])) }, "BPM spread"],
+    [{ ids: ["c", "a", "b", "d"] }, "warm-up first"],
+    [{ ids: ["a", "b", "d", "c"] }, "hardest not last"],
+  ];
+  for (const [options, rule] of cases) {
+    const normal = await specialCheck(false, options), special = await specialCheck(true, options);
+    assert.equal(special.passed, false, rule);
+    assert.ok(failedRules(special).includes(rule), rule);
+    assert.deepEqual(special.results.filter((r) => !["length", "no repeated artist"].includes(r.rule)), normal.results.filter((r) => !["length", "no repeated artist"].includes(r.rule)), rule);
+  }
+});
+
 test("a good 4-song, 22-minute playlist passes", async () => {
   const r = await run(["a", "b", "c", "d"]);
   assert.equal(r.passed, true, JSON.stringify(r.results.filter((x) => !x.ok)));

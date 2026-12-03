@@ -39,9 +39,12 @@ export async function checkPlaylist({ playlist, settings, lookupChart, songInfo,
   }
   const seconds = infos.reduce((t, x) => t + (x.info?.seconds ?? 0), 0);
   const minM = Number(settings["daily.minMinutes"] ?? 15), maxM = Number(settings["daily.maxMinutes"] ?? 25);
-  add("length", seconds >= minM * 60 && seconds <= maxM * 60, `${Math.round(seconds / 60)} min (want ${minM}–${maxM})`);
+  const celebration = playlist.celebration === true;
+  add("length", (celebration || seconds >= minM * 60) && seconds <= maxM * 60, celebration
+    ? `${Math.round(seconds / 60)} min (max ${maxM}); approved celebration exception: minimum duration waived`
+    : `${Math.round(seconds / 60)} min (want ${minM}–${maxM})`);
   const artists = infos.map((x) => (x.info?.artist ?? "").toLowerCase()).filter(Boolean);
-  add("no repeated artist", new Set(artists).size === artists.length);
+  add("no repeated artist", celebration || new Set(artists).size === artists.length, celebration ? "approved celebration exception: repeated artist/composer allowed" : "");
   const bpms = infos.map((x) => x.info?.bpm ?? 0);
   if (bpms.length < 2) {
     // Order and spread rules need at least two songs.

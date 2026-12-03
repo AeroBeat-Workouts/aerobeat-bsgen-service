@@ -194,6 +194,34 @@ evidence and all other fields stay unchanged. An identical trimmed title returns
 route. Main/API/deployment remain frozen; six pending production renames stay held
 until authorized deployment and installed proof.
 
+## Controlled celebration playlists (isolated review contract)
+
+`PUT /v1/admin/playlists/:id/celebration` accepts exactly
+`{enabled: boolean, reason: string}` through the existing admin authorization.
+The operator must obtain Derrick's approval before enabling an exception and record
+that approval in the reason. There is no separate approval token. Reasons are trimmed,
+nonempty and at most 2000 JavaScript string code units. Supported statuses are draft,
+changes_requested, submitted, approved, derrick_pending and scheduled; missing ids
+return 404, invalid bodies or inactive/unknown statuses return 400.
+
+Success returns the full admin playlist. Only `celebration` and an appended existing
+log entry change. The entry retains actor (`by`), time (`at`), approval reason,
+`oldCelebration`/`newCelebration` and unchanged `from`/`to` status. An unchanged flag
+is a no-op. Checks, review evidence, content, calendar and status remain intact.
+Draft create/replacement rejects any supplied `celebration` field (even the current
+value); omit it to preserve the controlled flag. New drafts default to false. Public
+and athlete request bodies cannot enable it.
+
+Only stored boolean true relaxes the minimum duration and repeated artist/composer
+rules. Both report rows explicitly say “approved celebration exception”; length still
+fails above the configured maximum. False uses the normal rubric. Song counts,
+chart readiness/sanity, audio, explicit content, reuse, BPM and all existing theme,
+copyright and review requirements are unchanged. This operation does not grant a
+review approval or automatically rerun checks. Historical reports remain readable;
+run fresh checks through the normal curator/reviewer workflow. This slice has only
+isolated handler/domain proof; parent integration and real HTTP/installed proof are
+separate. Main and deployment remain frozen, with no real playlist flags changed.
+
 ## Playlist check network budget
 
 Mechanical checks run independent songs concurrently and keep report rows in playlist
