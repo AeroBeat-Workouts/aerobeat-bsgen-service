@@ -132,8 +132,10 @@ with ffmpeg. No video enters numeric Capture Data.
 This is **not deployed Form Tips acceptance**. Feedback explicitly reports analysis
 unavailable; there is no pose worker or invented metric. Production transactional
 storage, media access/revocation, scheduled cleanup and account-removal composition
-still need integration. Limits are conservative configurable operational defaults,
-not product-approved allowances. See `docs/workout-recordings.md` for frozen DTOs,
+still need integration. Limits are configurable **LOCAL TEST defaults only**:
+128MiB cannot hold a typical30-minute two-camera playlist. Production must choose
+playable caps and a suitably bounded/streaming media adapter; no readiness is claimed.
+See `docs/workout-recordings.md` for frozen DTOs,
 local runtime seams, deletion semantics and the next executable integration step.
 
 ## Setting up a GPU worker host

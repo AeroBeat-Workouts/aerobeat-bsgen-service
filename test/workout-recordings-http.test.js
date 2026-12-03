@@ -66,7 +66,17 @@ async function fixture(fn, configuration = {}) {
       tiers: { getTier: async id => (await athletes.get(id))?.tier }, friends });
     async function call(method, path, body, token = "paid") {
       const response = await fetch(origin + path, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), "content-type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
-      return { status: response.status, body: await response.json(), headers: response.headers };
+      const json = await response.json();
+      if (response.status === 200 && path.startsWith(BASE)) {
+        assert.ok(Number.isSafeInteger(json.limits?.maxSessionBytes), `${method} ${path} exposes effective limits`);
+        if (json.sessionId) assert.equal(json.recordingId, json.sessionId, "recordingId is sessionId");
+        if (json.id) assert.equal(json.id, json.sessionId, "feedback id is sessionId");
+        for (const slot of json.slots ?? []) {
+          assert.equal(slot.id, slot.sessionId); assert.equal(slot.recordingId, slot.sessionId);
+          assert.ok(Number.isSafeInteger(slot.limits?.maxSessionBytes));
+        }
+      }
+      return { status: response.status, body: json, headers: response.headers };
     }
     async function ok(method, path, body, token) {
       const result = await call(method, path, body, token);
@@ -84,7 +94,7 @@ async function fixture(fn, configuration = {}) {
       const start = startBody(player.deviceId);
       const started = await ok("POST", sessionPath(id) + "/start", start);
       clock = started.startAtMs + 1000;
-      const end = { requestId: `end-${counter++}`, deviceId: player.deviceId, reason: "early_end", markers: [{ type: "end", atMs: 1000 }] };
+      const end = { requestId: `end-${counter++}`, deviceId: player.deviceId, reason: "early_end", markers: [{ type: "end", atMs: clock }] };
       await ok("POST", sessionPath(id) + "/end", end);
       return { id, front: front.deviceId, side: side?.deviceId, player: player.deviceId, started, start, end };
     }
@@ -173,7 +183,7 @@ test("explicit consent, front/side roles, ready cameras, single controller, retr
   assert.equal((await h.ok("POST", sessionPath(id) + "/start", bodies[winner])).startAtMs, started.startAtMs);
   assert.equal((await h.call("POST", sessionPath(id) + "/end", { requestId: "wrong-controller", deviceId: bodies[1 - winner].deviceId, reason: "early_end" })).status, 409);
   h.advance(4000);
-  const end = { requestId: "terminal-end", deviceId: bodies[winner].deviceId, reason: "early_end", markers: [{ type: "end", atMs: 1000 }] };
+  const end = { requestId: "terminal-end", deviceId: bodies[winner].deviceId, reason: "early_end", markers: [{ type: "end", atMs: h.now() }] };
   const ended = await h.ok("POST", sessionPath(id) + "/end", end);
   assert.equal(ended.state, "ended");
   assert.equal((await h.ok("POST", sessionPath(id) + "/end", end)).version, ended.version);

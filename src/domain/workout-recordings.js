@@ -2,6 +2,8 @@
 import { randomUUID, createHash } from "node:crypto";
 import { ServiceError } from "./errors.js";
 
+// LOCAL TEST defaults only: production must explicitly choose playable playlist caps.
+// In particular128MiB cannot represent a typical30-minute two-camera workout.
 export const RECORDING_DEFAULTS = Object.freeze({ maxChunkBytes: 8 * 1024 ** 2, maxSessionBytes: 128 * 1024 ** 2,
   maxChunks: 2048, maxDurationMs: 3_600_000, heartbeatMs: 15_000, uploadWindowMs: 86_400_000, startDelayMs: 3000, finalizationGraceMs: 600_000 });
 const bad = (message) => { throw new ServiceError("invalid_request", message); };
@@ -29,7 +31,7 @@ export function createWorkoutRecordings({ store, media, settings, now = Date.now
   const session = (state, id) => { const s = Object.hasOwn(state.sessions, id) && state.sessions[id]; if (!s || s.deleted || s.replaced) missing(); return s; };
   const device = (s, id) => { const d = Object.hasOwn(s.devices, id) && s.devices[id]; if (!d || d.removed) missing(); return d; };
   const camera = (s, id) => { const d = device(s, id); if (d.role === "player") bad("Camera required"); return d; };
-  const command = (s, extra = {}) => ({ sessionId: s.id, state: s.state, version: s.version, serverTimeMs: now(),
+  const command = (s, extra = {}) => ({ sessionId: s.id, recordingId: s.id, limits: s.limits, state: s.state, version: s.version, serverTimeMs: now(),
     ...(s.startAtMs ? { startAtMs: s.startAtMs } : {}), ...(s.endAtMs ? { stopAtMs: s.endAtMs, reason: s.reason } : {}),
     replacesId: s.replacesId ?? null, reservedSlot: s.reservedSlot ?? null,
     cameras: Object.values(s.devices).filter((d) => d.role !== "player" && !d.removed).map((d) => ({ deviceId: d.id, role: d.role, ready: d.ready && now() - d.seenAt <= s.limits.heartbeatMs })), ...extra });
@@ -73,7 +75,7 @@ export function createWorkoutRecordings({ store, media, settings, now = Date.now
     if (prior) { if (prior.hash !== digest(body)) conflict("requestId payload changed"); return command(s); }
     fn(); s.requests[`${operation}:${body.requestId}`] = { hash: digest(body) }; return command(s);
   }
-  const feedback = (s) => ({ id: s.id, sessionId: s.id, state: s.feedbackState ?? "uploading", createdAt: s.createdAt,
+  const feedback = (s) => ({ id: s.id, sessionId: s.id, recordingId: s.id, limits: s.limits, state: s.feedbackState ?? "uploading", createdAt: s.createdAt,
     durationSec: Math.max(0, ...Object.values(s.devices).map((d) => (d.durationMs ?? 0) / 1000)),
     cameraCount: Object.values(s.devices).filter((d) => d.videoKey).length,
     views: Object.values(s.devices).filter((d) => d.role !== "player").map((d) => ({ view: d.role, state: d.finalized ? (d.partial ? "partial" : "complete") : d.removed ? "missing" : "uploading", offsetMs: d.offsetMs ?? null, alignment: d.alignment ?? "unknown" })),
@@ -100,7 +102,7 @@ export function createWorkoutRecordings({ store, media, settings, now = Date.now
           state.sessions[id] = s;
         }
         state.requests[`create:${body.requestId}`] = s.id;
-        return command(s, { limits: caps });
+        return command(s);
       });
     },
     async register(a, tier, id, body) {
@@ -181,7 +183,7 @@ export function createWorkoutRecordings({ store, media, settings, now = Date.now
         }
         d.lastUploadAt = now();
         const signed = await media.presignPut(c.key, c.byteSize, c.mimeType);
-        return { ...signed, objectRef: c.objectRef, index: c.index };
+        return { ...signed, objectRef: c.objectRef, index: c.index, limits: s.limits };
       });
     },
     async finalize(a, id, deviceId, body) {
@@ -216,12 +218,15 @@ export function createWorkoutRecordings({ store, media, settings, now = Date.now
       return store.transact(a, async (state) => {
         const s = session(state, id); const d = Object.values(s.devices).find((v) => v.role === view && v.finalized);
         if (!d) missing();
-        return { ...(await media.presignGet(d.videoKey, d.mimeType)), mimeType: d.mimeType, offsetMs: d.offsetMs, alignment: d.alignment };
+        return { ...(await media.presignGet(d.videoKey, d.mimeType)), sessionId: s.id, recordingId: s.id, limits: s.limits, view, mimeType: d.mimeType, offsetMs: d.offsetMs, alignment: d.alignment };
       });
     },
     async delete(a, id) {
-      await store.transact(a, async (state) => { const s = Object.hasOwn(state.sessions, id) && state.sessions[id]; if (s && !s.deleted) discard(state, s); });
-      await clean(a); return { deleted: true, state: "deleted" };
+      const caps = await store.transact(a, async (state) => {
+        const s = Object.hasOwn(state.sessions, id) && state.sessions[id]; const frozen = s?.limits;
+        if (s && !s.deleted) discard(state, s); return frozen;
+      });
+      await clean(a); return { deleted: true, state: "deleted", limits: caps ?? await limits() };
     },
     async forget(a) { await store.transact(a, async (state) => { for (const s of Object.values(state.sessions)) if (!s.deleted) discard(state, s); }); await clean(a); },
     sweep: clean,
