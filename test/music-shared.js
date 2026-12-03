@@ -18,7 +18,7 @@ const key = `song-audio/${sha}`;
 const body = { sha256: sha, bytes: audio.length, ext: "mp3", attest: true, title: "Fixture" };
 const code = (expected) => (e) => e.code === expected;
 
-async function harness(t) {
+async function harness(t, featureOptions = { sharedSongAudio: true }) {
   const root = await mkdtemp(join(tmpdir(), "music-shared-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const blobs = createLocalBlobStore({ root: join(root, "blobs") });
@@ -31,7 +31,7 @@ async function harness(t) {
   // The only fake boundary is compute: these cases exercise audio ownership, not charts.
   const pipeline = { async submit() { return { state: "done" }; }, async jobStatus() { return { state: "done" }; } };
   const files = { async presignPut(k) { return k; }, async presignGet(k) { return `get:${k}`; } };
-  const options = { blobs: observedBlobs, social, settings, picks, takedowns, pipeline, files };
+  const options = { blobs: observedBlobs, social, settings, picks, takedowns, pipeline, files, ...featureOptions };
   const music = createMusic(options);
   const upload = async (owner) => {
     const pre = await music.startUpload(owner, "paid", body);
@@ -45,6 +45,40 @@ async function harness(t) {
   const tombstone = () => takedowns.put({ provider: "upload", mapId: sha, reason: "dmca", actor: "test", createdAt: new Date().toISOString() });
   return { blobs, social, settings, picks, takedowns, music, upload, meta, tombstone, deletes, options };
 }
+
+test("default OFF preserves private uploads, YouTube, reads/retry and per-owner deletion without promotion", async (t) => {
+  const h = await harness(t, {}); // Deliberately omit sharedSongAudio: production default is OFF.
+  await h.upload("alice"); await h.upload("bob");
+  for (const owner of ["alice", "bob"]) {
+    const privateKey = `library-audio/${owner}/${sha}.ogg`;
+    assert.equal((await h.social.get(`ath#${owner}`, `music#${sha}`)).objectKey, privateKey);
+    assert.equal(await h.music.audioUrl(owner, sha), `get:${privateKey}`);
+    assert.equal(await h.blobs.has(privateKey), true);
+  }
+  const old = await h.social.get("ath#alice", `music#${sha}`);
+  await h.social.put("ath#alice", `music#${sha}`, { ...old, state: "failed" });
+  assert.equal((await h.music.retry("alice", sha, 1)).state, "ready");
+  assert.equal(await h.blobs.has(old.objectKey), true, "reading/retrying old library bytes never migrates or deletes them");
+  const id = "abcdefghijk";
+  await h.blobs.put(`relay-audio/${id}/audio.ogg`, audio);
+  await h.blobs.put(`relay-audio/${id}/meta.json`, Buffer.from(JSON.stringify({ file: "audio.ogg" })));
+  assert.equal((await h.music.addYouTube("charlie", "paid", { url: id, attest: true }, 1)).state, "ready");
+  assert.equal(await h.music.audioUrl("charlie", sha), `get:library-audio/charlie/${sha}.ogg`);
+  assert.deepEqual(await h.blobs.list("song-audio/"), [], "default mode never ingests shared audio");
+  await h.music.remove("alice", sha);
+  assert.equal(await h.blobs.has(old.objectKey), false);
+  assert.equal(await h.music.audioUrl("bob", sha), `get:library-audio/bob/${sha}.ogg`);
+  assert.equal(await h.blobs.has((await h.meta()).objectKey), true);
+  const removed = await h.music.forDmca.markRemoved(sha, { noticeId: "private-default" });
+  assert.equal(removed.deleted.length, 2, "DMCA still deletes both remaining private copies");
+});
+
+test("OFF does not deliver a previously shared entry without clearance", async (t) => {
+  const h = await harness(t);
+  await h.upload("alice");
+  const { sharedSongAudio: _enabled, ...defaultOptions } = h.options;
+  await assert.rejects(createMusic(defaultOptions).audioUrl("alice", sha), code("audio_unavailable"));
+});
 
 test("duplicate owners use one durable object; removal preserves the other and a valid provider pointer", async (t) => {
   const h = await harness(t);
