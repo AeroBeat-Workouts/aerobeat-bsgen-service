@@ -90,9 +90,14 @@ do not claim an email acknowledgment exists or silently add public email sending
   Derrick's narrow AWS-admin permission action. No retry, bypass, self-grant,
   alternate privileged principal or agent edit of the denied policy. Installer
   first-start empty CLI output handling was separately fixed/pushed4ffc297.
-  The already-approved Query-only reader/profile can proceed independently under
-  CURRENT permissions; owner was asked for actual read or exact additional denial.
-  A verified reader enables WEB-QUEUE-only monitoring, not incoming Gmail coverage.
+  Actual policy read rules out a wrong name/region: authSidSesOnlyAerobeatDomain
+  denies receipt operations because their AWS resource is unscopable Resource*.
+  The separate Query-only reader role/policy/reference profile WERE created, but
+  actual AssumeRole is also explicitly denied by adminSidNoAssume Resource*.
+  Thus even web-queue monitoring still needs Derrick's narrow AWS-admin action.
+  An ordinary delivery worker reassessed remaining actions; no local code/build
+  fix can resolve either policy denial. Existing CLI needs both partition Queries;
+  an absent inbound partition would return empty, not require receiving resources.
 - Coordinator15:53 accepts actual HTTP GET/content assertions for the public
   legal copy; no screenshot strictly required for this non-redesign. No Chip
   claim or browser environment changes are authorized/needed in this lane.
@@ -104,13 +109,13 @@ timely-human-review, copyright-watchdog. Beads/plan link these keys rather than
 copying a live matrix. Capture actual public policy/protected queue when a browser
 slot is available; no redesign/mockup/new dashboard scope exists.
 
-The original four installed outcomes are complete. Next executable step: bsgen
-verifies the approved Query-only reader/profile under existing permissions so
-Coordinator can start web-queue-only monitoring. Receiving resumes ONLY after
-Derrick's AWS-admin action resolves its explicit denial. Then verify one owned
-incoming/forwarded message before human Google/Gmail setup. No retry of receiving
-or independent policy change is authorized while denied. Backend143 and final
-public copy have passed; do not repeat those completed checks.
+The original four installed outcomes are complete. Both remaining permission
+failures need Derrick's AWS-admin action, coordinated through the Coordinator.
+Do not retry receiving OR AssumeRole or change policy while they are denied.
+After the authorized fix, bsgen verifies the reader/profile with actual metadata
+Queries before Coordinator arms monitoring. Then verify one owned incoming/forwarded
+message before human Google/Gmail setup. The blocked reader cannot monitor even
+the web queue yet. Backend143 and public copy passed; do not repeat those checks.
 
 Use the published registered-agent Gambit Gmail first, optional existing AeroBeat
 Gmail second (vendor docs73b40a3 corrected earlier AeroBeat-only instructions).
