@@ -1,5 +1,6 @@
-// Local HTTP integration: real createApi/domain/file stores, synthetic identity only.
-// No AWS, network mocks, production token, or deployed acceptance is claimed.
+// Local HTTP integration: actual createApi/domain/file stores; synthetic identity/data.
+// Real HTTP is not intercepted. New check cases use explicit metadata/chart-miss fixtures.
+// No AWS, production token, generated-chart or installed acceptance is claimed.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
@@ -19,7 +20,8 @@ const ratings = createLocalRatingStore({ root });
 const settings = createLocalSettingsStore({ root }), playlistStore = createLocalPlaylistStore({ root });
 const playlists = createPlaylists({ store: playlistStore, settings });
 const friends = createFriends({ social, removeAccount: async (id) => { delete who[id]; } });
-const api = createApi({ pipeline: {}, friends, graph: createFriendGraph({ social }), activity, ratings, playlists, resolveIdentity: async (token) => who[token] ?? null });
+const fixtureInfo = {};
+const api = createApi({ pipeline: { async lookup() { return { hit: false }; } }, friends, graph: createFriendGraph({ social }), activity, ratings, playlists, settings, fetchSongInfo: async (key) => fixtureInfo[key] ?? null, resolveIdentity: async (token) => who[token] ?? null });
 const server = createServer(async (req, res) => {
   try {
     const chunks = []; for await (const c of req) chunks.push(c);
@@ -86,7 +88,45 @@ try {
     if (status === 'scheduled') ok(await playlistStore.getDay(fixture.date) === id, 'calendar mapping unchanged by title rename');
   }
   ok((await call('PATCH', '/v1/admin/playlists/local-missing', 'admin', { title: 'Missing' })).status === 404, 'unknown playlist returns 404');
-  console.log(`Local HTTP API013: ${checks}/${checks} passed; synthetic identity, real handler/domain/stores; NOT installed proof`);
+  const movingId = 'local-title-scheduled', movePath = '/v1/admin/playlists/' + movingId + '/move';
+  const moving = await playlistStore.get(movingId);
+  ok((await call('POST', movePath, 'free', { date: '2027-02-01', reason: 'owned test' })).status === 403, 'nonadmin cannot move scheduled date');
+  const moved = await call('POST', movePath, 'admin', { date: '2027-02-01', reason: 'owned local spacing test' });
+  ok(moved.status === 200 && moved.body.date === '2027-02-01' && moved.body.id === movingId, 'supported date move preserves playlist identity');
+  const withoutDateLog = ({ date, log, ...rest }) => rest;
+  ok(JSON.stringify(withoutDateLog(moving)) === JSON.stringify(withoutDateLog(moved.body)) && JSON.stringify(moved.body.log.slice(0, -1)) === JSON.stringify(moving.log), 'date move preserves content, checks and earlier audit');
+  ok(await playlistStore.getDay('2027-01-16') === null && await playlistStore.getDay('2027-02-01') === movingId, 'date move updates both calendar slots');
+  const moveLog = moved.body.log.at(-1);
+  ok(moveLog.oldDate === '2027-01-16' && moveLog.newDate === '2027-02-01' && moveLog.by === 'local-http-proof', 'date move audit records actor and old/new dates');
+  const sameDate = await call('POST', movePath, 'admin', { date: '2027-02-01', reason: 'owned no-op' });
+  ok(sameDate.status === 200 && JSON.stringify(sameDate.body) === JSON.stringify(moved.body), 'same-date no-op changes no audit');
+  await playlistStore.put({ id: 'local-move-neighbor', title: 'Neighbor', status: 'scheduled', date: '2027-02-02', songs: [{ provider: 'beatsaver', mapId: 'LOCAL1' }], log: [] });
+  await playlistStore.setDay('2027-02-02', 'local-move-neighbor');
+  ok((await call('POST', movePath, 'admin', { date: '2027-02-02', reason: 'occupied' })).status === 400, 'occupied destination rejected');
+  ok((await call('POST', movePath, 'admin', { date: '2027-02-03', reason: 'spacing' })).status === 400, '84-day song spacing conflict rejected case-insensitively');
+  ok((await call('POST', movePath, 'admin', { date: '2027-02-30', reason: 'invalid' })).status === 400, 'invalid Gregorian move date rejected');
+  ok((await playlistStore.get(movingId)).date === '2027-02-01' && await playlistStore.getDay('2027-02-03') === null, 'failed move preflights leave playlist/calendar untouched');
+
+  const curveId = 'local-celebration', curvePath = '/v1/admin/playlists/' + curveId;
+  const songs = ['101', '102', '103'].map((mapId) => ({ provider: 'beatsaver', mapId }));
+  const metrics = [[4.057, 'Expert', 228, 80], [4.087, 'Hard', 169, 131], [0.893, 'Expert', 132, 256]];
+  songs.forEach((s, i) => { const [nps, npsDifficulty, bpm, seconds] = metrics[i]; fixtureInfo['beatsaver:' + s.mapId] = { title: 'Synthetic song ' + i, artist: 'Fixture composer', nps, npsDifficulty, bpm, seconds, available: true, nsfw: false }; });
+  await playlistStore.put({ id: curveId, title: 'Owned curve test', status: 'draft', date: '2027-01-28', songs, log: [] });
+  const reportBefore = (await call('POST', curvePath + '/check', 'admin', {})).body;
+  const rule = (report, name) => report.results.find((r) => r.rule === name);
+  ok(!rule(reportBefore, 'length').ok && !rule(reportBefore, 'no repeated artist').ok, 'ordinary short repeated-composer playlist fails normal rules');
+  ok(rule(reportBefore, 'warm-up first').ok && rule(reportBefore, 'hardest not last').ok && reportBefore.results.filter((r) => r.rule.endsWith(': NPS upstep')).every((r) => r.ok), 'canonical Expert/Hard NPS curve passes despite legacy BPM ordering');
+  ok((await call('PUT', curvePath + '/celebration', 'free', { enabled: true, reason: 'test' })).status === 403, 'nonadmin cannot enable celebration exception');
+  const flagged = await call('PUT', curvePath + '/celebration', 'admin', { enabled: true, reason: 'Derrick-approved rule, synthetic local fixture' });
+  ok(flagged.status === 200 && flagged.body.celebration === true && flagged.body.checks.length === 1 && flagged.body.status === 'draft', 'admin flag preserves earlier check and review status');
+  const reportAfter = (await call('POST', curvePath + '/check', 'admin', {})).body;
+  ok(rule(reportAfter, 'length').ok && rule(reportAfter, 'no repeated artist').ok && rule(reportAfter, 'length').detail.includes('approved celebration exception'), 'approved celebration waives only the two labelled rules');
+  fixtureInfo['beatsaver:102'].nps = 6.1;
+  const over = (await call('POST', curvePath + '/check', 'admin', {})).body;
+  ok(!rule(over, 'beatsaver:102: NPS maximum').ok && over.results.some((r) => r.rule.endsWith(': NPS upstep') && !r.ok), 'celebration does not waive NPS ceiling or absolute upstep');
+  ok(!over.passed, 'missing source-chart fixture cannot become a false full-check pass');
+  ok((await call('POST', '/v1/admin/playlists', 'admin', { id: 'local-forged-flag', title: 'No override', songs, celebration: true })).status === 400, 'draft payload cannot enable an unapproved celebration flag');
+  console.log(`Local HTTP API013: ${checks}/${checks} passed; synthetic identity/data, actual handler/domain/file stores; NOT installed/generated-chart proof`);
 } finally {
   server.close(); server.closeAllConnections(); await once(server, 'close');
   await rm(root, { recursive: true, force: true });
