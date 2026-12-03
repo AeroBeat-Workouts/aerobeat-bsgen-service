@@ -4,7 +4,18 @@ This is a standalone, opt-in worker seam, not an enabled API worker or deployed 
 
 ## Run
 
-Use an existing Python environment with MediaPipe Tasks, OpenCV and NumPy. The canonical vendor environment, when prepared by its owner, is `aerobeat-vendor-mediapipe-python/.venv/bin/python`; the existing model is `aerobeat-vendor-mediapipe-python/models/pose_landmarker_lite.task`. Neither environment nor asset is copied or modified here. The system Python on the implementation host has neither `cv2` nor `mediapipe`, and the canonical vendor virtualenv was absent at inspection. No installation is authorized by this patch.
+Use an explicitly configured Python environment with MediaPipe Tasks, OpenCV and NumPy. Parent authorized an isolated worktree `.venv` at18:07 ET on December3; it is now tested on Python3.12.3 with MediaPipe0.10.32, OpenCV-headless4.12.0.88 (`cv2`4.12.0) and NumPy2.2.6. No system/global or vendor environment was changed. The API still never installs anything automatically.
+
+Exact installed versions are in `scripts/workout-video-analysis-requirements.txt`. Optional manual reproduction in an authorized isolated checkout:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --no-cache-dir --no-deps -r scripts/workout-video-analysis-requirements.txt
+```
+
+`--no-deps` is intentional: the explicit list supplies the needed dependencies, replacing MediaPipe's `opencv-contrib-python` distribution requirement with `opencv-python-headless` to avoid duplicate desktop OpenCV packages. Pip reports that distribution-name requirement as missing; this is a documented headless substitution, not a clean `pip check` claim. Actual Tasks import, CPU model creation, video decode and inference pass with it. The worker does not use contributed OpenCV modules, camera devices, sound input or plotting. Full version pins include package-required supporting libraries; no new analysis framework is added.
+
+The existing vendor model/environment may still be configured when available. Neither vendor source nor its asset is modified. The implementation worktree retains only its own ignored `.venv` (~371MiB) and `.work/pose-model` (~7.2MiB) task/model-card cache, under the authorized2GiB artifact cap.
 
 From this repository:
 
@@ -73,4 +84,22 @@ npm test
 
 Geometry tests use synthetic landmarks. Wrapper tests use a fake child solely for process protocol. Neither is real-model or installed acceptance. The runtime check generates an actual tiny silent black MP4 using ffmpeg and invokes the actual Python CLI. With a prepared runtime it verifies real-model no-pose handling; without one it verifies the missing-runtime response, then explicitly skips inference acceptance. Run it with the prepared Python and optionally `AEROBEAT_POSE_MODEL=/absolute/model.task`.
 
-Positive human-pose analysis, browser-recorded WebM compatibility, long-workout CPU throughput and installed API/feedback acceptance remain separate required product checks. Use only authorized synthetic video; no customer videos or credentials.
+## Actual local CPU result (December 3)
+
+The prepared Python ran `test/workout_video_runtime_test.py` with `AEROBEAT_POSE_MODEL` set to this worktree's cached task. The test generated a one-second 160×120, 10fps silent black MP4 using ffmpeg; decoded it and ran the actual CPU model through both the actual Python CLI and Node→Python seam. Result: `insufficient_visibility`, `no_usable_pose_measurements`, no observations, every metric null, no truncation. The test passed without skips. This proves a real-model negative boundary, not positive person detection, form accuracy, workout throughput or installed API acceptance.
+
+Rerun from the prepared worktree:
+
+```sh
+AEROBEAT_POSE_MODEL="$PWD/.work/pose-model/pose_landmarker_lite.task" \
+  .venv/bin/python test/workout_video_runtime_test.py
+```
+
+### Model source and license
+
+- Official versioned [Google Pose Landmarker Lite float16/1 task](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task), 5,777,746 bytes.
+- SHA-256: `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`, matching the existing browser adapter's pinned model. This is the worker's actual modelVersion suffix.
+- Google's [BlazePose GHUM 3D model card](https://developers.google.com/static/ml-kit/images/vision/pose-detection/pose_model_card.pdf), page2, explicitly states **Apache License, Version2.0**. The official card was downloaded and its license text inspected; source model/task artifacts are cached only, not vendored or published by this patch. MediaPipe package metadata also identifies Apache2.0.
+- Package wheels came from PyPI through pip, pinned in the requirements file. The model came directly from the official Google storage URL, not a third-party mirror or account-gated API.
+
+Positive person-video analysis remains an explicit gap until an authorized synthetic-person fixture is available. Recorded project-athlete footage was not used, accessed or reclassified as synthetic. Browser-recorded WebM compatibility, long-workout CPU throughput and installed API/feedback acceptance also remain separate product checks. Use only authorized synthetic video; no customer videos or credentials.

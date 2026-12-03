@@ -58,6 +58,7 @@ class VideoRuntime(unittest.TestCase):
             self.assertFalse(dto["sampling"]["truncated"])
             self.assertTrue(all(metric["value"] is None for metric in dto["metrics"].values()))
             print("Actual blank-video decode + real model no-pose result verified; not positive-pose/installed acceptance")
+            print(json.dumps({key: dto[key] for key in ("status", "reason", "modelVersion", "runtimeVersion", "sampling")}, sort_keys=True))
 
 
 if __name__ == "__main__":
