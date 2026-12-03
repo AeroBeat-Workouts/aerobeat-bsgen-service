@@ -721,7 +721,7 @@ function normalizeMapId(r) {
         const wrap = async (/** @type {() => Promise<any>} */ fn) => { try { return await fn(); } catch (err) { const c = /** @type {any} */ (err).code; if (c === "invalid_request" || c === "age_required") throw new ServiceError(c, /** @type {Error} */ (err).message); throw err; } };
         if (parts[2] === "age" && request.method === "PUT") {
           const result = await wrap(() => friends.setAge(a, request.body));
-          if (result.band === "under13") { await forgetSocial(a); if (achievements) await achievements.forget(a); }
+          if (result.band === "under13") { await forgetSocial(a); if (achievements) await achievements.forget(a); if (ghosts) await ghosts.forget(a); }
           return { status: 200, body: result };
         }
         if (parts[2] === "me" && request.method === "GET") {
