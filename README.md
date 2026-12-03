@@ -1,5 +1,59 @@
 # aerobeat-bsgen-service
 
+## Opt-in numeric Friends ghosts (backend integration candidate)
+
+`createGhosts({social, blobs, files, graph})` reuses the existing social store,
+Friend graph, BlobStore and size-locked private `presignPut`/`presignGet` convention.
+Pass it as optional `createApi({ghosts, ...})`. The production adapter must compose
+it with real current account identity; this source change is not a deployment.
+
+- `POST /v1/ghosts` accepts `{requestId, shareWithFriends:true, completed:true,
+  format, schemaVersion, byteSize, compatibleIdentity, score}` and returns
+  `{ghostId, uploadUrl, expiresIn:3600, maxBytes:10485760, byteSize}`. Reuse one
+  requestId on retries; a changed run needs a new ID. Consent is per run, not the
+  existing Capture Data or score-sharing preference. Free owners may share.
+- PUT exactly byteSize bytes to uploadUrl, then owner `POST /v1/ghosts/:id/complete`
+  returns `{ghostId,published:true}` only after validating the actual stored file.
+  Supported files are camera `aerobeat/play_movement_recording`, schemaVersion2
+  (`.jsonl.gz`), and XR `aerobeat-xr-capture`, schemaVersion1 (`.abxc.gz`). No
+  video/audio or judgement-only diagnostic exports are accepted. Configuration and
+  calibration remain in the original numeric file; no supplied metadata can bypass
+  byte validation. The compressed upload cap matches Capture Data:10MiB.
+- `POST /v1/friends/ghosts/find {compatibleIdentity}` returns
+  `{ghosts:[{ghostId,athleteId,name,score,format,schemaVersion,compatibleIdentity}]}`,
+  never movement URLs. Only published consented exact matches from current Friends
+  are returned. Consumer must currently be paid/admin; both participants need valid
+  teen/adult age, Friends enabled and unrestricted Friends standing.
+- `GET /v1/ghosts/:id` returns those source fields plus
+  `{downloadUrl,expiresIn:3600,byteSize}`. Current membership, consent and consumer
+  tier are checked again. The owner can read after downgrade, even with Friends off.
+- Owner `DELETE /v1/ghosts/:id` returns `{ghostId,withdrawn:true}` and stops new
+  discovery/download authorization. It works after downgrade. **Already issued
+  private URLs remain usable until their normal one-hour expiry; already downloaded
+  data cannot be recalled.** Withdrawal cannot be reversed by an upload retry.
+
+compatibleIdentity has exactly these required fields: `package`, `variant`, `chart`,
+`mode`, `ruleset`, `recipe`, `mapHash`, `scoreIdentityHash`, `modifiers`, `inputKind`,
+`gameSetup`. Modifiers are unique sorted strings; inputKind is `camera` or `xr`.
+Other identity values retain the client's JSON shape; equality is exact, including
+nested values (object key order is immaterial). No identity is guessed or relaxed.
+Score is a finite nonnegative run score, not an anti-cheat assertion. Responses
+are private/no-store. Generic admin tokens are not athlete accounts.
+
+Objects use `ghosts/pending/<id>.gz` and `ghosts/published/<id>.gz`, never captures.
+Finalization copies validated bytes to the published key so an outstanding PUT
+cannot replace them. Social records are `ghost#<id>/meta`, `ghost#<id>/withdrawn`
+and owner `ath#<id>/ghost#<ghostId>` index entries. Withdrawing intentionally keeps
+bytes for already-issued URL expiry; it is not immediate physical account erasure.
+No production storage lifecycle is configured by this slice.
+
+Local composition: `createLocalPrivateFiles({blobs,origin,now?})` supplies the same
+private-file seam and `handle(req,res)` for a loopback HTTP host. It creates no
+accounts and supplies no authentication. `test/ghosts-http.test.js` composes it
+with the real API/domain/file/social stores and synthetic numeric fixtures through
+actual HTTP PUT and reads. It runs in normal `npm run check`; these are local-built
+checks, not installed/public acceptance. Leaderboards are out of scope.
+
 ## Account achievements
 
 `GET /v1/me/achievements` requires an athlete identity and returns
