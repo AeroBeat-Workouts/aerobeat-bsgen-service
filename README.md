@@ -330,6 +330,33 @@ injected `email.send(to, subject, text, unsubscribeUrl, html)` adapter. A perman
 `email_suppressed` result drops that row; other provider errors retain it for retry.
 The AWS adapter checks SES bounce/complaint suppression before every send.
 
+Copyright mail has a separate, default-off switch: `notify.dmca.email.enabled`.
+It sends only transactional rows explicitly tagged by the DMCA domain with
+`copyright:{noticeId,kind:"notice"|"counter_notice"}`. The existing private postal
+setting and `notify.dmca.email.deliveryEventsReady:true` are also required. This
+never turns on social mail or SMS. Historical untagged transactional rows still
+require the existing global email switch; review/requeue them through the owning
+DMCA flow rather than enabling social delivery to drain them.
+
+`transactional()` returns an opaque `notificationId`. Protected delivery receipts
+use the existing social store's `notifydelivery` partition, keyed by this ID.
+`emailDelivery(id)` reads queued, accepted, delivered, bounced, complained,
+suppressed or no-recipient state and the matching provider message IDs/events.
+The receipt stores notice ID/type but no recipient, body or footer. These receipts
+have no automatic expiry. The ordinary protected queue still expires after 30 days.
+Only the private authorized AWS event consumer may call `recordEmailEvent()`;
+there is no public delivery-event HTTP route. See the vendor README for deployment.
+
+A successful send/SES MessageId records **accepted**, never **delivered**. Only an
+actual SES Delivery event records delivery to the receiving mail server; it does
+not prove mailbox placement, reading or appearance. Bounce/Complaint take
+precedence over Delivery, including duplicate or out-of-order events. Provider
+events and send acceptance occupy separate durable rows, so an event arriving
+before send acceptance is not overwritten. Accepted/event-recorded rows are not
+resent after a queue-delete retry. An ambiguous network failure before acceptance
+is persisted can still retry a send; this existing queue is not an exactly-once
+mail transport. Missing provider events remain an explicit delivery evidence gap.
+
 ## Ordinary reports and Friends conduct (review candidate)
 
 `POST /v1/reports` accepts anonymous content reports as well as the existing

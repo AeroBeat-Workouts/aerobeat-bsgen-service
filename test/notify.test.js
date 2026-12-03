@@ -22,7 +22,7 @@ async function harness(emailFailure = null) {
   const athletes = createLocalAthleteStore({ root, now });
   const sentSms = /** @type {any[]} */ ([]), sentEmail = /** @type {any[]} */ ([]);
   const notify = createNotify({ social, athletes, settings, now,
-    sms: { async send(to, text) { sentSms.push({ to, text }); } }, email: { async send(to, subject, text, unsub, html) { if (emailFailure) throw emailFailure; sentEmail.push({ to, subject, text, unsub, html }); } } });
+    sms: { async send(to, text) { sentSms.push({ to, text }); } }, email: { async send(to, subject, text, unsub, html, tracking) { if (emailFailure) throw emailFailure; sentEmail.push({ to, subject, text, unsub, html, tracking }); return { messageId: `ses-${sentEmail.length}` }; } } });
   const identity = async (/** @type {string | undefined} */ tk) => (tk ? { identity: `test:${tk}`, email: `${tk}@x.com`, emailVerified: true } : null);
   const accounts = createAccounts({ identity, athletes });
   const api = createApi({ pipeline: /** @type {any} */ ({}), ...accounts, friends: createFriends({ social, now }), graph: createFriendGraph({ social, settings, now }), notify, settings });
@@ -227,6 +227,79 @@ test("complete postal setting is retained below the company line once", async ()
   assert.match(h.sentEmail[0].html, />Unsubscribe<\/a>/);
   assert.match(h.sentEmail[0].html, /font-size:11px;color:#737B84/);
   assert.doesNotMatch(h.sentEmail[0].html.replace(/<[^>]*>/g, ""), /https?:\/\//);
+});
+
+test("copyright-only readiness sends notice and counter copy, never social or legacy mail", async () => {
+  const h = await harness();
+  await h.setup("a");
+  await h.notify.notify(await h.id("a"), "friend_request");
+  await h.notify.transactional({ to: "owned@example.test", subject: "Legacy", text: "Held" });
+  const notice = await h.notify.transactional({ to: "owned@example.test", subject: "Synthetic notice", text: "Complete required notice text", copyright: { noticeId: "synthetic-notice", kind: "notice" } });
+  const counter = await h.notify.transactional({ to: "owned@example.test", subject: "Synthetic counter", text: "Complete required counter text", copyright: { noticeId: "synthetic-notice", kind: "counter_notice" } });
+  await h.settings.set({ "notify.dmca.email.enabled": true, "notify.postalAddress": "Synthetic postal fixture" });
+  assert.equal((await h.notify.deliver()).held, 4, "event readiness is required");
+  await h.settings.set({ "notify.dmca.email.deliveryEventsReady": true });
+  assert.deepEqual(await h.notify.deliver(), { emailed: 2, texted: 0, held: 2, dropped: 0 });
+  for (const [i, queued] of [notice, counter].entries()) {
+    assert.deepEqual(h.sentEmail[i].tracking, { notificationId: queued.notificationId });
+    assert.equal(h.sentEmail[i].unsub, "");
+    assert.doesNotMatch(h.sentEmail[i].html, />Unsubscribe</);
+    const receipt = await h.notify.emailDelivery(queued.notificationId);
+    assert.equal(receipt.status, "accepted", "SES send acceptance is NOT delivered");
+    assert.equal(receipt.events[0].messageId, `ses-${i + 1}`);
+    assert.doesNotMatch(JSON.stringify(receipt), /owned@example|Complete required|Synthetic postal/);
+  }
+  assert.equal((await h.notify.deliver()).emailed, 0, "accepted mail does not resend");
+});
+
+test("trusted event seam records durable delivery, bounce and complaint without status downgrade", async () => {
+  const h = await harness();
+  const { notificationId } = await h.notify.transactional({ to: "owned@example.test", subject: "Synthetic", text: "Protected", copyright: { noticeId: "synthetic", kind: "notice" } });
+  const e = { notificationId, messageId: "ses-1", type: /** @type {const} */ ("Delivery"), at: "2026-12-01T17:01:00Z" };
+  assert.deepEqual(await h.notify.recordEmailEvent({ ...e, notificationId: "unknown" }), { recorded: false });
+  await h.notify.recordEmailEvent(e); await h.notify.recordEmailEvent(e);
+  assert.equal((await h.notify.emailDelivery(notificationId)).status, "delivered");
+  assert.equal((await h.notify.emailDelivery(notificationId)).events.length, 1, "duplicates overwrite only the same immutable event key");
+  await h.notify.recordEmailEvent({ ...e, type: "Bounce" });
+  await h.notify.recordEmailEvent(e);
+  assert.equal((await h.notify.emailDelivery(notificationId)).status, "bounced");
+  await h.notify.recordEmailEvent({ ...e, type: "Complaint" });
+  assert.equal((await h.notify.emailDelivery(notificationId)).status, "complained");
+  await assert.rejects(h.notify.recordEmailEvent({ ...e, at: "invalid" }), { code: "invalid_request" });
+  // Events may arrive before the sender stores acceptance. No second email is sent.
+  await h.settings.set({ "notify.dmca.email.enabled": true, "notify.dmca.email.deliveryEventsReady": true, "notify.postalAddress": "Synthetic postal fixture" });
+  assert.equal((await h.notify.deliver()).emailed, 0);
+  assert.equal((await h.social.query("notifyq", "")).length, 0);
+  const reloaded = createNotify({ social: h.social, athletes: { get: async () => null } });
+  assert.equal((await reloaded.emailDelivery(notificationId)).status, "complained", "state survives dispatcher recreation");
+});
+
+test("a Delivery event during send is not overwritten by later send acceptance", async () => {
+  const h = await harness();
+  const notify = createNotify({ social: h.social, athletes: { get: async () => null }, settings: h.settings, email: {
+    async send(_to, _subject, _text, _unsub, _html, tracking) {
+      await notify.recordEmailEvent({ notificationId: tracking.notificationId, messageId: "ses-race", type: "Delivery", at: "2026-12-01T17:01:00Z" });
+      return { messageId: "ses-race" };
+    },
+  } });
+  const { notificationId } = await notify.transactional({ to: "owned@example.test", subject: "Synthetic", text: "Protected", copyright: { noticeId: "synthetic", kind: "notice" } });
+  await h.settings.set({ "notify.dmca.email.enabled": true, "notify.dmca.email.deliveryEventsReady": true, "notify.postalAddress": "Synthetic postal fixture" });
+  assert.equal((await notify.deliver()).emailed, 1);
+  const receipt = await notify.emailDelivery(notificationId);
+  assert.equal(receipt.status, "delivered");
+  assert.deepEqual(receipt.events.map((e) => e.type).sort(), ["Delivery", "accepted"]);
+});
+
+test("copyright suppression is durable and provider failures stay queued", async () => {
+  for (const suppressed of [true, false]) {
+    const h = await harness(Object.assign(new Error("provider failure"), suppressed ? { code: "email_suppressed" } : {}));
+    const { notificationId } = await h.notify.transactional({ to: "owned@example.test", subject: "Synthetic", text: "Protected", copyright: { noticeId: "synthetic", kind: "notice" } });
+    await h.settings.set({ "notify.dmca.email.enabled": true, "notify.dmca.email.deliveryEventsReady": true, "notify.postalAddress": "Synthetic postal fixture" });
+    if (suppressed) assert.equal((await h.notify.deliver()).dropped, 1);
+    else await assert.rejects(h.notify.deliver(), /provider failure/);
+    assert.equal((await h.notify.emailDelivery(notificationId)).status, suppressed ? "suppressed" : "queued");
+    assert.equal((await h.social.query("notifyq", "")).length, suppressed ? 0 : 1);
+  }
 });
 
 test("no postal address: email stays queued even when enabled", async () => {

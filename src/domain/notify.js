@@ -10,7 +10,7 @@
 // 9 am–8 pm in the athlete's time zone (anything else waits until 9 am); at most 1 a day and
 // 3 a week. Message bodies never include another athlete's handle.
 
-import { randomInt, createHmac } from "node:crypto";
+import { randomInt, randomUUID, createHmac } from "node:crypto";
 import { renderNotificationEmail } from "./notify-email.js";
 
 export const EVENTS = ["friend_request", "request_accepted", "reactions_digest", "weekly_digest", "referral_earned"];
@@ -81,7 +81,7 @@ export async function stopSms(social, a, via, now) {
 /**
  * @param {{social: import("./friend-graph.js").SocialItems & {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any) => Promise<void>},
  *   athletes: {get: (a: string) => Promise<any>}, settings?: {all: () => Promise<Record<string, unknown>>},
- *   email?: {send: (to: string, subject: string, text: string, unsubscribeUrl: string, html?: string) => Promise<void>},
+ *   email?: {send: (to: string, subject: string, text: string, unsubscribeUrl: string, html?: string, tracking?: {notificationId: string}) => Promise<void | {messageId: string}>},
  *   sms?: {send: (to: string, text: string) => Promise<void>},
  *   unsubscribeSecret?: string, now?: () => number}} o
  */
@@ -194,12 +194,39 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
       return { queued: channels };
     },
 
-    /** Queue a transactional email (DMCA removal, counter-notice copy). Held until email sending is on.
-     *  @param {{athleteId?: string, to?: string, subject: string, text: string}} m */
+    /** Queue protected transactional mail. Copyright metadata is supplied only by the DMCA domain.
+     * @param {{athleteId?: string, to?: string, subject: string, text: string, copyright?: {noticeId: string, kind: "notice" | "counter_notice"}}} m */
     async transactional(m) {
-      const id = `${iso()}#${randomInt(1e6)}`;
-      await social.put("notifyq", `email#${id}#${m.athleteId ?? "claimant"}`, { ...m, event: "transactional", channel: "email", at: iso(), notBefore: now() }, Math.floor(Date.now() / 1000) + 30 * 86_400);
-      return { queued: ["email"] };
+      const notificationId = randomUUID();
+      if (m.copyright) {
+        if (!m.copyright.noticeId || !["notice", "counter_notice"].includes(m.copyright.kind)) bad("invalid copyright notification");
+        // Durable receipt contains no recipient, message text or private mailing footer.
+        await social.put("notifydelivery", notificationId, { notificationId, copyright: m.copyright, at: iso(), status: "queued" });
+      }
+      await social.put("notifyq", `email#${notificationId}`, { ...m, notificationId, event: "transactional", channel: "email", at: iso(), notBefore: now() }, Math.floor(Date.now() / 1000) + 30 * 86_400);
+      return { queued: ["email"], notificationId };
+    },
+
+    /** Internal provider seam only; never expose this through an unauthenticated API.
+     * Immutable event rows avoid races with send acceptance and duplicate provider events.
+     * @param {{notificationId: string, messageId: string, type: "Delivery" | "Bounce" | "Complaint", at: string}} e */
+    async recordEmailEvent(e) {
+      if (!e.notificationId || !e.messageId || !["Delivery", "Bounce", "Complaint"].includes(e.type) || !Number.isFinite(Date.parse(e.at))) bad("invalid email event");
+      const receipt = await social.get("notifydelivery", e.notificationId);
+      if (!receipt?.copyright) return { recorded: false };
+      await social.put("notifydelivery", `${e.notificationId}#${e.type}#${e.messageId}`, { notificationId: e.notificationId, messageId: e.messageId, type: e.type, at: e.at });
+      return { recorded: true };
+    },
+
+    /** Protected operator/internal read. Delivery means recipient mail-server acceptance, not inbox arrival.
+     * @param {string} notificationId */
+    async emailDelivery(notificationId) {
+      const receipt = await social.get("notifydelivery", notificationId);
+      if (!receipt) return null;
+      const events = await social.query("notifydelivery", `${notificationId}#`);
+      const has = (/** @type {string} */ type) => events.some((e) => e.type === type);
+      const status = has("Complaint") ? "complained" : has("Bounce") ? "bounced" : has("Delivery") ? "delivered" : has("suppressed") ? "suppressed" : has("accepted") ? "accepted" : has("no_recipient") ? "no_recipient" : "queued";
+      return { ...receipt, status, events };
     },
 
     /** Deliver due messages (scheduled). Sending stays off until enabled. */
@@ -207,17 +234,31 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
       const c = await conf();
       const out = { emailed: 0, texted: 0, held: 0, dropped: 0 };
       /** Known bounce/complaint suppression is permanent; other failures retain the queued row.
-       * @param {string} to @param {string} subject @param {string} text @param {string} unsub @param {string} postal */
-      const sendEmail = async (to, subject, text, unsub, postal) => {
+       * @param {string} to @param {string} subject @param {string} text @param {string} unsub @param {string} postal @param {string} [notificationId] */
+      const sendEmail = async (to, subject, text, unsub, postal, notificationId) => {
         const view = renderNotificationEmail({ subject, text, unsubscribeUrl: unsub, postalAddress: postal });
-        try { await /** @type {any} */ (email).send(to, subject, view.text, unsub, view.html); out.emailed++; }
-        catch (e) { if (/** @type {any} */ (e).code !== "email_suppressed") throw e; out.dropped++; }
+        try {
+          const accepted = await /** @type {any} */ (email).send(to, subject, view.text, unsub, view.html, notificationId ? { notificationId } : undefined);
+          if (notificationId) {
+            if (!accepted?.messageId) throw err("email_acceptance_unknown", "Provider did not return a message identifier");
+            await social.put("notifydelivery", `${notificationId}#accepted#${accepted.messageId}`, { notificationId, messageId: accepted.messageId, type: "accepted", at: iso() });
+          }
+          out.emailed++;
+        } catch (e) {
+          if (/** @type {any} */ (e).code !== "email_suppressed") throw e;
+          if (notificationId) await social.put("notifydelivery", `${notificationId}#suppressed`, { notificationId, type: "suppressed", at: iso() });
+          out.dropped++;
+        }
       };
       for (const m of await social.query("notifyq", "")) {
         if (m.notBefore > now()) { out.held++; continue; }
         // CAN-SPAM: no email goes out without the sender's postal address (setting notify.postalAddress).
         const postal = String(c["notify.postalAddress"] ?? "").trim();
-        const on = m.channel === "email" ? c["notify.email.enabled"] === true && email && postal : c["notify.sms.enabled"] === true && sms;
+        const copyright = m.event === "transactional" && m.copyright && m.notificationId;
+        // The narrow copyright switch never enables social email or SMS. Provider events
+        // must be installed first; untagged historical transactional rows stay globally gated.
+        const dmcaOn = copyright && c["notify.dmca.email.enabled"] === true && c["notify.dmca.email.deliveryEventsReady"] === true;
+        const on = m.channel === "email" ? (c["notify.email.enabled"] === true || dmcaOn) && email && postal : c["notify.sms.enabled"] === true && sms;
         if (!on) { out.held++; continue; }
         const p = await social.getProfile(m.athleteId);
         const n = prefsOf(p);
@@ -239,8 +280,15 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
         } else if (m.event === "transactional") {
           // Legally required notices (DMCA): not a marketing switch, so no per-event opt-out.
           const to = m.to ?? (m.athleteId ? (await athletes.get(m.athleteId))?.email : null);
-          if (!to) { await social.del("notifyq", m.sk); out.dropped++; continue; }
-          await sendEmail(to, m.subject, m.text, "", postal);
+          if (!to) {
+            if (copyright) await social.put("notifydelivery", `${m.notificationId}#no_recipient`, { notificationId: m.notificationId, type: "no_recipient", at: iso() });
+            await social.del("notifyq", m.sk); out.dropped++; continue;
+          }
+          // A persisted acceptance or provider event prevents a resend if queue deletion failed.
+          const prior = copyright ? await this.emailDelivery(m.notificationId) : null;
+          if (!prior?.events.some((e) => ["accepted", "Delivery", "Bounce", "Complaint", "suppressed"].includes(e.type))) {
+            await sendEmail(to, m.subject, m.text, "", postal, copyright ? m.notificationId : undefined);
+          }
         } else {
           const ath = await athletes.get(m.athleteId);
           if (!p?.ageBand || !ath?.email || !n.email[m.event]) { await social.del("notifyq", m.sk); out.dropped++; continue; }
