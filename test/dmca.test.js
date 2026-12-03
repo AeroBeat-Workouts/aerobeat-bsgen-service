@@ -59,6 +59,122 @@ async function harness() {
 
 suite("dmca");
 
+/** @returns {any} */
+function publicNotice() {
+  return { claimant: { name: "Synthetic Rights Holder", email: "claims@example.invalid", address: "123 Fixture Lane, Testville", phone: "+1 202 555 0100" },
+    work: "SYNTHETIC QA ONLY: fixture original work", locations: "Fixture material at https://www.aerobeat-workouts.com/?fixture=copyright",
+    signature: "Synthetic Rights Holder", statements: { goodFaith: true, accuracyAuthority: true },
+    context: { playlistId: "fixture-playlist", playlistSource: "aerobeat", songKeys: ["beatsaver:abc"] } };
+}
+
+test("public legal intake is anonymous, pending-only and returns no claimant data", async () => {
+  const h = await harness(), b = publicNotice();
+  Object.assign(b, { id: "chosen-public-id", status: "actioned", by: "admin", receivedAt: "2000-01-01", items: [{ kind: "song", key: `upload:${SHA}` }] });
+  const r = await h.call("POST", "/v1/dmca/notices", null, b);
+  assert.equal(r.status, 201);
+  assert.deepEqual(Object.keys(r.body).sort(), ["id", "status"]);
+  assert.equal(r.body.status, "received");
+  assert.notEqual(r.body.id, b.id);
+  const n = await h.dmca.get(r.body.id);
+  assert.equal(n.source, "public-web"); assert.equal(n.status, "received");
+  assert.equal(n.claimant.email, b.claimant.email); assert.equal(n.claimant.contact, b.claimant.email);
+  assert.equal(n.claimant.address, b.claimant.address); assert.equal(n.claimant.phone, b.claimant.phone);
+  assert.equal(n.locations, b.locations); assert.equal(n.work, b.work); assert.equal(n.signature, b.signature);
+  assert.match(n.statements.goodFaith, /not authorized/); assert.match(n.statements.accuracyAuthority, /penalty of perjury/);
+  assert.deepEqual(n.context, b.context); assert.deepEqual(n.items, []);
+  assert.equal(n.log[0].by, "public-web"); assert.notEqual(n.receivedAt, b.receivedAt);
+  assert.equal(h.deletedCharts.length, 0); assert.equal(h.lib.removed, null);
+  assert.deepEqual((await h.dmca.inbox("u1")).items, []);
+  assert.equal((await h.dmca.uploadsAllowed("u1")).strikes, 0);
+});
+
+test("public legal intake validates every required element and bounds without writes", async () => {
+  const h = await harness(), invalid = [null, [], {}];
+  for (const field of ["name", "email", "address", "phone"]) { const b = publicNotice(); delete b.claimant[field]; invalid.push(b); }
+  for (const field of ["work", "locations", "signature"]) { const b = publicNotice(); b[field] = " "; invalid.push(b); }
+  for (const field of ["goodFaith", "accuracyAuthority"]) { const b = publicNotice(); b.statements[field] = "true"; invalid.push(b); }
+  for (const [field, max] of [["name", 200], ["email", 320], ["address", 2000], ["phone", 80]]) { const b = publicNotice(); b.claimant[field] = "x".repeat(Number(max) + 1); invalid.push(b); }
+  for (const [field, max] of [["work", 8000], ["locations", 12000], ["signature", 200]]) { const b = publicNotice(); b[field] = "x".repeat(Number(max) + 1); invalid.push(b); }
+  let b = publicNotice(); b.claimant.email = "not an address"; invalid.push(b);
+  b = publicNotice(); b.context = { playlistSource: "private-admin" }; invalid.push(b);
+  b = publicNotice(); b.context = { songKeys: Array(101).fill("beatsaver:1") }; invalid.push(b);
+  b = publicNotice(); b.context = { songKeys: ["x".repeat(257)] }; invalid.push(b);
+  b = publicNotice(); b.context = { playlistId: "x".repeat(257) }; invalid.push(b);
+  b = publicNotice(); b.work = "😀".repeat(8000); b.locations = "😀".repeat(12000); invalid.push(b);
+  for (const body of invalid) assert.equal((await h.call("POST", "/v1/dmca/notices", null, body)).status, 400);
+  assert.equal((await h.dmca.list()).length, 0);
+});
+
+test("only an operator can read and resolve public notices; action is still separate", async () => {
+  const h = await harness();
+  const { body: { id } } = await h.call("POST", "/v1/dmca/notices", null, publicNotice());
+  for (const path of ["/v1/dmca/notices", `/v1/dmca/notices/${id}`]) assert.equal((await h.call("GET", path, null)).status, 404);
+  assert.equal((await h.call("POST", `/v1/dmca/notices/${id}/action`, null, {})).status, 404);
+  assert.equal((await h.call("GET", `/v1/admin/dmca/notices/${id}`, null)).status, 401);
+  assert.equal((await h.call("GET", `/v1/admin/dmca/notices/${id}`, "t-paid")).status, 403);
+  const read = await h.call("GET", `/v1/admin/dmca/notices/${id}`, "t-admin");
+  assert.equal(read.status, 200); assert.equal(read.body.signature, publicNotice().signature);
+  assert.equal((await h.call("GET", `/v1/admin/dmca/notices/${id}/plan`, "t-admin")).status, 400);
+  assert.equal((await h.call("POST", `/v1/admin/dmca/notices/${id}/action`, "t-admin", {})).status, 400);
+  const items = [{ kind: "song", key: `upload:${SHA}` }];
+  assert.equal((await h.call("PATCH", `/v1/admin/dmca/notices/${id}`, null, { items })).status, 401);
+  assert.equal((await h.call("PATCH", `/v1/admin/dmca/notices/${id}`, "t-paid", { items })).status, 403);
+  assert.equal((await h.call("PATCH", `/v1/admin/dmca/notices/${id}`, "t-admin", { items: [] })).status, 400);
+  const resolved = await h.call("PATCH", `/v1/admin/dmca/notices/${id}`, "t-admin", { items, status: "actioned" });
+  assert.equal(resolved.status, 200); assert.equal(resolved.body.status, "received");
+  assert.equal(resolved.body.signature, publicNotice().signature);
+  assert.equal(resolved.body.log.at(-1).action, "items_resolved");
+  assert.equal((await h.call("GET", `/v1/admin/dmca/notices/${id}/plan`, "t-admin")).status, 200);
+  assert.equal(h.deletedCharts.length, 0); assert.equal(h.lib.removed, null);
+  assert.equal((await h.call("POST", `/v1/admin/dmca/notices/${id}/action`, "t-admin", {})).status, 200);
+  assert.ok(h.deletedCharts.length > 0); assert.ok(h.lib.removed);
+});
+
+test("operator can close a synthetic public notice retaining its audit without takedown", async () => {
+  const h = await harness();
+  const { body: { id } } = await h.call("POST", "/v1/dmca/notices", null, publicNotice());
+  const r = await h.call("POST", `/v1/admin/dmca/notices/${id}/reject`, "t-admin", { reason: "SYNTHETIC QA ONLY — reviewed and closed; no takedown requested" });
+  assert.equal(r.status, 200); assert.equal(r.body.status, "closed");
+  const n = await h.dmca.get(id);
+  assert.equal(n.signature, publicNotice().signature); assert.match(n.rejectedReason, /SYNTHETIC QA/);
+  assert.equal((await h.call("PATCH", `/v1/admin/dmca/notices/${id}`, "t-admin", { items: [{ kind: "song", key: "beatsaver:abc" }] })).status, 400);
+  assert.equal(h.deletedCharts.length, 0); assert.equal(h.lib.removed, null);
+  assert.equal((await h.dmca.uploadsAllowed("u1")).strikes, 0);
+});
+
+test("anonymous copyright locator projects released song metadata only", async () => {
+  const h = await harness();
+  await h.make("released-old", "2026-12-09", ["ABC"]);
+  await h.make("today-current", "2026-12-10", ["124"]);
+  await h.make("future-only", "2026-12-11", ["DEF"]);
+  await h.playlists.createDraft({ id: "draft-only", title: "Private draft", songs: [{ provider: "beatsaver", mapId: "123" }] }, "c");
+  const p = await h.playlists.store.get("released-old");
+  Object.assign(p, { privateNote: "secret-operator-field", audioUrl: "https://secret.example/audio" });
+  Object.assign(p.songs[0], { title: "Fixture Song", artist: "Fixture Artist", audioUrl: "https://secret.example/song", chartKey: "secret-chart" });
+  await h.playlists.store.put(p);
+  const r = await h.call("GET", "/v1/dmca/playlists/released-old", null);
+  assert.equal(r.status, 200);
+  assert.deepEqual(Object.keys(r.body).sort(), ["id", "songs", "title"]);
+  assert.deepEqual(r.body.songs, [{ provider: "beatsaver", mapId: "abc", title: "Fixture Song", artist: "Fixture Artist" }]);
+  assert.ok(!JSON.stringify(r.body).includes("secret"));
+  assert.equal((await h.call("GET", "/v1/dmca/playlists/future-only", null)).status, 404);
+  assert.equal((await h.call("GET", "/v1/dmca/playlists/draft-only", null)).status, 404);
+  assert.equal((await h.call("GET", "/v1/dmca/playlists/missing", null)).status, 404);
+  assert.equal((await h.call("POST", "/v1/dmca/playlists/released-old", null, {})).status, 404);
+  assert.equal((await h.call("GET", "/v1/playlists/released-old", null)).status, 403, "normal archive access gate is unchanged");
+  assert.equal(h.deletedCharts.length, 0);
+});
+
+test("copyright locator uses the shared minute counter and recovers next minute", async () => {
+  const h = await harness();
+  await h.make("released-limit", "2026-12-09", ["ABC"]);
+  for (let i = 0; i < 60; i++) assert.equal((await h.call("GET", "/v1/dmca/playlists/released-limit", null)).status, 200);
+  const r = await h.call("GET", "/v1/dmca/playlists/released-limit", null);
+  assert.equal(r.status, 429); assert.equal(r.body.code, "rate_limited");
+  h.setNow(Date.parse("2026-12-10T12:01:00Z"));
+  assert.equal((await h.call("GET", "/v1/dmca/playlists/released-limit", null)).status, 200);
+});
+
 test("business days skip weekends", () => {
   // Thu 2026-12-10 + 10 business days = Thu 2026-12-24.
   assert.equal(new Date(addBusinessDays(Date.parse("2026-12-10T12:00:00Z"), 10)).toISOString().slice(0, 10), "2026-12-24");
