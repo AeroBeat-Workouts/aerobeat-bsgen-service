@@ -1,6 +1,7 @@
 // Private, whole-playlist recording control. No pose measurements are fabricated.
 import { randomUUID, createHash } from "node:crypto";
 import { ServiceError } from "./errors.js";
+import { compareWorkoutVideoAnalyses } from "./workout-video-analysis.js";
 
 export const RECORDING_DEFAULTS = Object.freeze({ maxChunkBytes: 8 * 1024 ** 2, maxSessionBytes: 128 * 1024 ** 2,
   maxChunks: 2048, maxDurationMs: 3_600_000, heartbeatMs: 15_000, uploadWindowMs: 86_400_000, startDelayMs: 3000, finalizationGraceMs: 600_000 });
@@ -16,7 +17,7 @@ const integer = (v, min, max) => Number.isSafeInteger(v) && v >= min && v <= max
  * media must assemble ONE ordered container, validate silent video and revoke issued
  * capabilities on delete. Local implementations are reference runtime, not AWS wiring.
  */
-export function createWorkoutRecordings({ store, media, settings, now = Date.now }) {
+export function createWorkoutRecordings({ store, media, settings, enqueueFinalization, now = Date.now }) {
   if (!store || !media || ["read", "transact"].some((m) => typeof store[m] !== "function") || ["presignPut", "presignGet", "assemble", "revoke", "delete"].some((m) => typeof media[m] !== "function")) throw new Error("Recording storage adapter is incomplete");
   const limits = async () => {
     const config = settings ? await settings.all() : {};
@@ -36,7 +37,6 @@ export function createWorkoutRecordings({ store, media, settings, now = Date.now
   const allKeys = (s) => Object.values(s.devices).flatMap((d) => [...Object.values(d.chunks ?? {}).map((c) => c.key), ...(d.videoKey ? [d.videoKey] : [])]);
   const discard = (state, s) => {
     const keys = allKeys(s); const id = s.id, version = s.version + 1;
-    for (const key of keys) media.revoke(key);
     for (const field of Object.keys(s)) delete s[field];
     Object.assign(s, { id, version, deleted: true, state: "ended", devices: {} });
     state.slots = state.slots.filter((slot) => slot !== id); state.cleanup.push(...keys);
@@ -56,15 +56,23 @@ export function createWorkoutRecordings({ store, media, settings, now = Date.now
         if (s.state === "ended" && now() - s.endAtMs > s.limits.finalizationGraceMs) {
           for (const id of s.expectedDevices ?? []) {
             const d = s.devices[id];
-            if (!d.finalized && !d.removed && now() - Math.max(d.seenAt, d.lastUploadAt ?? 0) > s.limits.finalizationGraceMs) { d.removed = true; d.ready = false; s.version++; }
+            if (!d.finalized && !d.removed && !d.pendingFinalization && now() - Math.max(d.seenAt, d.lastUploadAt ?? 0) > s.limits.finalizationGraceMs) { d.removed = true; d.ready = false; s.version++; }
           }
           commitIfComplete(state, s);
         }
         if (!s.committed && now() > s.expiresAt) discard(state, s);
       }
-      const remaining = [];
-      for (const key of new Set(state.cleanup)) { try { await media.delete(key); } catch { remaining.push(key); } }
-      state.cleanup = remaining;
+      return [...new Set(state.cleanup)];
+    }).then(async (keys) => {
+      // Remote side effects must not run inside a retried S3 CAS callback.
+      const removed = new Set(); let revocationFailed = false;
+      for (const key of keys) {
+        try { await media.revoke(key); }
+        catch { revocationFailed = true; continue; }
+        try { await media.delete(key); removed.add(key); } catch { /* Retain cleanup intent. */ }
+      }
+      if (removed.size) await store.transact(a, async (state) => { state.cleanup = state.cleanup.filter(key => !removed.has(key)); });
+      if (revocationFailed) throw new ServiceError("compute_unavailable", "Private recording access revocation needs retry");
     });
   }
   function retry(s, operation, body, fn) {
@@ -73,11 +81,41 @@ export function createWorkoutRecordings({ store, media, settings, now = Date.now
     if (prior) { if (prior.hash !== digest(body)) conflict("requestId payload changed"); return command(s); }
     fn(); s.requests[`${operation}:${body.requestId}`] = { hash: digest(body) }; return command(s);
   }
+  const unavailableAnalysis = (reason = "analysis_worker_not_configured") => ({ status: "unavailable", reason, version: null, observations: [], pointer: null });
+  function finishDevice(state, s, d, body, assembled, analysis) {
+    d.mimeType = body.mimeType; d.durationMs = assembled.durationMs; d.partial = body.partial === true;
+    d.offsetMs = body.actualStartMs - s.startAtMs; d.alignment = body.clockUncertaintyMs <= 100 ? "approximate" : "independent_only";
+    d.timing = { actualStartMs: body.actualStartMs, actualEndMs: body.actualEndMs, clockUncertaintyMs: body.clockUncertaintyMs, pauses: body.pauses ?? [] };
+    d.finalized = true; d.finalizeHash = digest(body); d.analysis = analysis ?? unavailableAnalysis();
+    delete d.pendingFinalization; delete d.processingId; delete d.processingUntil;
+    // Context is explicitly selected by the owner, never inferred from video or
+    // merely a matching playlist. Values are scalar changes, not improvement.
+    if (s.comparisonContext) {
+      for (const previousId of [...state.slots].reverse()) {
+        const previous = state.sessions[previousId];
+        if (!previous || previousId === s.id || digest(previous.comparisonContext ?? null) !== digest(s.comparisonContext)) continue;
+        const priorView = Object.values(previous.devices).find(v => !v.removed && v.role === d.role && v.analysis);
+        const comparison = compareWorkoutVideoAnalyses(d.analysis, priorView?.analysis, { sameOwner: true, sameSetup: true, sameMode: true });
+        if (comparison.comparable && Object.keys(comparison.deltas).length) {
+          s.comparisons = [...(s.comparisons ?? []).filter(v => v.view !== d.role), { ...comparison, previousRecordingId: previousId, contextSource: "owner_selected" }];
+          break;
+        }
+      }
+    }
+    s.version++; commitIfComplete(state, s);
+  }
+  function combinedAnalysis(s) {
+    const views = Object.values(s.devices).filter((d) => !d.removed && d.analysis).map((d) => ({ ...d.analysis, view: d.role }));
+    if (!views.length) return unavailableAnalysis();
+    const status = views.some((v) => v.status === "processing") ? "processing" : views.some((v) => v.status === "queued") ? "queued" : views.some((v) => ["ready", "partial"].includes(v.status)) ? "partial" : views.some((v) => v.status === "insufficient_visibility") ? "insufficient_visibility" : "unavailable";
+    return { status, reason: views.find((v) => v.reason)?.reason ?? null, version: views.find((v) => v.metricVersion)?.metricVersion ?? null,
+      observations: views.flatMap((v) => (v.observations ?? []).map((o) => ({ ...o, view: v.view }))), pointer: views.find((v) => v.pointer)?.pointer ?? null, views };
+  }
   const feedback = (s) => ({ id: s.id, sessionId: s.id, state: s.feedbackState ?? "uploading", createdAt: s.createdAt,
     durationSec: Math.max(0, ...Object.values(s.devices).map((d) => (d.durationMs ?? 0) / 1000)),
-    cameraCount: Object.values(s.devices).filter((d) => d.videoKey).length,
+    cameraCount: Object.values(s.devices).filter((d) => d.finalized && d.videoKey).length,
     views: Object.values(s.devices).filter((d) => d.role !== "player").map((d) => ({ view: d.role, state: d.finalized ? (d.partial ? "partial" : "complete") : d.removed ? "missing" : "uploading", offsetMs: d.offsetMs ?? null, alignment: d.alignment ?? "unknown" })),
-    analysis: { status: "unavailable", reason: "analysis_worker_not_configured", version: null, observations: [], pointer: null }, comparisons: [],
+    analysis: combinedAnalysis(s), comparisons: s.comparisons ?? [],
     retryable: !s.committed && now() < s.expiresAt });
 
   return {
@@ -145,6 +183,10 @@ export function createWorkoutRecordings({ store, media, settings, now = Date.now
           const d = device(s, body.deviceId);
           if (s.state !== "ready" || now() > s.expiresAt) conflict("Session cannot start");
           if (body.fullPlaylist !== true || !text(body.playlistId) || !Array.isArray(body.queue) || !body.queue.length || body.queue.length > 200) bad("Whole playlist required");
+          if (body.comparisonContext !== undefined) {
+            if (!text(body.comparisonContext?.setupId, 128) || !text(body.comparisonContext?.mode, 64)) bad("Invalid comparison context");
+            s.comparisonContext = { setupId: body.comparisonContext.setupId, mode: body.comparisonContext.mode };
+          }
           const views = Object.values(s.devices).filter((v) => !v.removed && v.role !== "player");
           if (!views.length || views.some((v) => !v.ready || now() - v.seenAt > s.limits.heartbeatMs)) conflict("All registered cameras must be ready");
           s.expectedDevices = views.map((v) => v.id); s.controllerId = d.id; s.playlistId = body.playlistId;
@@ -185,8 +227,12 @@ export function createWorkoutRecordings({ store, media, settings, now = Date.now
       });
     },
     async finalize(a, id, deviceId, body) {
+      if (!body || typeof body !== "object") bad("Finalization body required");
+      let shouldDispatch = false;
       const result = await store.transact(a, async (state) => {
+        shouldDispatch = false;
         const s = session(state, id), d = camera(s, deviceId);
+        if (d.pendingFinalization && d.pendingFinalization.hash !== digest(body)) conflict("Finalization payload changed");
         if (d.finalized) { if (d.finalizeHash !== digest(body)) conflict("Finalization payload changed"); return feedback(s); }
         if (s.state !== "ended" || s.committed || !s.expectedDevices?.includes(deviceId) || now() > s.expiresAt) conflict("Session cannot finalize");
         if (!Array.isArray(body?.chunks) || !body.chunks.length || body.chunks.length > s.limits.maxChunks || body.chunks.length !== Object.keys(d.chunks).length) bad("Complete ordered chunk manifest required");
@@ -199,16 +245,62 @@ export function createWorkoutRecordings({ store, media, settings, now = Date.now
         const chunks = Object.values(d.chunks).sort((x, y) => x.index - y.index);
         if (chunks.some((c) => c.mimeType !== chunks[0].mimeType) || body.mimeType !== chunks[0].mimeType) bad("MIME changed within stream");
         const key = `workout-recordings/${s.id}/${deviceId}/video`;
-        // Keep cleanup intent on any later failure; old slot remains untouched.
-        const assembled = await media.assemble({ keys: chunks.map((c) => c.key), key, mimeType: body.mimeType, maxDurationMs: s.limits.maxDurationMs });
-        d.videoKey = key; d.mimeType = body.mimeType; d.durationMs = assembled.durationMs; d.partial = body.partial === true;
-        d.offsetMs = body.actualStartMs - s.startAtMs; d.alignment = body.clockUncertaintyMs <= 100 ? "approximate" : "independent_only";
-        d.timing = { actualStartMs: body.actualStartMs, actualEndMs: body.actualEndMs, clockUncertaintyMs: body.clockUncertaintyMs, pauses: body.pauses ?? [] };
-        d.finalized = true; d.finalizeHash = digest(body); s.version++;
-        commitIfComplete(state, s);
+        if (enqueueFinalization) {
+          // Only a deployment with a real consumer supplies this dispatch seam.
+          // Persist before dispatch; retrying the same manifest can resend safely.
+          d.videoKey = key; d.pendingFinalization = { hash: digest(body), body: structuredClone(body) };
+          if (!d.processingId) d.analysis = { status: "queued", reason: null, observations: [], pointer: null };
+          shouldDispatch = !d.processingId; return feedback(s);
+        }
+        const assembled = await media.assemble({ keys: chunks.map((c) => c.key), key, mimeType: body.mimeType, maxDurationMs: s.limits.maxDurationMs, maxBytes: s.limits.maxSessionBytes });
+        d.videoKey = key; finishDevice(state, s, d, body, assembled);
         return feedback(s);
       });
+      if (shouldDispatch) {
+        try { await enqueueFinalization({ athleteId: a, sessionId: id, deviceId }); }
+        catch {
+          await store.transact(a, async (state) => {
+            const s = state.sessions[id], d = s?.devices?.[deviceId];
+            if (d?.pendingFinalization && !d.processingId) d.analysis = unavailableAnalysis("analysis_dispatch_failed");
+          });
+          throw new ServiceError("compute_unavailable", "Recording processing dispatch failed; retry finalization");
+        }
+      }
       await clean(a); return result;
+    },
+    /** Server worker only: no corresponding HTTP mutation route. */
+    async processFinalization(a, id, deviceId, analyzeVideo) {
+      const job = await store.transact(a, async (state) => {
+        const s = state.sessions[id], d = s?.devices?.[deviceId];
+        if (!s || s.deleted || s.replaced || !d || d.removed || d.finalized || !d.pendingFinalization) return null;
+        if (d.processingUntil > now()) conflict("Recording is already processing");
+        d.processingId = randomUUID(); d.processingUntil = now() + 15 * 60_000;
+        d.analysis = { status: "processing", reason: null, observations: [], pointer: null };
+        return { claim: d.processingId, key: d.videoKey, view: d.role, body: structuredClone(d.pendingFinalization.body),
+          hash: d.pendingFinalization.hash, keys: Object.values(d.chunks).sort((x, y) => x.index - y.index).map((c) => c.key), limits: s.limits };
+      });
+      if (!job) { await clean(a); return { processed: false }; }
+      let assembled, published = false;
+      try {
+        assembled = await media.assemble({ keys: job.keys, key: job.key, mimeType: job.body.mimeType, maxDurationMs: job.limits.maxDurationMs, maxBytes: job.limits.maxSessionBytes });
+        const analysis = analyzeVideo ? await analyzeVideo({ key: job.key, view: job.view, maxBytes: job.limits.maxSessionBytes }) : unavailableAnalysis();
+        published = await store.transact(a, async (state) => {
+          const s = state.sessions[id], d = s?.devices?.[deviceId];
+          if (!s || s.deleted || s.replaced || !d || d.removed || d.processingId !== job.claim || d.pendingFinalization?.hash !== job.hash) return false;
+          finishDevice(state, s, d, job.body, assembled, analysis); return true;
+        });
+        await clean(a);
+        return { processed: published };
+      } catch (error) {
+        await store.transact(a, async (state) => {
+          const d = state.sessions[id]?.devices?.[deviceId];
+          if (d?.processingId === job.claim) { delete d.processingId; delete d.processingUntil; d.analysis = unavailableAnalysis("analysis_worker_failed"); }
+        });
+        throw error;
+      } finally {
+        // Deletion/failed metadata publication must not leave an unretained video.
+        if (assembled && !published) await media.delete(job.key);
+      }
     },
     async get(a, id) { await clean(a); const state = await store.read(a); return feedback(session(state, id)); },
     async playback(a, id, view) {

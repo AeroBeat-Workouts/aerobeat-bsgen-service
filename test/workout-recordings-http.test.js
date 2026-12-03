@@ -23,7 +23,7 @@ const BASE = "/v1/workout-recordings";
 const sessionPath = id => `${BASE}/sessions/${id}`;
 const devicePath = (id, deviceId) => `${sessionPath(id)}/devices/${deviceId}`;
 
-async function fixture(fn, configuration = {}) {
+export async function fixture(fn, configuration = {}, workerOptions = {}) {
   const root = await mkdtemp(join(tmpdir(), "workout-recordings-http-"));
   let server;
   try {
@@ -60,7 +60,7 @@ async function fixture(fn, configuration = {}) {
     media = createLocalWorkoutRecordingMedia({ blobs, origin, now });
     const settings = createLocalSettingsStore({ root });
     await settings.set(configuration);
-    const recordings = createWorkoutRecordings({ store, media, settings, now });
+    const recordings = createWorkoutRecordings({ store, media, settings, now, ...workerOptions });
     const friends = createFriends({ social, now, removeAccount: id => athletes.remove(id) });
     api = createApi({ recordings, resolveIdentity: async token => identities[token] ?? null,
       tiers: { getTier: async id => (await athletes.get(id))?.tier }, friends });
@@ -76,14 +76,14 @@ async function fixture(fn, configuration = {}) {
     async function create() { return ok("POST", BASE + "/sessions", { requestId: `create-${counter++}` }); }
     async function register(id, role = "front", ready = true) { return ok("POST", sessionPath(id) + "/devices", { role, ready, consentVersion: 1 }); }
     function startBody(deviceId) { return { requestId: `start-${counter++}`, deviceId, fullPlaylist: true, playlistId: "synthetic-playlist", queue: [{ songKey: "synthetic:one" }] }; }
-    async function begin(withSide = false) {
+    async function begin(withSide = false, comparisonContext, durationMs = 1000) {
       const setup = await create(), id = setup.sessionId;
       const front = await register(id);
       const side = withSide ? await register(id, "side") : null;
       const player = await register(id, "player");
-      const start = startBody(player.deviceId);
+      const start = { ...startBody(player.deviceId), ...(comparisonContext ? { comparisonContext } : {}) };
       const started = await ok("POST", sessionPath(id) + "/start", start);
-      clock = started.startAtMs + 1000;
+      clock = started.startAtMs + durationMs;
       const end = { requestId: `end-${counter++}`, deviceId: player.deviceId, reason: "early_end", markers: [{ type: "end", atMs: 1000 }] };
       await ok("POST", sessionPath(id) + "/end", end);
       return { id, front: front.deviceId, side: side?.deviceId, player: player.deviceId, started, start, end };
@@ -93,7 +93,7 @@ async function fixture(fn, configuration = {}) {
       await run("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=64x48:r=10", ...(audio ? ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono"] : []), "-t", "1", "-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "8", ...(audio ? ["-c:a", "libopus"] : ["-an"]), output], { timeout: 30_000 });
       return readFile(output);
     }
-    async function upload(recording, bytes, skipPut = false) {
+    async function upload(recording, bytes, skipPut = false, durationMs = 1000) {
       const chunks = [], urls = [];
       const partSize = Math.ceil(bytes.length / 3);
       for (let index = 0, offset = 0; offset < bytes.length; index++, offset += partSize) {
@@ -110,16 +110,16 @@ async function fixture(fn, configuration = {}) {
         urls.push(declared.uploadUrl);
         chunks.push({ index, objectRef: declared.objectRef, byteSize: part.length, elapsedMs: declaration.elapsedMs });
       }
-      return { body: { chunks, mimeType: "video/webm", actualStartMs: recording.started.startAtMs, actualEndMs: recording.started.startAtMs + 1000, elapsedMs: 1000, clockUncertaintyMs: 20, pauses: [] }, urls };
+      return { body: { chunks, mimeType: "video/webm", actualStartMs: recording.started.startAtMs, actualEndMs: recording.started.startAtMs + durationMs, elapsedMs: durationMs, clockUncertaintyMs: 20, pauses: [] }, urls };
     }
     const finalize = (r, body) => call("POST", devicePath(r.id, r.front) + "/finalize", body);
-    async function save(bytes) {
-      const recording = await begin(), uploaded = await upload(recording, bytes);
+    async function save(bytes, comparisonContext, durationMs = 1000) {
+      const recording = await begin(false, comparisonContext, durationMs), uploaded = await upload(recording, bytes, false, durationMs);
       const result = await finalize(recording, uploaded.body);
       assert.equal(result.status, 200, "valid silent video finalized");
       return { ...recording, uploaded, feedback: result.body };
     }
-    await fn({ call, ok, create, register, startBody, begin, video, upload, finalize, save, athletes, identities, store, blobs, now,
+    await fn({ call, ok, create, register, startBody, begin, video, upload, finalize, save, athletes, identities, store, blobs, media, recordings, root, now,
       advance(ms) { clock += ms; } });
   } finally {
     if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
