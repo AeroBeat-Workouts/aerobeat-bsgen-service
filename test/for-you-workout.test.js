@@ -144,6 +144,26 @@ test("cold start uses actual AeroBeat song popularity then BeatSaver downloads",
   assert.deepEqual(run(c), run(c, { popular: [{ kind: "song", id: "beatsaver:0", athletes: "999" }, { kind: "song", id: "beatsaver:1", athletes: -1 }] }));
 });
 
+test("BeatSaver plays precede downloads, retain real zeros, and ignore malformed stats", () => {
+  const c = Array.from({ length: 6 }, (_, i) => song(String(i), i % 2 + 3, 300,
+    { beatSaverPlays: 6 - i, beatSaverDownloads: i * 1000 }));
+  const r = run(c); valid(r);
+  assert.ok(ids(r).includes("0"));
+  assert.ok(!ids(r).includes("5"));
+  const community = run(c, { popular: [{ kind: "song", id: "beatsaver:5", athletes: 1 }] });
+  valid(community);
+  assert.ok(ids(community).includes("5"), "AeroBeat population still ranks first");
+  const zeroPlays = c.map((s, i) => ({ ...s, beatSaverPlays: i === 0 ? 0 : 1, beatSaverDownloads: i === 0 ? 1e6 : 0 }));
+  const zeroResult = run(zeroPlays); valid(zeroResult);
+  assert.ok(!ids(zeroResult).includes("0"), "zero plays cannot be replaced by downloads");
+  const zeros = c.map((s) => ({ ...s, beatSaverPlays: 0, beatSaverDownloads: 0 }));
+  valid(run(zeros));
+  assert.deepEqual(run(zeros), run([...zeros].reverse()));
+  for (const value of [undefined, null, "99999", -1, Infinity, NaN]) {
+    assert.deepEqual(run(zeros), run(zeros.map((s) => ({ ...s, beatSaverPlays: value, beatSaverDownloads: value }))));
+  }
+});
+
 test("completed plays evolve normalized taste; library signals work without performance data", () => {
   const c = Array.from({ length: 6 }, (_, i) => song(String(i), i % 2 + 3, 300,
     { artist: i < 3 ? "Jazz Person" : "Rock Person", tags: i < 3 ? ["Jazz", "JAZZ"] : ["rock"] }));

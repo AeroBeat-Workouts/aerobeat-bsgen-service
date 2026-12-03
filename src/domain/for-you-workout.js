@@ -26,7 +26,7 @@ const titleKey = (v) => norm(text(v).replace(/\([^)]*\)|\[[^\]]*\]/g, "")
  *   seconds:number, eligible:true, visibility:"public", private?:boolean,
  *   removed?:boolean, upload?:boolean,
  *   charts:[{characteristic:"Standard", difficulty:"Expert"|"Hard", nps:number}],
- *   beatSaverDownloads?:number}]
+ *   beatSaverPlays?:number, beatSaverDownloads?:number}]
  * The adapter attests current availability, supported playable charts, safety and
  * removal eligibility via eligible:true. It supplies ONLY current-version source
  * charts. Expert presence forbids falling back to Hard even if Expert NPS is bad.
@@ -38,22 +38,24 @@ const titleKey = (v) => norm(text(v).replace(/\([^)]*\)|\[[^\]]*\]/g, "")
  *   completed:true}; only completed plays in the last 30 days count. library:
  * [{song:"beatsaver:id"}]. Metadata for these signals is resolved from candidates;
  * unknown songs cannot invent affinity. popular: existing 30-day popularity rows
- * [{kind:"song", id:"beatsaver:id", athletes:number}]. Provider downloads are an
- * actual cumulative BeatSaver signal, not an inferred rating. Missing popularity
+ * [{kind:"song", id:"beatsaver:id", athletes:number}]. Provider plays/downloads are
+ * actual cumulative BeatSaver stats, not inferred ratings. Zero is valid for each
+ * independent metric, never a reason to replace it with another. Missing popularity
  * contributes nothing. asOf and event times use ISO timestamps with explicit time
  * zones; asOf is required and supplied by the caller.
  *
  * Rank: normalized artist affinity (2x) + average tag affinity, then prefer songs
  * not completed in the last 7 days, then AeroBeat unique athletes, then BeatSaver
- * downloads, then canonical ID. Each library song weighs 1, each completed play 2.
+ * plays, then downloads, then canonical ID. Each library song weighs 1, each
+ * completed play 2.
  * Feature counts divide by total signal weight so catalog tag counts cannot boost
  * affinity. Physical performance, scores and capture data are never consulted.
  *
  * Search all sequences of 3–4 in the top 24 ranked unique identities (at most
  * 24*23*22*21 four-song leaves). Duration/curve validity precedes preference.
- * Maximize mean affinity, fresh fraction, mean AeroBeat popularity, mean downloads,
- * then count; sequence identity breaks ties. This bounded pool may miss a valid
- * workout outside it. insufficient_catalog means none in this search, not proof
+ * Maximize mean affinity, fresh fraction, mean AeroBeat popularity, mean provider
+ * plays, mean downloads, then count; sequence identity breaks ties. This bounded
+ * pool may miss a valid workout outside it. insufficient_catalog means none in this search, not proof
  * that no possible combination exists in the full provider catalog.
  *
  * Returns {state:"ready"|"insufficient_catalog", basis:"taste"|"popular-fallback",
@@ -76,6 +78,7 @@ export function composeForYouWorkout({ candidates, events = [], library = [], po
     if (!id || !artist || !title || !number(c.seconds) || c.seconds <= 0 || c.seconds > 1500
       || chosen.length !== 1 || !number(chosen[0].nps) || chosen[0].nps > 6) continue;
     eligible.push({ id, duplicate: `${artist}\0${title}`, artistKey: artist, tags: tags(c.tags),
+      plays: number(c.beatSaverPlays) ? c.beatSaverPlays : 0,
       downloads: number(c.beatSaverDownloads) ? c.beatSaverDownloads : 0,
       song: { provider: "beatsaver", mapId: id.slice(10), title: text(c.title), artist: text(c.artist),
         seconds: c.seconds, nps: chosen[0].nps, npsDifficulty: chosen[0].difficulty } });
@@ -115,7 +118,7 @@ export function composeForYouWorkout({ candidates, events = [], library = [], po
   for (const c of catalog) {
     const affinity = weight ? (2 * (artists.get(c.artistKey) ?? 0)
       + (c.tags.reduce((sum, t) => sum + (tagCounts.get(t) ?? 0), 0) / Math.max(1, c.tags.length))) / weight : 0;
-    c.preference = [affinity, recent.has(c.id) ? 0 : 1, popularity.get(c.id) ?? 0, c.downloads];
+    c.preference = [affinity, recent.has(c.id) ? 0 : 1, popularity.get(c.id) ?? 0, c.plays, c.downloads];
   }
   const tupleCompare = (a, b) => {
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return compare(a[i], b[i]);
@@ -127,7 +130,7 @@ export function composeForYouWorkout({ candidates, events = [], library = [], po
     if (sequence.length >= 3 && seconds >= 900) {
       const values = sequence.map((c) => c.song.nps);
       if (values.filter((n) => n < values[0]).length <= 1 && values.at(-1) < Math.max(...values)) {
-        const score = [0, 1, 2, 3].map((i) => sequence.reduce((sum, c) => sum + c.preference[i], 0) / sequence.length);
+        const score = [0, 1, 2, 3, 4].map((i) => sequence.reduce((sum, c) => sum + c.preference[i], 0) / sequence.length);
         score.push(sequence.length);
         const key = sequence.map((c) => c.id).join("|");
         const cmp = bestScore ? tupleCompare(score, bestScore) : 1;
