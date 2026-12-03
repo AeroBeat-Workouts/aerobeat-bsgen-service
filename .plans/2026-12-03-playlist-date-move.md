@@ -1,6 +1,6 @@
 # Scheduled playlist date move
 
-Status: isolated source implementation and full checks complete; review-branch handoff in progress. Coordinator approval: 2026-12-03 08:23 ET.
+Status: isolated source implementation, full checks and review-branch push complete. Parent HTTP and installed proof pending. Coordinator approval: 2026-12-03 08:23 ET.
 Owner: isolated coder; parent API Lead owns real HTTP proof and integration.
 Bead: aerobeat-web-assembly-3ud2 (parent claimed; leave open for installed proof).
 Base: 0c9ad01. Main, deployment, production records and web are frozen.
@@ -20,7 +20,7 @@ Preserve id, title, songs/order, themes, approvals, checks, evidence and schedul
 1. Complete: read README, title metadata plan, verification/release rules, clean detached base and parent-claimed Bead.
 2. Complete: domain moveDate, exact handler route, shared scheduledSongsNear/reuseSongKey policy with existing mechanical-check behavior unchanged.
 3. Complete: eight handler/domain regressions for authorization, preservation/calendar/audit, forward/backward 83/84-day boundaries, self/non-scheduled/provider exclusion, occupied destination, source mismatch/missing mapping, invalid bodies/Gregorian dates/reasons/status, released dates, no-op and injected write failures. npm ci --ignore-scripts passed (zero vulnerabilities). Full npm run check passed seams/taxonomy and 250/250 cases on 2026-12-03 08:30 ET. Output: /tmp/api-013-date-move-check.log.
-4. In progress: README and result updated; explicit-file commit, push only HEAD:refs/heads/review/api-013-date-move, verify remote hash.
+4. Complete: README and result updated. Implementation commit 9060280493cf3b115e5e78fbaefd630d2a09affb pushed only to refs/heads/review/api-013-date-move; remote hash matched and worktree was clean. This final plan checkpoint is a documentation-only follow-up on the same review branch. Parent may cherry-pick the implementation commit alone for code and all test/docs changes, or both commits for the completed checkpoint.
 
 ## Results and limitations
 
