@@ -300,6 +300,7 @@ test("upload removal creates pending allegations; only human-confirmed strikes a
   const q = await h.social.query("notifyq", "email#");
   assert.equal(q.filter((m) => m.event === "transactional").length, 2, "uploader emails queued (held until SES is on)");
   assert.deepEqual(r.notice.result.notificationIds.slice().sort(), q.map((m) => m.notificationId).sort());
+  assert.ok(q.every((m) => m.subject.startsWith("[AeroBeat-DMCA] ")));
   assert.deepEqual(r.notice.log.at(-1).notificationIds, r.notice.result.notificationIds);
   for (const m of q) {
     assert.deepEqual(m.copyright, { noticeId: "n-up", kind: "notice" });
@@ -525,6 +526,7 @@ test("counter-notice validates full elements, refuses rehearsal clocks, and forw
   const copy = (await h.social.query("notifyq", "email#")).find((x) => x.to === "claimant@example.invalid");
   assert.deepEqual(copy.copyright, { noticeId: "rehearsal-full", kind: "counter_notice" });
   assert.equal(n.counter.notificationId, copy.notificationId);
+  assert.ok(copy.subject.startsWith("[AeroBeat-DMCA] "));
   assert.equal(n.log.at(-1).notificationId, copy.notificationId);
   assert.equal((await h.social.get("notifydelivery", copy.notificationId)).status, "queued");
   for (const value of [...Object.values(validCounter().from), validCounter().material, validCounter().signature, validCounter().jurisdiction, "penalty of perjury", "accept service of process"]) assert.ok(copy.text.includes(value), value);

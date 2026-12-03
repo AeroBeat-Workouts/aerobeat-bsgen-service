@@ -5,21 +5,22 @@ import { summarizeReviewQueue } from "../src/domain/dmca-review.js";
 import { createApi } from "../src/api/handler.js";
 
 suite("DMCA human review queue");
-const now = Date.parse("2026-12-06T23:00:00Z"); // Sunday; review targets do not pause on weekends.
+const now = Date.parse("2026-12-07T23:00:00Z"); // Monday; weekends do not consume the human review window.
 const row = (id, hours, extra = {}) => ({ id, status: "received", receivedAt: new Date(now - hours * 3600000).toISOString(), items: [], ...extra });
 
-test("pending suspicious/unresolved claims remain visible oldest first with operational deadlines", async () => {
-  const notices = [row("new", 1), row("overdue", 48), row("due", 4), row("escalate", 24)];
+test("pending suspicious claims are oldest first with the approved two-business-day deadline", async () => {
+  const notices = [row("new", 1), row("overdue", 96), row("weekend", 48), row("escalate", 24)];
   const before = structuredClone(notices);
   const q = summarizeReviewQueue(notices, { now });
-  assert.deepEqual(q.notices.map((n) => [n.id, n.urgency]), [["overdue", "overdue"], ["escalate", "escalate"], ["due", "review_due"], ["new", "new"]]);
+  assert.deepEqual(q.notices.map((n) => [n.id, n.urgency]), [["overdue", "overdue"], ["weekend", "escalate"], ["escalate", "escalate"], ["new", "new"]]);
   assert.equal(q.pending, 4);
-  assert.equal(q.escalated, 2);
+  assert.equal(q.escalated, 3);
   assert.equal(q.overdue, 1);
+  assert.equal(q.targets.reviewBusinessDays, 2);
   assert.ok(q.notices.every((n) => n.requiresHumanReview && n.requiresTargetResolution));
   assert.equal(q.notices[0].reviewDeadlineAt, new Date(now).toISOString());
-  assert.equal(q.clock, "elapsed hours, including weekends");
-  assert.deepEqual(notices, before); // Listing is never rejection, action or data mutation.
+  assert.match(q.clock, /UTC business days/);
+  assert.deepEqual(notices, before); // Listing never rejects, actions or mutates a claim.
 });
 
 test("queue excludes finished claims and does not expose claimant contacts or evidence", async () => {
@@ -42,6 +43,14 @@ test("empty queues and future receipt-clock skew do not manufacture overdue clai
   const q = summarizeReviewQueue([row("future", -1)], { now });
   assert.equal(q.notices[0].ageHours, 0);
   assert.equal(q.overdue, 0);
+});
+
+test("human deadline excludes federal holidays and does not imply staffed weekend review", async () => {
+  const notices = [{ id: "holiday", status: "received", receivedAt: "2026-12-24T12:00:00Z" }];
+  const q = summarizeReviewQueue(notices, { now: Date.parse("2026-12-28T12:00:00Z") });
+  assert.equal(q.notices[0].reviewDeadlineAt, "2026-12-29T12:00:00.000Z");
+  assert.equal(q.overdue, 0);
+  assert.equal(summarizeReviewQueue(notices, { now: Date.parse("2026-12-29T12:00:00Z") }).overdue, 1);
 });
 
 test("actual API queue route requires admin identity before reading protected notices", async () => {

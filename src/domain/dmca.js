@@ -164,7 +164,7 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     const event = { at: iso(), by, decision: b.decision, reason: b.reason.trim(), strikes: standing.strikes };
     const next = { terminated, ...event, log: [...(old?.log ?? []), event] };
     await social.put(P(a), "dmca-account", next);
-    if (notify) await notify.transactional({ athleteId: a, subject: terminated ? "AeroBeat: account terminated after copyright review" : "AeroBeat: account reinstated after copyright review", text: terminated ? "After human review of three confirmed infringements within365 days, your AeroBeat account and service access have been terminated. Your account data has not been deleted. Billing management remains available. Contact copyright support to dispute the decision." : "After human review of your copyright standing, your AeroBeat account access has been reinstated." });
+    if (notify) await notify.transactional({ athleteId: a, subject: terminated ? "[AeroBeat-DMCA] account terminated after copyright review" : "[AeroBeat-DMCA] account reinstated after copyright review", text: terminated ? "After human review of three confirmed infringements within365 days, your AeroBeat account and service access have been terminated. Your account data has not been deleted. Billing management remains available. Contact copyright support to dispute the decision." : "After human review of your copyright standing, your AeroBeat account access has been reinstated." });
     await notifyInbox(a, { kind: "dmca_account", title: terminated ? "AeroBeat account terminated" : "AeroBeat account reinstated", body: terminated ? "After human review of three confirmed infringements within365 days, your AeroBeat account and service access have been terminated. Contact copyright support to dispute this decision. Your account data has not been deleted." : "After human review, your AeroBeat account access has been reinstated.", link: TEXT.helpLink });
     return next;
   }
@@ -387,7 +387,7 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
         const body = uploaderMessage(s.title, n.claimant.name);
         await notifyInbox(a, { kind: "dmca_removed", title: "A song was removed after a copyright notice", body, link: TEXT.helpLink });
         if (notify) {
-          const queued = await notify.transactional({ athleteId: a, subject: "AeroBeat: a song was removed after a copyright notice", text: body, copyright: { noticeId: id, kind: "notice" } });
+          const queued = await notify.transactional({ athleteId: a, subject: "[AeroBeat-DMCA] a song was removed after a copyright notice", text: body, copyright: { noticeId: id, kind: "notice" } });
           if (queued?.notificationId) notificationIds.push(queued.notificationId);
         }
       }
@@ -438,7 +438,7 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     }
     // §512(g)(2)(B): send the claimant a copy. Queued until email sending is on.
     if (notify && n.claimant.contact && /@/.test(n.claimant.contact)) {
-      const queued = await notify.transactional({ to: n.claimant.contact, subject: `Counter-notice for your copyright notice ${id}`, copyright: { noticeId: id, kind: "counter_notice" },
+      const queued = await notify.transactional({ to: n.claimant.contact, subject: `[AeroBeat-DMCA] Counter-notice for your copyright notice ${id}`, copyright: { noticeId: id, kind: "counter_notice" },
         text: `We received a counter-notice for the material you asked us to remove (notice ${id}). Unless you tell us you have filed a court action, we will restore it after ${n.counter.restoreAfter.slice(0, 10)}.\n\nComplete counter-notice copy:\n${JSON.stringify(n.counter, null, 2)}` });
       n.counter.claimantCopy = "queued";
       if (queued?.notificationId) n.counter.notificationId = queued.notificationId;

@@ -1,35 +1,94 @@
-# Close the four approved DMCA procedure gaps
+# Close the approved DMCA procedure gaps
 
-Status: implementation authorized by Derrick's December3 14:25 objective. This is a bounded execution addendum to assembly safe-harbor-execution §4; it does not approve the unrelated Home/pricing transition or certify legal eligibility.
-Owner: DMCA Lead session-8f8f563e-547b-49b1-ab48-49ff357f5109. Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8. Parent Bead: aerobeat-web-assembly-kk1j.
+Status: executing Derrick's December3 14:25 objective and15:07/15:26 A+C coverage
+choices, relayed by Coordinator43415b9f. Bounded addendum to assembly
+safe-harbor-execution §4; no approval of unrelated Home/pricing or legal eligibility.
+Owner: DMCA Lead session-8f8f563e-547b-49b1-ab48-49ff357f5109.
+Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8.
+Parent Bead: aerobeat-web-assembly-kk1j.
 
-## Decision and next passing checks
-Implement the smallest existing-service changes, then exercise the actual deployed API with bsgen6364. Keep all existing authentication, protected contacts, audit and no-automatic-public-action boundaries. Only clearly owned synthetic accounts/content/notices may be used in destructive or timed installed tests. Do not touch real athletes, real copyright claims, personal agent address/phone or the retired shared-song delivery feature.
+## Scope and owners
+1. ooap/core worker f3881494: three active human-confirmed infringements within365
+   days; separate reasoned account termination/reinstatement; current service
+   standing denies stale identities while preserving data/billing management.
+2. udts/same worker: inaccessible retained original audio/charts; full valid
+   counter copy forwarding;10–14 UTC U.S. observed-federal-business-day window,
+   lawsuit exception, independent holds and audited same-byte put-back. Human
+   reinstatement is separate if the account remains terminated.
+3. uevo/delivery worker16e25605: copyright-only queued/accepted/delivered distinction
+   using actual SES Delivery events in private durable state. Globalemail/SMS stay
+   OFF; no generic queue drain, fake provider event or postal-footer publication.
+4. fk1x/Lead: protected contact-free pending-review queue and matching legal copy.
+   Derrick reviews within TWO BUSINESS DAYS. The24-elapsed-hour flag is an
+   internal escalation signal, not staffed-weekend coverage. No automatic public
+   rejection/takedown. Website source has its own policy-update execution note.
+5. cp6i/new approved C item: read-only15-minute watchdog monitors queue and incoming
+   opaque mail IDs, alerts Coordinator, who relays phone alerts to Derrick. No
+   legal decisions or mailbox credentials. Vendor worker16e25605 owns inbound;
+   Lead integrates the bounded watcher/handoff, bsgen owns credentialed operations.
 
-1. ooap: confirmed infringements, not raw allegations, count toward the published three-strike/365-day threshold. Human operator review must precede confirmation and account termination. Enforce actual account/service termination, not merely upload blocking, and retain review/action audit. Test unauthorized requests, repeat/idempotent action, disputed/reversed strikes and ordinary existing-account flows.
-2. udts: retain inaccessible removed content so a valid counter-notice can restore the same content without reupload. Enforce10–14 business days and the court-action exception, forwarding the full valid counter-notice and retaining audit. Test actual same-content removal/restore, not only flags. A source test clock is not proof that10 days elapsed in production; any installed due fixtures must be identified as synthetic fixtures.
-3. uevo: extend existing notification/SES mechanism to record actual delivered events for copyright messages, not merely queue or send acceptance. Coordinate recipient/flags/event/deploy work with bsgen; no unrelated social-email enablement, SMS, new paid subscription or personal-postal-footer publication. Actual SES delivery proof is required.
-4. fk1x: publish the matching repeat-infringer policy; expose suspicious received notices in the protected human-review queue with age/urgency and an operational hours-to-two-days target/escalation owner. This is an operating target, not a statutory guarantee. Public intake must remain received/pending and never auto-reject or take down on submission.
+## Approved incoming-mail method
+Use notices@dmca-inbound.aerobeat-workouts.com with MX ONLY on that subdomain to
+SES us-east-1. Do not touch root MX, create a mailbox/subscription, or change the
+registered agent address. Private SES ingress retains only opaque ID/time.
+Derrick himself creates a Gmail copyright/DMCA/[AeroBeat-DMCA] forwarding filter;
+queue monitoring is the reliable form path. Do not claim complete/direct Gmail
+coverage before that rule is enabled and verified. Human original mail remains
+in Gmail; no body/attachment archive, OAuth credential, raw mail log or chat copy.
 
-## Work ownership
-A core lifecycle worker owns service DMCA/music/pipeline/account/API code and focused tests for ooap+udts. An independent delivery worker owns service notify modules/tests and vendor SES/event infrastructure/tests for uevo, coordinating any handler seam through the Lead. The Lead owns website policy, review-queue integration after the lifecycle handoff, docs, assembly Beads, cross-repo integration and installed acceptance. Workers never deploy or touch real data. bsgen owns production deployment and credentialed operations. All source edits use explicit files on current repo branches; no unrelated main changes are staged.
+Coordinator approved one setup exception: only forwarding-noreply@google.com,
+only with a setup flag ON, may be relayed transiently to gambitgamesllc@gmail.com
+so Derrick can confirm Gmail's forwarding destination. No code extraction or
+auto-confirmation. Turn the flag OFF after Derrick confirms. Metadata-first SES
+handling must not depend on SNS body-size limits for ordinary/large mail.
+Deliver one owned incoming/forwarded-email test and exact human setup steps.
+Existing outbound legal emails get stable subject tag [AeroBeat-DMCA]. The form
+currently returns an on-page ID/status receipt, not an outbound email confirmation;
+do not claim an email acknowledgment exists or silently add public email sending.
 
-## Evidence and completion
-Native acceptance_tracker in this Lead session owns required keys confirmed-termination, retained-putback, delivered-copyright-email, timely-human-review. All four require installed functional evidence; source/local tests remain separately labeled. Nonvisual API/email rows need no source-code screenshots. Capture the actual public policy/protected queue when an existing browser slot is available; no redesign/mockup scope or new dashboard is implied. Historical mocm rows remain a completed earlier scope, not evidence for these gaps.
+## Current source and actual installed state — December3 15:33 ET
+- API32c28e0, core3bf5d68/98d3afb/e57aef3/56c7af9 and notifya4875db pushed.
+  Lead high-impact review accepts separate human decisions/current-standing guard
+  and quarantine old-key removal. Source normal317/317, website11/11 and actual
+  Lambda deployment-options bundle/syntax passed. No source pass is installed proof.
+- Core3014e28 adds exact protected POST /v1/admin/dmca/notices/:id/restore using
+  shared due/full-counter/lawsuit eligibility; normal nightly/global run unchanged.
+  Genuine HTTP22/22 proves selecting one of two due notices never touches the
+  other; source joint normal319/319 passed after the business-day queue update.
+  Pure old handler may return400, new missing-domain seam404. Accept only200;
+  NEVER fall back to global run for owned fixture proof.
+- Parent two-business-day helper/tests, updated public copy and stable email tag
+  are being committed after current managed normal gate bash-134. Website final
+  approved copy11/11 passed. Old site candidate0f39f6d must NOT be published.
+- bsgen reports actual API32c28e0 deployed after Integration early release15:12,
+  and private receiver87f9855 Active/Successful with rule/destination/IAM readback.
+  No actual Delivery evidence received yet. The null EventDestinations first-
+  install query bug was fixed in87f9855; documented mail.source fix is included.
+- Vendor inbound worker is implementing cp6i; no inbound DNS, Gmail rule or mail
+  coverage is claimed. Credentialed deploy/testing remains with bsgen6364dc40.
 
-Run focused suites, normal affected repo checks, and a review of high-impact account/content changes. Ask bsgen to deploy the reviewed exact source, then prove each row through real installed protected operations on owned fixtures, actual public policy and SES delivered events. Update source READMEs/operator instructions and relevant polyrepo docs. Commit/push explicit owned files. Close Beads and archive only when required current installed evidence passes; leave the native goal active otherwise.
+## Acceptance and next steps
+Native acceptance_tracker in this Lead owns five required INSTALLED functional
+keys: confirmed-termination, retained-putback, delivered-copyright-email,
+timely-human-review, copyright-watchdog. Beads/plan link these keys rather than
+copying a live matrix. Capture actual public policy/protected queue when a browser
+slot is available; no redesign/mockup/new dashboard scope exists.
 
-## Checkpoint — December3, 15:00 ET
-- Core worker f3881494-445d-4dda-870d-dd1edd3d9b67 pushed56c7af9, e57aef3 and98d3afb. Confirmed strikes and separate reasoned termination/reinstatement are implemented. Stored standing denies authenticated service access, including stale tokens; billing and account data remain available. Content quarantine removes the old serving key and restores the original bytes. Counter records/audit retain delivery IDs. Put-back explicitly flags accounts still needing human reinstatement, rather than claiming their service access is restored.
-- Core reported normal check315/315 plus focused49/49 (later counter/standing focused31/31). Lead reviewed the actual protected review routes/current-standing guard and accepted the separate human account decision. Core follow-up3bf5d68 adds the small UTC U.S. federal observed-holiday calendar and boundary tests. No source test is installed proof.
-- Delivery worker16e25605-97d8-4228-b28f-97111068e195 pushed servicea4875db and vendor961787e (includes earlierb060d73/8637d5b/8ae23bd). Notify receipts distinguish accepted from actual delivered. Sender15/15, event27/27 and actual offline bundle/syntax pass. Lead found and worker fixed a concrete provider-envelope mismatch: the collector/rule now use documented exact mail.source plus configuration-set, not an unguaranteed from-address tag.
-- Lead implemented protected review-queue projection/route and focused authorization/age tests; public policy source11/11 passes. Targets are4h initial review,24h escalation,48h initial human response, elapsed hours including weekends. These are operating targets, not staffing proof. Coordinator was asked to name24h/weekend escalation coverage before publication.
-- bsgen owns installed operations. Receiver-only deployment/review is handed off at vendor961787e; real SES simulator Delivery events remain pending. Genericemail/SMS remain OFF; no public policy, mainAPI, real email, real account or real claim was changed by this Lead/workers.
-- Main API deployment is held14:50–15:20 ET (or Integration early release) for the Coordinator's actual free/paid fidelity slot, per bsgen. Do not disturb that slot. Policy remains unpublished until backend behavior and coverage wording are ready.
-- First-install receiver query bug was observed by bsgen before AWS mutations: absent EventDestinations made the old length() query fail. Worker fixed the exact named-destination query in vendor87f9855; real AWS CLI expression checks against credential-free local fixtures cover missing/empty/named/unrelated lists. bsgen has the final pin.
-- Final coherent Lead integration: normal `npm run check` passes317/317, including the actual protected queue route/authorization test; website copyright suite passes11/11. The real Lambda entry bundles/syntax-checks with deployment options, without AWS operations. Earlier concurrent-write runs timed out or were Killed; those were never counted as passes. No relevant Lead background jobs remain.
+Finish current normal gate and explicit source commits. Give bsgen coherent
+follow-up API/legal-only pins, not the older public policy. Prove account403 with
+stale identity/billing availability, old signed URL denial, same-byte audio/package
+access after synthetic-due put-back and any explicit reinstatement, early/lawsuit
+holds, actual review/audit/public copy, and MessageId-correlated Delivery for BOTH
+API-created notice/counter IDs. Source dispatcher against real SES must be labeled
+as such, not claimed to be the main Lambda send invocation. Do not claim10 real
+business days elapsed. No unscoped runner/global queue drain; only clearly owned
+synthetic accounts/content/notices. Historical deleted bytes cannot be invented
+as recovered; legacy incomplete counters require human review.
 
-## Resume
-Next: commit/push the Lead's explicit API/policy/docs files; get named coverage wording. Let bsgen provision/verify the private receiver and collect actual fixture Delivery events in parallel. After the API hold releases, deploy exact reviewed source and prove all four required installed outcomes on clearly owned synthetic fixtures. Counter due-time fixtures must be labelled; do not claim10 real days elapsed. Prove old signed URL denial, identical-byte access after permitted put-back and any required explicit account reinstatement, lawsuit hold, actual termination/billing preservation, and protected queue/recorded review plus public policy.
-
-Assembly main remains heavily dirty/diverged: never reset/pull/rebase/push it wholesale. Preserve unrelated scratch/worktrees in all repos. Memory retrieval was local-vector; it does not widen the approved scope.
+Then finish metadata-only inbound/watchdog owned tests and human Gmail instructions.
+Keep source/local checks distinct from installed evidence and keep this goal active
+until the agreed required outcomes pass or an explicit human handoff changes scope.
+Update docs/Beads, commit/push only coherent explicit files. Assembly is dirty and
+diverged: never reset/rebase/pull/push it wholesale. Preserve unrelated scratch and
+worktrees. No real account/claim, personal agent street/phone, root/game deploy,
+retired shared-audio, general email/SMS enablement or legal-certification claim.
