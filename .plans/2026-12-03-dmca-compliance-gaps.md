@@ -79,25 +79,25 @@ do not claim an email acknowledgment exists or silently add public email sending
   Parent read the actual receiver: ordinary mail persists only hashed ID/time,
   STOP before SNS; exact Google/auth/setup-flag guards and fixed relay recipient,
   transient original.eml, no body logs/archive/code extraction or auto-confirm.
-  No actual incoming/Gmail coverage is claimed. bsgen owns receiving/DNS and
-  Query-only role/profile readiness; example aerobeat-inbox-readonly is NOT yet
-  claimed configured. Coordinator43415b9f explicitly owns the15-minute native
-  timer and phone relay, has exact command/output/private ID-state path. Arm only
-  after actual read works; acknowledge snapshot only after successful alert.
-- C receiving permission stop, actual December3 16:59 ET: CreateReceiptRuleSet
-  is explicitly denied by aerobeat-agent-auth. No receiving resources, DNS or
-  relay were created; do NOT ask for Google confirmation yet. Coordinator owns
-  Derrick's narrow AWS-admin permission action. No retry, bypass, self-grant,
-  alternate privileged principal or agent edit of the denied policy. Installer
-  first-start empty CLI output handling was separately fixed/pushed4ffc297.
-  Actual policy read rules out a wrong name/region: authSidSesOnlyAerobeatDomain
-  denies receipt operations because their AWS resource is unscopable Resource*.
-  The separate Query-only reader role/policy/reference profile WERE created, but
-  actual AssumeRole is also explicitly denied by adminSidNoAssume Resource*.
-  Thus even web-queue monitoring still needs Derrick's narrow AWS-admin action.
-  An ordinary delivery worker reassessed remaining actions; no local code/build
-  fix can resolve either policy denial. Existing CLI needs both partition Queries;
-  an absent inbound partition would return empty, not require receiving resources.
+  No actual incoming/Gmail coverage is claimed yet. bsgen owns receiving/DNS
+  deployment. Earlier receiving and AssumeRole permission denials were escalated;
+  Coordinator18:18 reports applied-policy readback and a successful18:14:59 poll.
+  Lead independently verified profile aerobeat-inbox-readonly at18:19:03 ET:
+  successful actual metadata query, zero new/pending web notices and incoming IDs.
+- Watchdog ownership changed December3 18:18: Coordinator cannot execute shell,
+  so this Lead now owns the ongoing15-minute read-only poll. Native self-timer
+  schedule-15 is armed900seconds, first due18:35:24 ET. Coordinator43415b9f still
+  owns the Derrick relay. Use the existing vendor ops/poll-dmca-watchdog.mjs with
+  .tmp/dmca-watchdog-state.json, profile aerobeat-inbox-readonly and us-east-1.
+  Empty successful polls are silent. For new IDs, save the exact private JSON
+  snapshot and send Coordinator [DMCA-ALERT] with IDs/receivedAt only. Acknowledge
+  ONLY after Coordinator explicitly confirms that alert was relayed to Derrick;
+  use that exact snapshot, never a later poll. Query/alert failure never advances
+  state. No email bodies, senders, subjects, mailbox access or legal action.
+- Reader operation is now verified; receiving deployment and human Gmail setup
+  still need their own owner's readiness/owned test. Do not infer receiving success
+  from an empty inbound query. No privilege edits or receiving retries in this
+  read-only monitoring lane. Installer first-start parsing fix4ffc297 is separate.
 - Coordinator15:53 accepts actual HTTP GET/content assertions for the public
   legal copy; no screenshot strictly required for this non-redesign. No Chip
   claim or browser environment changes are authorized/needed in this lane.
@@ -109,13 +109,13 @@ timely-human-review, copyright-watchdog. Beads/plan link these keys rather than
 copying a live matrix. Capture actual public policy/protected queue when a browser
 slot is available; no redesign/mockup/new dashboard scope exists.
 
-The original four installed outcomes are complete. Both remaining permission
-failures need Derrick's AWS-admin action, coordinated through the Coordinator.
-Do not retry receiving OR AssumeRole or change policy while they are denied.
-After the authorized fix, bsgen verifies the reader/profile with actual metadata
-Queries before Coordinator arms monitoring. Then verify one owned incoming/forwarded
-message before human Google/Gmail setup. The blocked reader cannot monitor even
-the web queue yet. Backend143 and public copy passed; do not repeat those checks.
+The original four installed outcomes are complete. The reader now works and
+this Lead's15-minute watchdog is armed. Continue silent polling and route only
+new IDs to the Coordinator; wait for confirmed Derrick relay before local ack.
+bsgen must separately provide actual receiving/owned incoming proof before human
+Google/Gmail setup. Keep the same goal open for ongoing monitoring, including
+once setup passes; Coordinator was asked to native-unblock its old permission
+wait. Backend143 and public copy passed; do not repeat those checks.
 
 Use the published registered-agent Gambit Gmail first, optional existing AeroBeat
 Gmail second (vendor docs73b40a3 corrected earlier AeroBeat-only instructions).
