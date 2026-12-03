@@ -666,6 +666,7 @@ function normalizeMapId(r) {
         const response = body => ({ status: 200, headers: { "cache-control": "private, no-store" }, body });
         if (parts[1] === "friends" && parts[3] === "find" && parts.length === 4 && m === "POST") return response(await ghosts.find(a, principal.tier, b));
         if (parts[1] === "ghosts") {
+          if (parts.length === 2 && m === "GET") return response(await ghosts.list(a));
           if (parts.length === 2 && m === "POST") return { ...response(await ghosts.create(a, b)), status: 201 };
           if (parts.length === 4 && parts[3] === "complete" && m === "POST") return response(await ghosts.complete(a, parts[2]));
           if (parts.length === 3 && m === "GET") return response(await ghosts.get(a, principal.tier, parts[2]));
