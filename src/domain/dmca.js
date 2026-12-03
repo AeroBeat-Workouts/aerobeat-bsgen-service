@@ -122,6 +122,7 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
 
   /** Work out everything an action would do; writes nothing. @param {any} n */
   async function plan(n) {
+    if (!n.items?.length) bad("An operator must resolve the reported material before planning or taking action");
     const songKeys = [...new Set((n.items ?? []).filter((/** @type {any} */ i) => i.kind === "song").map((/** @type {any} */ i) => parseSongKey(i.key).key))];
     const songSet = new Set(songKeys);
     const today = await playlists.today();
@@ -181,12 +182,12 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
   }
 
   // ---------- actions ----------
-  /** Validate a notice body into a notice record (not stored). @param {any} b @param {string} by */
-  async function parseNotice(b, by) {
+  /** Validate a notice body into a notice record (not stored). @param {any} b @param {string} by @param {boolean} [unresolved] */
+  async function parseNotice(b, by, unresolved = false) {
     if (!b || typeof b !== "object") bad("body must be an object");
     const name = String(b.claimant?.name ?? "").trim();
     if (!name) bad("claimant.name is required");
-    if (!Array.isArray(b.items) || b.items.length === 0) bad("items must list at least one song or playlist");
+    if (!Array.isArray(b.items) || (!unresolved && b.items.length === 0)) bad("items must list at least one song or playlist");
     const items = b.items.map((/** @type {any} */ i) => {
       if (i?.kind === "song") return { kind: "song", key: parseSongKey(String(i.key)).key };
       if (i?.kind === "playlist" && typeof i.id === "string" && i.id) return { kind: "playlist", id: i.id };
@@ -202,6 +203,76 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
   async function receive(b, by) {
     const n = await parseNotice(b, by);
     if (await getNotice(n.id)) bad(`notice ${n.id} already exists`);
+    await putNotice(n);
+    return n;
+  }
+
+  /** Public legal locator: released metadata only, never playback/private data. @param {string} id */
+  async function locatePlaylist(id) {
+    // Reuse the shared counter seam; a global60/minute cap avoids collecting IPs.
+    if (await social.bump(`dmca-locator#${Math.floor(now() / 60_000)}`, 120) > 60) throw err("rate_limited", "Too many copyright playlist lookups; wait a minute or enter the material location manually");
+    const p = (await playlists.archive()).find((/** @type {any} */ row) => row.id === id);
+    if (!p) throw err("provider_not_found", "No released playlist with that ID");
+    const songs = p.songs.map((/** @type {any} */ s) => {
+      if (!["beatsaver", "youtube", "upload"].includes(s.provider)) return null;
+      const mapId = songKey(s).slice(s.provider.length + 1);
+      if (!/^[A-Za-z0-9_-]+$/.test(mapId)) return null; // Never project a stored URL as a song ID.
+      return { provider: s.provider, mapId, title: typeof s.title === "string" ? s.title : "", artist: typeof s.artist === "string" ? s.artist : "" };
+    }).filter(Boolean);
+    return { id, title: typeof p.title === "string" ? p.title : id, songs };
+  }
+
+  /** A public notice is received for review, never actioned on submission. @param {any} b */
+  async function receivePublic(b) {
+    if (!b || typeof b !== "object" || Array.isArray(b)) bad("body must be an object");
+    if (new TextEncoder().encode(JSON.stringify(b)).byteLength > 65_536) bad("Notice is too large; keep the total submission below64KiB.");
+    /** @param {unknown} value @param {string} field @param {number} max */
+    const text = (value, field, max) => {
+      if (typeof value !== "string" || !value.trim() || value.length > max) bad(`${field} is required and must be at most ${max} characters`);
+      return /** @type {string} */ (value).trim();
+    };
+    const name = text(b.claimant?.name, "claimant.name", 200);
+    const email = text(b.claimant?.email, "claimant.email", 320);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) bad("claimant.email must be a valid email address");
+    const address = text(b.claimant?.address, "claimant.address", 2000);
+    const phone = text(b.claimant?.phone, "claimant.phone", 80);
+    const work = text(b.work, "work", 8000);
+    const locations = text(b.locations, "locations", 12000);
+    const signature = text(b.signature, "signature", 200);
+    if (b.statements?.goodFaith !== true || b.statements?.accuracyAuthority !== true) bad("Both copyright-notice statements must be affirmed");
+    /** @type {{playlistId?: string, playlistSource?: "aerobeat" | "beatsaver", songKeys?: string[]}} */
+    const context = {};
+    if (b.context !== undefined) {
+      if (!b.context || typeof b.context !== "object" || Array.isArray(b.context)) bad("context must be an object");
+      if (b.context.playlistSource !== undefined) {
+        if (!["aerobeat", "beatsaver"].includes(b.context.playlistSource)) bad("context.playlistSource must be aerobeat or beatsaver");
+        context.playlistSource = b.context.playlistSource;
+      }
+      if (b.context.playlistId !== undefined) context.playlistId = text(b.context.playlistId, "context.playlistId", 256);
+      if (b.context.songKeys !== undefined) {
+        if (!Array.isArray(b.context.songKeys) || b.context.songKeys.length > 100) bad("context.songKeys must contain at most100 songs");
+        context.songKeys = [...new Set(/** @type {unknown[]} */ (b.context.songKeys).map((key) => text(key, "context.songKeys entry", 256)))];
+      }
+    }
+    // Public hints are not resolved removal targets. Only an operator may map items.
+    const n = await parseNotice({ claimant: { name, contact: email }, work, items: [] }, "public-web", true);
+    Object.assign(n, { source: "public-web", claimant: { name, contact: email, email, address, phone }, locations, signature, context,
+      statements: {
+        goodFaith: "I have a good-faith belief that use of the material in the manner complained of is not authorized by the copyright owner, its agent, or the law.",
+        accuracyAuthority: "The information in this notice is accurate and, under penalty of perjury, I am the owner, or am authorized to act on behalf of the owner, of an exclusive right that is allegedly infringed.",
+      } });
+    if (await getNotice(n.id)) bad(`notice ${n.id} already exists`);
+    await putNotice(n);
+    return { id: n.id, status: n.status };
+  }
+
+  /** Map a received notice to material after operator review. @param {string} id @param {any} items @param {string} by */
+  async function resolveItems(id, items, by) {
+    const n = await mustNotice(id);
+    if (n.status !== "received") bad(`notice ${id} is ${n.status}`);
+    const parsed = await parseNotice({ ...n, items }, by);
+    n.items = parsed.items;
+    n.log.push({ at: iso(), by, action: "items_resolved", count: n.items.length });
     await putNotice(n);
     return n;
   }
@@ -356,7 +427,7 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     TEXT, notifyInbox, uploadsAllowed, strikes, plan: async (/** @type {string} */ id) => plan(await mustNotice(id)),
     /** Dry run for a notice that has not been recorded. Writes nothing. @param {any} b */
     planBody: async (b) => plan(await parseNotice(b, "dry-run")),
-    receive, action, reject, counter, lawsuit, run,
+    receive, receivePublic, locatePlaylist, resolveItems, action, reject, counter, lawsuit, run,
     get: getNotice,
     async list() { return (await social.query("dmca", "notice#")).map(({ sk: _sk, ...n }) => n).sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt))); },
     /** The swap record for a calendar day, if a removal re-pointed it. @param {string} date */
