@@ -1,8 +1,8 @@
 # Birthday greetings and premium fixed difficulty — server plan
 
-Status: approved via Coordinator at15:27 ET on2026-12-02, targeting0.1.3. Begin implementation only after0.1.2 freeze work is clear; preserve active SES/public-QA edits. The amendment is approved: fixed runs count toward workouts, minutes, activity and streaks but do not change adaptive rating. No product code changed yet. Release Lead confirmed at15:28 ET that freeze work is NOT clear: candidate/vendor pins and public API-dependent gates remain, with Spark testing16:00–21:00. Hold implementation and deployment until its explicit lane-clear notice; preserve live behavior and active QA. Then claim the two Beads and coordinate client work.
+Status: Coordinator cleared ISOLATED implementation and tests2026-12-03 06:59ET; main/deployedAPI remain frozen until0.1.2clear. Both Beads claimed. Two ordinary coders work independently in .wt-api-013-birthday and .wt-api-013-difficulty, parent integrates here (.wt-api-013-integration), all from53880f6. No main/deploy changes authorized. Approved fixed runs count workouts/minutes/activity/streaks but never adaptive rating. Next: collect scoped commits, inspect sharedhandler diffs, run combined existing suite and real localHTTP API flow; installed proof waits for clearance.
 
-Owner: bsgen/API Lead session6364dc40. Dependencies: friends Lead ce35fc1e, athlete score Lead dda2cd23, menu integration4672642e. Beads in the assembly ledger: aerobeat-web-assembly-d9af (birthday), aerobeat-web-assembly-t9rb (fixed difficulty). Implementation not claimed or started.
+Owner: bsgen/API Lead session6364dc40. Dependencies: friends Lead ce35fc1e, athlete score Lead dda2cd23, menu integration4672642e. Beads in the assembly ledger: aerobeat-web-assembly-d9af (birthday), aerobeat-web-assembly-t9rb (fixed difficulty). Isolated implementation active: birthday workerbb17b996 and fixed worker68a598ad; parent owns combined review/test. No deployment authorized.
 
 ## Goal and boundaries
 
@@ -22,7 +22,7 @@ Acceptance: legacy caller unchanged; valid month/day self-only; invalid dates re
 
 Proposed shared value: `difficulty: {mode:'automatic'} | {mode:'fixed', level:'Easy'|'Normal'|'Hard'|'Expert'|'ExpertPlus'}`. Missing field means Automatic. Do not overload workout Flow/Boxing mode or numeric stars.
 
-Use the existing playlist Options persistence boundary after inspecting its source; don't create a second options store. Options writes and fixed-mode POST /v1/activity validate authoritative account entitlement, never client tier. Free fixed writes/submissions return403. Effective options after downgrade are Automatic. Tier downgrade does not require new receipt/provenance machinery.
+Source inspection and score Lead confirmation07:01ET: playlist Options persist locally in the existing client; there is NO server options store/write endpoint. Keep that boundary, no new preferences/API/store. Host binds actual GET/me `tier==='paid'` (not `paid:true`) and yields effective Automatic after downgrade. The only new server boundary is fixed-mode POST/v1/activity, resolving authoritative account entitlement, never client tier. Free fixed submissions return403. Client owns Options persistence/effective downgrade behavior; server enforces activity eligibility. No new receipt/provenance machinery.
 
 Athlete score Lead recommends fixed runs continue normal history/workout/community totals but skip rating, sigma, adaptive-section counters and adaptive blend weights, returning current rating unchanged; client must skip its local adaptive update too. **Approved by Coordinator at15:27 ET for0.1.3, after0.1.2 freeze work is clear.** This supersedes the original no-selector scope only for that follow-on release. Never trust client-supplied rating as authoritative.
 
