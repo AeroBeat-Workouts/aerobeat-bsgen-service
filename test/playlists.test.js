@@ -9,7 +9,7 @@ import { createPlaylists } from "../src/domain/playlists.js";
 import { createApi } from "../src/api/handler.js";
 
 const DAY = Date.parse("2026-12-10T12:00:00Z");
-async function harness({ failLookup = false, checkReady = false } = {}) {
+async function harness({ failLookup = false, checkReady = false, songInfos = {} } = {}) {
   const root = await mkdtemp(join(tmpdir(), "pl-"));
   const settings = createLocalSettingsStore({ root }), picks = createLocalPickStore({ root, now: () => DAY });
   const playlists = createPlaylists({ store: createLocalPlaylistStore({ root }), settings, now: () => DAY });
@@ -18,7 +18,7 @@ async function harness({ failLookup = false, checkReady = false } = {}) {
   const pipeline = /** @type {any} */ ({ async submit() { return { state: "done", record }; }, async lookup() { if (failLookup) throw Object.assign(new Error("provider timed out"), { code: "provider_unavailable" }); return { hit: true, record }; }, async fetchPackage() { return checkReady ? new TextEncoder().encode(JSON.stringify(bundle)) : new Uint8Array([1]); } });
   const who = { "t-paid": { subject: "p", tier: "paid", verified: true }, "t-free": { subject: "f", tier: "free", verified: true }, "t-admin": { subject: "a", tier: "admin", verified: true } };
   const api = createApi({ pipeline, settings, picks, playlists, resolveIdentity: async (t) => /** @type {any} */ (who)[t ?? ""] ?? null,
-    ...(checkReady ? { fetchSongInfo: async (k) => ({ artist: "Same composer", seconds: 120, available: true, bpm: ({ "beatsaver:a": 100, "beatsaver:b": 128, "beatsaver:c": 140, "beatsaver:d": 120 })[k] }) } : {}) });
+    ...(checkReady ? { fetchSongInfo: async (k) => ({ artist: "Same composer", seconds: 120, available: true, bpm: ({ "beatsaver:a": 100, "beatsaver:b": 128, "beatsaver:c": 140, "beatsaver:d": 120 })[k], nps: ({ "beatsaver:a": 3, "beatsaver:b": 4, "beatsaver:c": 5, "beatsaver:d": 3.5 })[k], npsDifficulty: "Expert", ...songInfos[k] }) } : {}) });
   const call = (method, path, tok, body) => api.handle({ method, path, headers: tok ? { authorization: `Bearer ${tok}`, "x-aerobeat-actor": "test" } : {}, body });
   const make = async (id, date, songs, stopAt = "scheduled") => {
     await call("POST", "/v1/admin/playlists", "t-admin", { id, title: id, songs: songs.map((m) => ({ provider: "beatsaver", mapId: m })) });
@@ -35,6 +35,34 @@ async function harness({ failLookup = false, checkReady = false } = {}) {
 }
 
 suite("playlists");
+
+test("actual check handler persists canonical NPS failures and observed celebration pass", async () => {
+  const cases = [
+    { values: [4.057, 4.087, 0.893], ids: ["4b4", "80b", "2eece"], pass: true },
+    { values: [1, 2.6, 0.8], pass: true },
+    { values: [3, 4.601, 2], fail: "NPS upstep" },
+    { values: [4.4, 6, 2], pass: true },
+    { values: [4.5, 6.001, 2], fail: "NPS maximum" },
+    { values: [4, 5, 3], pass: true },
+    { values: [5, 4, 3], fail: "warm-up first" },
+    { values: [3, 4, 5], fail: "hardest not last" },
+    { values: [null, 4, 2], fail: "NPS known" },
+  ];
+  for (const [i, c] of cases.entries()) {
+    const ids = c.ids ?? ["a", "b", "c"];
+    const songInfos = Object.fromEntries(ids.map((id, j) => [`beatsaver:${id}`, { nps: c.values[j], npsDifficulty: j === 1 ? "Hard" : "Expert", bpm: [170, 169, 132][j] }]));
+    const h = await harness({ checkReady: true, songInfos });
+    await h.call("POST", "/v1/admin/playlists", "t-admin", { id: `nps-${i}`, title: "Curve", songs: ids.map((mapId) => ({ provider: "beatsaver", mapId })) });
+    await h.call("PUT", `/v1/admin/playlists/nps-${i}/celebration`, "t-admin", { enabled: true, reason: "Synthetic approved celebration" });
+    const r = await h.call("POST", `/v1/admin/playlists/nps-${i}/check`, "t-admin");
+    assert.equal(r.status, 200);
+    assert.equal(r.body.passed, Boolean(c.pass), JSON.stringify(r.body.results));
+    if (c.fail) assert.ok(r.body.results.some((row) => !row.ok && row.rule.endsWith(c.fail)), c.fail);
+    assert.deepEqual((await h.playlists.get(`nps-${i}`)).checks.at(-1), { ...r.body, by: "test" });
+    const submitted = await h.call("POST", `/v1/admin/playlists/nps-${i}/status`, "t-admin", { to: "submitted" });
+    assert.equal(submitted.status, c.pass ? 200 : 400, "failed NPS report must block submission despite celebration");
+  }
+});
 
 test("celebration PUT is admin-only; public/me bodies cannot set the flag", async () => {
   const h = await harness();

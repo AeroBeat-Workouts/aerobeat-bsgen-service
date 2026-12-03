@@ -28,9 +28,9 @@ test("starts all songs independently and emits complete rows in playlist order",
 });
 const S = { "daily.size": 4, "daily.minSongs": 3, "daily.minMinutes": 15, "daily.maxMinutes": 25 };
 const song = (id) => ({ provider: "beatsaver", mapId: id });
-const info = { "beatsaver:a": { artist: "A", bpm: 100, seconds: 330, available: true }, "beatsaver:b": { artist: "B", bpm: 128, seconds: 330, available: true },
-  "beatsaver:c": { artist: "C", bpm: 140, seconds: 330, available: true }, "beatsaver:d": { artist: "D", bpm: 120, seconds: 330, available: true },
-  "beatsaver:x": { artist: "A", title: "Explicit shit", bpm: 90, seconds: 60, available: false } };
+const info = { "beatsaver:a": { artist: "A", bpm: 100, seconds: 330, available: true, nps: 3, npsDifficulty: "Expert" }, "beatsaver:b": { artist: "B", bpm: 128, seconds: 330, available: true, nps: 4, npsDifficulty: "Expert" },
+  "beatsaver:c": { artist: "C", bpm: 140, seconds: 330, available: true, nps: 5, npsDifficulty: "Expert" }, "beatsaver:d": { artist: "D", bpm: 120, seconds: 330, available: true, nps: 3.5, npsDifficulty: "Hard" },
+  "beatsaver:x": { artist: "A", title: "Explicit shit", bpm: 90, seconds: 60, available: false, nps: 2, npsDifficulty: "Expert" } };
 const run = (ids, recent = []) => checkPlaylist({ playlist: { songs: ids.map(song) }, settings: S, recentSongs: new Set(recent),
   lookupChart: async (s) => ({ hit: s.mapId !== "x", difficulties: ["Easy", "Normal", "Hard", "Expert", "ExpertPlus"] }), songInfo: async (k) => /** @type {any} */ (info)[k] ?? null });
 
@@ -76,6 +76,38 @@ test("celebration retains maximum duration, count, chart, sanity, audio, explici
     assert.ok(failedRules(special).includes(rule), rule);
     assert.deepEqual(special.results.filter((r) => !["length", "no repeated artist"].includes(r.rule)), normal.results.filter((r) => !["length", "no repeated artist"].includes(r.rule)), rule);
   }
+});
+
+test("canonical NPS curve uses absolute upward steps and inclusive boundaries", async () => {
+  const curve = async (values, celebration = true) => specialCheck(celebration, {
+    ids: values.map((_, i) => ["a", "b", "c", "d"][i]),
+    overrides: Object.fromEntries(values.map((nps, i) => [`beatsaver:${["a", "b", "c", "d"][i]}`, { nps }])),
+  });
+  assert.equal((await curve([3, 4.6, 2])).passed, true, "absolute upstep 1.6 passes");
+  assert.equal((await curve([1, 2.6, 0.8])).passed, true, "ratio above 1.6 is irrelevant");
+  const over = await curve([3, 4.601, 2]);
+  assert.ok(failedRules(over).some((r) => r.endsWith(": NPS upstep")), "1.601 fails, although ratio is below 1.6");
+  assert.equal((await curve([4.4, 6, 2])).passed, true, "6.0 inclusive; large cooldown passes");
+  assert.ok(failedRules(await curve([4.5, 6.001, 2])).includes("beatsaver:b: NPS maximum"));
+  assert.equal((await curve([4, 5, 3])).passed, true, "second-lowest opener passes");
+  assert.ok(failedRules(await curve([5, 4, 3])).includes("warm-up first"));
+  assert.ok(failedRules(await curve([3, 4, 5])).includes("hardest not last"));
+  assert.ok(failedRules(await curve([3, 5, 5])).includes("hardest not last"), "tied maximum last also fails");
+  for (const nps of [undefined, null, NaN, Infinity, -1, "4"]) {
+    const report = await specialCheck(true, { overrides: { "beatsaver:a": { nps } } });
+    assert.ok(failedRules(report).includes("beatsaver:a: NPS known"), String(nps));
+    assert.match(report.results.find((r) => r.rule === "beatsaver:a: NPS known").detail, /source metric unavailable/);
+  }
+  assert.ok(failedRules(await specialCheck(true, { overrides: { "beatsaver:a": { npsDifficulty: "ExpertPlus" } } })).includes("beatsaver:a: NPS known"));
+  const invalid = { overrides: { "beatsaver:b": { nps: 6.001 } } };
+  for (const celebration of [false, true]) assert.ok(failedRules(await specialCheck(celebration, invalid)).includes("beatsaver:b: NPS maximum"));
+});
+
+test("observed Alien Signal NPS passes despite descending BPM", async () => {
+  const r = await specialCheck(true, { ids: ["a", "b", "c"], overrides: {
+    "beatsaver:a": { bpm: 170, nps: 4.057 }, "beatsaver:b": { bpm: 169, nps: 4.087 }, "beatsaver:c": { bpm: 132, nps: 0.893 },
+  } });
+  assert.equal(r.passed, true, JSON.stringify(r.results));
 });
 
 test("a good 4-song, 22-minute playlist passes", async () => {
