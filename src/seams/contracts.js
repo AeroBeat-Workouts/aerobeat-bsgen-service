@@ -46,7 +46,7 @@
  * @property {string} [converterVersion]
  * @property {string} [rawChartsKey]    Raw bsgen charts (no song), for converter-only re-runs.
  * @property {string[]} [difficulties]   Converted difficulties in the bundle.
- * @property {string} [audioBlobKey]   Server-delivered audio (YouTube only), transient.
+ * @property {string} [audioBlobKey]   Shared original audio, independent of chart recipe. Legacy transient copies may expire.
  * @property {string} [audioExpiresAt] ISO 8601; audio is unavailable after this.
  * @property {string} bsgenVersion
  * @property {string[]} modes

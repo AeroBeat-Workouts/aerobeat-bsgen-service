@@ -1,6 +1,6 @@
 {
   "name": "@aerobeat/bsgen-service",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -12,7 +12,7 @@
     ".": "./src/index.js"
   },
   "scripts": {
-    "test": "node scripts/run-tests.js",
+    "test": "node scripts/run-tests.js && node --test test/music-shared.js",
     "check": "node scripts/check-seams.js && npm test",
     "precompute": "node scripts/precompute.js"
   },

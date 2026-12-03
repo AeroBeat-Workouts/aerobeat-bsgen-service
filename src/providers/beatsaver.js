@@ -10,7 +10,7 @@
 //   and must never collapse.
 
 import { createHash } from "node:crypto";
-import { mkdir, writeFile, unlink } from "node:fs/promises";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
@@ -120,12 +120,13 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
         });
       }
 
-      const dir = join(tmpdir(), "aerobeat-bsgen-audio", ref.mapId);
-      await mkdir(dir, { recursive: true });
-      const zipPath = join(dir, "archive.zip");
-
       const bytes = new Uint8Array(await get(url, (res) => res.arrayBuffer()));
-      await writeFile(zipPath, bytes);
+      // Each reader owns its download: concurrent first-use playback must not unlink
+      // or overwrite another request's input archive.
+      const dir = await mkdtemp(join(tmpdir(), "aerobeat-bsgen-audio-"));
+      const zipPath = join(dir, "archive.zip");
+      try { await writeFile(zipPath, bytes); }
+      catch (e) { await rm(dir, { recursive: true, force: true }); throw e; }
 
       // audio is the song file inside the archive; the pipeline extracts it.
       return {
@@ -135,7 +136,7 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
           // Best effort. A failed unlink must not fail the job, but leaving the audio
           // behind is exactly what this design tries to avoid, so it is attempted.
           try {
-            await unlink(zipPath);
+            await rm(dir, { recursive: true, force: true });
           } catch {
             /* already gone */
           }

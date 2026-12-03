@@ -14,21 +14,33 @@ The cache grows as a byproduct of normal use.
 
 ## The two decisions that shape everything
 
-**Audio is transient; charts are the product.** A worker fetches audio, uses it to
-generate, then discards it. The service stores a charts-only zip plus
-`aerobeat-generation.json`, an audio manifest: where the client gets the original
-audio, how to verify it, and the edits bsgen made (lead-in silence, gain). The client
-replays those edits and rebuilds an importable package (`src/client/assemble.js`).
-The same design covers BeatSaver, uploads and YouTube. The gate still checks the full
-package with audio before anything is stored. This keeps the corpus at
-a few gigabytes instead of ~140 GB, keeps CDN egress chart-sized rather than
-master-recording-sized, and keeps the service out of audio distribution.
+**Songs are shared; charts remain separate.** Original audio is stored once per
+provider song/version at `song-audio/<provider>/<mapId>/<inputDigest>`. Private
+library uploads and relayed links use their validated byte digest at
+`song-audio/<sha256>`; each athlete keeps a reference, not another durable file.
+Browser uploads go to isolated `library-staging/` keys and are verified before
+promotion. Private-library access rules and per-owner storage allowances remain.
+
+The chart bundle keeps its audio manifest: hash, original song identity, and the
+lead-in/gain edits to replay. The client fetches an authorized short-lived S3 URL
+with `GET /v1/maps/:provider/:mapId/audio?as=url`, downloads without the API bearer,
+and applies the recorded edits. Full songs do not pass through Lambda. The intake
+gate still checks the complete generated package before storing charts.
+
+Existing BeatSaver charts ingest original audio on first playback, verifying it
+against their original manifest hash. A changed source fails `input_stale`; it is
+never silently attached to old charts. After ingestion, playback uses our retained
+version even when BeatSaver is unavailable. Generation still resolves the current
+provider input. A central takedown blocks every API delivery and removes shared
+bytes; library metadata stays for the DMCA module's strikes and notices. No bulk
+migration is needed. Old per-owner library objects promote on access. Legacy
+transient audio can still be swept; new shared objects do not expire.
 
 **Cache identity is per map, and includes the input digest.** A mapper can replace
 their upload under the same map id. Keying on map id alone would serve charts built
 from bytes that no longer exist. Keying on the archive digest turns that into a clean
-miss; the freshness check reports `input_stale` instead of silently regenerating,
-because the athlete asked for a specific map.
+miss for generation. Playback of a retained version stays local; first-use migration
+reports `input_stale` if the original audio no longer matches the chart manifest.
 
 ## Layout
 

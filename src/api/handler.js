@@ -393,17 +393,25 @@ function normalizeMapId(r) {
         }
         const result = await pipeline.lookup(ref, recipeFromQuery(request.query ?? {}));
         if (!result.hit) throw new ServiceError("provider_not_found", "no charts are cached for this map");
-        // Server-delivered audio goes only to athletes who requested (picked) this song.
+        // The same playlist/pick authorization applies to charts and their shared audio.
         if (picks) {
           const who = principalFromClaims(await resolveIdentity(token));
-          if (!who) throw new ServiceError("unauthenticated", "Sign in to get this song's audio.");
-          if (who.tier !== "admin" && !(await picks.has(who.subject, songKey(ref)))) throw new ServiceError("forbidden_tier", "Only the athlete who requested this song can download its audio.");
+          const song = songKey(ref);
+          const ok = who?.tier === "admin" || (who && await picks.has(who.subject, song))
+            || await isServed(song, who?.subject ?? null, "any", who?.tier)
+            || (music && who && await music.sharedHas(who.subject, song));
+          if (!ok) throw new ServiceError("forbidden_tier", "Pick this song first, or play it from a playlist.");
+        }
+        if (request.query?.as === "url" && captures?.presignGet && pipeline.deliveredAudioKey) {
+          const key = await pipeline.deliveredAudioKey(result.record);
+          if (!key) throw new ServiceError("audio_unavailable", "the shared song audio is unavailable");
+          return { status: 200, body: { url: await captures.presignGet(key), expiresIn: 3600 }, headers: { "cache-control": "no-store" } };
         }
         const bytes = await pipeline.fetchDeliveredAudio(result.record);
         if (!bytes) {
           throw new ServiceError("audio_unavailable", "the service does not hold audio for this map (fetch it from the source, or it has expired)");
         }
-        return { status: 200, body: bytes, headers: { "content-type": "application/octet-stream", "x-aerobeat-expires": String(result.record.audioExpiresAt) } };
+        return { status: 200, body: bytes, headers: { "content-type": "application/octet-stream", "cache-control": "no-store", ...(result.record.audioExpiresAt ? { "x-aerobeat-expires": result.record.audioExpiresAt } : {}) } };
       }
 
       // GET /v1/maps/:provider/:mapId/package  — the artifact itself
