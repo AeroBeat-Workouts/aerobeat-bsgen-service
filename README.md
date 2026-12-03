@@ -178,6 +178,22 @@ into activity. Client integration makes a downgraded account's effective option
 Automatic and handles the server's fixed-activity 403. Existing capture/region
 preferences are unchanged.
 
+## Playlist title metadata (isolated review contract)
+
+`PATCH /v1/admin/playlists/:id` accepts exactly `{title: string}` for an
+`approved`, `derrick_pending` or `scheduled` playlist. Existing admin authentication
+and the `x-aerobeat-actor` audit convention apply. Titles are trimmed and must be
+1–200 JavaScript string code units long. Unknown fields, including songs, status,
+date, checks and evidence, return 400. Missing playlists return 404.
+
+Success returns 200 with the full admin playlist. Only its title and one appended
+log entry change: the entry records `oldTitle`, `newTitle`, actor (`by`), time (`at`)
+and unchanged `from`/`to` status. Songs, maps, order, date/calendar, checks, review
+evidence and all other fields stay unchanged. An identical trimmed title returns
+200 without a write or log entry. This is not a draft-replacement or song-metadata
+route. Main/API/deployment remain frozen; six pending production renames stay held
+until authorized deployment and installed proof.
+
 ## Playlist check network budget
 
 Mechanical checks run independent songs concurrently and keep report rows in playlist

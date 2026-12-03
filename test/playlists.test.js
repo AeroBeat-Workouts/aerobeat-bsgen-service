@@ -18,19 +18,89 @@ async function harness({ failLookup = false } = {}) {
   const who = { "t-paid": { subject: "p", tier: "paid", verified: true }, "t-free": { subject: "f", tier: "free", verified: true }, "t-admin": { subject: "a", tier: "admin", verified: true } };
   const api = createApi({ pipeline, settings, picks, playlists, resolveIdentity: async (t) => /** @type {any} */ (who)[t ?? ""] ?? null });
   const call = (method, path, tok, body) => api.handle({ method, path, headers: tok ? { authorization: `Bearer ${tok}`, "x-aerobeat-actor": "test" } : {}, body });
-  const make = async (id, date, songs) => {
+  const make = async (id, date, songs, stopAt = "scheduled") => {
     await call("POST", "/v1/admin/playlists", "t-admin", { id, title: id, songs: songs.map((m) => ({ provider: "beatsaver", mapId: m })) });
     await playlists.saveCheck(id, { passed: true, results: [] }, "curator");
     await playlists.transition(id, "submitted", { by: "curator" });
     await playlists.saveCheck(id, { passed: true, results: [] }, "reviewer");
     await playlists.transition(id, "approved", { by: "reviewer", evidence: "e2e ok" });
+    if (stopAt === "approved") return;
     await playlists.transition(id, "derrick_pending", { by: "reviewer" });
+    if (stopAt === "derrick_pending") return;
     return call("POST", `/v1/admin/playlists/${id}/status`, "t-admin", { to: "scheduled", date });
   };
   return { call, make, playlists };
 }
 
 suite("playlists");
+
+test("title metadata PATCH is admin-only and leaves denied requests unchanged", async () => {
+  const h = await harness();
+  await h.make("rename", "2026-12-20", ["second", "first"]);
+  const before = await h.playlists.get("rename");
+  for (const [token, status] of [[undefined, 401], ["t-free", 403], ["t-paid", 403]]) {
+    assert.equal((await h.call("PATCH", "/v1/admin/playlists/rename", token, { title: "New" })).status, status);
+    assert.deepEqual(await h.playlists.get("rename"), before);
+  }
+});
+
+test("title metadata PATCH preserves approved/pending/scheduled content, evidence and calendar", async () => {
+  const h = await harness();
+  for (const status of ["approved", "derrick_pending", "scheduled"]) {
+    await h.make(status, `2026-12-${status === "approved" ? "20" : status === "derrick_pending" ? "21" : "22"}`, ["second", "first"], status);
+    await h.playlists.setThemeNotes(status, { text: "Keep this", tags: ["winter"], themeId: "winter-holidays" }, "curator");
+    const before = await h.playlists.get(status);
+    const dayBefore = await h.playlists.store.getDay(before.date);
+    const response = await h.call("PATCH", `/v1/admin/playlists/${status}`, "t-admin", { title: "  New title  " });
+    assert.equal(response.status, 200);
+    const after = await h.playlists.get(status);
+    const entry = { at: new Date(DAY).toISOString(), by: "test", from: status, to: status, reason: "playlist title updated", oldTitle: before.title, newTitle: "New title" };
+    assert.deepEqual(after, { ...before, title: "New title", log: [...before.log, entry] });
+    assert.deepEqual(response.body, after);
+    assert.deepEqual(after.songs.map((s) => s.mapId), ["second", "first"]);
+    assert.ok(after.checks.length && after.log.some((l) => l.evidence === "e2e ok"));
+    assert.equal(await h.playlists.store.getDay(before.date), dayBefore);
+  }
+});
+
+test("title metadata rejects invalid bodies and every unknown field without writes", async () => {
+  const h = await harness();
+  await h.make("validation", "2026-12-20", ["a"]);
+  const before = await h.playlists.get("validation");
+  const invalid = [undefined, null, [], "New", {}, { title: null }, { title: 42 }, { title: "" }, { title: " \n\t " }, { title: "x".repeat(201) }];
+  for (const field of ["songs", "status", "date", "checks", "check", "log", "evidence", "themeId", "artist", "id", "unknown"]) invalid.push({ title: "New", [field]: "forbidden" });
+  for (const body of invalid) {
+    const response = await h.call("PATCH", "/v1/admin/playlists/validation", "t-admin", body);
+    assert.equal(response.status, 400, JSON.stringify(body));
+    assert.equal(response.body.code, "invalid_request");
+    assert.deepEqual(await h.playlists.get("validation"), before);
+  }
+  assert.equal((await h.call("PATCH", "/v1/admin/playlists/validation", "t-admin", { title: "x".repeat(200) })).status, 200);
+});
+
+test("title metadata missing ID is 404 and normalized no-op neither writes nor logs", async () => {
+  const h = await harness();
+  assert.equal((await h.call("PATCH", "/v1/admin/playlists/missing", "t-admin", { title: "New" })).status, 404);
+  await h.make("same", "2026-12-20", ["a"]);
+  const before = await h.playlists.get("same");
+  let writes = 0;
+  const put = h.playlists.store.put;
+  h.playlists.store.put = async (p) => { writes++; await put(p); };
+  const response = await h.call("PATCH", "/v1/admin/playlists/same", "t-admin", { title: " same " });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, before);
+  assert.deepEqual(await h.playlists.get("same"), before);
+  assert.equal(writes, 0);
+});
+
+test("title metadata domain rejects extra fields and unreviewed statuses", async () => {
+  const h = await harness();
+  await h.playlists.createDraft({ id: "draft", title: "Draft", songs: [{ provider: "beatsaver", mapId: "a" }] }, "curator");
+  const before = await h.playlists.get("draft");
+  await assert.rejects(() => h.playlists.renameTitle("draft", { title: "New", songs: [] }, "test"), { code: "invalid_request" });
+  assert.equal((await h.call("PATCH", "/v1/admin/playlists/draft", "t-admin", { title: "New" })).status, 400);
+  assert.deepEqual(await h.playlists.get("draft"), before);
+});
 
 test("POST check persists lookup failure as a failed report and blocks submission", async () => {
   const h = await harness({ failLookup: true });
