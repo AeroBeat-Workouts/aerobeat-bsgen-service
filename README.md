@@ -222,6 +222,40 @@ run fresh checks through the normal curator/reviewer workflow. This slice has on
 isolated handler/domain proof; parent integration and real HTTP/installed proof are
 separate. Main and deployment remain frozen, with no real playlist flags changed.
 
+## Scheduled playlist date move (isolated review contract)
+
+`POST /v1/admin/playlists/:id/move` accepts exactly
+`{date: "YYYY-MM-DD", reason: string}` with existing admin authentication and
+`x-aerobeat-actor`. Only future `scheduled` playlists may move; released playlists,
+including today's daily, cannot. The destination must be a real Gregorian date,
+not before the service's current release day (`daily.releaseHourUtc`). Reason must
+be a nonblank string and is trimmed. Missing playlists return 404; invalid input,
+status, source ownership, occupied destination or song-spacing conflicts return 400
+before any write. Unauthorized callers get the existing 401/403 responses.
+
+Destination must be empty or mapped to this same playlist; the source day must
+still map to its id. Every other scheduled playlist within **less than 84 days on
+either side of the destination** is checked for repeated provider/mapId pairs.
+BeatSaver ids ignore case; exactly 84 days is allowed. This reuses the mechanical
+playlist check policy and excludes the moving playlist itself. An unchanged valid
+date returns 200 without writes or a log entry, even if preexisting spacing is bad.
+
+Success returns 200 with the full admin playlist. Only date, old/new calendar slots
+and one appended log entry change. The entry records `oldDate`, `newDate`, `by`,
+`at`, trimmed `reason` and unchanged `scheduled` from/to status. Id, title, songs,
+order, themes, approvals, checks, evidence and earlier audit entries stay intact.
+No replacement playlist or review reset is involved.
+
+The existing store seam has no transaction or conditional writes. The move writes
+the destination, then playlist/date/audit, then clears the source. A write failure
+returns 500 and stops; it can leave a partial move requiring operator inspection.
+There is no blind rollback or automatic repair. Concurrent calendar/playlist edits
+can race the preflight checks; serialize curator writes operationally. A failed
+request is not evidence that nothing changed. No new database or transaction layer
+is added. Parent owns real HTTP proof; installed proof remains pending. Main and
+deployment stay frozen. The actual Jan 28 Move Mix → Feb 1 move remains held until
+the supported route is deployed and its spacing is reviewed.
+
 ## Playlist check network budget
 
 Mechanical checks run independent songs concurrently and keep report rows in playlist
