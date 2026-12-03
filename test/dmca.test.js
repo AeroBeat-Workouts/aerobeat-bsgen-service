@@ -71,6 +71,21 @@ function publicNotice() {
     context: { playlistId: "fixture-playlist", playlistSource: "aerobeat", songKeys: ["beatsaver:abc"] } };
 }
 
+test("business days exclude federal holidays, weekend observance and cross-year New Year in UTC", async () => {
+  const add = (date, n) => new Date(addBusinessDays(Date.parse(`${date}T23:45:00Z`), n)).toISOString();
+  assert.equal(add("2026-12-24", 1), "2026-12-28T23:45:00.000Z", "Christmas Friday and weekend excluded");
+  assert.equal(add("2026-12-31", 1), "2027-01-04T23:45:00.000Z", "New Year Friday and weekend excluded");
+  assert.equal(add("2027-12-23", 1), "2027-12-27T23:45:00.000Z", "Saturday Christmas observed Friday");
+  assert.equal(add("2027-12-30", 1), "2028-01-03T23:45:00.000Z", "Saturday New Year observed in preceding year");
+  assert.equal(add("2022-12-23", 1), "2022-12-27T23:45:00.000Z", "Sunday Christmas observed Monday");
+  assert.equal(add("2023-06-16", 1), "2023-06-20T23:45:00.000Z", "Juneteenth");
+  assert.equal(add("2026-07-02", 1), "2026-07-06T23:45:00.000Z", "Saturday Independence Day observed Friday");
+  for (const [start, expected] of [["2027-01-15", "2027-01-19"], ["2027-02-12", "2027-02-16"], ["2027-05-28", "2027-06-01"], ["2027-09-03", "2027-09-07"], ["2027-10-08", "2027-10-12"], ["2027-11-10", "2027-11-12"], ["2027-11-24", "2027-11-26"]]) assert.equal(add(start, 1), `${expected}T23:45:00.000Z`);
+  assert.equal(add("2026-12-17", 10), "2027-01-04T23:45:00.000Z", "earliest put-back excludes Christmas and New Year");
+  assert.equal(add("2026-12-17", 14), "2027-01-08T23:45:00.000Z", "latest put-back uses same calendar");
+  assert.throws(() => addBusinessDays(NaN, 10), /valid time/);
+});
+
 test("public legal intake is anonymous, pending-only and returns no claimant data", async () => {
   const h = await harness(), b = publicNotice();
   Object.assign(b, { id: "chosen-public-id", status: "actioned", by: "admin", receivedAt: "2000-01-01", items: [{ kind: "song", key: `upload:${SHA}` }] });
@@ -443,9 +458,10 @@ test("counter-notice validates full elements, refuses rehearsal clocks, and forw
   for (const field of ["material", "signature", "jurisdiction"]) { const b = validCounter(); delete b[field]; invalid.push(b); }
   for (const field of ["mistakePerjury", "jurisdictionConsent", "serviceConsent"]) { const b = validCounter(); b.statements[field] = false; invalid.push(b); }
   for (const b of invalid) assert.equal((await h.call("POST", "/v1/admin/dmca/notices/rehearsal-full/counter", "t-admin", b)).status, 400);
+  h.setNow(Date.parse("2026-12-17T12:00:00Z")); // constructor fixture clock, never request input
   const n = await h.dmca.counter("rehearsal-full", validCounter(), "a");
-  assert.equal(n.counter.restoreAfter, "2026-12-24T12:00:00.000Z");
-  assert.equal(n.counter.restoreBy, "2026-12-30T12:00:00.000Z");
+  assert.equal(n.counter.restoreAfter, "2027-01-04T12:00:00.000Z", "10 days exclude Christmas/New Year");
+  assert.equal(n.counter.restoreBy, "2027-01-08T12:00:00.000Z", "14 days use same UTC observed calendar");
   const copy = (await h.social.query("notifyq", "email#")).find((x) => x.to === "claimant@example.invalid");
   assert.deepEqual(copy.copyright, { noticeId: "rehearsal-full", kind: "counter_notice" });
   assert.equal(n.counter.notificationId, copy.notificationId);

@@ -40,10 +40,47 @@ export function parseSongKey(key) {
   return { provider, mapId: norm.slice(provider.length + 1), key: norm };
 }
 
-/** Add business days (Mon–Fri) to a time. @param {number} t @param {number} n */
+/** U.S. federal holidays, including Friday/Monday observance, on a UTC calendar.
+ * This is the service's operational calendar convention, not legal certification.
+ * @param {number} year */
+function federalHolidays(year) {
+  const holidays = new Set();
+  // Adjacent years cover New Year's Day observed on the preceding December31.
+  for (const y of [year - 1, year, year + 1]) {
+    for (const [month, day] of [[0, 1], [5, 19], [6, 4], [10, 11], [11, 25]]) {
+      let t = Date.UTC(y, month, day);
+      const weekday = new Date(t).getUTCDay();
+      if (weekday === 6) t -= DAY;
+      if (weekday === 0) t += DAY;
+      holidays.add(t);
+    }
+  }
+  /** @param {number} month @param {number} weekday @param {number} ordinal */
+  const nth = (month, weekday, ordinal) => Date.UTC(year, month, 1 + (7 + weekday - new Date(Date.UTC(year, month, 1)).getUTCDay()) % 7 + 7 * (ordinal - 1));
+  holidays.add(nth(0, 1, 3)); // Martin Luther King Jr. Day
+  holidays.add(nth(1, 1, 3)); // Washington's Birthday
+  const may31 = Date.UTC(year, 4, 31);
+  holidays.add(may31 - ((new Date(may31).getUTCDay() + 6) % 7) * DAY); // Memorial Day
+  holidays.add(nth(8, 1, 1)); // Labor Day
+  holidays.add(nth(9, 1, 2)); // Columbus Day
+  holidays.add(nth(10, 4, 4)); // Thanksgiving Day
+  return holidays;
+}
+
+/** Add business days: Mon–Fri excluding U.S. federal observed holidays, UTC.
+ * Preserve the receipt's UTC time of day; no request-supplied clock is used.
+ * @param {number} t @param {number} n */
 export function addBusinessDays(t, n) {
+  if (!Number.isFinite(t) || !Number.isInteger(n) || n < 0) bad("Business-day arithmetic requires a valid time and nonnegative whole days");
   let x = t, left = n;
-  while (left > 0) { x += DAY; const d = new Date(x).getUTCDay(); if (d !== 0 && d !== 6) left--; }
+  const calendars = new Map();
+  while (left > 0) {
+    x += DAY;
+    const d = new Date(x), year = d.getUTCFullYear(), weekday = d.getUTCDay();
+    if (!calendars.has(year)) calendars.set(year, federalHolidays(year));
+    const date = Date.UTC(year, d.getUTCMonth(), d.getUTCDate());
+    if (weekday !== 0 && weekday !== 6 && !calendars.get(year).has(date)) left--;
+  }
   return x;
 }
 
