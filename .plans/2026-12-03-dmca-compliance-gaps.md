@@ -57,15 +57,29 @@ do not claim an email acknowledgment exists or silently add public email sending
   other; source joint normal319/319 passed after the business-day queue update.
   Pure old handler may return400, new missing-domain seam404. Accept only200;
   NEVER fall back to global run for owned fixture proof.
-- Parent two-business-day helper/tests, updated public copy and stable email tag
-  are being committed after current managed normal gate bash-134. Website final
-  approved copy11/11 passed. Old site candidate0f39f6d must NOT be published.
+- Parent coverage/mail tag committed APIa157c3d; managed normal gate bash-134
+  collected exit0,319/319 plus seams. Approved legal candidate1610348 is pushed,
+ 11/11 passed; old0f39f6d must NOT be published. bsgen captured immutable paired
+  Git worktrees APIa157/vendor96172dc and began final deploy15:39. Handler/music
+  source ownership is released to ForYouc726; its changes cannot enter that pair.
 - bsgen reports actual API32c28e0 deployed after Integration early release15:12,
   and private receiver87f9855 Active/Successful with rule/destination/IAM readback.
   No actual Delivery evidence received yet. The null EventDestinations first-
   install query bug was fixed in87f9855; documented mail.source fix is included.
-- Vendor inbound worker is implementing cp6i; no inbound DNS, Gmail rule or mail
-  coverage is claimed. Credentialed deploy/testing remains with bsgen6364dc40.
+- cp6i source READY: inbound2bed609, dual metadata queryd30488c, local poll/ack
+  wrapper275222b. Parent normal vendor105/105, actual CLI filesystem ack, syntax
+  and diff checks passed; emulator suite skipped/unreachable, not AWS proof.
+  Parent read the actual receiver: ordinary mail persists only hashed ID/time,
+  STOP before SNS; exact Google/auth/setup-flag guards and fixed relay recipient,
+  transient original.eml, no body logs/archive/code extraction or auto-confirm.
+  No actual incoming/Gmail coverage is claimed. bsgen owns receiving/DNS and
+  Query-only role/profile readiness; example aerobeat-inbox-readonly is NOT yet
+  claimed configured. Coordinator43415b9f explicitly owns the15-minute native
+  timer and phone relay, has exact command/output/private ID-state path. Arm only
+  after actual read works; acknowledge snapshot only after successful alert.
+- Coordinator15:53 accepts actual HTTP GET/content assertions for the public
+  legal copy; no screenshot strictly required for this non-redesign. No Chip
+  claim or browser environment changes are authorized/needed in this lane.
 
 ## Acceptance and next steps
 Native acceptance_tracker in this Lead owns five required INSTALLED functional
@@ -74,8 +88,9 @@ timely-human-review, copyright-watchdog. Beads/plan link these keys rather than
 copying a live matrix. Capture actual public policy/protected queue when a browser
 slot is available; no redesign/mockup/new dashboard scope exists.
 
-Finish current normal gate and explicit source commits. Give bsgen coherent
-follow-up API/legal-only pins, not the older public policy. Prove account403 with
+Next executable step: collect bsgen's healthy frozen deployment/owned proof;
+original-gap API/legal pins and separate C source are already handed off. Then
+run actual public GET/content assertions and record installed evidence. Prove account403 with
 stale identity/billing availability, old signed URL denial, same-byte audio/package
 access after synthetic-due put-back and any explicit reinstatement, early/lawsuit
 holds, actual review/audit/public copy, and MessageId-correlated Delivery for BOTH
