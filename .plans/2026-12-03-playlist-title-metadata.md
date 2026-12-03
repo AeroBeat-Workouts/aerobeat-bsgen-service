@@ -1,6 +1,10 @@
 # Playlist title-only metadata rename
 
-Status: approved isolated implementation, 2026-12-03 08:10 ET. No main, deployment or production-data changes.
+Status: isolated source and parent local HTTP proof complete, 2026-12-03 08:19 ET. No main, deployment or production-data changes.
+
+Parent reviewed sourcec24c61b, cherry-picked as204d430 beside birthday/fixed slices, and reran full check242/242 plus real NodeHTTP39/39. The existing local HTTP runner now tests admin/anonymous/nonadmin PATCH, all three reviewed statuses, preservation of every non-title field/prior log/calendar, normalized no-op, extra-field rejection and missing404. Synthetic identity and actual handler/domain/file stores only; no deployed proof claimed. Evidence: evidence/api-013/metadata-combined-check.txt and metadata-local-http.txt. Native row playlist-title-only-admin-local-api in publisher session6364dc40 records required local-built proof; installed remains held.
+
+All fourteen unrenamed approvals scheduled independently with fresh checks and exact reason `Derrick approved 2026-12-03 08:09 ET with renames`; guard244/244. Six remain untouched until this supported route is deployed after explicit release clearance: Jan16 Groove Mosaic, Jan20 Color Burst, Jan21 Electric Reunion, Jan23 Variety Mix, Jan25 Open Horizons, Jan31 Radiant Signals. Then apply exact title-only PATCH, verify preserved evidence/content, freshcheck and schedule. No raw-store workaround.
 Owner: isolated metadata coder; parent bsgen/API Lead owns integration and real HTTP proof.
 Bead: aerobeat-web-assembly-mw7f (parent claimed; keep open for installed proof).
 Base: a997b81, combined birthday/fixed-difficulty work.

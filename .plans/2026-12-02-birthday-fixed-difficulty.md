@@ -1,14 +1,18 @@
 # Birthday greetings and premium fixed difficulty — server plan
 
-## Isolated result — 2026-12-03 07:08 ET
+## Current result — 2026-12-03 08:19 ET
+
+The approved title-only metadata follow-up mw7f is now included beside these two slices. Sourcec24c61b reviewed and cherry-picked as204d430; combined fullcheck242/242 and real localHTTP39/39 passed, including all original birthday/fixed checks. Existing evidence237/16 below remains the earlier checkpoint, not the current combined count. New evidence: evidence/api-013/metadata-combined-check.txt and metadata-local-http.txt. No source API contract changes for birthday/fixed. Main and deployedAPI remain frozen; no real-account or installed proof claimed. See .plans/2026-12-03-playlist-title-metadata.md for six held renames.
+
+## Earlier isolated result — 2026-12-03 07:08 ET
 
 Both approved source slices integrated and parent-reviewed, with no main/deployed/API changes. Birthday worker34f842a and fixed worker9e392e7+docs4d36202 were cherry-picked onto isolated53880f6. Combined npm run check237/237 plus seams/taxonomy passed. Real local Node HTTP requests against actual createApi/domain/file stores passed16/16 via scripts/e2e-api-013-local.mjs. Synthetic local identity only; no AWS/Cognito or deployed acceptance is claimed. Evidence: evidence/api-013/combined-check.txt and local-http.txt. Full test process/localserver/tempstores cleaned up.
 
 Native acceptance tracker in publisher session6364dc40-67fe-4170-9abf-f676429d7b6c owns rows birthday-self-only-day-local-api and fixed-premium-activity-no-adaptive-local-api (required local-built); DMCA installed rows remain separate pending. Client owners receive exact worktree/commit and unchanged contract. Next: push review/api-013-integration, maintain main/API freeze, wait for explicit Coordinator/Release deployment clearance, then genuine account/tier deployed checks and client integration. The local acceptance milestone does not remove that release condition.
 
-Status: Coordinator cleared ISOLATED implementation and tests2026-12-03 06:59ET; main/deployedAPI remain frozen until0.1.2clear. Both Beads claimed. Two ordinary coders work independently in .wt-api-013-birthday and .wt-api-013-difficulty, parent integrates here (.wt-api-013-integration), all from53880f6. No main/deploy changes authorized. Approved fixed runs count workouts/minutes/activity/streaks but never adaptive rating. Next: collect scoped commits, inspect sharedhandler diffs, run combined existing suite and real localHTTP API flow; installed proof waits for clearance.
+Status: approved isolated implementation/review/local HTTP checks complete. Main and deployedAPI remain frozen until explicit0.1.2lane-clear. All ordinary coders finished; parent integration is isolated here from53880f6. No main/deploy changes authorized. Approved fixed runs count workouts/minutes/activity/streaks but never adaptive rating. Next: explicit clearance, genuine account/tier deployed checks, and client acceptance.
 
-Owner: bsgen/API Lead session6364dc40. Dependencies: friends Lead ce35fc1e, athlete score Lead dda2cd23, menu integration4672642e. Beads in the assembly ledger: aerobeat-web-assembly-d9af (birthday), aerobeat-web-assembly-t9rb (fixed difficulty). Isolated implementation active: birthday workerbb17b996 and fixed worker68a598ad; parent owns combined review/test. No deployment authorized.
+Owner: bsgen/API Lead session6364dc40. Dependencies: friends Lead ce35fc1e, athlete score Lead dda2cd23, menu integration4672642e. Beads in the assembly ledger: aerobeat-web-assembly-d9af (birthday), aerobeat-web-assembly-t9rb (fixed difficulty). Birthday workerbb17b996 and fixed worker68a598ad finished; parent combined review/test complete. Beads remain open for installed/client proof. No deployment authorized.
 
 ## Goal and boundaries
 

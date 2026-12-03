@@ -1,0 +1,255 @@
+
+> @aerobeat/bsgen-service@0.1.0 check
+> node scripts/check-seams.js && npm test
+
+seams ok: BlobStore, CatalogStore, QueueStore, ComputeRunner
+no vendor imports in src/
+taxonomy matches published contract (22 codes)
+
+> @aerobeat/bsgen-service@0.1.0 test
+> node scripts/run-tests.js
+
+  ok   accounts :: first sign-in creates a free athlete; the same identity maps to the same athlete
+  ok   accounts :: a tier change applies on the very next request (no token refresh)
+  ok   accounts :: admins can set a tier by athlete id or email
+  ok   accounts :: checkout stores the billing reference; payment events set paid/free; admins are never demoted
+  ok   accounts :: GET /v1/me returns the signed-in athlete
+  ok   accounts :: roles: admin tier implies admin role; dev role gives devMode; admin route sets roles
+  ok   activity :: events are validated and stored; unknown kinds are refused
+  ok   activity :: For You: Recommended follows taste, Popular from what athletes play, New To You unplayed
+  ok   activity :: community totals: weekly athletes per playlist, punches and minutes, global and regional
+  ok   activity :: region floor: a country with 50+ athletes is shown
+  ok   admission :: guests cannot start a cold generation
+  ok   admission :: every signed-in tier can request at least one cold generation
+  ok   admission :: free and paid are bounded, admin is not
+  ok   admission :: a playlist is charged per song, so one click can exhaust a day
+  ok   admission :: playlists and batch are paid-only
+  ok   admission :: identity claims map onto tiers, and unknown tiers are rejected
+  ok   queue leases :: enqueue is idempotent on the cache key
+  ok   queue leases :: claim hands out the highest priority item first
+  ok   queue leases :: equal priority serves the oldest request first
+  ok   queue leases :: a leased item is not handed to a second worker
+  ok   queue leases :: an expired lease makes the work recoverable
+  ok   queue leases :: a stale lease cannot complete the item (the fence)
+  ok   queue leases :: a stale lease cannot record a failure either
+  ok   queue leases :: heartbeat extends a live lease but cannot resurrect a lapsed one
+  ok   queue leases :: a completed item is not re-claimable
+  ok   queue leases :: minPriority lets paid GPUs skip backfill items
+  ok   api: cached reads :: a cache miss returns 404 with cache:miss and no error code
+  ok   api: cached reads :: a cache hit returns metadata, not the package
+  ok   api: authorization and quota :: anonymous cold generation is 401 with unauthenticated
+  ok   api: authorization and quota :: exhausted quota is 429 with quota_exhausted and marked not retryable
+  ok   api: authorization and quota :: a malformed body is 400 with invalid_request
+  ok   api: authorization and quota :: a missing mapId is 400
+  ok   api: authorization and quota :: an unknown route is a 400 invalid_request and does not leak internals
+  ok   api: package delivery :: the package endpoint returns bytes with a digest header
+  ok   api: package delivery :: fetching a package that is not cached is a clear error, not an empty body
+  ok   api: every error carries the published shape :: all error responses have code, message and retryable
+  ok   BeatSaver network budget :: worker defaults retain three attempts and 30s signals
+  ok   BeatSaver network budget :: configured attempts retry response-body failures and preserve archive digest
+  ok   BeatSaver network budget :: one attempt does not retry or back off on provider errors
+  ok   BeatSaver network budget :: native timeout exceptions retain the provider error code
+  ok   BeatSaver network budget :: transient metadata error and archive timeout recover inside one resolve budget
+  ok   BeatSaver network budget :: resolve deadline spans metadata retries and archive body, without resetting
+  ok   BeatSaver network budget :: resolve deadline interrupts retry backoff without a fresh attempt
+  ok   BeatSaver network budget :: slow headers returns failed mechanical rows within the budget
+  ok   BeatSaver network budget :: slow metadata body returns failed mechanical rows within the budget
+  ok   BeatSaver network budget :: slow archive body returns failed mechanical rows within the budget
+  ok   chart sanity :: chart times are beats: 200 beats at 120 BPM = 100 s fits 101 s of audio
+  ok   chart sanity :: notes past the audio end are flagged
+  ok   chart sanity :: an empty difficulty is flagged
+  ok   chart sanity :: small overshoots are trimmed; large ones stay refused
+  ok   converter identity :: any converter source change changes the identity; a version bump alone is not needed
+  ok   converter identity :: the installed converter has a stable identity
+  ok   device sign-in :: start → pending → approve on another device → token → /v1/me → refresh; one use
+  ok   device sign-in :: codes expire after 10 minutes
+  ok   dmca :: business days skip weekends
+  ok   dmca :: intake validates claimant and items; admin only
+  ok   dmca :: dry-run plan writes nothing and fails visibly when a day has no replacement
+  ok   dmca :: actioning a song: tombstone, playlist removed, today and future days re-pointed, daily says swapped
+  ok   dmca :: daily fallback skips playlists with tombstoned songs
+  ok   dmca :: a playlist item removes only that playlist; songs stay
+  ok   dmca :: upload: library audio deleted, every owner struck and told, sharers inboxed, re-upload refused, 3 strikes turn uploads off
+  ok   dmca :: counter-notice: strike paused, claimant copy queued, restore after 10 business days unless a lawsuit; restore lifts tombstone, strike and removal
+  ok   dmca :: a lawsuit notice stops the restore and reactivates the strike
+  ok   dmca :: rejecting a defective notice needs a reason and changes nothing
+  ok   dmca :: POST /v1/uploads refuses a tombstoned file and an athlete at the strike limit
+  ok   extract audio :: finds the song in an Info.dat v2 archive
+  ok   extract audio :: finds the song in an Info.dat v4 archive
+  ok   extract audio :: finds the song in an Info.dat brackets archive
+  ok   fixed difficulty :: difficulty validation, defaults and legacy chart labels
+  ok   fixed difficulty :: fixed domain play returns the exact record without rating or blend changes
+  ok   fixed difficulty :: authoritative account gates fixed activity; spoofed tier ignored; downgrade is immediate
+  ok   fixed difficulty :: fixed records exercise and returns current rating unchanged, excluded from future blend weights
+  ok   fixed difficulty :: fixed play without sections returns the current empty rating without creating a record
+  ok   fixed difficulty :: missing and legacy string activity keep Automatic rating updates; malformed objects reject
+  ok   friend-activity :: weeks and 'when' never expose times
+  ok   friend-activity :: summary: streak, weekly minutes, best only from full non-partial plays
+  ok   friend-activity :: friends see shared categories only, never calories, ratings, input or times
+  ok   friend-activity :: birthday stays out of friend profiles, cards, feeds and community
+  ok   friend-activity :: teen's score is never shown
+  ok   friend-activity :: weekly card: self first, then most recent play; group total; no ranks
+  ok   friend-activity :: playlist view: my best and friends' bests on that playlist
+  ok   friend-activity :: news: friend beat your best, group total, streak
+  ok   friend-activity :: feed and reactions: friends only, one per workout, five emoji, removed with the friend
+  ok   friend-activity :: trends: paid only
+  ok   friend-activity :: plays without a friends profile don't create summaries
+  ok   friend-activity :: activity v3: playlist start then finish (with partial) sets bests through the real route
+  ok   friend-activity :: self-service delete: all friends data gone, both sides, even with Friends off
+  ok   friend-activity :: self-service delete removes unexpired invite links
+  ok   friend-graph :: add by code: request, accept, both see each other
+  ok   friend-graph :: own code refused; unknown code answers 'sent' like a real one
+  ok   friend-graph :: handle search: exact match only; teens can't search or be found; search-off hides
+  ok   friend-graph :: teen can add by code
+  ok   friend-graph :: invite link: opener requests the inviter; uses run out
+  ok   friend-graph :: crossing requests become a friendship
+  ok   friend-graph :: decline and remove are silent and two-sided
+  ok   friend-graph :: block: removes the friend; the blocked athlete's requests answer 'sent' and vanish
+  ok   friend-graph :: Friends off: requests answer 'sent' and are dropped; can't send
+  ok   friend-graph :: limits: lookups per minute, requests per day, pending, max friends
+  ok   friend-graph :: reports and admin moderation: queue, handle reset, forget
+  ok   friends :: age band: adult, teen with the month they turn 18, under 13
+  ok   friends :: birthday day validates the actual Gregorian date without changing conservative age bands
+  ok   friends :: birthday is private own-account data; legacy corrections preserve only a matching month
+  ok   friends :: handles: shape and word filter (including leet spellings)
+  ok   friends :: /v1/me says age is required; friends routes refuse until it is answered
+  ok   friends :: adult: friends on, everything shared, code issued, handle chosen
+  ok   friends :: share switches and on/off; unknown fields refused
+  ok   friends :: teen: search and score locked off until 18
+  ok   friends :: teen becomes adult at adultFrom; defaults don't loosen by themselves
+  ok   friends :: under 13: no profile, account removal requested
+  ok   friends :: handles are unique per name+number, changeable once in 30 days; old key released
+  ok   friends :: age corrections preserve profile identity and choices; log only band changes
+  ok   friends :: adult correction to under13 removes existing profile and unique keys
+  ok   friends :: friend code rotates; the old one stops resolving
+  ok   recipe normalization :: canonical JSON is key-order independent
+  ok   recipe normalization :: stars are sorted so ladder order does not change identity
+  ok   recipe normalization :: a recipe without a pinned version is rejected
+  ok   recipe normalization :: invalid star values and formats are rejected
+  ok   cache key composition :: the same inputs produce the same key
+  ok   cache key composition :: a changed archive digest is a different key
+  ok   cache key composition :: a changed weights hash is a different key
+  ok   cache key composition :: a changed seed is a different key
+  ok   cache key composition :: two maps of the same song do not collapse
+  ok   cache key composition :: the same map id on two providers does not collapse
+  ok   cache key composition :: converter and generator are separate keys
+  ok   cache key composition :: converter fingerprint ignores mode order
+  ok   freshness :: a matching digest is valid
+  ok   freshness :: a changed digest reports input_stale rather than a silent miss
+  ok   audio edits from the bsgen log :: lead-in and gain are read from bsgen's own wording
+  ok   audio edits from the bsgen log :: no edits logged means no edits
+  ok   charts-only storage :: the stored zip has no song but keeps every other entry and the manifest
+  ok   charts-only storage :: a manifest with out-of-range edits is rejected
+  ok   client assembly :: assembly restores the lead-in, so notes keep their timing
+  ok   client assembly :: the wrong audio file is refused instead of producing mistimed charts
+  ok   client assembly :: assembled package stays flat at the archive root
+  ok   my music :: paid upload: attest, presign, complete, charts generate, owner-only playback, shared chart cache
+  ok   my music :: free athletes can't upload, add links or make playlists
+  ok   my music :: limits: song count, storage, file size, daily new-song cap, playlists, share fan-out
+  ok   my music :: share with a free friend: they see it, get the package and the owner's audio; unsharing and unfriending revoke
+  ok   my music :: YouTube link: relay fetch, then stored and generated like an upload
+  ok   my music :: YouTube link: relayed audio over the file or storage cap is refused, not stored or generated
+  ok   my music :: a failed song can be retried and its maps made
+  ok   my music :: delete removes the file and drops the song from playlists
+  ok   my music :: DMCA hooks: tombstone refuses re-upload, strikes disable uploads, markRemoved/clearRemoved
+  ok   my music :: account-level rights promise is recorded with a time
+  ok   notification email :: branded inline HTML has one labelled CTA, unsubscribe and no visible raw URLs
+  ok   notification email :: footer has two lines and strips only known leading identity ("")
+  ok   notification email :: footer has two lines and strips only known leading identity ("Gambit Games LLC, ")
+  ok   notification email :: footer has two lines and strips only known leading identity ("Gambit Games, L.L.C.\n")
+  ok   notification email :: footer has two lines and strips only known leading identity ("AeroBeat by Gambit Games LLC — ")
+  ok   notification email :: footer has two lines and strips only known leading identity ("AeroBeat\nGambit Games LLC:\n")
+  ok   notification email :: unrecognized leading identities and company-like street names retain all address components
+  ok   notification email :: transactional notices preserve all plain text and paragraphs, without unsubscribe
+  ok   notification email :: escapes subject, notice body, postal details and unsubscribe attributes
+  ok   notification email :: notice URLs remain intact in plain text and become labelled HTML links
+  ok   notification email :: no remote assets or tracking and unsafe unsubscribe schemes are not linked
+  ok   notify :: phone and quiet-hours helpers
+  ok   notify :: defaults: email on for requests/accepts/referrals; SMS off; teens can't opt in
+  ok   notify :: SMS needs ticked consent and the code; consent proof is kept
+  ok   notify :: friend request queues alerts; nothing is sent while sending is off
+  ok   notify :: when enabled: email with unsubscribe link; SMS without handles; quiet hours; 1/day cap
+  ok   notify :: STOP opts out; HELP replies; one-click email unsubscribe
+  ok   notify :: teen email defaults: friend requests only; can't turn others on; consent proof expires after opt-out
+  ok   notify :: adult to teen cancels SMS ownership/pending and unsafe queued email; adult again does not opt in
+  ok   notify :: delivery rechecks teen rules even with stale adult notification settings
+  ok   notify :: bounce/complaint suppression drops standard and transactional mail without retry
+  ok   notify :: temporary email failure retains queued mail for retry
+  ok   notify :: complete postal setting is retained below the company line once
+  ok   notify :: no postal address: email stays queued even when enabled
+  ok   picks :: paid: cached first picks count; replays are free; the cap is a setting
+  ok   picks :: daily playlist songs are free for everyone; free tier cannot pick outside it
+  ok   picks :: package download needs a pick or a served playlist song
+  ok   picks :: admin can read and change settings with a reason
+  ok   picks :: a YouTube URL pick and the bare video id are the same song
+  ok   pipeline :: a cold request generates, gates, stores, and then hits cache
+  ok   pipeline :: lookup reports a hit only for a stored artifact
+  ok   pipeline :: a package that fails acceptance is never stored
+  ok   pipeline :: a failed generation releases its lease so the work is retryable
+  ok   pipeline :: a changed archive digest triggers input_stale, not a silent regenerate
+  ok   pipeline :: an unknown provider is an invalid_request, not a crash
+  ok   pipeline :: an invalid recipe is rejected before any compute runs
+  ok   pipeline :: a converter change re-runs conversion only, never generation
+  ok   pipeline :: the catalog row records the full recipe and converter version
+  ok   playlist checks :: starts all songs independently and emits complete rows in playlist order
+  ok   playlist checks :: a good 4-song, 22-minute playlist passes
+  ok   playlist checks :: bad songs, length, order and repeats are each caught
+  ok   playlists :: title metadata PATCH is admin-only and leaves denied requests unchanged
+  ok   playlists :: title metadata PATCH preserves approved/pending/scheduled content, evidence and calendar
+  ok   playlists :: title metadata rejects invalid bodies and every unknown field without writes
+  ok   playlists :: title metadata missing ID is 404 and normalized no-op neither writes nor logs
+  ok   playlists :: title metadata domain rejects extra fields and unreviewed statuses
+  ok   playlists :: POST check persists lookup failure as a failed report and blocks submission
+  ok   playlists :: review states must follow the flow; scheduling needs a free date
+  ok   playlists :: daily is open to guests; archive is paid; released only after its date
+  ok   playlists :: playlist songs are free picks: daily for everyone, archive for paid
+  ok   playlists :: an empty daily slot falls back to the oldest archive playlist
+  ok   playlists :: hand-off rules: passing checks, a different reviewer, evidence, reasons
+  ok   playlists :: themeNotes: saved with a draft, editable any time, admin-only
+  ok   playlists :: themeId: kebab-case, kept on draft, returned to athletes
+  ok   athlete rating :: song_play v2 updates the rating and returns it; GET /v1/rating; history is paid
+  ok   athlete rating :: claim: once, only for a new account, bounded
+  ok   captures :: presigned upload, idempotent complete, list, read; opt-out honoured
+  ok   catalog maps :: GET /v1/catalog/maps lists charted maps, filtered by provider
+  ok   referrals :: email normalization for the self-referral check
+  ok   referrals :: referred friend's checkout gets a 30-day trial; others don't
+  ok   referrals :: inviter credited 30 days after the friend's first paid invoice (after the trial)
+  ok   referrals :: free inviter banks the month on a new Stripe customer
+  ok   referrals :: abuse: old accounts aren't referred; same card voids; refund reverses
+  ok   referrals :: refund within 60 days reverses the credit
+  ok   referrals :: teen inviters earn nothing; monthly cap holds until next month
+  ok   catalog durability :: the catalog survives a torn write
+  ok   catalog durability :: deleting a chart removes only that chart
+  ok   catalog durability :: deleting an unknown chart is a no-op, not an error
+  ok   catalog durability :: listByIntermediate finds every converter variant of one run
+  ok   blob store safety :: a blob key cannot escape the store root
+  ok   blob store safety :: reading a missing blob returns null rather than throwing
+  ok   blob store safety :: put returns a digest that matches the bytes
+  ok   blob store safety :: list filters by prefix across nested keys
+  ok   queue recovery :: a worker that never heartbeats loses its claim and the work returns
+  ok   queue recovery :: repeated reclaim keeps incrementing attempts so a poison item is visible
+  ok   queue recovery :: a failed item is not picked up again automatically
+  ok   queue recovery :: queue state is durable across store instances
+  ok   queue recovery :: a failed item is re-queued when requested again, not stranded
+  ok   version tiers :: tier names and exact versions both resolve; anything else is refused
+  ok   version tiers :: no version means stable
+  ok   version tiers :: preview generates on request and is cached separately from stable
+  ok   version tiers :: legacy never generates new charts
+  ok   version tiers :: an unserved version is a clear 400, not a generation
+  ok   takedown :: takedown removes every tier's charts, tombstones, and blocks regeneration
+  ok   takedown :: takedown needs an admin and a reason
+  ok   takedown :: restore lifts the tombstone; the next request regenerates
+  ok   takedown :: every takedown and restore is in the audit log with actor and reason
+  ok   upload provider :: upload, request, generate: identity is the file hash and the staged copy is deleted
+  ok   upload provider :: uploads need sign-in, real audio, and a sane size
+  ok   weights fingerprint :: hashes files in an HF snapshot, and changes when a weight file changes
+  ok   weights fingerprint :: a missing snapshot is an error, never a placeholder
+  ok   queued generation :: a cold request returns 202 and a job; the worker finishes it; status reports done
+  ok   queued generation :: a failed job reports failed with the error; a new request re-queues it
+  ok   queued generation :: an unknown job id is a 404
+  ok   usage accounting :: the free daily quota is enforced across requests
+  ok   usage accounting :: joining work someone else queued is free
+  ok   usage accounting :: YouTube is paid-only and capped per athlete per hour
+  ok   usage accounting :: usage resets on a new UTC day
+
+242 passing, 0 failing (242 cases)

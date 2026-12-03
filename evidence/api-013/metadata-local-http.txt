@@ -1,0 +1,40 @@
+PASS unknown birthday is null
+PASS valid leap-day accepted over HTTP
+PASS own birthday has month/day but no year
+PASS friends view does not expose birthday
+PASS invalid Gregorian day rejected
+PASS explicit null day rejected
+PASS legacy same-month correction preserves known day
+PASS legacy different-month correction clears unknown day
+PASS paid fixed workout accepted
+PASS fixed workout leaves complete adaptive rating view unchanged
+PASS fixed workout contributes community minutes
+PASS fixed workout recorded once in actual file activity store
+PASS free cannot spoof entitlement for fixed activity
+PASS downgraded account cannot post fixed activity
+PASS missing difficulty remains Automatic/backward compatible
+PASS under13 still removes synthetic account
+PASS approved: anonymous rename refused
+PASS approved: nonadmin rename refused
+PASS approved: admin title normalized and saved
+PASS approved: songs/order/status/date/review/evidence preserved
+PASS approved: existing audit records actor and title delta
+PASS approved: normalized no-op adds no audit entry
+PASS approved: content replacement fields rejected without mutation
+PASS derrick_pending: anonymous rename refused
+PASS derrick_pending: nonadmin rename refused
+PASS derrick_pending: admin title normalized and saved
+PASS derrick_pending: songs/order/status/date/review/evidence preserved
+PASS derrick_pending: existing audit records actor and title delta
+PASS derrick_pending: normalized no-op adds no audit entry
+PASS derrick_pending: content replacement fields rejected without mutation
+PASS scheduled: anonymous rename refused
+PASS scheduled: nonadmin rename refused
+PASS scheduled: admin title normalized and saved
+PASS scheduled: songs/order/status/date/review/evidence preserved
+PASS scheduled: existing audit records actor and title delta
+PASS scheduled: normalized no-op adds no audit entry
+PASS scheduled: content replacement fields rejected without mutation
+PASS calendar mapping unchanged by title rename
+PASS unknown playlist returns 404
+Local HTTP API013: 39/39 passed; synthetic identity, real handler/domain/stores; NOT installed proof
