@@ -8,6 +8,7 @@ Status: old scope stopped at Derrick's Safe Harbor adoption, relayed by Coordina
 - No new AeroBeat-curated playlists. No Alien Signal publication, Dec29 revision publication or Jan28 Move Mix→Feb1 move. None of those publications/moves was performed. Existing scheduled dailies remain unchanged and keep serving for now.
 - Playlist metadata will be archived to Cookie's backup later, only when the new plan directs it. Do not archive, delete or unschedule now.
 - Safe Harbor Lead22bbac1a is preparing neutral Home rows and Free/Pro scope. Await its API assignment; do not infer a new implementation from the old plan.
+- Separately approved copyright-agent HTML update205a084/dbqi arrived11:25: publish ONLY website help/copyright/index.html AFTER Coordinator confirms the11:30 restart is complete and lifts the deploy hold. No API/root/form assets. Return scoped invalidation and actual public HTML checks to DMCA8f8 for independent verification. No publication has started.
 
 ## Installed state retained
 
