@@ -39,6 +39,7 @@ export const RECIPE_FIELDS = Object.freeze([
   "format",
   "seed",
   "modes",
+  "musicalAnalysisVersion",
 ]);
 
 /**
@@ -53,6 +54,7 @@ export const RECIPE_FIELDS = Object.freeze([
  * @property {"v2"|"v3"} format
  * @property {number} seed
  * @property {string[]} modes           e.g. ["flow", "boxing"]
+ * @property {"1.0.0"|null} [musicalAnalysisVersion] null/absent on historical unannotated recipes
  */
 
 /** Stable JSON: sorted keys, no whitespace, so hashing is deterministic. */
@@ -107,6 +109,13 @@ export function normalizeRecipe(input) {
     throw Object.assign(new Error("recipe.bsgenVersion must be a string"), { code: "invalid_request" });
   }
 
+  const musicalAnalysisVersion = input.musicalAnalysisVersion === undefined
+    ? "1.0.0"
+    : input.musicalAnalysisVersion;
+  if (musicalAnalysisVersion !== null && musicalAnalysisVersion !== "1.0.0") {
+    throw Object.assign(new Error('recipe.musicalAnalysisVersion must be null or "1.0.0"'), { code: "invalid_request" });
+  }
+
   return {
     // A recipe that does not pin a version is not a recipe: it would silently
     // change meaning whenever upstream releases. Callers must supply it.
@@ -128,6 +137,7 @@ export function normalizeRecipe(input) {
     format,
     seed,
     modes: [...modes].sort(),
+    musicalAnalysisVersion,
   };
 }
 
@@ -146,6 +156,9 @@ export function generatorFingerprint(recipe) {
     nps: recipe.nps,
     format: recipe.format,
     seed: recipe.seed,
+    // Historical recipes must hash exactly as before. New analysis needs a fresh
+    // intermediate, not a conversion of cached raw charts lacking audio analysis.
+    ...(recipe.musicalAnalysisVersion == null ? {} : { musicalAnalysisVersion: recipe.musicalAnalysisVersion }),
   });
 }
 

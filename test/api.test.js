@@ -7,7 +7,7 @@
 // change.
 
 import assert from "node:assert/strict";
-import { writeFakePackage } from "./helpers/fake-package.js";
+import { writeFakePackage, fakeOriginalAnalysis } from "./helpers/fake-package.js";
 import { suite, test } from "../scripts/run-tests.js";
 import { createApi } from "../src/api/handler.js";
 import { mkdtemp, writeFile, mkdir } from "node:fs/promises";
@@ -57,6 +57,7 @@ async function harness(options = {}) {
   };
 
   const compute = {
+    async analyzeAudio() { return fakeOriginalAnalysis(); },
     async run() {
       runs.count += 1;
       await mkdir(join(root, "out"), { recursive: true });

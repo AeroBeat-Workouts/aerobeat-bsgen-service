@@ -6,7 +6,7 @@
 // failed run releases its lease so the item is recoverable.
 
 import assert from "node:assert/strict";
-import { writeFakePackage } from "./helpers/fake-package.js";
+import { writeFakePackage, fakeOriginalAnalysis } from "./helpers/fake-package.js";
 import { suite, test, expectCode } from "../scripts/run-tests.js";
 import { mkdtemp, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -70,6 +70,7 @@ async function harness(options = {}) {
   };
 
   const compute = {
+    async analyzeAudio() { return fakeOriginalAnalysis(); },
     async run() {
       runs.count += 1;
       if (options.failCompute) {

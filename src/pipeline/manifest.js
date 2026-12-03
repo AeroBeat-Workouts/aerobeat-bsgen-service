@@ -36,6 +36,7 @@ export const MANIFEST_VERSION = 1;
  *   file inside the provider archive.
  * @property {{kind: "sha256", sha256: string} | {kind: "duration", seconds: number, toleranceSeconds: number}} verify
  *   How the client confirms it has the same audio the service used.
+ * @property {any} [musicalAnalysis] Baked bsgen.musical-analysis v1; sourceSeconds + edits.leadSeconds = chartSeconds.
  * @property {AudioEdits} edits
  * @property {{codec: "vorbis", quality: number, container: "ogg"}} encode
  * @property {string} songFilename  Name the song must have inside the assembled package.

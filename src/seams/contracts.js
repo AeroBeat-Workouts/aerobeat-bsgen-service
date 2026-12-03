@@ -124,6 +124,7 @@
  * belongs above this seam.
  * @typedef {object} ComputeRunner
  * @property {(request: GenerationRequest) => Promise<GenerationResult>} run
+ * @property {(request: {audioPath: string, outDir: string}) => Promise<any>} [analyzeAudio] Required for musicalAnalysisVersion 1.0.0; original PCM, zero lead, no inferred beats.
  * @property {() => Promise<{available: boolean, devices: number, reason?: string}>} capacity
  * @property {() => Promise<string>} weightsHash
  */
