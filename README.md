@@ -139,7 +139,7 @@ The genuine pre-storage intake gate and charts-only storage remain unchanged.
 
 `npm run check` includes focused nonzero-lead generate/export/cache regressions with
 explicit analyzer/model fixtures. For the actual CPU analyzer and export boundary,
-replay an existing generated archive using:
+replay an existing generated archive with its matching original audio using:
 
 ```sh
 node scripts/check-musical-export.js ORIGINAL_AUDIO GENERATED_ZIP BSGEN_ROOT PYTHON VENDOR_ROOT OUTPUT_DIR 1.75
@@ -150,7 +150,10 @@ This uses the real analyzer, intake gate, converter, stripped storage and cached
 response, and writes `audio-manifest.json`, `converted.json` and `summary.json`.
 The supplied nonzero lead is a controlled alignment input, not a claimed model log.
 Archive replay is not new model inference, a claim that those charts match that
-original, or deployed/installed acceptance. Run only on approved CPU hardware.
+original, or deployed/installed acceptance. Do not pair unrelated audio and charts.
+Without a matching archive, test `analyzeOriginalAudio` followed by
+`alignMusicalAnalysis` with an explicit metadata lead, and report full export as
+unverified. Run only on approved CPU hardware.
 
 ## Status
 
