@@ -1,5 +1,13 @@
 # Receive public copyright notices for operator review
 
+## Publisher integration review — 2026-12-02 22:48 ET
+
+Coordinator and Release HOLD production/API baseline until0.1.2 promotion or explicit lane-clear; conditional05:00prep/06:00retry. Isolated review only: cherry-picked567d5ab onto canonical53880f6 asd549ae9, no oldd35e2a5 reader included, no main or deployed files changed. Reviewed public routing/projection, pending-only intake and protected resolution/action guard. Isolated npm run check passed234/234 plus seams/taxonomy. First run215/19failed because clean worktree lacked ignored bsgen-two-diff.zip; copied the unchanged existing synthetic fixture and reran234/0. Not a product-code failure or waived assertion. Logs retained under evidence/public-dmca/publisher-isolated-tests.txt. No live submission/operator test run yet.
+
+Native acceptance tracker owns live API rows in publisher session6364dc40-67fe-4170-9abf-f676429d7b6c: public-notice-received-operator-review and public-released-playlist-locator. Both require installed evidence and remain pending; source proof is recorded, not promoted to installed acceptance. Screenshots N/A for API rows; website form proof belongs to DMCA Lead.
+
+Next: after explicit lane-clear, integrate this scoped commit chain (not old reader), normal guarded deploy, website help/copyright + auth/report-profile publication with JS MIME, then real synthetic public submission/authenticated operator rejection retaining audit and public released-locator check. No automatic takedown or public admin access.
+
 Owner: DMCA Task Lead session-8f8f563e-547b-49b1-ab48-49ff357f5109; Bead aerobeat-web-assembly-mocm in game repo. Approved Coordinator native goal at22:02 December2, refined22:05. Parent plan: website .plans/2026-12-02-public-dmca-submission.md. Branch dmca-notice-id retains completed d35e2a5 notice-ID content and merges current main53880f6 (plan-only atop installed3af17e0). No publisher-owned files/worktrees are modified.
 
 ## Next executable check
