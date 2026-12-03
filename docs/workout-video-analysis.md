@@ -82,16 +82,20 @@ python3 test/workout_video_runtime_test.py
 npm test
 ```
 
-Geometry tests use synthetic landmarks. Wrapper tests use a fake child solely for process protocol. Neither is real-model or installed acceptance. The runtime check generates an actual tiny silent black MP4 using ffmpeg and invokes the actual Python CLI. With a prepared runtime it verifies real-model no-pose handling; without one it verifies the missing-runtime response, then explicitly skips inference acceptance. Run it with the prepared Python and optionally `AEROBEAT_POSE_MODEL=/absolute/model.task`.
+Geometry tests use synthetic landmarks. Wrapper tests use a fake child solely for process protocol. Neither is real-model or installed acceptance. The runtime checks generate actual tiny silent black MP4 and fragmented streaming WebM containers using ffmpeg and invoke the actual Python CLI and Node seam. With a prepared runtime they verify real-model no-pose handling; without one they verify the missing-runtime response, then explicitly skip inference acceptance. Run it with the prepared Python and optionally `AEROBEAT_POSE_MODEL=/absolute/model.task`.
 
 ## Actual local CPU result (December 3)
 
-The prepared Python ran `test/workout_video_runtime_test.py` with `AEROBEAT_POSE_MODEL` set to this worktree's cached task. The test generated a one-second 160×120, 10fps silent black MP4 using ffmpeg; decoded it and ran the actual CPU model through both the actual Python CLI and Node→Python seam. Result: `insufficient_visibility`, `no_usable_pose_measurements`, no observations, every metric null, no truncation. The test passed without skips. This proves a real-model negative boundary, not positive person detection, form accuracy, workout throughput or installed API acceptance.
+The prepared Python ran `test/workout_video_runtime_test.py` against the existing compiled project model read-only at `../.form-recording-host/dist-integration/assets/mediapipe/pose_landmarker_lite.task`. This is now the runtime test's default; `AEROBEAT_POSE_MODEL` can override it. Actual measured size is 5,777,746 bytes and SHA-256 matches the official/browser pin below. No new model download is needed.
+
+The two tests generate one-second 160×120, 10fps silent black videos using ffmpeg: MPEG-4 MP4 and live VP9 WebM. The streaming WebM has multiple real clusters, no final seekable index, and is split into seven 127-byte-or-shorter parts before ordered reassembly into one finalized container. Neither test decodes individual parts. Both actual finalized containers decode 10 frames and run 5 actual CPU inferences at0–0.8s through both the Python CLI and Node→Python seam. Results: `insufficient_visibility`, `no_usable_pose_measurements`, no observations, every metric null, no truncation. Both tests pass without skips (3.283s combined). Observed direct worker-loop times were0.063s for this blank WebM and0.080s for this blank MP4; these exclude model initialization and are NOT a workout-throughput/ETA benchmark.
+
+This proves real-model negative boundaries, not positive person detection, form accuracy, actual browser MediaRecorder output, workout throughput or installed API acceptance.
 
 Rerun from the prepared worktree:
 
 ```sh
-AEROBEAT_POSE_MODEL="$PWD/.work/pose-model/pose_landmarker_lite.task" \
+AEROBEAT_POSE_MODEL="$PWD/../.form-recording-host/dist-integration/assets/mediapipe/pose_landmarker_lite.task" \
   .venv/bin/python test/workout_video_runtime_test.py
 ```
 

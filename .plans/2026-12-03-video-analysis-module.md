@@ -31,5 +31,10 @@ Node seam/comparison helper and independent synthetic geometry QA: ordinary code
 - Final source checks: 17/17 Python geometry +9/9 Node tests pass. No worker code fix was required by the genuine CPU run. Artifacts retained: .venv371MiB + model/card cache7.2MiB, below2GiB. No browser, service, GPU, hardware claim or remote AI.
 - Native tracker rows geometry/process-seam/real-video-model now have source/source/local-built evidence respectively; positive-video and installed acceptance are not part of these passing negative-boundary claims. Bead7qhs6 stays open for parent integration/product acceptance.
 
+## Fragmented WebM follow-up, 18:17 ET
+Parent explicitly added a generated fragmented WebM negative boundary. Reused the already prepared own .venv; no further installs/downloads. Runtime test defaults to the existing compiled project model in ../.form-recording-host/dist-integration/assets/mediapipe/pose_landmarker_lite.task, read-only, measured5,777,746bytes with the same official SHA256 above.
+
+Both actual negative-video tests pass (2/2, no skips,3.283s combined): generated MP4 and generated streaming VP9 WebM with multiple clusters/no final seekable index. The WebM stream was divided into7 ordered byte fragments and reassembled into one finalized container before decode, never decoded fragment-by-fragment. Each container decoded10 frames, inferred5 at0–0.8s, no truncation; actual CLI and Node seam returned insufficient_visibility/no_usable_pose_measurements, observations[] and all null metric values. Actual direct decode/inference loop0.063s WebM/0.080s MP4 excludes model startup and is not a positive-person/workout throughput promise. No production worker fix needed. This is generated streaming-container proof, not actual browser MediaRecorder acceptance. Positive-person video remains an explicit gap; no recorded athlete footage used.
+
 ## References
 README.md; .plans/2026-12-03-backend-queue.md; approved external .form-recording-host/.plans/2026-12-03-form-recording-design.md (read in full); external aerobeat-vendor-mediapipe-python README/runtime/mediapipe_runtime_probe.py and models/pose_landmarker_lite.task.
