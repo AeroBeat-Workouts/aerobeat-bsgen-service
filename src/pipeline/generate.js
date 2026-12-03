@@ -119,7 +119,7 @@ export function createPipeline(deps) {
               sourceAudioPath: audioPath,
               songFilename,
               edits,
-              serverDelivered: Boolean(audio?.deliverAudio),
+              serverDelivered: ref.provider === "beatsaver" || Boolean(audio?.deliverAudio),
             });
             return { [MANIFEST_ENTRY]: JSON.stringify(manifest, null, 2) };
           });
@@ -142,15 +142,15 @@ export function createPipeline(deps) {
           const packageKey = `converted/${key}.json.gz`;
           const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
 
-          // Server-delivered audio (YouTube): keep the source audio briefly so it can be
-          // sent once with the charts. Expires after 24 h; the sweeper deletes it.
-          /** @type {{audioBlobKey: string, audioExpiresAt: string} | Record<string, never>} */
+          // One original audio object per provider song/version, shared by every recipe
+          // and playlist. Private uploads already have their content-addressed library copy.
+          /** @type {{audioBlobKey: string} | Record<string, never>} */
           let delivered = {};
-          // A library song (keepCopy false) is already stored per athlete; no transient copy.
-          if (audio.deliverAudio && /** @type {any} */ (audio).keepCopy !== false) {
-            const audioBlobKey = `transient-audio/${key}`;
-            await blobs.put(audioBlobKey, new Uint8Array(await readFile(audioPath)));
-            delivered = { audioBlobKey, audioExpiresAt: new Date(Date.now() + AUDIO_RETENTION_MS).toISOString() };
+          if ((ref.provider === "beatsaver" || audio.deliverAudio) && /** @type {any} */ (audio).keepCopy !== false) {
+            const audioBlobKey = sharedAudioKey({ ...ref, inputDigest: meta.archiveDigest });
+            await assertNotTakenDown(ref);
+            if (!(await blobs.has(audioBlobKey))) await blobs.put(audioBlobKey, new Uint8Array(await readFile(audioPath)));
+            delivered = { audioBlobKey };
           }
 
           /** @type {import("../seams/contracts.js").ArtifactRecord} */
@@ -272,6 +272,48 @@ export function createPipeline(deps) {
     return record;
   }
 
+  /** Audio identity is independent of difficulty, generator and converter versions.
+   * @param {{provider: string, mapId: string, inputDigest: string}} record */
+  const sharedAudioKey = (record) => `song-audio/${record.provider}/${encodeURIComponent(record.mapId)}/${record.inputDigest}`;
+
+  /** Bring an existing BeatSaver chart into the shared store on first playback.
+   * Verify the original manifest hash before keeping anything; never attach a replacement
+   * upload to charts built against different audio.
+   * @param {import("../seams/contracts.js").ArtifactRecord} record */
+  async function ensureStoredAudio(record) {
+    await assertNotTakenDown(record);
+    if (record.provider !== "beatsaver") return record.audioExpiresAt && Date.parse(record.audioExpiresAt) <= Date.now() ? null : record.audioBlobKey ?? null;
+    const key = sharedAudioKey(record);
+    if (!(await blobs.has(key))) {
+      await mkdir(workDir, { recursive: true });
+      const dir = await (await import("node:fs/promises")).mkdtemp(join(workDir, "song-"));
+      let audio;
+      try {
+        audio = await providerFor(record.provider).audio(record);
+        const path = audio.kind === "audio" ? audio.path : await (await import("./extract-audio.js")).extractAudio(audio.path, dir);
+        const bytes = new Uint8Array(await readFile(path));
+        const bundle = await fetchBundle(record);
+        const verify = bundle.audioManifest?.verify;
+        if (verify?.kind !== "sha256" || createHash("sha256").update(bytes).digest("hex") !== verify.sha256) {
+          throw new ServiceError("input_stale", "the source audio changed; the stored charts require the original song version");
+        }
+        await assertNotTakenDown(record);
+        await blobs.put(key, bytes);
+      } finally {
+        if (audio) await audio.dispose();
+        await rm(dir, { recursive: true, force: true });
+      }
+    }
+    // This pointer is only a cache index; the original manifest and chart timing stay intact.
+    if (record.audioBlobKey !== key || record.audioExpiresAt) {
+      record.audioBlobKey = key;
+      delete record.audioExpiresAt;
+      await catalog.putChart(record);
+    }
+    await assertNotTakenDown(record);
+    return key;
+  }
+
   /** @param {import("../seams/contracts.js").ArtifactRecord} record */
   async function fetchBundle(record) {
     const bytes = await blobs.get(record.packageBlobKey);
@@ -325,6 +367,16 @@ export function createPipeline(deps) {
       const recipe = safeRecipe(applyVersion(recipeInput, "lookup"));
       // A tombstone answers 410 before any provider call (the provider may not even exist here).
       await assertNotTakenDown(earlyRef(rawRef));
+      // Once ingested, our version is authoritative for playback. A BeatSaver outage
+      // must not break a playlist whose original audio and charts we already hold.
+      if (rawRef.provider === "beatsaver") {
+        const candidates = await catalog.listByMap(rawRef.provider, earlyRef(rawRef).mapId);
+        const stored = candidates.filter((r) => r.audioBlobKey?.startsWith("song-audio/")
+          && r.generatorFingerprint === generatorFingerprint(recipe)
+          && r.converterFingerprint === converterFingerprint(converter))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        for (const record of stored) if (await blobs.has(record.audioBlobKey)) return { hit: true, record };
+      }
       const provider = providerFor(rawRef.provider);
       const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId });
       // The provider's normalized ref is the identity: a URL and a bare id for the
@@ -457,17 +509,21 @@ export function createPipeline(deps) {
      */
     async takedown(ref, by) {
       if (!takedowns) throw new ServiceError("internal", "takedown store is not configured");
+      ref = earlyRef(ref);
       const records = await catalog.listByMap(ref.provider, ref.mapId);
+      // Block every reader and worker before removing bytes (including lazy ingestion).
+      await takedowns.put(
+        { provider: ref.provider, mapId: ref.mapId, reason: by.reason, actor: by.actor, createdAt: new Date().toISOString() },
+        { removedCharts: records.map((r) => r.chartKey) },
+      );
       for (const record of records) {
         await blobs.delete(record.packageBlobKey);
         if (record.audioBlobKey) await blobs.delete(record.audioBlobKey);
         if (record.rawChartsKey) await blobs.delete(record.rawChartsKey);
         await catalog.deleteChart(record.chartKey);
       }
-      await takedowns.put(
-        { provider: ref.provider, mapId: ref.mapId, reason: by.reason, actor: by.actor, createdAt: new Date().toISOString() },
-        { removedCharts: records.map((r) => r.chartKey) },
-      );
+      // Include unindexed audio from an interrupted generation or first-use migration.
+      for (const blob of await blobs.list(`song-audio/${ref.provider}/${encodeURIComponent(ref.mapId)}/`)) await blobs.delete(blob.key);
       return { removed: records.length };
     },
 
@@ -490,10 +546,13 @@ export function createPipeline(deps) {
      * @returns {Promise<Uint8Array | null>}
      */
     async fetchDeliveredAudio(record, now = Date.now()) {
-      if (!record.audioBlobKey || !record.audioExpiresAt) return null;
-      if (Date.parse(record.audioExpiresAt) <= now) return null;
-      return blobs.get(record.audioBlobKey);
+      const key = await ensureStoredAudio(record);
+      if (!key || (record.audioExpiresAt && Date.parse(record.audioExpiresAt) <= now)) return null;
+      return blobs.get(key);
     },
+
+    /** A private signed URL avoids sending full songs through Lambda's response limit. */
+    deliveredAudioKey: ensureStoredAudio,
 
     /**
      * Delete expired transient audio. Run on a timer; the AWS adapter uses an S3
@@ -519,9 +578,15 @@ export function createPipeline(deps) {
      * @returns {Promise<Uint8Array | null>}
      */
     async fetchPackage(record) {
+      await assertNotTakenDown(record);
       const bytes = await blobs.get(record.packageBlobKey);
       if (!bytes) return null;
-      return record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;
+      const plain = record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;
+      if (record.provider !== "beatsaver") return plain;
+      await ensureStoredAudio(record);
+      const bundle = JSON.parse(new TextDecoder().decode(plain));
+      bundle.audioManifest.source.serverDelivered = true;
+      return new TextEncoder().encode(JSON.stringify(bundle));
     },
   };
 }

@@ -7,6 +7,18 @@ import { createBeatSaverProvider } from "../src/providers/beatsaver.js";
 import { checkPlaylist } from "../src/domain/playlist-check.js";
 
 suite("BeatSaver network budget");
+test("concurrent audio readers own distinct archives and disposal cannot remove a sibling", async () => {
+  const { readFile, stat } = await import("node:fs/promises");
+  const provider = createBeatSaverProvider({ attempts: 1, fetchImpl: async (url) => url.includes("/maps/id/")
+    ? Response.json({ versions: [{ downloadURL: "https://example.test/song.zip" }] }) : new Response("archive bytes") });
+  const [a, b] = await Promise.all([provider.audio({ provider: "beatsaver", mapId: "same" }), provider.audio({ provider: "beatsaver", mapId: "same" })]);
+  try {
+    assert.notEqual(a.path, b.path);
+    await a.dispose();
+    await assert.rejects(stat(a.path), { code: "ENOENT" });
+    assert.equal((await readFile(b.path)).toString(), "archive bytes");
+  } finally { await a.dispose(); await b.dispose(); }
+});
 const ref = { provider: "beatsaver", mapId: "abc" };
 
 test("worker defaults retain three attempts and 30s signals", async () => {
