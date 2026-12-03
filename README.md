@@ -145,6 +145,7 @@ replay an existing generated archive using:
 node scripts/check-musical-export.js ORIGINAL_AUDIO GENERATED_ZIP BSGEN_ROOT PYTHON VENDOR_ROOT OUTPUT_DIR 1.75
 ```
 
+Use a fresh output directory for each replay (its stores retain cached results).
 This uses the real analyzer, intake gate, converter, stripped storage and cached
 response, and writes `audio-manifest.json`, `converted.json` and `summary.json`.
 The supplied nonzero lead is a controlled alignment input, not a claimed model log.
