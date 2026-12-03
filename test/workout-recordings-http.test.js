@@ -315,3 +315,32 @@ test("under-13 age correction removes all saved and pending recording media and 
   assert.deepEqual(await h.blobs.list("workout-recordings/"), [], "saved videos and pending fragments physically removed locally");
   assert.equal((await h.call("GET", BASE)).status, 403, "stale bearer cannot read after age/account removal");
 }));
+
+test("only controlling player heartbeat pauses after scheduled start and camera polls observe versioned state", () => fixture(async h => {
+  const setup = await h.create(), id = setup.sessionId;
+  const front = await h.register(id), side = await h.register(id, "side"), player = await h.register(id, "player");
+  const otherPlayer = await h.register(id, "player");
+  const started = await h.ok("POST", sessionPath(id) + "/start", h.startBody(player.deviceId));
+  const beat = (deviceId, paused) => h.call("POST", devicePath(id, deviceId) + "/heartbeat", { ready: true, paused });
+  assert.equal((await beat(player.deviceId, true)).status, 409, "countdown cannot be paused");
+  const before = await h.ok("POST", devicePath(id, front.deviceId) + "/heartbeat", { ready: true });
+  assert.equal(before.state, "scheduled"); assert.equal(before.version, started.version);
+  h.advance(started.startAtMs - h.now());
+  assert.equal((await beat(front.deviceId, true)).status, 409, "noncontrolling camera cannot pause");
+  assert.equal((await beat(otherPlayer.deviceId, true)).status, 409, "losing player cannot pause");
+  assert.equal((await beat(player.deviceId, "yes")).status, 400);
+  const paused = await beat(player.deviceId, true);
+  assert.equal(paused.status, 200); assert.equal(paused.body.state, "paused");
+  assert.equal(paused.body.version, started.version + 1);
+  const polled = await h.ok("POST", devicePath(id, side.deviceId) + "/heartbeat", { ready: true });
+  assert.equal(polled.state, "paused"); assert.equal(polled.version, paused.body.version);
+  assert.equal((await beat(player.deviceId, true)).body.version, paused.body.version, "retry is a no-op");
+  const resumed = await beat(player.deviceId, false);
+  assert.equal(resumed.body.state, "recording"); assert.equal(resumed.body.version, paused.body.version + 1);
+  const camera = await h.ok("POST", devicePath(id, front.deviceId) + "/heartbeat", { ready: true });
+  assert.equal(camera.state, "recording"); assert.equal(camera.version, resumed.body.version);
+  const ended = await h.ok("POST", sessionPath(id) + "/end", { requestId: "pause-end", deviceId: player.deviceId, reason: "early_end" });
+  assert.equal((await beat(player.deviceId, false)).status, 409, "late resume cannot resurrect ended session");
+  const terminal = await h.ok("POST", devicePath(id, side.deviceId) + "/heartbeat", { ready: true });
+  assert.equal(terminal.state, "ended"); assert.equal(terminal.version, ended.version);
+}));

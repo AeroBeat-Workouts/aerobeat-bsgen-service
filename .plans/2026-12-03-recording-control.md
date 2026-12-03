@@ -32,6 +32,12 @@ Parent independently reran npm test on the final runtime source:365 passing,0 fa
 
 Native acceptance scope is bounded control/local runtime, row keys control, retention, media; screenshots N/A. This excludes production adapters/pose/installed acceptance rather than falsely counting them as delivered.
 
+## Approved pause follow-up,18:10 ET
+
+Parent confirmed FeatureLeadaea's simplest manual-pause contract within approved scope. Existing device heartbeat accepts optional paused:boolean; only the device that won player control may supply it, including a camera page that won start. Before scheduled startAtMs or after end,409 without mutation. Noncontroller pause409; nonboolean400. At/after start, paused:true sets paused, false sets recording. Actual state changes increment version; equal-value retry does not. Camera heartbeat polls omit paused and observe state/version. No new route or limits.
+
+Implemented in the domain and frozen DTO document. Actual Node HTTP regression covers countdown rejection, noncontroller camera/losing player rejection, exact-start pause, camera observation, idempotent retry, resume and terminal no-resurrection. npm run check367/367 pass (nine HTTP cases plus existing suites), log /tmp/backend2-recordings-pause-check.log. Existing source/local-runtime-only caveats remain; no deployed proof.
+
 ## Explicit scope limits
 
 This is source/local-runtime proof, not installed acceptance. No AWS/IAM/deploy/notifications/paid AI/customer video or live identities touched. Local store serializes one process; production requires equivalent atomic snapshot transaction. Local media URLs are five-minute bearer capabilities and revoked before cleanup. A production S3 adapter needs actual immediate revocation semantics, not ordinary long-lived presigned URLs. Pose worker and operational scheduled cleanup remain integration seams; no fake ready status or metrics.
