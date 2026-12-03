@@ -251,6 +251,54 @@ injected `email.send(to, subject, text, unsubscribeUrl, html)` adapter. A perman
 `email_suppressed` result drops that row; other provider errors retain it for retry.
 The AWS adapter checks SES bounce/complaint suppression before every send.
 
+## Ordinary reports and Friends conduct (review candidate)
+
+`POST /v1/reports` accepts anonymous content reports as well as the existing
+signed-in `{athlete, reason}` safety report. Content reports use:
+
+```json
+{"category":"broken","details":"What went wrong","context":{"playlistSource":"beatsaver","playlistId":"123","songKeys":["beatsaver:abc"]},"contact":{"name":"Optional","email":"optional@example.test"}}
+```
+
+Categories are `offensive`, `broken`, or `other`. Details are required (maximum
+4000 characters). Context/contact are optional: locator strings are at most256
+characters, at most 20 song keys; names 100 and emails 254 characters. Optional contact
+is for follow-up, not account identity or marketing consent. Content returns only
+`{reported:true,id}`; legacy reports retain `{reported:true}` and authenticated
+reporters retain the existing shared20/day cap. Mixed legacy/content bodies are
+invalid. Both use the existing admin report list, not a separate queue.
+
+Admin `POST /v1/admin/reports/:id` still accepts `status` (`open`, `actioned`,
+`dismissed`). A closed decision is final and cannot be reopened by retries.
+Generic action/dismissal never punishes an athlete. Explicit
+`{decision:"uphold_handle",reason:"..."}` (implied actioned status) confirms the
+original reported handle; `{decision:"reporter_abuse",reason:"..."}` confirms abuse
+by an authenticated reporter. The authenticated admin identity is recorded; a body
+or spoofed actor header cannot supply it. Old closed reports cannot gain strikes.
+
+Offensive-handle intake captures the actual full handle and its change timestamp.
+An upheld decision resets only that still-matching handle, never a later safe
+rename. Multiple reports of the same handle/generation count once. Confirmed
+original conduct still counts if the athlete renamed before review. Historical
+reports without a captured handle cannot be newly upheld as handle conduct.
+
+The first two strikes produce in-game inbox warnings; the third restricts Friends
+requests/acceptance, invites/code lookup, discovery, new sharing and reactions.
+Own Friends profiles include `moderation:{strikes,warnings,restricted}`. Standing
+survives Friends toggles and social-data reset. Decline/block/remove, reports, safe
+rename, privacy controls, fitness/ratings, private music and existing shared-playlist
+access remain available. Existing shares can be removed without creating new ones.
+No moderation effect changes copyright standing or enables email/SMS delivery.
+
+Handle filtering uses the pinned449-entry MIT English dataset and exact candidate
+policy documented in `src/data/handle-filter/README.md`; the complete upstream
+license is retained. Reserved service identities remain a separate existing rule.
+
+Local validation: `npm run check` includes actual loopback HTTP through the product
+handler/domain/file stores in `test/reports-moderation-http.test.js`. Synthetic
+local identities and historical profile fixtures are not public/installed proof.
+Deployment and public acceptance belong to the API owner after review.
+
 ## Copyright notices (DMCA)
 
 `src/domain/dmca.js` handles a copyright notice from intake to restore. The plan is in `aerobeat-web-assembly/.plans/2026-12-02-dmca-tombstone.md`.

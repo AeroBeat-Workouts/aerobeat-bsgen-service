@@ -21,6 +21,7 @@
 //   ath#<a> / rights               the account-level rights promise
 
 import { createHash, randomBytes } from "node:crypto";
+import { getFriendsModeration } from "./friends-moderation.js";
 
 export const MUSIC_DEFAULTS = Object.freeze({
   "music.free.maxSongs": 0,
@@ -366,8 +367,9 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       if (want.length > lim.maxShareFriends) throw err("quota_exhausted", `A playlist can be shared with up to ${lim.maxShareFriends} friends.`);
       for (const f of want) if (!(await friends(a, f))) bad("you can only share with friends");
       const before = new Set(p.shares ?? []);
-      for (const f of before) if (!want.includes(f)) await social.del(P(f), `mshare#${a}#${id}`);
       const added = want.filter((f) => !before.has(f));
+      if (added.length && (await getFriendsModeration(social, a)).restricted) throw err("forbidden_tier", "New Friends shares are restricted after three confirmed moderation strikes.");
+      for (const f of before) if (!want.includes(f)) await social.del(P(f), `mshare#${a}#${id}`);
       for (const f of added) await social.put(P(f), `mshare#${a}#${id}`, { at: iso(), ownerHandle });
       const next = { ...p, shares: want, updatedAt: iso() };
       await social.put(P(a), `mpl#${id}`, next);

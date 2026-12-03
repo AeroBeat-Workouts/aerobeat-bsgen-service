@@ -11,15 +11,18 @@
 //   by the athlete (never pre-filled), changeable once every 30 days.
 // - Friend codes are 6 characters with no look-alikes (no 0/O, 1/I/L), shown "K7QM-2P".
 
-import { randomInt, randomUUID } from "node:crypto";
+import { createHash, randomInt, randomUUID } from "node:crypto";
 import { stopSms, teenNotifyPreferences } from "./notify.js";
+import { isOffensiveHandle } from "./handle-filter.js";
+import { getFriendsModeration } from "./friends-moderation.js";
 
 export const SHARE_KEYS = ["workouts", "streak", "week", "bests", "score"];
 export const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // 31 characters
 const HANDLE_RE = /^[A-Za-z0-9_]{3,16}$/;
 const HANDLE_CHANGE_DAYS = 30;
-// Substring match on the lower-cased handle with underscores removed; deliberately broad.
-const BLOCKED = ["fuck", "shit", "bitch", "nigg", "cunt", "porn", "sex", "nsfw", "hentai", "rape", "nazi", "hitler", "kkk", "fag", "slut", "whore", "dick", "cock", "pussy", "penis", "vagina", "anal", "cum", "kys", "killyourself", "retard", "admin", "aerobeat", "moderator", "official"];
+// Reserved service identities retain their existing normalization/substrings;
+// profanity is a separate pinned, exact-candidate policy (not substring matching).
+const RESERVED = ["admin", "aerobeat", "moderator", "official"];
 
 const bad = (/** @type {string} */ m) => { throw Object.assign(new Error(m), { code: "invalid_request" }); };
 
@@ -63,7 +66,7 @@ export function currentBand(p, now) {
 export function checkHandleName(name) {
   if (typeof name !== "string" || !HANDLE_RE.test(name)) bad("handle must be 3–16 letters, digits or underscores");
   const flat = name.toLowerCase().replace(/_/g, "").replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s").replace(/7/g, "t");
-  if (BLOCKED.some((w) => flat.includes(w))) bad("that handle isn't allowed; please choose another");
+  if (RESERVED.some((w) => flat.includes(w)) || isOffensiveHandle(name)) bad("that handle isn't allowed; please choose another");
   return name;
 }
 
@@ -123,6 +126,7 @@ export function profileView(p, now) {
     enabled: p.enabled, handle: p.handle ? `${p.handle}#${p.number}` : null, code: p.code ? showCode(p.code) : null,
     searchable: p.searchable, share: p.share, ageBand: band,
     locks: band === "teen" ? ["searchable", "share.score"] : [],
+    ...(p.moderation ? { moderation: p.moderation } : {}),
     ...(p.handleChangedAt ? { handleChangeableAt: new Date(Date.parse(p.handleChangedAt) + HANDLE_CHANGE_DAYS * 86_400_000).toISOString() } : {}),
   };
 }
@@ -139,9 +143,12 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
     for (let i = 0; i < 20; i++) { const k = make(); if (await social.claim(k, who)) return k; }
     throw Object.assign(new Error("could not allocate a unique value; try again"), { code: "internal" });
   }
+  /** Standing is returned only in the athlete's own profile, never persisted in it.
+   * @param {string} a @param {any} p */
+  const ownView = async (a, p) => profileView({ ...p, moderation: await getFriendsModeration(social, a) }, now());
   return {
     /** @param {string} a */
-    async get(a) { return social.getProfile(a); },
+    async get(a) { const p = await social.getProfile(a); return p ? { ...p, moderation: await getFriendsModeration(social, a) } : null; },
 
     /**
      * Set or correct age and optional birthday month/day. Never retain the submitted year.
@@ -174,7 +181,7 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       }
       await social.putProfile(a, p);
       if (previous && previous !== r.band) await social.put(`ath#${a}`, `audit#${new Date(t).toISOString()}#${randomUUID()}`, { action: "age_band_changed", from: previous, to: r.band, at: new Date(t).toISOString() });
-      return { band: r.band, profile: profileView(p, t) };
+      return { band: r.band, profile: await ownView(a, p) };
     },
 
     /** @param {string} a @param {any} body */
@@ -192,7 +199,7 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
         }
       }
       await social.putProfile(a, next);
-      return profileView(next, now());
+      return ownView(a, next);
     },
 
     /** New friend code; the old one stops working. @param {string} a */
@@ -203,7 +210,7 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       if (cur.code) await social.release(`code#${cur.code}`);
       const next = { ...cur, code: key.slice(5) };
       await social.putProfile(a, next);
-      return profileView(next, now());
+      return ownView(a, next);
     },
 
     /** Admin: reset an offensive handle to athlete#nnnn. The old name stays claimed so it can't be reused. @param {string} a */
@@ -213,7 +220,27 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       const key = await claimFresh(() => `handle#athlete#${handleNumber()}`, a);
       const next = { ...cur, handle: "athlete", number: key.split("#")[2], handleChangedAt: null, handleResetAt: new Date(now()).toISOString() };
       await social.putProfile(a, next);
-      return profileView(next, now());
+      return ownView(a, next);
+    },
+
+    /** Reset only the handle that was actually reported. Stable allocation makes concurrent
+     * decisions/retries for that conduct choose the same safe name; a later safe rename wins.
+     * @param {string} a @param {{handle: string, changedAt: string | null}} snapshot */
+    async resetReportedHandle(a, snapshot) {
+      const matches = (p) => p && `${p.handle}#${p.number}` === snapshot.handle && (p.handleChangedAt ?? null) === snapshot.changedAt;
+      if (!matches(await social.getProfile(a))) return { reset: false };
+      const seed = createHash("sha256").update(JSON.stringify([a, snapshot.handle, snapshot.changedAt])).digest().readUInt32BE(0);
+      let key;
+      for (let i = 0; i < 20; i++) {
+        const candidate = `handle#athlete#${String((seed + i) % 10000).padStart(4, "0")}`;
+        if (await social.claim(candidate, a) || await social.owner(candidate) === a) { key = candidate; break; }
+      }
+      if (!key) throw Object.assign(new Error("could not allocate a safe handle; try again"), { code: "internal" });
+      const cur = await social.getProfile(a);
+      if (!matches(cur)) return { reset: false };
+      const next = { ...cur, handle: "athlete", number: key.split("#")[2], handleChangedAt: null, handleResetAt: new Date(now()).toISOString() };
+      await social.putProfile(a, next);
+      return { reset: true, profile: await ownView(a, next) };
     },
 
     /**
