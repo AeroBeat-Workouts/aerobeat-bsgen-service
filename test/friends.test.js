@@ -34,6 +34,51 @@ test("age band: adult, teen with the month they turn 18, under 13", () => {
   assert.throws(() => ageBand({ month: 1, year: 2027 }, NOW));
 });
 
+test("birthday day validates the actual Gregorian date without changing conservative age bands", () => {
+  for (const b of [{ month: 2, day: 29, year: 2000 }, { month: 4, day: 30, year: 1990 }, { month: 1, day: 31, year: 1990 }]) {
+    assert.deepEqual(ageBand(b, NOW), ageBand({ month: b.month, year: b.year }, NOW));
+  }
+  for (const b of [{ month: 2, day: 29, year: 2001 }, { month: 2, day: 30, year: 2000 }, { month: 4, day: 31, year: 1990 }, ...[0, 32, -1, 1.5, null, "12", true, undefined].map((day) => ({ month: 1, day, year: 1990 }))]) {
+    assert.throws(() => ageBand(b, NOW), { code: "invalid_request" });
+  }
+  assert.throws(() => ageBand({ month: 2, day: 29, year: 1900 }, Date.parse("2010-12-15T12:00:00Z")), { code: "invalid_request" });
+  assert.equal(ageBand({ month: 12, day: 1, year: 2013 }, NOW).band, "under13");
+  assert.deepEqual(ageBand({ month: 12, day: 1, year: 2008 }, NOW), { band: "teen", adultFrom: "2027-01" });
+});
+
+test("birthday is private own-account data; legacy corrections preserve only a matching month", async () => {
+  const h = await harness();
+  assert.equal((await h.call("GET", "/v1/me", "a")).body.birthday, null);
+  await h.call("PUT", "/v1/me/age", "a", { month: 2, year: 2000 });
+  assert.equal((await h.call("GET", "/v1/me", "a")).body.birthday, null);
+  const result = await h.call("PUT", "/v1/me/age", "a", { month: 2, day: 29, year: 2000 });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.profile.birthday, undefined);
+  assert.ok(!JSON.stringify(result.body).includes("2000"), "PUT must not echo submitted year");
+  const before = await h.social.getProfile("a");
+  assert.deepEqual(before.birthday, { month: 2, day: 29 });
+  assert.equal(before.year, undefined);
+  assert.equal(before.month, undefined);
+  assert.equal(JSON.stringify(before).includes("2000"), false);
+  assert.deepEqual((await h.call("GET", "/v1/me", "a")).body.birthday, { month: 2, day: 29 });
+  assert.equal((await h.call("GET", "/v1/friends/me", "a")).body.birthday, undefined);
+  // A legacy correction is not a new date claim; preserve a known Feb 29 even for a non-leap year.
+  await h.call("PUT", "/v1/me/age", "a", { month: "2", year: 2001 });
+  assert.deepEqual(await h.social.getProfile("a"), before);
+  for (const day of [null, 29, 30, "29", 0, 1.5]) {
+    const invalid = await h.call("PUT", "/v1/me/age", "a", { month: 2, day, year: 2001 });
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.body.code, "invalid_request");
+    assert.deepEqual(await h.social.getProfile("a"), before, "invalid requests must not mutate storage");
+  }
+  await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 2001 });
+  assert.equal((await h.social.getProfile("a")).birthday, undefined);
+  assert.equal((await h.call("GET", "/v1/me", "a")).body.birthday, null);
+  await h.call("PUT", "/v1/me/age", "a", { month: 4, day: 30, year: 2001 });
+  assert.deepEqual((await h.call("GET", "/v1/me", "a")).body.birthday, { month: 4, day: 30 });
+  assert.equal((await h.call("GET", "/v1/me", "b")).body.birthday, null);
+});
+
 test("handles: shape and word filter (including leet spellings)", () => {
   assert.equal(checkHandleName("sunny_sam"), "sunny_sam");
   for (const h of ["ab", "way_too_long_handle_x", "sam!", "big_d1ck", "AeroBeat_team", "5h1t"]) assert.throws(() => checkHandleName(h), h);
@@ -123,18 +168,19 @@ test("handles are unique per name+number, changeable once in 30 days; old key re
 
 test("age corrections preserve profile identity and choices; log only band changes", async () => {
   const h = await harness();
-  await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 1988 });
+  await h.call("PUT", "/v1/me/age", "a", { month: 3, day: 12, year: 1988 });
   await h.call("PUT", "/v1/friends/me", "a", { handle: "sunny_sam", enabled: false, share: { workouts: false } });
   const before = await h.social.getProfile("a");
   assert.equal((await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 1988 })).status, 200);
   assert.deepEqual(await h.social.getProfile("a"), before);
   assert.deepEqual(await h.social.query("ath#a", "audit#"), []);
-  const teen = await h.call("PUT", "/v1/me/age", "a", { month: 6, year: 2010 });
+  const teen = await h.call("PUT", "/v1/me/age", "a", { month: 6, day: 15, year: 2010 });
   assert.equal(teen.status, 200);
   const p = await h.social.getProfile("a");
   for (const k of ["handle", "number", "code", "createdAt", "handleChangedAt", "enabled"]) assert.equal(p[k], before[k], k);
   assert.equal(p.share.workouts, false); assert.equal(p.searchable, false); assert.equal(p.share.score, false);
   assert.equal(p.adultFrom, "2028-07");
+  assert.deepEqual(p.birthday, { month: 6, day: 15 });
   assert.equal((await h.call("PUT", "/v1/friends/me", "a", { searchable: true })).status, 400);
   assert.equal((await h.call("PUT", "/v1/friends/me", "a", { share: { score: true } })).status, 400);
   await h.call("PUT", "/v1/me/age", "a", { month: 6, year: 2010 });
@@ -152,14 +198,14 @@ test("age corrections preserve profile identity and choices; log only band chang
 
 test("adult correction to under13 removes existing profile and unique keys", async () => {
   const h = await harness();
-  await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 1988 });
+  await h.call("PUT", "/v1/me/age", "a", { month: 3, day: 12, year: 1988 });
   await h.call("PUT", "/v1/friends/me", "a", { handle: "sunny_sam" });
   const p = await h.social.getProfile("a");
   await h.social.put("ath#a", "friend#b", { since: new Date(NOW).toISOString() });
   await h.social.put("ath#b", "friend#a", { since: new Date(NOW).toISOString() });
   await h.social.put("ath#a", "out#c", { at: new Date(NOW).toISOString() });
   await h.social.put("ath#c", "in#a", { at: new Date(NOW).toISOString() });
-  const r = await h.call("PUT", "/v1/me/age", "a", { month: 1, year: 2016 });
+  const r = await h.call("PUT", "/v1/me/age", "a", { month: 1, day: 10, year: 2016 });
   assert.deepEqual(r.body, { band: "under13", removed: true });
   assert.deepEqual(h.removed, ["a"]);
   assert.equal(await h.social.getProfile("a"), null);

@@ -2,8 +2,9 @@
 // Friends, slice 2: age band and the social profile (handle, friend code, share switches).
 // Plan: aerobeat-web-assembly/.plans/2026-12-01-friends-design.md (sections 1–4).
 //
-// - Age is asked at account setup and can be corrected later. Only the band is kept:
-//   "adult", or "teen" (13–17) with the month the athlete turns 18. Under 13: no account.
+// - Age is asked at account setup and can be corrected later. Keep the age band and
+//   optional birthday month/day, never the submitted year. Teens also keep adultFrom.
+//   Under 13: no account.
 // - Friends are on by default and every category is shared. Teens get locked defaults:
 //   no handle search and no athlete score, until they turn 18.
 // - Handles are "name#1234": 3–16 letters, digits or underscores, word-filtered, chosen
@@ -23,9 +24,10 @@ const BLOCKED = ["fuck", "shit", "bitch", "nigg", "cunt", "porn", "sex", "nsfw",
 const bad = (/** @type {string} */ m) => { throw Object.assign(new Error(m), { code: "invalid_request" }); };
 
 /**
- * Age band from a birth month and year. The birthday within the month is unknown, so an
- * athlete counts as a given age from the first day of the month after their birth month.
- * @param {{month: unknown, year: unknown}} b @param {number} now
+ * Age band from a birth month and year, validating an optional Gregorian day.
+ * Even with a known day, retain the conservative age boundary: the first day of the
+ * month after their birth month.
+ * @param {{month: unknown, year: unknown, day?: unknown}} b @param {number} now
  * @returns {{band: "adult" | "teen" | "under13", adultFrom?: string}}
  */
 export function ageBand(b, now) {
@@ -33,6 +35,11 @@ export function ageBand(b, now) {
   const today = new Date(now), thisYear = today.getUTCFullYear();
   if (!Number.isInteger(month) || month < 1 || month > 12) bad("month must be 1–12");
   if (!Number.isInteger(year) || year < thisYear - 120 || year > thisYear) bad("year is out of range");
+  if (Object.hasOwn(b, "day")) {
+    const day = b.day;
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    if (typeof day !== "number" || !Number.isInteger(day) || day < 1 || day > daysInMonth) bad("day must be valid for that month and year");
+  }
   // Whole months lived, counting the birth month as not yet complete.
   const months = (thisYear - year) * 12 + (today.getUTCMonth() + 1 - month) - 1;
   if (months < 0) bad("that date is in the future");
@@ -137,7 +144,7 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
     async get(a) { return social.getProfile(a); },
 
     /**
-     * Set or correct the age band. Never retain the submitted birth month/year.
+     * Set or correct age and optional birthday month/day. Never retain the submitted year.
      * Under 13 removes the account; band changes use the existing social item log.
      * @param {string} a @param {any} body
      */
@@ -156,6 +163,8 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       const p = cur ? { ...cur, ageBand: r.band } : {
         ...defaultProfile(r.band), code: (await claimFresh(() => `code#${newFriendCode()}`, a)).slice(5), createdAt: new Date(t).toISOString(),
       };
+      if (Object.hasOwn(body, "day")) p.birthday = { month: Number(body.month), day: body.day };
+      else if (p.birthday?.month !== Number(body.month)) delete p.birthday;
       if (r.adultFrom) p.adultFrom = r.adultFrom;
       else delete p.adultFrom;
       if (r.band === "teen") {

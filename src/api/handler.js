@@ -138,7 +138,7 @@ function normalizeMapId(r) {
         // capture: recording is on for every signed-in athlete unless they opted out (Derrick, 2026-12-01).
         // ageRequired: the game shows the birth month/year step before anything else.
         const social = friends && me.subject !== "admin-token" ? await friends.get(me.subject) : null;
-        return { status: 200, body: { athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, ...(me.email ? { email: me.email } : {}),
+        return { status: 200, body: { athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
           ...(friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
       }
 
@@ -567,7 +567,7 @@ function normalizeMapId(r) {
         }
       }
 
-      // Friends, slice 2: PUT /v1/me/age {month, year} (once; under 13 removes the account),
+      // Friends, slice 2: PUT /v1/me/age {month, year, day?} (repeatable; under 13 removes the account),
       // GET/PUT /v1/friends/me (handle, on/off, share switches, searchable), POST /v1/friends/code/rotate.
       // Slice 3 (graph): POST /v1/friends/requests {code|handle|invite}, POST /v1/friends/requests/:athlete/accept|decline,
       // GET /v1/friends, DELETE /v1/friends/:athlete, POST|DELETE /v1/friends/:athlete/block, POST /v1/friends/invites,
