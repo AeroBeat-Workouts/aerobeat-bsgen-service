@@ -15,6 +15,8 @@ import {
   chartKey,
   checkFreshness,
   canonicalJson,
+  hashValue,
+  RECIPE_FIELDS,
 } from "../src/domain/identity.js";
 
 /** @type {import("../src/domain/identity.js").Recipe} */
@@ -72,7 +74,57 @@ test("invalid star values and formats are rejected", async () => {
   );
 });
 
+test("musical analysis defaults to the supported version while explicit null stays historical", () => {
+  assert.ok(RECIPE_FIELDS.includes("musicalAnalysisVersion"));
+  assert.equal(BASE_RECIPE.musicalAnalysisVersion, "1.0.0");
+  assert.equal(normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: undefined }).musicalAnalysisVersion, "1.0.0");
+  assert.equal(normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: "1.0.0" }).musicalAnalysisVersion, "1.0.0");
+  assert.equal(normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: null }).musicalAnalysisVersion, null);
+});
+
+test("unsupported musical analysis versions and coercible values are rejected", async () => {
+  for (const musicalAnalysisVersion of ["1.0.1", "2.0.0", "", " 1.0.0 ", "v1.0.0", 1, false, {}, []]) {
+    await expectCode(
+      () => normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion }),
+      "invalid_request",
+      `musicalAnalysisVersion=${JSON.stringify(musicalAnalysisVersion)}`,
+    );
+  }
+});
+
 suite("cache key composition");
+
+test("new analysis cannot reuse a historical raw intermediate or its converted chart", () => {
+  const historical = normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: null });
+  assert.notEqual(generatorFingerprint(BASE_RECIPE), generatorFingerprint(historical));
+  const currentKey = bsIntermediateKey(BASE_RECIPE, REF, DIGEST);
+  const historicalKey = bsIntermediateKey(historical, REF, DIGEST);
+  assert.notEqual(currentKey, historicalKey);
+  const converter = converterFingerprint({ converterVersion: "1.0.0", profileHash: "p" });
+  assert.notEqual(chartKey(currentKey, converter), chartKey(historicalKey, converter));
+});
+
+test("null and absent analysis versions preserve the exact legacy hash object", () => {
+  // Pin the old object independently: no version property, not even null.
+  const legacyObject = {
+    bsgenVersion: BASE_RECIPE.bsgenVersion,
+    weightsHash: BASE_RECIPE.weightsHash,
+    stars: BASE_RECIPE.stars,
+    bpmOverride: BASE_RECIPE.bpmOverride,
+    offsetMs: BASE_RECIPE.offsetMs,
+    njs: BASE_RECIPE.njs,
+    nps: BASE_RECIPE.nps,
+    format: BASE_RECIPE.format,
+    seed: BASE_RECIPE.seed,
+  };
+  const { musicalAnalysisVersion, ...unannotated } = BASE_RECIPE;
+  for (const recipe of [unannotated, { ...BASE_RECIPE, musicalAnalysisVersion: undefined }, normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: null })]) {
+    assert.equal(generatorFingerprint(recipe), hashValue(legacyObject));
+    const legacyKey = hashValue({ kind: "bs-intermediate", ...REF, generatorFingerprint: hashValue(legacyObject), inputDigest: DIGEST });
+    assert.equal(bsIntermediateKey(recipe, REF, DIGEST), legacyKey);
+  }
+  assert.equal(generatorFingerprint(BASE_RECIPE), hashValue({ ...legacyObject, musicalAnalysisVersion: "1.0.0" }));
+});
 
 test("the same inputs produce the same key", () => {
   const a = bsIntermediateKey(BASE_RECIPE, REF, DIGEST);

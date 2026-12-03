@@ -144,6 +144,49 @@ node scripts/stress.js --corpus /mnt/bsarchive/aerobeat-beatsaver-20261016 \
   --bsgen-root ~/bsgen-gpu/src --vendor-repo ~/aerobeat-web-vendor-beatsaver --count 200
 ```
 
+## Baked musical analysis
+
+New recipes default to `musicalAnalysisVersion: "1.0.0"`. Workers require
+`gambit-bsgen` source `261aef3ba8d1fe95ded771258b006e6e90090dcf`
+(`review/shared-musical-analysis`) and its existing Python environment with NumPy
+and SoundFile. The service invokes the pure `bsgen/musical_analysis.py` module
+without importing generator models. No generator source changes are needed.
+
+`compute.analyzeAudio({audioPath, outDir})` reads the original, native-rate float32
+PCM and averages channels before `compute.run`. It does not pad, resample or change
+gain. After generation, the service parses the same lead used by the audio manifest
+and exports `audioManifest.musicalAnalysis` in both stored raw and converted output.
+Its schema is `bsgen.musical-analysis`, `schemaVersion: 1`, algorithm `1.0.0`.
+Every event/section/energy boundary has `chartSeconds = sourceSeconds +
+audioManifest.edits.leadSeconds`, applied once. Beats remain null: the service has
+no explicit full chart-time beat map and does not guess one from BPM or offsets.
+Consumers use these baked annotations, not runtime audio re-detection. Acoustic
+sections are not semantic verse/chorus labels; heuristic limitations remain in the
+analyzer record.
+
+The analysis version participates in the **generation** fingerprint. Existing raw
+charts without analysis cannot be reconverted and relabeled as new analysis.
+Explicit `musicalAnalysisVersion: null` retains the exact historical identity;
+old queued payloads without the field remain unannotated. Existing package-by-key
+reads remain byte-for-byte unchanged. Default map lookup now targets the new recipe
+and may miss until regenerated. Converter-only changes preserve baked annotations
+without analyzing again. No migration or fabricated annotation is performed.
+The genuine pre-storage intake gate and charts-only storage remain unchanged.
+
+`npm run check` includes focused nonzero-lead generate/export/cache regressions with
+explicit analyzer/model fixtures. For the actual CPU analyzer and export boundary,
+replay an existing generated archive using:
+
+```sh
+node scripts/check-musical-export.js ORIGINAL_AUDIO GENERATED_ZIP BSGEN_ROOT PYTHON VENDOR_ROOT OUTPUT_DIR 1.75
+```
+
+This uses the real analyzer, intake gate, converter, stripped storage and cached
+response, and writes `audio-manifest.json`, `converted.json` and `summary.json`.
+The supplied nonzero lead is a controlled alignment input, not a claimed model log.
+Archive replay is not new model inference, a claim that those charts match that
+original, or deployed/installed acceptance. Run only on approved CPU hardware.
+
 ## Status
 
 Pre-AWS. Product logic, seams, local implementations, API handler, dev server, and

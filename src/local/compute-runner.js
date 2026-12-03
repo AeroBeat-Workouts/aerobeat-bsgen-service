@@ -20,6 +20,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 const run = promisify(execFile);
+import { analyzeOriginalAudio } from "../pipeline/musical-analysis.js";
 
 /**
  * @typedef {import("../seams/contracts.js").GenerationRequest} GenerationRequest
@@ -45,6 +46,10 @@ export function createLocalComputeRunner(options) {
   let weightsCache = null;
 
   return {
+    /** @param {{audioPath: string, outDir: string}} request */
+    async analyzeAudio(request) {
+      return analyzeOriginalAudio({ ...request, bsgenRoot, python });
+    },
     /** @param {GenerationRequest} request */
     async run(request) {
       // The runner enforces the device policy rather than trusting callers, because
