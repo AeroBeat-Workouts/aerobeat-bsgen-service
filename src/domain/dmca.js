@@ -9,8 +9,8 @@
 //   dmca / swap#<date>           a calendar day re-pointed away from a removed playlist
 //   ath#<a> / strike#<noticeId>  one strike per notice per uploader
 //   ath#<a> / inbox#<id>         in-game messages
-// Tombstones stay in the takedown store (the existing takedown deletes charts and
-// transient audio; athlete library audio is deleted through the `library` dependency).
+// Tombstones deny access while the original content is retained for legal put-back.
+// Allegations, human-confirmed strikes and reviewed account termination are separate.
 
 import { randomInt } from "node:crypto";
 import { songKey } from "./playlists.js";
@@ -50,7 +50,7 @@ export function addBusinessDays(t, n) {
 /**
  * @typedef {{ownersOf: (sha: string) => Promise<{athlete: string, objectKey?: string, bytes?: number, title?: string}[]>,
  *   markRemoved: (sha: string, o: {noticeId: string, at: string}) => Promise<{deleted?: {key: string, bytes?: number}[], athletes?: string[], playlists?: {owner: string, id: string}[], sharedWith?: string[]}>,
- *   clearRemoved: (sha: string) => Promise<unknown>}} Library
+ *   clearRemoved: (sha: string, noticeId: string) => Promise<unknown>}} Library
  */
 
 /**
@@ -92,10 +92,44 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
   async function strikes(a) { return social.query(P(a), "strike#"); }
   /** @param {string} a */
   async function uploadsAllowed(a) {
-    const c = await conf();
-    const limit = Number(c["dmca.strikeLimit"]), since = now() - Number(c["dmca.strikeWindowDays"]) * DAY;
-    const active = (await strikes(a)).filter((s) => s.status === "active" && Date.parse(s.at) >= since).length;
+    const limit = 3, since = now() - 365 * DAY;
+    // Historical allegations are not evidence of a human confirmation.
+    const active = (await strikes(a)).filter((s) => s.status === "confirmed" && s.review?.decision === "confirmed" && Date.parse(s.at) >= since && Date.parse(s.at) <= now()).length;
     return { allowed: active < limit, strikes: active, limit };
+  }
+
+  /** Human review of one uploader's allegation; never inferred from takedown or lawsuit. */
+  async function reviewStrike(/** @type {string} */ a, /** @type {any} */ b, /** @type {string} */ by) {
+    if (!b || !["confirmed", "reversed"].includes(b.decision) || typeof b.reason !== "string" || !b.reason.trim()) bad("decision (confirmed or reversed) and review reason are required");
+    const n = await mustNotice(String(b.noticeId ?? ""));
+    if ((!["actioned", "closed"].includes(n.status) && !(n.status === "counter_received" && b.decision === "reversed")) || !n.result?.uploaders?.includes(a)) bad("Only reviewed actioned material belonging to this uploader can receive a strike decision; disputed material cannot be confirmed");
+    const s = await social.get(P(a), `strike#${n.id}`);
+    if (!s) bad("No allegation record exists; historical confirmation must not be invented");
+    if (s.status === b.decision) return s;
+    if (s.status === "reversed") bad("A reversed strike cannot be reconfirmed");
+    const review = { at: iso(), by, decision: b.decision, reason: b.reason.trim() };
+    const next = { ...s, status: b.decision, review };
+    await social.put(P(a), `strike#${n.id}`, next);
+    n.log.push({ ...review, action: "strike_review", athlete: a });
+    await putNotice(n);
+    return next;
+  }
+
+  /** Separate human termination decision; account data and billing are untouched. */
+  async function reviewAccount(/** @type {string} */ a, /** @type {any} */ b, /** @type {string} */ by) {
+    if (!b || !["terminate", "reinstate"].includes(b.decision) || typeof b.reason !== "string" || !b.reason.trim()) bad("decision (terminate or reinstate) and review reason are required");
+    const standing = await uploadsAllowed(a);
+    if (b.decision === "terminate" && standing.strikes < 3) bad("Termination requires three active confirmed infringements in365 days");
+    if (b.decision === "reinstate" && standing.strikes >= 3) bad("Resolve disputed or reversed strikes before reinstatement");
+    const old = await social.get(P(a), "dmca-account");
+    const terminated = b.decision === "terminate";
+    if (Boolean(old?.terminated) === terminated) return old ?? { terminated: false };
+    const event = { at: iso(), by, decision: b.decision, reason: b.reason.trim(), strikes: standing.strikes };
+    const next = { terminated, ...event, log: [...(old?.log ?? []), event] };
+    await social.put(P(a), "dmca-account", next);
+    if (notify) await notify.transactional({ athleteId: a, subject: terminated ? "AeroBeat: account terminated after copyright review" : "AeroBeat: account reinstated after copyright review", text: terminated ? "After human review of three confirmed infringements within365 days, your AeroBeat account and service access have been terminated. Your account data has not been deleted. Billing management remains available. Contact copyright support to dispute the decision." : "After human review of your copyright standing, your AeroBeat account access has been reinstated." });
+    await notifyInbox(a, { kind: "dmca_account", title: terminated ? "AeroBeat account terminated" : "AeroBeat account reinstated", body: terminated ? "After human review of three confirmed infringements within365 days, your AeroBeat account and service access have been terminated. Contact copyright support to dispute this decision. Your account data has not been deleted." : "After human review, your AeroBeat account access has been reinstated.", link: TEXT.helpLink });
+    return next;
   }
 
   // ---------- planning ----------
@@ -159,9 +193,6 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     // skips removed playlists by itself; it is listed so the operator sees it.
     const d = await playlists.daily();
     const dailyFallbackHit = Boolean(d?.fallback && removing.has(d.id));
-    const c = await conf();
-    const strikes = [];
-    for (const [a] of uploaders) { const s = await uploadsAllowed(a); strikes.push({ strikesAfter: s.strikes + 1, limit: s.limit, uploadsOff: s.strikes + 1 >= s.limit }); }
     const sample = songs[0];
     return {
       notice: { id: n.id, status: n.status, claimant: n.claimant?.name ?? null, work: n.work ?? null },
@@ -169,16 +200,16 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
       unreplacedDays: days.filter((x) => !x.to).map((x) => x.date),
       notify: {
         uploaders: uploaders.size,
-        uploaderText: sample && uploaders.size ? uploaderMessage(sample.key, n.claimant?.name, (strikes[0]?.strikesAfter ?? 1), Number(c["dmca.strikeLimit"])) : null,
+        uploaderText: sample && uploaders.size ? uploaderMessage(sample.key, n.claimant?.name) : null,
         holderText: TEXT.songRemoved,
       },
-      strikes: { athletes: strikes.length, uploadsTurnedOff: strikes.filter((s) => s.uploadsOff).length },
+      strikes: { athletes: uploaders.size, pendingAllegations: uploaders.size, uploadsTurnedOff: 0, requiresHumanConfirmation: true },
     };
   }
 
-  /** @param {string} title @param {string | undefined} claimant @param {number} k @param {number} limit */
-  function uploaderMessage(title, claimant, k, limit) {
-    return `We removed '${title}' from your library after a copyright notice from ${claimant ?? "a rights holder"}. If you believe this was a mistake, you can send a counter-notice: https://www.aerobeat-workouts.com${TEXT.helpLink}#counter-notice. This is notice ${k} of ${limit}; after ${limit}, uploads are turned off.`;
+  /** @param {string} title @param {string | undefined} claimant */
+  function uploaderMessage(title, claimant) {
+    return `We removed '${title}' from your library after a copyright notice from ${claimant ?? "a rights holder"}. If you believe this was a mistake, you can send a counter-notice: https://www.aerobeat-workouts.com${TEXT.helpLink}#counter-notice. A notice is an allegation, not a confirmed infringement. Three active human-confirmed infringements within365 days lead to account and service termination following human review.`;
   }
 
   // ---------- actions ----------
@@ -283,15 +314,13 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     if (n.status !== "received") bad(`notice ${id} is ${n.status}`);
     const p = await plan(n);
     const at = iso();
-    const c = await conf();
-    const limit = Number(c["dmca.strikeLimit"]);
-    // 1. Tombstone each song (deletes charts and transient audio), then library audio.
+    // 1. Tombstone before retaining inaccessible charts and private library audio.
     /** @type {Map<string, {key: string, title: string}[]>} */ const uploaders = new Map();
     const holders = new Set();
     /** @type {any[]} */ const deleted = [];
     for (const s of p.songs) {
       const ref = parseSongKey(s.key);
-      if (!s.alreadyTombstoned) await pipeline.takedown(ref, { actor: by, reason: `dmca ${id}` });
+      if (!s.alreadyTombstoned) await pipeline.takedown(ref, { actor: by, reason: `dmca ${id}`, retain: true });
       if (ref.provider === "upload" && library) {
         const owners = await library.ownersOf(ref.mapId);
         const r = await library.markRemoved(ref.mapId, { noticeId: id, at });
@@ -315,10 +344,9 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     }
     // 4. Strike each uploader. 5. Tell them (inbox + email) and the other holders (inbox).
     for (const [a, songs] of uploaders) {
-      await social.put(P(a), `strike#${id}`, { noticeId: id, songs: songs.map((s) => s.key), at, status: "active" });
-      const k = (await uploadsAllowed(a)).strikes;
+      await social.put(P(a), `strike#${id}`, { noticeId: id, songs: songs.map((s) => s.key), at, status: "pending" });
       for (const s of songs) {
-        const body = uploaderMessage(s.title, n.claimant.name, k, limit);
+        const body = uploaderMessage(s.title, n.claimant.name);
         await notifyInbox(a, { kind: "dmca_removed", title: "A song was removed after a copyright notice", body, link: TEXT.helpLink });
         if (notify) await notify.transactional({ athleteId: a, subject: "AeroBeat: a song was removed after a copyright notice", text: body });
       }
@@ -327,7 +355,7 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     n.status = "actioned";
     n.actionedAt = at;
     n.result = { songs: p.songs.map((s) => s.key), playlists: p.playlists.map((x) => ({ id: x.id, replacement: x.replacement?.id ?? null })), days: p.days,
-      unreplacedDays: p.unreplacedDays, deletedObjects: deleted.length + p.songs.reduce((m, s) => m + s.objects.length - s.uploaders, 0), uploaders: [...uploaders.keys()], holders: holders.size };
+      unreplacedDays: p.unreplacedDays, deletedObjects: deleted.length, retainedObjects: p.songs.reduce((m, s) => m + s.objects.length, 0), uploaders: [...uploaders.keys()], holders: holders.size };
     n.log.push({ at, by, action: "actioned" });
     await putNotice(n);
     // The summary for the coordinator/operator is the response body.
@@ -349,23 +377,28 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
   async function counter(id, b, by) {
     const n = await mustNotice(id);
     if (n.status !== "actioned") bad(`notice ${id} is ${n.status}; counter-notices apply to actioned notices`);
-    if (!b?.from) bad("from (the athlete or their name) is required");
-    const c = await conf();
-    // Rehearsals (notice ids starting "rehearsal-") may shorten the clock; real notices never can.
-    if (b.testClockBusinessDays !== undefined && !id.startsWith("rehearsal-")) bad("testClockBusinessDays is only for rehearsal notices");
-    if (b.testClockBusinessDays !== undefined) c["dmca.counterBusinessDays"] = c["dmca.counterBusinessDaysMax"] = Number(b.testClockBusinessDays);
-    const after = addBusinessDays(now(), Number(c["dmca.counterBusinessDays"]));
-    const by14 = addBusinessDays(now(), Math.max(Number(c["dmca.counterBusinessDays"]), Number(c["dmca.counterBusinessDaysMax"])));
-    n.counter = { receivedAt: iso(), from: String(b.from), ...(b.statement ? { statement: String(b.statement) } : {}), restoreAfter: new Date(after).toISOString(), restoreBy: new Date(by14).toISOString() };
+    if (!b || typeof b !== "object" || Array.isArray(b) || b.testClockBusinessDays !== undefined) bad("A full counter-notice is required; test clocks are not accepted");
+    /** @param {any} value @param {string} field @param {number} max */
+    const text = (value, field, max) => { if (typeof value !== "string" || !value.trim() || value.length > max) bad(`${field} is required (maximum ${max} characters)`); return value.trim(); };
+    const from = { name: text(b.from?.name, "from.name", 200), email: text(b.from?.email, "from.email", 320), address: text(b.from?.address, "from.address", 2000), phone: text(b.from?.phone, "from.phone", 80) };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(from.email)) bad("from.email must be valid");
+    const material = text(b.material, "material (removed material and its former location)", 12000);
+    const signature = text(b.signature, "signature", 200);
+    const jurisdiction = text(b.jurisdiction, "jurisdiction (applicable federal district court)", 2000);
+    if (b.statements?.mistakePerjury !== true || b.statements?.jurisdictionConsent !== true || b.statements?.serviceConsent !== true) bad("Affirm mistake under penalty of perjury, federal jurisdiction consent and acceptance of service");
+    const after = addBusinessDays(now(), 10), by14 = addBusinessDays(now(), 14);
+    n.counter = { receivedAt: iso(), validationVersion: 1, from, material, signature, jurisdiction,
+      statements: { mistakePerjury: "I swear, under penalty of perjury, that I have a good-faith belief that the material was removed or disabled as a result of mistake or misidentification.", jurisdictionConsent: "I consent to the jurisdiction of the Federal District Court for the judicial district in which my address is located, or, if my address is outside the United States, any judicial district in which the service provider may be found.", serviceConsent: "I will accept service of process from the person who provided the copyright notification or an agent of that person." },
+      restoreAfter: new Date(after).toISOString(), restoreBy: new Date(by14).toISOString() };
     n.status = "counter_received";
     for (const a of n.result?.uploaders ?? []) {
       const s = await social.get(P(a), `strike#${id}`);
-      if (s) await social.put(P(a), `strike#${id}`, { ...s, status: "paused" });
+      if (s) await social.put(P(a), `strike#${id}`, { ...s, status: s.status === "reversed" ? "reversed" : "disputed", beforeDispute: s.status });
     }
     // §512(g)(2)(B): send the claimant a copy. Queued until email sending is on.
     if (notify && n.claimant.contact && /@/.test(n.claimant.contact)) {
       await notify.transactional({ to: n.claimant.contact, subject: `Counter-notice for your copyright notice ${id}`,
-        text: `We received a counter-notice for the material you asked us to remove (notice ${id}). Unless you tell us you have filed a court action, we will restore it after ${n.counter.restoreAfter.slice(0, 10)}.\n\n${n.counter.statement ?? ""}` });
+        text: `We received a counter-notice for the material you asked us to remove (notice ${id}). Unless you tell us you have filed a court action, we will restore it after ${n.counter.restoreAfter.slice(0, 10)}.\n\nComplete counter-notice copy:\n${JSON.stringify(n.counter, null, 2)}` });
       n.counter.claimantCopy = "queued";
     }
     n.log.push({ at: iso(), by, action: "counter_received" });
@@ -377,9 +410,10 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
   async function lawsuit(id, b, by) {
     const n = await mustNotice(id);
     if (n.status !== "counter_received" && n.status !== "actioned") bad(`notice ${id} is ${n.status}`);
-    n.lawsuit = { at: iso(), note: String(b?.note ?? "") };
+    if (typeof b?.note !== "string" || !b.note.trim()) bad("Court action details are required");
+    n.lawsuit = { at: iso(), by, note: b.note.trim() };
     n.status = "closed";
-    for (const a of n.result?.uploaders ?? []) { const s = await social.get(P(a), `strike#${id}`); if (s) await social.put(P(a), `strike#${id}`, { ...s, status: "active" }); }
+    for (const a of n.result?.uploaders ?? []) { const s = await social.get(P(a), `strike#${id}`); if (s) await social.put(P(a), `strike#${id}`, { ...s, status: s.status === "disputed" ? "pending" : s.status }); }
     n.log.push({ at: iso(), by, action: "lawsuit" });
     await putNotice(n);
     return n;
@@ -388,10 +422,19 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
   /** Restore everything a notice removed. @param {any} n @param {string} by */
   async function restore(n, by) {
     const at = iso();
+    const otherNotices = (await social.query("dmca", "notice#")).filter((x) => x.id !== n.id && x.status !== "restored" && x.result);
+    const restoredSongs = [], heldSongs = [];
     for (const key of n.result?.songs ?? []) {
       const ref = parseSongKey(key);
-      await pipeline.restore(ref, { actor: by, reason: `dmca ${n.id} counter-notice restore` });
-      if (ref.provider === "upload" && library) await library.clearRemoved(ref.mapId);
+      const tombstone = await takedowns.get(ref.provider, ref.mapId);
+      const otherHold = otherNotices.some((x) => x.result.songs?.includes(key));
+      const independentHold = tombstone && !String(tombstone.reason).startsWith("dmca ");
+      // Only lift global removal after every legal hold clears. Private quarantine
+      // is finalized afterward, so a still-live old URL never bypasses another hold.
+      if (!otherHold && !independentHold) await pipeline.restore(ref, { actor: by, reason: `dmca ${n.id} counter-notice restore` });
+      if (ref.provider === "upload" && library) await library.clearRemoved(ref.mapId, n.id);
+      if (otherHold || independentHold) { heldSongs.push(key); continue; }
+      restoredSongs.push(key);
     }
     for (const r of n.result?.playlists ?? []) {
       const pl = await playlists.store.get(r.id);
@@ -404,12 +447,13 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
       await playlists.store.put(pl);
     }
     for (const a of n.result?.uploaders ?? []) {
-      await social.del(P(a), `strike#${n.id}`);
-      await notifyInbox(a, { kind: "dmca_restored", title: "Your song was restored", body: "After your counter-notice, the song removed after a copyright notice is back in your library. Upload the file again to play it; the strike was removed.", link: TEXT.helpLink });
+      const s = await social.get(P(a), `strike#${n.id}`);
+      if (s) await social.put(P(a), `strike#${n.id}`, { ...s, status: "reversed", reversal: { at, by, reason: "counter-notice put-back", restoredSongs, heldSongs } });
+      await notifyInbox(a, { kind: "dmca_restored", title: "Counter-notice reviewed", body: heldSongs.length ? "This notice's hold has ended. Other copyright holds still prevent access to some material. The strike for this notice was reversed." : "The original content is back in your library without reupload. The strike for this notice was reversed. Any account termination requires separate human reinstatement review.", link: TEXT.helpLink });
     }
     n.status = "restored";
     n.restoredAt = at;
-    n.log.push({ at, by, action: "restored" });
+    n.log.push({ at, by, action: "restored", restoredSongs, heldSongs });
     await putNotice(n);
     return n;
   }
@@ -418,7 +462,7 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
   async function run(by = "dmca-nightly") {
     /** @type {string[]} */ const restored = [];
     for (const n of await social.query("dmca", "notice#")) {
-      if (n.status === "counter_received" && !n.lawsuit && Date.parse(n.counter.restoreAfter) <= now()) { await restore(n, by); restored.push(n.id); }
+      if (n.status === "counter_received" && n.counter?.validationVersion === 1 && !n.lawsuit && Date.parse(n.counter.restoreAfter) <= now() && addBusinessDays(Date.parse(n.counter.receivedAt), 10) <= now()) { await restore(n, by); restored.push(n.id); }
     }
     return { restored };
   }
@@ -427,7 +471,8 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     TEXT, notifyInbox, uploadsAllowed, strikes, plan: async (/** @type {string} */ id) => plan(await mustNotice(id)),
     /** Dry run for a notice that has not been recorded. Writes nothing. @param {any} b */
     planBody: async (b) => plan(await parseNotice(b, "dry-run")),
-    receive, receivePublic, locatePlaylist, resolveItems, action, reject, counter, lawsuit, run,
+    receive, receivePublic, locatePlaylist, resolveItems, action, reject, counter, lawsuit, run, reviewStrike, reviewAccount,
+    accountStatus: async (/** @type {string} */ a) => (await social.get(P(a), "dmca-account")) ?? { terminated: false },
     get: getNotice,
     async list() { return (await social.query("dmca", "notice#")).map(({ sk: _sk, ...n }) => n).sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt))); },
     /** The swap record for a calendar day, if a removal re-pointed it. @param {string} date */

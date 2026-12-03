@@ -127,10 +127,22 @@ function normalizeMapId(r) {
     try {
       const parts = request.path.split("/").filter(Boolean);
       const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
+      // Consult current stored standing on every authenticated service path, including
+      // stale bearer claims. Billing access remains available to manage/cancel payment.
+      let identityRead;
+      const checkedIdentity = async (/** @type {string | undefined} */ t) => {
+        identityRead ??= resolveIdentity(t);
+        const identity = await identityRead;
+        if (identity && parts[1] !== "billing" && dmca?.accountStatus && (await dmca.accountStatus(identity.subject)).terminated) throw new ServiceError("forbidden_tier", "This AeroBeat account and service access were terminated after human copyright review. Contact copyright support to dispute the decision.");
+        return identity;
+      };
+      // Even guest-readable service routes must not accept a terminated bearer.
+      // Anonymous legal submission/locator and payment management stay available.
+      if (token && parts[1] !== "dmca" && parts[1] !== "billing" && dmca?.accountStatus) await checkedIdentity(token);
 
       // GET /v1/me  — the signed-in athlete (id, email, tier)
       if (request.method === "GET" && parts[1] === "me" && !parts[2]) {
-        const me = /** @type {any} */ (await resolveIdentity(token));
+        const me = /** @type {any} */ (await checkedIdentity(token));
         if (!me) throw new ServiceError("unauthenticated", "not signed in");
         const roles = me.roles ?? [];
         // devMode: the game shows its dev settings (hidden stats) for admin and dev accounts.
@@ -172,9 +184,9 @@ function normalizeMapId(r) {
           }
           return { status: 200, body: { received: true } };
         }
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "sign in to subscribe");
-        const claims = /** @type {any} */ (await resolveIdentity(token));
+        const claims = /** @type {any} */ (await checkedIdentity(token));
         if (parts[2] === "checkout") {
           const trialDays = referrals ? await referrals.trialDays(principal.subject).catch(() => 0) : 0;
           return { status: 200, body: { ...(await billing.checkout({ subject: principal.subject, email: claims?.email, trialDays })), ...(trialDays ? { trialDays } : {}) } };
@@ -186,7 +198,7 @@ function normalizeMapId(r) {
       // DELETE /v1/admin/maps/:provider/:mapId          — takedown (tombstone)
       // POST   /v1/admin/maps/:provider/:mapId/restore  — lift the tombstone
       if (parts[1] === "admin") {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "admin actions need a signed-in admin");
         if (principal.tier !== "admin") throw new ServiceError("forbidden_tier", "admin actions need an admin account");
         // Curation: POST /v1/admin/playlists (save draft), POST /v1/admin/playlists/:id/status
@@ -298,7 +310,8 @@ function normalizeMapId(r) {
         //   POST /v1/admin/dmca/notices/:id/{action|reject|counter|lawsuit}   DELETE /v1/admin/dmca/notices/:id (rehearsal cleanup)
         //   POST /v1/admin/dmca/plan {notice body} (dry run, writes nothing)   POST /v1/admin/dmca/run (nightly restore job)   GET /v1/admin/dmca/strikes/:athlete
         if (parts[2] === "dmca" && dmca) {
-          const by = String(request.headers?.["x-aerobeat-actor"] ?? principal.subject);
+          // Legal review audit always names the authenticated reviewer, not a spoofable header.
+          const by = principal.subject;
           const b = /** @type {any} */ (request.body) ?? {};
           const id = parts[4] ? decodeURIComponent(parts[4]) : "";
           try {
@@ -316,6 +329,9 @@ function normalizeMapId(r) {
             }
             if (parts[3] === "plan" && request.method === "POST") return { status: 200, body: await dmca.planBody(b) };
             if (parts[3] === "run" && request.method === "POST") return { status: 200, body: await dmca.run(by) };
+            if (parts[3] === "strikes" && parts[4] && parts.length === 5 && request.method === "POST") return { status: 200, body: await dmca.reviewStrike(id, b, by) };
+            if (parts[3] === "accounts" && parts[4] && parts.length === 5 && request.method === "POST") return { status: 200, body: await dmca.reviewAccount(id, b, by) };
+            if (parts[3] === "accounts" && parts[4] && parts.length === 5 && request.method === "GET") return { status: 200, body: await dmca.accountStatus(id) };
             if (parts[3] === "strikes" && parts[4] && request.method === "GET") { const a = decodeURIComponent(parts[4]); return { status: 200, body: { ...(await dmca.uploadsAllowed(a)), items: await dmca.strikes(a) } }; }
           } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
           throw new ServiceError("invalid_request", `no admin dmca route for ${request.method} ${request.path}`);
@@ -367,10 +383,10 @@ function normalizeMapId(r) {
       // POST /v1/uploads  — stage athlete audio; returns the mapId for /v1/requests
       if (request.method === "POST" && parts[1] === "uploads") {
         if (!uploads) throw new ServiceError("invalid_request", "uploads are not enabled");
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "sign in to upload a song");
         if (!(request.body instanceof Uint8Array)) throw new ServiceError("invalid_request", "upload body must be the raw audio bytes");
-        // Repeat-infringer policy: uploads stop at the strike limit; a tombstoned file can't come back (DMCA).
+        // Confirmed-strike upload guard remains; reviewed service termination is checked above.
         if (dmca && principal.tier !== "admin" && !(await dmca.uploadsAllowed(principal.subject)).allowed) throw new ServiceError("forbidden_tier", "Uploads are turned off for this account after repeated copyright notices.");
         if (dmca && await pipeline.isTakenDown?.({ provider: "upload", mapId: createHash("sha256").update(request.body).digest("hex") })) throw new ServiceError("taken_down", "This file was removed after a copyright notice and can't be uploaded again.");
         const q = request.query ?? {};
@@ -384,7 +400,7 @@ function normalizeMapId(r) {
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
         // My Music: the athlete's own stored copy (or a sharing friend's), as a short-lived URL.
         if (ref.provider === "upload" && music) {
-          const who = principalFromClaims(await resolveIdentity(token));
+          const who = principalFromClaims(await checkedIdentity(token));
           if (!who) throw new ServiceError("unauthenticated", "Sign in to get this song's audio.");
           let url;
           try { url = await music.audioUrl(who.subject, String(ref.mapId).toLowerCase()); } catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
@@ -395,7 +411,7 @@ function normalizeMapId(r) {
         if (!result.hit) throw new ServiceError("provider_not_found", "no charts are cached for this map");
         // Server-delivered audio goes only to athletes who requested (picked) this song.
         if (picks) {
-          const who = principalFromClaims(await resolveIdentity(token));
+          const who = principalFromClaims(await checkedIdentity(token));
           if (!who) throw new ServiceError("unauthenticated", "Sign in to get this song's audio.");
           if (who.tier !== "admin" && !(await picks.has(who.subject, songKey(ref)))) throw new ServiceError("forbidden_tier", "Only the athlete who requested this song can download its audio.");
         }
@@ -416,7 +432,7 @@ function normalizeMapId(r) {
           throw new ServiceError("provider_not_found", "no package is cached for this map");
         }
         if (picks) {
-          const who = principalFromClaims(await resolveIdentity(token));
+          const who = principalFromClaims(await checkedIdentity(token));
           const song = songKey(ref);
           const ok = who?.tier === "admin" || (who && await picks.has(who.subject, song)) || await isServed(song, who?.subject ?? null, "any", who?.tier)
             || (music && who && await music.sharedHas(who.subject, song));
@@ -444,7 +460,7 @@ function normalizeMapId(r) {
         const body = /** @type {any} */ (request.body) ?? {};
         const ref = { provider: String(body.provider ?? "beatsaver"), mapId: String(body.mapId ?? "") };
         if (!ref.mapId) throw new ServiceError("invalid_request", "mapId is required");
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "Sign in to pick songs. The daily playlist works without an account.");
         const song = songKey(ref);
         const via = ["daily", "playlist", "recommended"].includes(body.via) ? body.via : "pick";
@@ -477,7 +493,7 @@ function normalizeMapId(r) {
 
       // POST /v1/activity  — record what the athlete did (song/playlist play; extensible)
       if (request.method === "POST" && (parts[1] === "activity" || parts[1] === "plays") && activity) {
-        const me = /** @type {any} */ (await resolveIdentity(token));
+        const me = /** @type {any} */ (await checkedIdentity(token));
         const principal = principalFromClaims(me);
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
         let e; try { e = normalizeEvent(request.body, principal.subject, Date.now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
@@ -504,7 +520,7 @@ function normalizeMapId(r) {
 
       // GET /v1/stats/popular  (paid) — top playlists and songs by unique athletes, 30 days
       if (request.method === "GET" && parts[1] === "stats" && parts[2] === "popular" && activity) {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (principal?.tier !== "paid" && principal?.tier !== "admin") throw new ServiceError("forbidden_tier", "Stats are part of AeroBeat Premium.");
         const rows = await popularRows();
         return { status: 200, body: { window: "30d", playlists: rows.filter((/** @type {any} */ x) => x.kind === "playlist").slice(0, 25), songs: rows.filter((/** @type {any} */ x) => x.kind === "song").slice(0, 25) } };
@@ -532,7 +548,7 @@ function normalizeMapId(r) {
 
       // GET /v1/playlists/mine  (paid) — the For You group
       if (request.method === "GET" && parts[1] === "playlists" && parts[2] === "mine" && playlists && activity) {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (principal?.tier !== "paid" && principal?.tier !== "admin") throw new ServiceError("forbidden_tier", "For You is part of AeroBeat Premium.");
         const day = await playlists.today();
         const archive = await playlists.archive();
@@ -553,7 +569,7 @@ function normalizeMapId(r) {
 
       // Athlete rating: GET /v1/rating, POST /v1/rating/claim, GET /v1/rating/history?days=90
       if (parts[1] === "rating" && ratings) {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
         if (request.method === "GET" && !parts[2]) return { status: 200, body: ratingView(await ratings.get(principal.subject)) };
         if (request.method === "POST" && parts[2] === "claim") {
@@ -591,7 +607,7 @@ function normalizeMapId(r) {
         if (parts[2] === "device" && parts[3] === "token") return await wrap(async () => ({ status: 200, body: await deviceAuth.poll(String(b.deviceCode ?? "")) }));
         if (parts[2] === "refresh") return await wrap(async () => ({ status: 200, body: deviceAuth.refresh(String(b.refreshToken ?? "")) }));
         if (parts[2] === "device" && parts[3] === "approve") {
-          const principal = principalFromClaims(await resolveIdentity(token));
+          const principal = principalFromClaims(await checkedIdentity(token));
           if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "Sign in on this device first.");
           return await wrap(async () => ({ status: 200, body: await deviceAuth.approve(String(b.userCode ?? ""), principal.subject) }));
         }
@@ -603,7 +619,7 @@ function normalizeMapId(r) {
       // GET /v1/friends, DELETE /v1/friends/:athlete, POST|DELETE /v1/friends/:athlete/block, POST /v1/friends/invites,
       // POST /v1/reports: authenticated athlete safety reports, or anonymous content reports.
       if (graph && parts[1] === "reports" && !parts[2] && request.method === "POST") {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         const a = principal && principal.subject !== "admin-token" ? principal.subject : null;
         const body = /** @type {any} */ (request.body) ?? {};
         if (!a && !(typeof body === "object" && Object.hasOwn(body, "category"))) throw new ServiceError("unauthenticated", "athlete reports need a signed-in account");
@@ -611,7 +627,7 @@ function normalizeMapId(r) {
         catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
       }
       if (graph && parts[1] === "friends" && parts[2] !== "me" && parts[2] !== "code") {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const a = principal.subject, b = /** @type {any} */ (request.body) ?? {}, m = request.method;
         const target = parts[2] ? decodeURIComponent(parts[2]) : "";
@@ -650,7 +666,7 @@ function normalizeMapId(r) {
       }
 
       if (friends && ((parts[1] === "me" && parts[2] === "age") || (parts[1] === "friends" && (parts[2] === "me" || parts[2] === "code")))) {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const a = principal.subject;
         const wrap = async (/** @type {() => Promise<any>} */ fn) => { try { return await fn(); } catch (err) { const c = /** @type {any} */ (err).code; if (c === "invalid_request" || c === "age_required") throw new ServiceError(c, /** @type {Error} */ (err).message); throw err; } };
@@ -678,7 +694,7 @@ function normalizeMapId(r) {
       if (notify && parts[1] === "notify") {
         try {
           if (parts[2] === "unsubscribe") return { status: 200, body: await notify.unsubscribe(String(request.query?.a ?? ""), String(request.query?.t ?? "")) };
-          const principal = principalFromClaims(await resolveIdentity(token));
+          const principal = principalFromClaims(await checkedIdentity(token));
           if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
           const a = principal.subject, b = /** @type {any} */ (request.body) ?? {}, m = request.method;
           if (parts[2] === "me" && m === "GET") return { status: 200, body: await notify.get(a) };
@@ -693,7 +709,7 @@ function normalizeMapId(r) {
 
       // GET /v1/me/trends  (paid) — weekly minutes, songs and points over 26 weeks.
       if (request.method === "GET" && parts[1] === "me" && parts[2] === "trends" && friendActivity) {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
         if (principal.tier !== "paid" && principal.tier !== "admin") throw new ServiceError("forbidden_tier", "Trends are part of AeroBeat Premium.");
         return { status: 200, body: await friendActivity.trends(principal.subject) };
@@ -701,7 +717,7 @@ function normalizeMapId(r) {
 
       // PUT /v1/me/prefs  {captureOptOut?: boolean}  — athlete-controlled settings
       if (request.method === "PUT" && parts[1] === "me" && parts[2] === "prefs" && tiers?.setPrefs) {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const b = /** @type {any} */ (request.body) ?? {};
         const prefs = {}; if (typeof b.captureOptOut === "boolean") prefs.captureOptOut = b.captureOptOut; if (typeof b.regionOptOut === "boolean") prefs.regionOptOut = b.regionOptOut;
@@ -713,7 +729,7 @@ function normalizeMapId(r) {
       // Captures: POST /v1/captures (presigned upload), POST /v1/captures/:id/complete (idempotent),
       // GET /v1/captures?map=, GET /v1/captures/:id (presigned download)
       if (parts[1] === "captures" && captures && activity) {
-        const me = /** @type {any} */ (await resolveIdentity(token));
+        const me = /** @type {any} */ (await checkedIdentity(token));
         const principal = principalFromClaims(me);
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const key = (/** @type {string} */ id) => `captures/${principal.subject}/${id}.bin.gz`;
@@ -751,7 +767,7 @@ function normalizeMapId(r) {
       // DELETE /v1/music/:sha, POST /v1/music/playlists, PUT|DELETE /v1/music/playlists/:id,
       // PUT /v1/music/playlists/:id/shares, GET /v1/music/shared/:owner/:id.
       if (music && (parts[1] === "music" || (parts[1] === "me" && parts[2] === "rights"))) {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "Sign in to use My Music.");
         const a = principal.subject, tier = principal.tier, m = request.method, b = /** @type {any} */ (request.body) ?? {};
         const priority = tier === "admin" ? 3 : tier === "paid" ? 2 : 1;
@@ -792,14 +808,14 @@ function normalizeMapId(r) {
 
       // GET /v1/library  — songs this athlete has added
       if (request.method === "GET" && parts[1] === "library" && picks) {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
         return { status: 200, body: { songs: await picks.list(principal.subject) } };
       }
 
       // In-game inbox: GET /v1/inbox, POST /v1/inbox/:id/read
       if (parts[1] === "inbox" && dmca) {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         if (request.method === "GET" && !parts[2]) return { status: 200, body: await dmca.inbox(principal.subject) };
         if (request.method === "POST" && parts[2] && parts[3] === "read") {
@@ -824,7 +840,7 @@ function normalizeMapId(r) {
           const swap = dmca ? await dmca.swapped(d.date) : null;
           return { status: 200, body: publicPlaylist({ ...d, swapped: Boolean(swap && swap.to === d.id) }) };
         }
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         const paid = principal?.tier === "paid" || principal?.tier === "admin";
         if (!parts[2]) {
           if (!paid) throw new ServiceError("forbidden_tier", "The playlist archive is part of AeroBeat Premium.");
@@ -845,7 +861,7 @@ function normalizeMapId(r) {
 
       // GET /v1/picks/today  — how many counted picks the athlete has left today
       if (request.method === "GET" && parts[1] === "picks" && parts[2] === "today" && picks && settings) {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
         const cap = Number((await settings.all())[`tiers.${principal.tier}.dailyNewSongs`] ?? 0);
         const used = await picks.countedToday(principal.subject);
@@ -858,7 +874,7 @@ function normalizeMapId(r) {
         if (!body || typeof body !== "object") {
           throw new ServiceError("invalid_request", "body must be a JSON object");
         }
-        const claims = await resolveIdentity(token);
+        const claims = await checkedIdentity(token);
         const principal = principalFromClaims(claims);
 
         const used = principal ? await readUsage(principal.subject) : { coldToday: 0, youtubeThisHour: 0 };

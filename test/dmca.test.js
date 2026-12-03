@@ -54,10 +54,14 @@ async function harness() {
     await playlists.saveCheck(id, { passed: true }, "r"); await playlists.transition(id, "approved", { by: "r", evidence: "e" });
     return playlists.transition(id, "scheduled", { by: "a", date });
   };
-  return { call, make, playlists, dmca, social, takedowns, lib, settings, deletedCharts, setNow: (/** @type {number} */ x) => { t = x; } };
+  return { api, call, make, playlists, dmca, social, takedowns, lib, settings, deletedCharts, setNow: (/** @type {number} */ x) => { t = x; } };
 }
 
 suite("dmca");
+
+function validCounter() {
+  return { from: { name: "Synthetic Uploader", email: "uploader@example.invalid", address: "123 Fixture Street, Testville, US", phone: "+1 202 555 0100" }, material: "Synthetic song formerly in the owned music library", signature: "Synthetic Uploader", jurisdiction: "Federal district court for the district of my US address", statements: { mistakePerjury: true, jurisdictionConsent: true, serviceConsent: true } };
+}
 
 /** @returns {any} */
 function publicNotice() {
@@ -262,7 +266,7 @@ test("a playlist item removes only that playlist; songs stay", async () => {
   assert.equal(await h.takedowns.get("beatsaver", "k1"), null);
 });
 
-test("upload: library audio deleted, every owner struck and told, sharers inboxed, re-upload refused, 3 strikes turn uploads off", async () => {
+test("upload removal creates pending allegations; only human-confirmed strikes affect standing", async () => {
   const h = await harness();
   await h.call("POST", "/v1/admin/dmca/notices", "t-admin", { id: "n-up", claimant: { name: "Label Co", contact: "legal@label.example" }, items: [{ kind: "song", key: `upload:${SHA}` }] });
   const plan = (await h.call("GET", "/v1/admin/dmca/notices/n-up/plan", "t-admin", null)).body;
@@ -275,21 +279,22 @@ test("upload: library audio deleted, every owner struck and told, sharers inboxe
   assert.ok(await h.takedowns.get("upload", SHA), "the hash is tombstoned, so the same file cannot come back");
   const inbox = (await h.call("GET", "/v1/inbox", "t-u1", null)).body;
   assert.equal(inbox.unread, 1);
-  assert.match(inbox.items[0].body, /We removed 'Test Song' from your library after a copyright notice from Label Co\..*notice 1 of 3/);
+  assert.match(inbox.items[0].body, /We removed 'Test Song'.*allegation, not a confirmed infringement/);
   assert.doesNotMatch(inbox.items[0].body, /legal@label/, "claimant contact is never shown");
   assert.equal((await h.call("GET", "/v1/inbox", "t-f1", null)).body.unread, 1, "share holder told in game");
   const q = await h.social.query("notifyq", "email#");
   assert.equal(q.filter((m) => m.event === "transactional").length, 2, "uploader emails queued (held until SES is on)");
   assert.equal((await h.call("POST", `/v1/inbox/${inbox.items[0].id}/read`, "t-u1", null)).body.read, true);
   assert.equal((await h.call("GET", "/v1/inbox", "t-u1", null)).body.unread, 0);
-  assert.deepEqual(await h.dmca.uploadsAllowed("u1"), { allowed: true, strikes: 1, limit: 3 });
+  assert.deepEqual(await h.dmca.uploadsAllowed("u1"), { allowed: true, strikes: 0, limit: 3 });
+  await h.dmca.reviewStrike("u1", { noticeId: "n-up", decision: "confirmed", reason: "human reviewed original evidence" }, "reviewer");
   // Two more valid strikes inside 12 months (recorded directly; the action path is covered above).
-  for (const i of [2, 3]) await h.social.put("ath#u1", `strike#n-${i}`, { noticeId: `n-${i}`, songs: [`upload:${String(i).repeat(64)}`], at: "2026-12-10T12:00:00.000Z", status: "active" });
+  for (const i of [2, 3]) await h.social.put("ath#u1", `strike#n-${i}`, { noticeId: `n-${i}`, songs: [`upload:${String(i).repeat(64)}`], at: "2026-12-10T12:00:00.000Z", status: "confirmed", review: { decision: "confirmed", by: "reviewer", reason: "synthetic reviewed infringement" } });
   assert.deepEqual(await h.dmca.uploadsAllowed("u1"), { allowed: false, strikes: 3, limit: 3 });
   assert.equal((await h.call("GET", "/v1/admin/dmca/strikes/u1", "t-admin", null)).body.allowed, false);
 });
 
-test("counter-notice: strike paused, claimant copy queued, restore after 10 business days unless a lawsuit; restore lifts tombstone, strike and removal", async () => {
+test("counter-notice disputes strike, forwards copy, and reverses retained strike at due put-back", async () => {
   const h = await harness();
   await h.make("old1", "2026-10-01", ["o1"]);
   await h.make("p", "2026-11-01", ["k1"]);
@@ -297,27 +302,27 @@ test("counter-notice: strike paused, claimant copy queued, restore after 10 busi
   await h.call("POST", "/v1/admin/dmca/notices/n-c/action", "t-admin", {});
   assert.equal((await h.call("POST", "/v1/admin/dmca/notices/n-c/counter", "t-admin", {})).status, 400, "from is required");
   assert.equal((await h.call("POST", "/v1/admin/dmca/notices/n-c/counter", "t-admin", { from: "u1", testClockBusinessDays: 0 })).status, 400, "real notices can't shorten the clock");
-  const c = (await h.call("POST", "/v1/admin/dmca/notices/n-c/counter", "t-admin", { from: "u1", statement: "I own it" })).body;
+  const c = (await h.call("POST", "/v1/admin/dmca/notices/n-c/counter", "t-admin", validCounter())).body;
   assert.equal(c.status, "counter_received");
   assert.equal(c.counter.restoreAfter.slice(0, 10), "2026-12-24");
   assert.equal(c.counter.claimantCopy, "queued");
-  assert.equal((await h.social.get("ath#u1", "strike#n-c")).status, "paused");
+  assert.equal((await h.social.get("ath#u1", "strike#n-c")).status, "disputed");
   assert.deepEqual(await h.dmca.uploadsAllowed("u1"), { allowed: true, strikes: 0, limit: 3 });
   assert.deepEqual((await h.call("POST", "/v1/admin/dmca/run", "t-admin", {})).body.restored, [], "not yet");
   h.setNow(Date.parse("2026-12-24T13:00:00Z"));
   assert.deepEqual((await h.call("POST", "/v1/admin/dmca/run", "t-admin", {})).body.restored, ["n-c"]);
   assert.equal(await h.takedowns.get("upload", SHA), null);
-  assert.equal(await h.social.get("ath#u1", "strike#n-c"), null);
+  assert.equal((await h.social.get("ath#u1", "strike#n-c")).status, "reversed");
   assert.equal(h.lib.removed, null);
   assert.equal((await h.playlists.get("p")).status, "scheduled", "back in the archive");
   assert.equal((await h.call("GET", "/v1/admin/dmca/notices/n-c", "t-admin", null)).body.status, "restored");
 });
 
-test("a lawsuit notice stops the restore and reactivates the strike", async () => {
+test("a lawsuit notice stops put-back without fabricating a confirmed infringement", async () => {
   const h = await harness();
   await h.call("POST", "/v1/admin/dmca/notices", "t-admin", { id: "n-l", claimant: { name: "L" }, items: [{ kind: "song", key: `upload:${SHA}` }] });
   await h.call("POST", "/v1/admin/dmca/notices/n-l/action", "t-admin", {});
-  await h.call("POST", "/v1/admin/dmca/notices/n-l/counter", "t-admin", { from: "u1" });
+  await h.call("POST", "/v1/admin/dmca/notices/n-l/counter", "t-admin", validCounter());
   await h.call("POST", "/v1/admin/dmca/notices/n-l/lawsuit", "t-admin", { note: "case filed" });
   h.setNow(Date.parse("2027-02-01T12:00:00Z"));
   assert.deepEqual((await h.call("POST", "/v1/admin/dmca/run", "t-admin", {})).body.restored, []);
@@ -348,6 +353,85 @@ test("POST /v1/uploads refuses a tombstoned file and an athlete at the strike li
   const up = async (/** @type {string} */ t, /** @type {Uint8Array} */ b) => (await api.handle({ method: "POST", path: "/v1/uploads", headers: { authorization: `Bearer ${t}` }, body: b })).status;
   assert.equal(await up("u", bytes), 410);
   assert.equal(await up("u", new Uint8Array([9])), 201);
-  for (const i of [1, 2, 3]) await social.put("ath#s", `strike#n-${i}`, { at: new Date().toISOString(), status: "active" });
+  for (const i of [1, 2, 3]) await social.put("ath#s", `strike#n-${i}`, { at: new Date().toISOString(), status: "confirmed", review: { decision: "confirmed", by: "human" } });
   assert.equal(await up("s", new Uint8Array([9])), 403);
+});
+
+test("human-confirmed strikes and separate termination review deny stale bearer service access over HTTP", async () => {
+  const h = await harness();
+  const { createServer } = await import("node:http");
+  const server = createServer(async (req, res) => {
+    let raw = ""; for await (const chunk of req) raw += chunk;
+    const out = await h.api.handle({ method: req.method, path: req.url, headers: req.headers, body: raw ? JSON.parse(raw) : undefined });
+    res.writeHead(out.status, { "content-type": "application/json" }); res.end(JSON.stringify(out.body));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const request = async (method, path, token, body) => { const r = await fetch(url + path, { method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-aerobeat-actor": "forged-reviewer" }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: r.status, body: await r.json() }; };
+  try {
+    await h.social.put("ath#u1", "fitness-proof", { retained: true });
+    for (const i of [1, 2, 3]) {
+      h.lib.removed = null;
+      await h.dmca.receive({ id: `review-${i}`, claimant: { name: "Fixture" }, items: [{ kind: "song", key: `upload:${SHA}` }] }, "intake");
+      await h.dmca.action(`review-${i}`, "operator");
+    }
+    await h.social.put("ath#u1", "strike#historical", { at: "2026-12-10T12:00:00Z", status: "active" });
+    assert.equal((await h.dmca.uploadsAllowed("u1")).strikes, 0, "neither allegations nor historical active rows are confirmations");
+    assert.equal((await request("POST", "/v1/admin/dmca/accounts/u1", "missing", { decision: "terminate", reason: "review" })).status, 401);
+    assert.equal((await request("POST", "/v1/admin/dmca/accounts/u1", "t-admin", { decision: "terminate", reason: "review" })).status, 400);
+    for (const i of [1, 2, 3]) {
+      const body = { noticeId: `review-${i}`, decision: "confirmed", reason: "Synthetic human reviewed infringement evidence" };
+      assert.equal((await request("POST", "/v1/admin/dmca/strikes/u1", "t-u1", body)).status, 403);
+      const r = await request("POST", "/v1/admin/dmca/strikes/u1", "t-admin", body);
+      assert.equal(r.status, 200); assert.equal(r.body.review.by, "a");
+    }
+    assert.equal((await request("GET", "/v1/me", "t-u1")).status, 200, "confirmation is not the separate termination review");
+    const decision = { decision: "terminate", reason: "Reviewed three confirmed infringements within365 days" };
+    assert.equal((await request("POST", "/v1/admin/dmca/accounts/u1", "t-admin", decision)).status, 200);
+    assert.equal((await request("POST", "/v1/admin/dmca/accounts/u1", "t-admin", decision)).body.log.length, 1, "idempotent review");
+    for (const path of ["/v1/me", "/v1/inbox", "/v1/picks/today"]) assert.equal((await request("GET", path, "t-u1")).status, 403, path);
+    assert.equal((await request("POST", "/v1/requests", "t-u1", { provider: "beatsaver", mapId: "abc" })).status, 403);
+    assert.equal((await request("GET", "/v1/me", "t-paid")).status, 200, "ordinary account unaffected");
+    assert.equal((await request("GET", "/v1/requests/guest-readable-job", "t-u1")).status, 403, "stale bearer is denied on guest-readable service paths too");
+    const billingApi = createApi({ pipeline: {}, dmca: h.dmca, tiers: {}, billing: { portal: async () => ({ url: "https://billing.example.invalid/manage" }) }, resolveIdentity: async () => ({ subject: "u1", tier: "paid", verified: true }) });
+    assert.equal((await billingApi.handle({ method: "POST", path: "/v1/billing/portal", headers: { authorization: "Bearer stale" } })).status, 200, "billing management is not changed or blocked");
+    assert.equal((await h.social.get("ath#u1", "fitness-proof")).retained, true);
+    assert.equal((await request("POST", "/v1/admin/dmca/accounts/u1", "t-admin", { decision: "reinstate", reason: "review" })).status, 400);
+    assert.equal((await request("POST", "/v1/admin/dmca/strikes/u1", "t-admin", { noticeId: "review-3", decision: "reversed", reason: "Review found misidentification" })).status, 200);
+    assert.equal((await request("GET", "/v1/me", "t-u1")).status, 403, "reversal alone never silently reinstates");
+    assert.equal((await request("POST", "/v1/admin/dmca/accounts/u1", "t-admin", { decision: "reinstate", reason: "Re-reviewed standing after reversal" })).status, 200);
+    assert.equal((await request("GET", "/v1/me", "t-u1")).status, 200);
+  } finally { await new Promise((resolve) => server.close(resolve)); }
+});
+
+test("standing excludes expired, disputed, reversed, future and unreviewed historical records", async () => {
+  const h = await harness();
+  const t = Date.parse("2026-12-10T12:00:00Z"), day = 86_400_000;
+  const confirmed = { status: "confirmed", review: { decision: "confirmed", by: "human" } };
+  for (const [id, row] of Object.entries({ boundary: { ...confirmed, at: new Date(t - 365 * day).toISOString() }, expired: { ...confirmed, at: new Date(t - 365 * day - 1).toISOString() }, future: { ...confirmed, at: new Date(t + 1).toISOString() }, disputed: { ...confirmed, status: "disputed", at: new Date(t).toISOString() }, reversed: { ...confirmed, status: "reversed", at: new Date(t).toISOString() }, legacy: { status: "active", at: new Date(t).toISOString() }, fabricated: { status: "confirmed", at: new Date(t).toISOString() } })) await h.social.put("ath#u1", `strike#${id}`, row);
+  assert.deepEqual(await h.dmca.uploadsAllowed("u1"), { allowed: true, strikes: 1, limit: 3 });
+  await h.settings.set({ "dmca.strikeLimit": 1, "dmca.strikeWindowDays": 9999 });
+  assert.deepEqual(await h.dmca.uploadsAllowed("u1"), { allowed: true, strikes: 1, limit: 3 }, "published three/365 policy cannot be weakened by settings");
+});
+
+test("counter-notice validates full elements, refuses rehearsal clocks, and forwards complete protected copy", async () => {
+  const h = await harness();
+  await h.dmca.receive({ id: "rehearsal-full", claimant: { name: "Fixture", contact: "claimant@example.invalid" }, items: [{ kind: "song", key: `upload:${SHA}` }] }, "intake");
+  await h.dmca.action("rehearsal-full", "operator");
+  const invalid = [{ from: "someone" }, { ...validCounter(), testClockBusinessDays: 0 }];
+  for (const field of ["name", "email", "address", "phone"]) { const b = validCounter(); delete b.from[field]; invalid.push(b); }
+  for (const field of ["material", "signature", "jurisdiction"]) { const b = validCounter(); delete b[field]; invalid.push(b); }
+  for (const field of ["mistakePerjury", "jurisdictionConsent", "serviceConsent"]) { const b = validCounter(); b.statements[field] = false; invalid.push(b); }
+  for (const b of invalid) assert.equal((await h.call("POST", "/v1/admin/dmca/notices/rehearsal-full/counter", "t-admin", b)).status, 400);
+  const n = await h.dmca.counter("rehearsal-full", validCounter(), "a");
+  assert.equal(n.counter.restoreAfter, "2026-12-24T12:00:00.000Z");
+  assert.equal(n.counter.restoreBy, "2026-12-30T12:00:00.000Z");
+  const copy = (await h.social.query("notifyq", "email#")).find((x) => x.to === "claimant@example.invalid");
+  for (const value of [...Object.values(validCounter().from), validCounter().material, validCounter().signature, validCounter().jurisdiction, "penalty of perjury", "accept service of process"]) assert.ok(copy.text.includes(value), value);
+  h.setNow(Date.parse(n.counter.restoreAfter) - 1);
+  assert.deepEqual((await h.dmca.run()).restored, []);
+  await h.dmca.lawsuit("rehearsal-full", { note: "Fixture docket seeking restraint" }, "a");
+  assert.equal((await h.social.get("ath#u1", "strike#rehearsal-full")).status, "pending", "court allegation never fabricates confirmation");
+  h.setNow(Date.parse(n.counter.restoreBy));
+  assert.deepEqual((await h.dmca.run()).restored, []);
 });

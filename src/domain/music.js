@@ -92,7 +92,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
 
   /** Songs and bytes in use (pending YouTube links count as a song; removed songs don't). @param {string} a */
   async function usage(a) {
-    const list = (await songs(a)).filter((s) => !s.removed && s.state !== "missing" && !(s.state === "uploading" && now() - Date.parse(s.addedAt) > UPLOAD_WINDOW_MS));
+    const list = (await songs(a)).filter((s) => !s.removed && !s.retainedObjectKey && s.state !== "missing" && !(s.state === "uploading" && now() - Date.parse(s.addedAt) > UPLOAD_WINDOW_MS));
     const pending = await social.query(P(a), "ytreq#");
     return { songs: list.length + pending.filter((p) => p.state !== "failed").length, bytes: list.reduce((n, s) => n + Number(s.bytes ?? 0), 0) };
   }
@@ -137,6 +137,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
   async function refresh(a, tier, priority) {
     let checks = 0;
     for (const s of await songs(a)) {
+      if (s.removed || s.retainedObjectKey) continue;
       if (s.state === "uploading" && !s.removed && now() - Date.parse(s.addedAt) > UPLOAD_WINDOW_MS) {
         await blobs.delete(s.objectKey).catch(() => {});
         await social.del(P(a), `music#${s.sha}`); await social.del(`music#${s.sha}`, `own#${a}`);
@@ -165,6 +166,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     const ext = AUDIO_EXTS.includes(String(m.file).split(".").pop() ?? "") ? String(m.file).split(".").pop() : sniffAudio(bytes) ?? "webm";
     if (await isTombstoned("upload", sha)) return fail("Removed after a copyright notice.");
     const have = await entry(a, sha);
+    if (have?.removed || have?.retainedObjectKey) return fail("Removed after a copyright notice.");
     if (have && !have.removed && have.state !== "missing") { await social.del(P(a), `ytreq#${r.videoId}`); return have; }
     // The size is known only now (the link was admitted with 0 bytes): check it before keeping a copy.
     const lim = await limitsFor(tier);
@@ -183,6 +185,19 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
   const playlists = async (a) => (await social.query(P(a), "mpl#")).map(({ sk: _s, ...p }) => p);
   const getPlaylist = async (/** @type {string} */ a, /** @type {string} */ id) => social.get(P(a), `mpl#${id}`);
   const friends = async (/** @type {string} */ a, /** @type {string} */ b) => Boolean(await social.get(P(a), `friend#${b}`));
+  // Filter read views, not stored membership: put-back keeps the original order.
+  const visiblePlaylist = async (/** @type {any} */ p) => {
+    const visible = [];
+    for (const s of p.songs ?? []) {
+      if (await isTombstoned(s.provider, s.mapId)) continue;
+      if (s.provider === "upload") {
+        const e = await entry(p.owner, s.mapId);
+        if (e?.removed || e?.retainedObjectKey) continue;
+      }
+      visible.push(s);
+    }
+    return { ...p, songs: visible };
+  };
 
   /** Playlists shared with this athlete, still valid (the owner is still a friend). @param {string} a */
   async function sharedWith(a) {
@@ -191,7 +206,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       const [, owner, id] = String(s.sk).split("#");
       const p = await getPlaylist(owner, id);
       if (!p || !(p.shares ?? []).includes(a) || !(await friends(a, owner))) continue;
-      out.push({ ...p, shares: undefined, ownerHandle: s.ownerHandle ?? null });
+      out.push({ ...await visiblePlaylist(p), shares: undefined, ownerHandle: s.ownerHandle ?? null });
     }
     return out;
   }
@@ -206,7 +221,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       if (!ref.provider || !ref.mapId) bad("each song needs provider and mapId");
       if (ref.provider === "upload") {
         const e = await entry(a, ref.mapId);
-        if (!e || e.removed) bad(`song ${ref.mapId.slice(0, 12)} is not in your library`);
+        if (!e || e.removed || e.retainedObjectKey) bad(`song ${ref.mapId.slice(0, 12)} is not in your library`);
       } else if (!(await picks.has(a, songKeyOf(ref)))) bad(`add ${songKeyOf(ref)} to your library first`);
       out.push(ref);
     }
@@ -226,7 +241,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
   }
 
   const publicSong = (/** @type {any} */ s) => ({ sha: s.sha, song: s.song, provider: "upload", mapId: s.sha, title: s.title, artist: s.artist, bytes: s.bytes, source: s.source,
-    ...(s.youtubeId ? { youtubeId: s.youtubeId } : {}), state: s.removed ? "removed" : s.state, ...(s.error ? { error: s.error } : {}), addedAt: s.addedAt, attestedAt: s.attestedAt, ...(s.removed ? { removed: s.removed } : {}) });
+    ...(s.youtubeId ? { youtubeId: s.youtubeId } : {}), state: s.removed || s.retainedObjectKey ? "removed" : s.state, ...(s.error ? { error: s.error } : {}), addedAt: s.addedAt, attestedAt: s.attestedAt, ...(s.removed ? { removed: s.removed } : {}) });
 
   return {
     limitsFor,
@@ -244,7 +259,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       const pending = (await social.query(P(a), "ytreq#")).map((r) => ({ youtubeId: r.videoId, title: r.title || null, state: r.state === "failed" ? "failed" : "fetching", ...(r.error ? { error: r.error } : {}), addedAt: r.requestedAt }));
       return { tier, limits: lim, usage: await usage(a), rightsAcceptedAt: await this.rightsAcceptedAt(a),
         songs: [...list.map(publicSong), ...pending].sort((x, y) => String(y.addedAt).localeCompare(String(x.addedAt))),
-        playlists: await playlists(a), sharedWithMe: await sharedWith(a) };
+        playlists: await Promise.all((await playlists(a)).map(visiblePlaylist)), sharedWithMe: await sharedWith(a) };
     },
 
     /** POST /v1/music/uploads {sha256, bytes, ext, title, artist, attest}. @param {string} a @param {string} tier @param {any} body @param {any} [dmca] */
@@ -258,6 +273,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       if (!Number.isInteger(bytes) || bytes <= 0 || bytes > max) bad(`bytes (the exact file size) is required, up to ${max / 1024 / 1024} MB`);
       if (await isTombstoned("upload", sha)) throw err("taken_down", "This song was removed after a copyright notice and can't be uploaded.");
       const have = await entry(a, sha);
+      if (have?.removed || have?.retainedObjectKey) throw err("taken_down", "Removed after a copyright notice.");
       if (have && !have.removed && have.state !== "missing" && have.state !== "uploading") throw err("input_stale", "This song is already in your library.");
       await admit(a, tier, body, bytes, dmca);
       const e = { sha, song: `upload:${sha}`, title: clean(body.title) || "Uploaded song", artist: clean(body.artist), ext, bytes, objectKey: `library-audio/${a}/${sha}.${ext}`,
@@ -271,6 +287,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     async completeUpload(a, sha, priority) {
       const e = await entry(a, String(sha).toLowerCase());
       if (!e) throw err("provider_not_found", "no upload in progress for that file");
+      if (e.removed || e.retainedObjectKey || await isTombstoned("upload", e.sha)) throw err("taken_down", "Removed after a copyright notice.");
       if (e.state !== "uploading") return publicSong(e);
       const bytes = await blobs.get(e.objectKey);
       if (!bytes) throw err("provider_not_found", "the file has not arrived yet; upload it to uploadUrl first");
@@ -298,7 +315,8 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     /** POST /v1/music/:sha/retry: make the maps again after a failure (no new daily slot). @param {string} a @param {string} sha @param {number} priority */
     async retry(a, sha, priority) {
       const e = await entry(a, String(sha).toLowerCase());
-      if (!e || e.removed) throw err("provider_not_found", "that song is not in your library");
+      if (!e || e.removed || e.retainedObjectKey) throw err("provider_not_found", "that song is not in your library");
+      if (await isTombstoned("upload", e.sha)) throw err("taken_down", "Removed after a copyright notice.");
       if (e.state !== "failed") return publicSong(e);
       if (!(await blobs.has(e.objectKey))) throw err("audio_unavailable", "The file is missing; remove the song and add it again.");
       await writeMeta(e);
@@ -380,7 +398,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     async shared(a, owner, id) {
       const p = await getPlaylist(owner, id);
       if (!p || !(p.shares ?? []).includes(a) || !(await friends(a, owner)) || !(await social.get(P(a), `mshare#${owner}#${id}`))) throw err("provider_not_found", "no such shared playlist");
-      return { ...p, shares: undefined };
+      return { ...await visiblePlaylist(p), shares: undefined };
     },
 
     /** Is this song in a playlist a friend shared with this athlete? (Free play of shared songs.) @param {string} a @param {string} song */
@@ -391,14 +409,15 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
 
     /** A short-lived URL for this athlete's copy, or a sharing friend's copy. @param {string} a @param {string} sha */
     async audioUrl(a, sha) {
+      if (await isTombstoned("upload", sha)) throw err("taken_down", "Removed after a copyright notice.");
       const own = await entry(a, sha);
-      if (own && !own.removed && own.state !== "uploading" && own.state !== "missing") return files.presignGet(own.objectKey);
+      if (own && !own.removed && !own.retainedObjectKey && own.state !== "uploading" && own.state !== "missing") return files.presignGet(own.objectKey);
       for (const p of await sharedWith(a)) {
         if (!(p.songs ?? []).some((/** @type {any} */ s) => s.provider === "upload" && s.mapId === sha)) continue;
         const o = await entry(p.owner, sha);
-        if (o && !o.removed && o.state !== "uploading" && o.state !== "missing") return files.presignGet(o.objectKey);
+        if (o && !o.removed && !o.retainedObjectKey && o.state !== "uploading" && o.state !== "missing") return files.presignGet(o.objectKey);
       }
-      if (own?.removed) throw err("taken_down", "Removed after a copyright notice.");
+      if (own?.removed || own?.retainedObjectKey) throw err("taken_down", "Removed after a copyright notice.");
       throw err("forbidden_tier", "Only athletes with this song in their library, or in a playlist a friend shared with them, can play it.");
     },
 
@@ -414,10 +433,11 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
         }
         return out;
       },
-      /** Delete every copy, keep the entries flagged, drop the song from playlists (playlists stay). @param {string} sha @param {{noticeId: string, at?: string}} n */
+      /** Retain private bytes and playlist membership, but deny access until all notice holds clear. @param {string} sha @param {{noticeId: string, at?: string}} n */
       async markRemoved(sha, n) {
+        if (!n.noticeId) bad("a noticeId is required");
         const removed = { reason: "copyright", noticeId: n.noticeId, at: n.at ?? iso() };
-        /** @type {{key: string, bytes: number}[]} */ const deleted = [];
+        /** @type {{key: string, bytes: number}[]} */ const retained = [];
         /** @type {string[]} */ const athletes = [];
         /** @type {{owner: string, id: string}[]} */ const lists = [];
         const sharedWithSet = new Set();
@@ -425,24 +445,57 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
           const athlete = String(o.sk).slice(4);
           const e = await entry(athlete, sha);
           if (!e) continue;
-          await blobs.delete(e.objectKey).catch(() => {});
-          deleted.push({ key: e.objectKey, bytes: e.bytes });
+          const holds = e.removalNotices ?? (e.removed ? { [e.removed.noticeId]: e.removed } : {});
+          if (!holds[n.noticeId]) holds[n.noticeId] = removed;
+          const retainedObjectKey = e.retainedObjectKey ?? `dmca-retained/${athlete}/${sha}.${e.ext}`;
+          if (!e.retainedObjectKey) {
+            const bytes = await blobs.get(e.objectKey);
+            if (bytes) await blobs.put(retainedObjectKey, bytes);
+            else if (!(await blobs.has(retainedObjectKey))) throw err("audio_unavailable", "Cannot retain missing library audio.");
+          }
+          // Persist custody before deleting the formerly presigned key. A retry can
+          // finish deletion without overwriting the sole retained copy.
+          await putEntry(athlete, { ...e, removed: e.removed ?? removed, removalNotices: holds, retainedObjectKey });
+          await blobs.delete(e.objectKey);
+          retained.push({ key: retainedObjectKey, bytes: e.bytes });
           athletes.push(athlete);
-          await putEntry(athlete, { ...e, removed, jobId: undefined });
-          for (const p of await dropFromPlaylists(athlete, `upload:${sha}`)) { lists.push({ owner: athlete, id: p.id }); for (const f of p.shares ?? []) sharedWithSet.add(f); }
+          for (const p of await playlists(athlete)) if ((p.songs ?? []).some((/** @type {any} */ s) => songKeyOf(s) === `upload:${sha}`)) {
+            lists.push({ owner: athlete, id: p.id });
+            for (const f of p.shares ?? []) sharedWithSet.add(f);
+          }
         }
-        await blobs.delete(`upload-meta/${sha}.json`).catch(() => {});
-        return { deleted, athletes, playlists: lists, sharedWith: [...sharedWithSet].filter((f) => !athletes.includes(f)) };
+        return { deleted: [], retained, athletes, playlists: lists, sharedWith: [...sharedWithSet].filter((f) => !athletes.includes(f)) };
       },
-      /** Counter-notice restore: the flag goes; the file is gone, so the athlete adds it again. @param {string} sha */
-      async clearRemoved(sha) {
+      /** Clear only this notice's hold; original state, bytes and metadata stay intact. @param {string} sha @param {string} noticeId */
+      async clearRemoved(sha, noticeId) {
+        if (!noticeId) bad("a noticeId is required");
         const athletes = [];
         for (const o of await social.query(`music#${sha}`, "own#")) {
           const athlete = String(o.sk).slice(4);
           const e = await entry(athlete, sha);
-          if (!e?.removed) continue;
-          const { removed: _r, ...rest } = e;
-          await putEntry(athlete, { ...rest, state: "missing" });
+          if (!e || (!e.removed && !e.retainedObjectKey)) continue;
+          const holds = { ...(e.removalNotices ?? (e.removed ? { [e.removed.noticeId]: e.removed } : {})) };
+          const matching = Boolean(holds[noticeId]);
+          if (!matching && Object.keys(holds).length) continue;
+          delete holds[noticeId];
+          const { removed: _r, removalNotices: _n, ...rest } = e;
+          const remaining = Object.values(holds);
+          if (remaining.length) {
+            await putEntry(athlete, { ...rest, removed: remaining[0], removalNotices: holds });
+            continue;
+          }
+          // Releasing a notice is independent of global holds. Do not reactivate
+          // old URLs while another tombstone remains. A repeat call after its lift
+          // finalizes restoration even if this notice's hold was already released.
+          if (await isTombstoned("upload", sha)) { await putEntry(athlete, rest); continue; }
+          if (e.retainedObjectKey) {
+            const bytes = await blobs.get(e.retainedObjectKey);
+            if (!bytes) throw err("audio_unavailable", "Retained library audio is missing.");
+            await blobs.put(e.objectKey, bytes);
+            const { retainedObjectKey: _key, ...restored } = rest;
+            await putEntry(athlete, restored);
+            await blobs.delete(e.retainedObjectKey);
+          } else await putEntry(athlete, rest);
           athletes.push(athlete);
         }
         return { athletes };

@@ -20,6 +20,9 @@ import { createPipeline } from "../src/pipeline/generate.js";
 import { createPermissiveGate } from "../src/pipeline/gate.js";
 import { createMusic } from "../src/domain/music.js";
 import { createApi } from "../src/api/handler.js";
+import { createDmca } from "../src/domain/dmca.js";
+import { createPlaylists } from "../src/domain/playlists.js";
+import { createLocalPlaylistStore } from "../src/local/settings-picks.js";
 
 const run = promisify(execFile);
 const RECIPE = { bsgenVersion: "1.5.3", weightsHash: "a".repeat(64) };
@@ -49,7 +52,7 @@ async function harness() {
   const music = createMusic({ social, blobs, files, pipeline, picks, settings, takedowns });
   const inbox = /** @type {any[]} */ ([]);
   let strikes = 0;
-  const dmca = { uploadsAllowed: async () => ({ allowed: strikes < 3, strikes, limit: 3 }), notifyInbox: async (/** @type {string} */ a, /** @type {any} */ m) => { inbox.push({ a, ...m }); } };
+  const dmca = { accountStatus: async () => ({ terminated: false }), uploadsAllowed: async () => ({ allowed: strikes < 3, strikes, limit: 3 }), notifyInbox: async (/** @type {string} */ a, /** @type {any} */ m) => { inbox.push({ a, ...m }); } };
   const who = /** @type {Record<string, any>} */ ({ paid: { subject: "paid", tier: "paid", verified: true }, paid2: { subject: "paid2", tier: "paid", verified: true }, free: { subject: "free", tier: "free", verified: true }, stranger: { subject: "stranger", tier: "free", verified: true } });
   const api = createApi({ pipeline, picks, settings, music, dmca, usage: createLocalUsageStore({ root: join(root, "u") }), resolveIdentity: async (t) => who[t ?? ""] ?? null });
   const call = (/** @type {string} */ method, /** @type {string} */ path, /** @type {string | null} */ tok, /** @type {any} */ body, /** @type {any} */ query) =>
@@ -263,12 +266,31 @@ test("DMCA hooks: tombstone refuses re-upload, strikes disable uploads, markRemo
   await h.call("PUT", `/v1/music/playlists/${p.id}/shares`, "paid", { friends: ["free"] });
   const owners = await h.music.forDmca.ownersOf(sha(bytes));
   assert.deepEqual(owners.map((o) => o.athlete).sort(), ["paid", "paid2"]);
-  await h.takedowns.put({ provider: "upload", mapId: sha(bytes), reason: "dmca", actor: "t", createdAt: "x" });
+  const ref = { provider: "upload", mapId: sha(bytes) };
+  const before = await h.pipeline.lookup(ref, RECIPE);
+  const record = before.record;
+  assert.ok(record);
+  const packageBefore = await h.blobs.get(record.packageBlobKey);
+  const rawBefore = await h.blobs.get(record.rawChartsKey);
+  const metaBefore = await h.blobs.get(`upload-meta/${sha(bytes)}.json`);
+  const entryBefore = await h.social.get("ath#paid", `music#${sha(bytes)}`);
+  await h.pipeline.takedown(ref, { reason: "dmca n1", actor: "t", retain: true });
+  await assert.rejects(() => h.music.audioUrl("paid", sha(bytes)), { code: "taken_down" }, "the tombstone alone denies retained audio");
   const out = await h.music.forDmca.markRemoved(sha(bytes), { noticeId: "n1" });
-  assert.equal(out.deleted.length, 2);
+  assert.equal(out.deleted.length, 0);
+  assert.equal(out.retained.length, 2);
+  await assert.rejects(() => h.pipeline.lookup(ref, RECIPE), { code: "taken_down" });
+  await assert.rejects(() => h.pipeline.fetchPackage(record), { code: "taken_down" });
+  await assert.rejects(() => h.pipeline.submit(ref, RECIPE), { code: "taken_down" });
   assert.deepEqual(out.playlists, [{ owner: "paid", id: p.id }]);
   assert.deepEqual(out.sharedWith, ["free"]);
-  assert.equal(await h.blobs.has(`library-audio/paid/${sha(bytes)}.ogg`), false);
+  assert.equal(await h.blobs.get(`library-audio/paid/${sha(bytes)}.ogg`), null, "the old presigned key is gone");
+  assert.equal(await h.blobs.get(`library-audio/paid2/${sha(bytes)}.ogg`), null);
+  assert.deepEqual(await h.blobs.get(`dmca-retained/paid/${sha(bytes)}.ogg`), bytes);
+  assert.deepEqual(await h.blobs.get(`dmca-retained/paid2/${sha(bytes)}.ogg`), bytes);
+  assert.deepEqual(await h.blobs.get(record.packageBlobKey), packageBefore);
+  assert.deepEqual(await h.blobs.get(record.rawChartsKey), rawBefore);
+  assert.deepEqual(await h.blobs.get(`upload-meta/${sha(bytes)}.json`), metaBefore);
   const v = /** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body);
   assert.equal(v.songs[0].state, "removed");
   assert.equal(v.songs[0].removed.reason, "copyright");
@@ -282,9 +304,115 @@ test("DMCA hooks: tombstone refuses re-upload, strikes disable uploads, markRemo
   const off = await h.upload("paid", other);
   assert.equal(off.status, 403);
   assert.equal(/** @type {any} */ (off.body).code, "uploads_disabled");
-  const back = await h.music.forDmca.clearRemoved(sha(bytes));
+  await h.music.forDmca.markRemoved(sha(bytes), { noticeId: "n2" });
+  assert.deepEqual((await h.music.forDmca.clearRemoved(sha(bytes), "unrelated")).athletes, []);
+  assert.deepEqual((await h.music.forDmca.clearRemoved(sha(bytes), "n1")).athletes, [], "another notice still holds the content");
+  assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "paid")).status, 410);
+  assert.equal(await h.music.sharedHas("free", `upload:${sha(bytes)}`), false);
+  assert.equal(/** @type {any} */ ((await h.call("GET", `/v1/music/shared/paid/${p.id}`, "free")).body).songs.length, 0);
+  assert.deepEqual((await h.music.forDmca.clearRemoved(sha(bytes), "n2")).athletes, [], "global hold keeps old URLs unavailable");
+  assert.equal(await h.blobs.has(`library-audio/paid/${sha(bytes)}.ogg`), false);
+  // Parent lifecycle lifts the map tombstone only when no other active hold remains,
+  // then finalizes private restoration (safe to repeat after a prior hold release).
+  await h.pipeline.restore(ref, { actor: "t", reason: "n2 counter-notice restore" });
+  await assert.rejects(() => h.music.audioUrl("paid", sha(bytes)), { code: "taken_down" }, "never presign quarantined audio, even after the global lift");
+  const back = await h.music.forDmca.clearRemoved(sha(bytes), "n2");
   assert.deepEqual(back.athletes.sort(), ["paid", "paid2"]);
-  assert.equal(/** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body).songs[0].state, "missing", "the file is gone; the athlete adds it again");
+  assert.equal(await h.blobs.has(`dmca-retained/paid/${sha(bytes)}.ogg`), false);
+  assert.deepEqual(await h.social.get("ath#paid", `music#${sha(bytes)}`), entryBefore);
+  assert.deepEqual((await h.pipeline.lookup(ref, RECIPE)).record, record);
+  assert.deepEqual(await h.blobs.get(record.packageBlobKey), packageBefore);
+  assert.deepEqual(await h.blobs.get(record.rawChartsKey), rawBefore);
+  assert.deepEqual(await h.blobs.get(`upload-meta/${sha(bytes)}.json`), metaBefore);
+  assert.deepEqual(await h.blobs.get(`library-audio/paid/${sha(bytes)}.ogg`), bytes);
+  assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "paid")).status, 302);
+  assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "free")).status, 302);
+  assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "stranger")).status, 403);
+  assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/package`, "paid", undefined, RECIPE)).status, 200);
+  assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/package`, "free", undefined, RECIPE)).status, 200);
+  assert.equal(/** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body).playlists[0].songs.length, 1);
+  assert.equal(await h.pipeline.processNext(), null, "no regeneration or reupload needed");
+  await h.pipeline.takedown(ref, { actor: "t", reason: "ordinary deletion" });
+  assert.equal(await h.blobs.has(record.packageBlobKey), false, "ordinary takedown still deletes charts");
+  assert.equal(await h.blobs.has(record.rawChartsKey), false);
+  await h.pipeline.restore(ref, { actor: "t", reason: "lift ordinary" });
+  assert.equal((await h.pipeline.lookup(ref, RECIPE)).hit, false);
+});
+
+test("real DMCA lifecycle retains identical music until the ten-business-day put-back boundary; lawsuit prevents put-back", async () => {
+  for (const courtAction of [false, true]) {
+    const h = await harness();
+    let clock = Date.parse("2026-12-03T12:00:00Z");
+    const now = () => clock;
+    const playlists = createPlaylists({ store: createLocalPlaylistStore({ root: h.root }), settings: h.settings, now });
+    const catalog = createLocalCatalogStore({ root: join(h.root, "c") });
+    const forwarded = /** @type {any[]} */ ([]);
+    const dmca = createDmca({ social: h.social, settings: h.settings, playlists, takedowns: h.takedowns, pipeline: h.pipeline,
+      library: h.music.forDmca, chartsFor: (provider, mapId) => catalog.listByMap(provider, mapId), now,
+      notify: { async transactional(message) { forwarded.push(message); } } });
+    const api = createApi({ pipeline: h.pipeline, picks: createLocalPickStore({ root: h.root }), settings: h.settings, music: h.music, dmca,
+      resolveIdentity: async (token) => token === "paid" ? { subject: "paid", tier: "paid", verified: true } : null });
+    const get = (/** @type {string} */ kind) => api.handle({ method: "GET", path: `/v1/maps/upload/${id}/${kind}`, headers: { authorization: "Bearer paid" }, query: RECIPE });
+    const bytes = await tone(h.root, courtAction ? 1410 : 1400);
+    const id = sha(bytes), ref = { provider: "upload", mapId: id };
+    assert.equal((await h.upload("paid", bytes)).status, 200);
+    assert.equal((await h.pipeline.processNext())?.ok, true);
+    await h.music.view("paid", "paid", 1);
+    const record = (await h.pipeline.lookup(ref, RECIPE)).record;
+    assert.ok(record);
+    const original = {
+      audio: await h.blobs.get(`library-audio/paid/${id}.ogg`),
+      chart: await h.blobs.get(record.packageBlobKey), raw: await h.blobs.get(record.rawChartsKey),
+      meta: await h.blobs.get(`upload-meta/${id}.json`), entry: await h.social.get("ath#paid", `music#${id}`),
+      package: (await get("package")).body,
+    };
+    const notice = await dmca.receive({ id: courtAction ? "integrated-lawsuit" : "integrated-putback", claimant: { name: "Synthetic claimant", contact: "claimant@example.invalid" },
+      work: "Synthetic fixture only", items: [{ kind: "song", key: `upload:${id}` }] }, "synthetic-operator");
+    await dmca.action(notice.id, "synthetic-operator");
+    const deniedAndRetained = async () => {
+      await assert.rejects(() => h.music.audioUrl("paid", id), { code: "taken_down" });
+      assert.equal((await get("audio")).status, 410);
+      assert.equal((await get("package")).status, 410);
+      assert.equal(await h.blobs.get(`library-audio/paid/${id}.ogg`), null, "old signed URLs cannot read the deleted original key");
+      assert.deepEqual(await h.blobs.get(`dmca-retained/paid/${id}.ogg`), original.audio);
+      assert.deepEqual(await h.blobs.get(record.packageBlobKey), original.chart);
+      assert.deepEqual(await h.blobs.get(record.rawChartsKey), original.raw);
+      assert.deepEqual(await h.blobs.get(`upload-meta/${id}.json`), original.meta);
+    };
+    await deniedAndRetained();
+    const fullCounter = { from: { name: "Synthetic uploader", email: "uploader@example.invalid", address: "123 Fixture Street, Testville, US", phone: "+1 202 555 0100" },
+      material: `Synthetic removed library item upload:${id}`, signature: "Synthetic uploader", jurisdiction: "Federal district court for the district of my US address",
+      statements: { mistakePerjury: true, jurisdictionConsent: true, serviceConsent: true } };
+    const counter = await dmca.counter(notice.id, fullCounter, "synthetic-operator");
+    assert.equal(counter.counter.restoreAfter, "2026-12-17T12:00:00.000Z", "ten weekdays, with both weekends excluded");
+    const copy = forwarded.find((message) => message.to === "claimant@example.invalid");
+    assert.ok(copy);
+    for (const value of [...Object.values(fullCounter.from), fullCounter.material, fullCounter.signature, fullCounter.jurisdiction]) assert.ok(copy.text.includes(value));
+    clock = Date.parse(counter.counter.restoreAfter) - 1;
+    assert.deepEqual(await dmca.run(), { restored: [] }, "not even one millisecond early");
+    await deniedAndRetained();
+    if (courtAction) await dmca.lawsuit(notice.id, { note: "Synthetic filed court-action fixture" }, "synthetic-operator");
+    clock += 1;
+    assert.deepEqual(await dmca.run(), { restored: courtAction ? [] : [notice.id] });
+    if (courtAction) {
+      await deniedAndRetained();
+      assert.equal((await dmca.get(notice.id)).status, "closed");
+      assert.ok((await h.social.get("ath#paid", `music#${id}`)).removalNotices[notice.id]);
+    } else {
+      assert.equal((await dmca.get(notice.id)).status, "restored");
+      assert.equal((await get("audio")).status, 302);
+      assert.equal((await get("package")).status, 200);
+      assert.deepEqual((await get("package")).body, original.package);
+      assert.deepEqual(await h.blobs.get(`library-audio/paid/${id}.ogg`), original.audio);
+      assert.deepEqual(await h.blobs.get(record.packageBlobKey), original.chart);
+      assert.deepEqual(await h.blobs.get(record.rawChartsKey), original.raw);
+      assert.deepEqual(await h.blobs.get(`upload-meta/${id}.json`), original.meta);
+      assert.deepEqual(await h.social.get("ath#paid", `music#${id}`), original.entry);
+      assert.deepEqual((await h.pipeline.lookup(ref, RECIPE)).record, record);
+      assert.deepEqual(await dmca.run(), { restored: [] }, "put-back is not repeated");
+    }
+    assert.equal(await h.pipeline.processNext(), null, "no new upload or generation during removal/put-back");
+  }
 });
 
 test("account-level rights promise is recorded with a time", async () => {

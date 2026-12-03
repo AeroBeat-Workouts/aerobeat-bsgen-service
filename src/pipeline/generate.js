@@ -453,21 +453,25 @@ export function createPipeline(deps) {
      * Remove every cached chart for a map, across all version tiers, and tombstone it
      * so it is never regenerated. Needs a takedown store.
      * @param {{provider: string, mapId: string}} ref
-     * @param {{actor: string, reason: string}} by
+     * @param {{actor: string, reason: string, retain?: boolean}} by
      */
     async takedown(ref, by) {
       if (!takedowns) throw new ServiceError("internal", "takedown store is not configured");
+      ref = earlyRef(ref);
       const records = await catalog.listByMap(ref.provider, ref.mapId);
-      for (const record of records) {
+      // Block reads/generation before touching content. DMCA retains the exact cached
+      // records and bytes; ordinary operator takedowns still delete them.
+      const existing = await takedowns.get(ref.provider, ref.mapId);
+      if (!existing || !by.retain) await takedowns.put(
+        { provider: ref.provider, mapId: ref.mapId, reason: by.reason, actor: by.actor, createdAt: new Date().toISOString() },
+        { removedCharts: records.map((r) => r.chartKey), retained: by.retain === true },
+      );
+      if (!by.retain) for (const record of records) {
         await blobs.delete(record.packageBlobKey);
         if (record.audioBlobKey) await blobs.delete(record.audioBlobKey);
         if (record.rawChartsKey) await blobs.delete(record.rawChartsKey);
         await catalog.deleteChart(record.chartKey);
       }
-      await takedowns.put(
-        { provider: ref.provider, mapId: ref.mapId, reason: by.reason, actor: by.actor, createdAt: new Date().toISOString() },
-        { removedCharts: records.map((r) => r.chartKey) },
-      );
       return { removed: records.length };
     },
 
@@ -475,12 +479,14 @@ export function createPipeline(deps) {
     async isTakenDown(ref) { return Boolean(takedowns && await takedowns.get(ref.provider, ref.mapId)); },
 
     /**
-     * Lift a tombstone. Charts are not restored; the next request regenerates.
+     * Lift a tombstone. Retained records become accessible byte-for-byte; deleted
+     * records regenerate on the next request. Caller must resolve all active holds.
      * @param {{provider: string, mapId: string}} ref
      * @param {{actor: string, reason: string}} by
      */
     async restore(ref, by) {
       if (!takedowns) throw new ServiceError("internal", "takedown store is not configured");
+      ref = earlyRef(ref);
       return { lifted: await takedowns.lift(ref.provider, ref.mapId, by.actor, by.reason) };
     },
 
@@ -490,6 +496,7 @@ export function createPipeline(deps) {
      * @returns {Promise<Uint8Array | null>}
      */
     async fetchDeliveredAudio(record, now = Date.now()) {
+      await assertNotTakenDown(record);
       if (!record.audioBlobKey || !record.audioExpiresAt) return null;
       if (Date.parse(record.audioExpiresAt) <= now) return null;
       return blobs.get(record.audioBlobKey);
@@ -519,6 +526,7 @@ export function createPipeline(deps) {
      * @returns {Promise<Uint8Array | null>}
      */
     async fetchPackage(record) {
+      await assertNotTakenDown(record);
       const bytes = await blobs.get(record.packageBlobKey);
       if (!bytes) return null;
       return record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;
