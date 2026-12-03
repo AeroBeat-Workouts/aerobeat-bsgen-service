@@ -22,7 +22,7 @@ export const STATUS_FLOW = Object.freeze({
 
 /**
  * @typedef {{id: string, title: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number}[],
- *   status: keyof typeof STATUS_FLOW, date?: string, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string}[]}} Playlist
+ *   status: keyof typeof STATUS_FLOW, date?: string, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string, oldTitle?: string, newTitle?: string}[]}} Playlist
  * @typedef {{put: (p: Playlist) => Promise<void>, get: (id: string) => Promise<Playlist | null>, all: () => Promise<Playlist[]>,
  *   setDay: (date: string, id: string | null) => Promise<void>, getDay: (date: string) => Promise<string | null>}} PlaylistStore
  */
@@ -105,6 +105,24 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
       const themeId = typeof /** @type {any} */ (p).themeId === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(/** @type {any} */ (p).themeId) ? /** @type {any} */ (p).themeId : /** @type {any} */ (existing)?.themeId;
       if (/** @type {any} */ (p).themeId !== undefined && !themeId) throw Object.assign(new Error("themeId must be kebab-case, e.g. winter-holidays"), { code: "invalid_request" });
       await store.put({ ...p, ...(themeNotes ? { themeNotes } : {}), ...(themeId ? { themeId } : {}), status: existing?.status ?? "draft", log });
+    },
+
+    /** Rename a reviewed playlist without replacing content or reopening review.
+     * @param {string} id @param {unknown} body @param {string} by */
+    async renameTitle(id, body, by) {
+      const b = /** @type {{title?: unknown} | null} */ (body);
+      if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).length !== 1 || !Object.hasOwn(b, "title") || typeof b.title !== "string") {
+        throw Object.assign(new Error("body must contain only title (a string)"), { code: "invalid_request" });
+      }
+      const title = b.title.trim();
+      if (!title || title.length > 200) throw Object.assign(new Error("title must be 1–200 characters after trimming"), { code: "invalid_request" });
+      const p = await store.get(id);
+      if (!p) throw Object.assign(new Error("no such playlist"), { code: "provider_not_found" });
+      if (!["approved", "derrick_pending", "scheduled"].includes(p.status)) throw Object.assign(new Error(`cannot rename playlist in ${p.status}`), { code: "invalid_request" });
+      if (p.title === title) return p;
+      const updated = { ...p, title, log: [...p.log, { at: new Date(now()).toISOString(), by, from: p.status, to: p.status, reason: "playlist title updated", oldTitle: p.title, newTitle: title }] };
+      await store.put(updated);
+      return updated;
     },
 
     /** Update only themeNotes (any status; it never changes what athletes play). @param {string} id @param {any} tn @param {string} by */
