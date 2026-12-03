@@ -108,7 +108,9 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
     store, today, daily, archive, removedReleased, revisionOriginal,
     /** @param {Playlist} p */
     async recentSongsForCheck(p) {
-      const original = p.revises ? await revisionOriginal(p) : null;
+      // After replacement (or closure), revises is audit history, not an exclusion.
+      const activeCandidate = ["draft", "changes_requested", "submitted", "approved", "derrick_pending"].includes(p.status);
+      const original = p.revises && activeCandidate ? await revisionOriginal(p) : null;
       const all = await store.all();
       return scheduledSongsNear(original ? all.filter((other) => other.id !== original.id) : all, p.id, p.date ? Date.parse(`${p.date}T00:00:00Z`) : now());
     },

@@ -31,6 +31,17 @@ Nonvisual API change: screenshots N/A. Local-built HTTP and AWS command tests ar
 - Evidence: QA native jobs bash-25 (302/302 plus social132/104 and revision18) and bash-27 (HTTP57/57); parent baseline logs /tmp/api-013-revisions-service-check.log (293 before nine new tests) and /tmp/api-013-revisions-http57.log. No counterfactual or emulator/live DynamoDB run is claimed.
 - No installed proof is claimed. Parent Bead remains open for parent review/deployment/installed acceptance. The real Dec 29 candidate remains unapproved and untouched. No production writes, AWS deployment, accounts, notices, or main commits occurred. Vendor coder accidentally created an unused branch in assembly during Bead inspection, then immediately restored main and removed that unused branch without file edits; parent was notified. No outstanding blocker remains within this isolated slice.
 
+## Parent post-swap regression follow-up
+Problem: a retained revision link was treated as an active replacement request after scheduling.
+Observed symptom: parent found POST /v1/admin/playlists/:candidate/check returns400 after a successful swap, rather than a normal report.
+Execution path: handler calls recentSongsForCheck; its unconditional revises branch calls revisionOriginal; that rejects scheduled candidates (and the original is now archived).
+Root cause: the reuse exclusion did not distinguish active candidate association from historical linkage. Existing HTTP coverage stopped before rechecking the scheduled replacement.
+Evidence: playlists.js recentSongsForCheck line111 and revisionOriginal lines101–103; prior HTTP case ended after replacement retention checks. No evidence points to metadata/provider/network failures; they cannot cause this early status rejection.
+Failed approaches: none attempted for this follow-up. Initial implementation assumed every retained revises remained active.
+Corrective action: validate/exclude only for draft, changes_requested, submitted, approved and derrick_pending. Scheduled/archived/rejected/removed links use ordinary scheduledSongsNear. No generalized skip or vendor change.
+Verification test: extend actual post-swap HTTP journey to check the scheduled replacement successfully, then add another scheduled repeat and require its normal failed reuse report. Cover historical statuses and retain strict validation for all five active statuses. Run full service and existing actual HTTP57. Vendor51 need not rerun. Rebuild matching Lambda because service source changes are bundled.
+Verification results: full npm run check303/303 passed (293 baseline plus10 revision cases), including new post-swap actual HTTP20 requests and retained social132/104requests. Retained actual curation HTTP57/57 passed. Logs: /tmp/api-013-revisions-postswap-check.log and /tmp/api-013-revisions-postswap-http57.log. Matching Lambda esbuild and node --check passed with the updated service; ignored artifact SHA25662f6adbc6de80579deaa17bb48c0b4a78d6505a046fc094c208947edc80adb19. Vendor source/tip22a273f unchanged; vendor51 not rerun. No remaining uncertainty within this bounded fix. Parent Bead remains open; no production calls performed. Follow-up is pushed to the same service review branch; final handoff supplies the exact tip.
+
 ## Acceptance record
 Native acceptance_tracker in the owning delegated session tracks required nonvisual keys controlled-association-http, atomic-replacement and aws-single-transaction. Screenshots N/A. These are local-built functional rows, not installed acceptance.
 
