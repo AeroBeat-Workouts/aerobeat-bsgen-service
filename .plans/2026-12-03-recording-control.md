@@ -1,0 +1,37 @@
+# Private recording control slice
+
+Status: approved bounded execution, Bead aerobeat-web-assembly-ejzjm (leave open for parent verification).
+Owner: delegated coder in isolated .backend2-recordings, base 5b25bae. Parent Backend Lead2 owns integration; no deployment authorized.
+
+## Current action
+
+Ready for parent source integration: bounded control/local media slice passes actual Node HTTP and normal repository gates. No installed/product completion claim. Next executable step: parent implements transactional production store and revocable private media composition, wires existing account removal and cleanup jobs, then tests the deployed API/client before pose-worker acceptance. Screenshots N/A for nonvisual service work.
+
+Approved design: ../.form-recording-host/.plans/2026-12-03-form-recording-design.md (read in full). Existing queue plan: .plans/2026-12-03-backend-queue.md. Frozen DTOs and explicit gaps: docs/workout-recordings.md.
+
+## Milestones
+
+1. Complete: read contract, claim Bead, freeze current client-compatible DTOs except required deviceId on start/end. Parent received this integration change before QA.
+2. Complete: domain, optional authenticated handler dependency, local atomic store and private media adapter. Reuses existing BlobStore. Keeps old slot until actual silent ordered video is inspected and stored. No fabricated feedback.
+3. Complete: actual loopback tests, normal npm test/check, focused product QA. Final npm run check365/365 pass, including seven actual HTTP recording tests, seven media tests and seven store tests. Dependencies reused via temporary node_modules symlink; no shared source changed.
+4. Complete source/docs handoff: README and frozen DTO/limit documentation included with explicit owned commit for review/backend2-recordings. Parent retains Bead closure and all deployment authority; production adapters/worker are the next slice.
+
+## Delegation
+
+- Coder19c4b11a-07f7-40b9-9471-757b5d04d6b5 verified running in list_agents; owned atomic local store + seven filesystem tests. Delivered; resumed to own actual HTTP tests only.
+- Coder58197bd5-e374-45b2-a37f-a559c9775686 verified running; owned local media adapter + seven real ffmpeg/ffprobe/revocation tests. Delivered; focused QA/diagnosis pass complete. No active child jobs or product edits remain.
+- Parent owns domain, handler, docs and integration. Children never commit/push or close Bead.
+
+## Validation record
+
+Initial npm check: seams/taxonomy pass;21 existing cases failed because the isolated checkout omitted ignored synthetic test/fixtures/bsgen-two-diff.zip. Exact observed chain: api.test.js compute.run -> unchanged writeFakePackage/copyFile -> ENOENT -> generation_failed500; subsequent cached GET404. Base5b25bae has the same helper and ignored fixture requirement. This was not recording-route execution. Restored the existing synthetic fixture by copying from aerobeat-bsgen-service; no unrelated code or fixture committed. Initial absent fflate resolved by reusing existing installed dependencies. No speculative product fix was attempted.
+
+After restoring fixture: normal npm run check passed363/363 (five actual HTTP recording cases, seven media cases, seven store cases plus existing suites). A test-authoring failure expected nested rather than existing flat error.code; corrected only the assertion. Focused QA found a real missing-side completion deadlock; implemented configurable ten-minute finalization grace. Final normal npm run check passed365/365,0 failures, including both actual HTTP regressions: disappearance after configurable grace and immediate explicit failed-side removal. Test log: /tmp/aerobeat-recordings-grace-check.log. Syntax and git diff --check pass. Seven media cases include revoked pending PUT and failed physical deletion. Under13 cleanup hook is implemented/source-visible; complete production account-removal composition remains unverified and explicitly handed off.
+
+Parent independently reran npm test on the final runtime source:365 passing,0 failing (365cases), log /tmp/backend2-recordings-final-test.log. The temporary dependency symlink is removed before handoff; the existing ignored synthetic ZIP fixture is retained for reruns. No package/lock/dependency source changed.
+
+Native acceptance scope is bounded control/local runtime, row keys control, retention, media; screenshots N/A. This excludes production adapters/pose/installed acceptance rather than falsely counting them as delivered.
+
+## Explicit scope limits
+
+This is source/local-runtime proof, not installed acceptance. No AWS/IAM/deploy/notifications/paid AI/customer video or live identities touched. Local store serializes one process; production requires equivalent atomic snapshot transaction. Local media URLs are five-minute bearer capabilities and revoked before cleanup. A production S3 adapter needs actual immediate revocation semantics, not ordinary long-lived presigned URLs. Pose worker and operational scheduled cleanup remain integration seams; no fake ready status or metrics.

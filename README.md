@@ -199,6 +199,22 @@ multi-version corpus retention, playlist and batch endpoints. Those need Derrick
 See `aerobeat-docs/docs/architecture/generated-chart-service-api.md` for the client
 contract.
 
+## Private workout recording control (local reference)
+
+`src/domain/workout-recordings.js` and optional `createApi({recordings})` provide
+same-account recording setup/control, one or two consenting cameras, server Pro
+creation, three retained slots and private deletion/playback. A replacement keeps
+its old slot until ordered silent video has been inspected and stored. The local
+adapter reuses BlobStore and real ffprobe; test video is generated synthetically
+with ffmpeg. No video enters numeric Capture Data.
+
+This is **not deployed Form Tips acceptance**. Feedback explicitly reports analysis
+unavailable; there is no pose worker or invented metric. Production transactional
+storage, media access/revocation, scheduled cleanup and account-removal composition
+still need integration. Limits are conservative configurable operational defaults,
+not product-approved allowances. See `docs/workout-recordings.md` for frozen DTOs,
+local runtime seams, deletion semantics and the next executable integration step.
+
 ## Setting up a GPU worker host
 
 From a DSH host (not a Spark): `ops/setup-gpu-worker.sh derrick@<host> [dir]`.
