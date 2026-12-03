@@ -1,7 +1,9 @@
 // CPU-only replay of an existing generated archive through the actual service.
 // This runs the real original-PCM analyzer, gate, converter, strip/store/cache path.
 // It does NOT invoke model inference or assert that replay charts match the source.
-// Usage: node scripts/check-musical-export.js AUDIO ZIP BSGEN_ROOT PYTHON VENDOR_ROOT OUT [LEAD]
+// Usage: node scripts/check-musical-export.js AUDIO ZIP BSGEN_ROOT PYTHON VENDOR_ROOT OUT [LEAD] [HISTORICAL_MANIFEST]
+// A retained manifest supplies the historical source identity/lead. The caller
+// must pair it with its matching original and charts; this never runs inference.
 import assert from "node:assert/strict";
 import { copyFile, mkdir, writeFile, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -14,16 +16,19 @@ import { createLocalQueueStore } from "../src/local/queue-store.js";
 import { createAeroBeatGate } from "../src/pipeline/beatsaver-gate.js";
 import { sha256 } from "../src/pipeline/manifest.js";
 import { MANIFEST_ENTRY } from "../src/client/assemble.js";
-const [audio, zip, bsgenRoot, python, vendorRoot, output, leadInput = "1.75"] = process.argv.slice(2);
+const [audio, zip, bsgenRoot, python, vendorRoot, output, leadInput = "1.75", historicalManifestPath] = process.argv.slice(2);
+const historical = historicalManifestPath ? JSON.parse(await readFile(historicalManifestPath, "utf8")) : null;
 if (![audio, zip, bsgenRoot, python, vendorRoot, output].every(Boolean)) throw new Error("required: AUDIO ZIP BSGEN_ROOT PYTHON VENDOR_ROOT OUT [LEAD]");
-const lead = Number(leadInput);
+const lead = historical?.edits?.leadSeconds ?? Number(leadInput);
 assert.ok(Number.isFinite(lead) && lead > 0 && lead <= 10);
 const out = resolve(output);
 await mkdir(out, { recursive: true });
 const analyzer = createLocalComputeRunner({ bsgenRoot: resolve(bsgenRoot), python: resolve(python), device: "cpu" });
 const events = [];
 const blobs = createLocalBlobStore({ root: join(out, "blobs") });
-const digest = sha256(new Uint8Array(await readFile(audio)));
+// Optional retained manifest preserves the genuine source identity and actual
+// historical alignment; otherwise this remains the explicit controlled replay.
+const digest = historical?.source?.archiveSha256 ?? sha256(new Uint8Array(await readFile(audio)));
 const pipeline = createPipeline({
   blobs, catalog: createLocalCatalogStore({ root: join(out, "catalog") }),
   queue: createLocalQueueStore({ root: join(out, "queue") }),
@@ -44,7 +49,7 @@ const pipeline = createPipeline({
   gate: createAeroBeatGate({ vendorRepoPath: resolve(vendorRoot) }),
   workDir: join(out, "work"), converter: { converterVersion: "musical-cpu-replay-v1", profileHash: "default" },
 });
-const ref = { provider: "beatsaver", mapId: "musical-cpu-replay" };
+const ref = { provider: "beatsaver", mapId: historical?.source?.mapId ?? "musical-cpu-replay" };
 const recipe = { bsgenVersion: "archive-replay", weightsHash: "not-inference", stars: [3] };
 const result = await pipeline.generate(ref, recipe);
 const bundleBytes = await pipeline.fetchPackage(result.record);
@@ -72,7 +77,7 @@ assert.deepEqual(await pipeline.fetchPackage(cached.record), bundleBytes);
 assert.deepEqual(events, ["actual-original-PCM-analysis", "existing-archive-replay-NOT-model-inference"]);
 await writeFile(join(out, "converted.json"), bundleBytes);
 await writeFile(join(out, "audio-manifest.json"), JSON.stringify(manifest, null, 2));
-const summary = { evidence: "actual CPU analyzer and service export; existing archive replay, controlled lead; NOT model inference or installed acceptance",
+const summary = { evidence: `actual CPU analyzer and service export; existing archive replay, ${historical ? "matching retained source identity and historical manifest lead" : "controlled lead"}; NOT model inference or installed acceptance`,
   events, alignedPoints, timing: analysis.timing, sections: analysis.sections.length, drops: analysis.drops.length,
   firstDrop: analysis.drops[0] ?? null, record: result.record, cacheHit: cached.skipped,
   noSongInRaw: true, manifestPath: join(out, "audio-manifest.json") };
