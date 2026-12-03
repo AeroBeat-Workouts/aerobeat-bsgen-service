@@ -1,10 +1,10 @@
 # Receive public copyright notices for operator review
 
-Owner: DMCA Task Lead session-8f8f563e-547b-49b1-ab48-49ff357f5109; Bead aerobeat-web-assembly-mocm in game repo. Approved Coordinator native goal at22:02 December2, refined22:05. Parent plan: website .plans/2026-12-02-public-dmca-submission.md. Branch dmca-notice-id retains completed d35e2a5 notice-ID content and merges current main53880f6 (plan-only atop installed3af17e0). No publisher-owned files/worktrees are modified.
+Owner: DMCA Task Lead session-8f8f563e-547b-49b1-ab48-49ff357f5109; Bead aerobeat-web-assembly-mocm in game repo. Approved Coordinator native goal at22:02 December2, refined22:05. Parent plan: website .plans/archive/2026-12-02-public-dmca-submission.md. Branch dmca-notice-id retains completed d35e2a5 notice-ID content and merges current main53880f6 (plan-only atop installed3af17e0). No publisher-owned files/worktrees are modified.
 
 ## Next executable check
 
-Source is implemented and the final existing suite passes234/234; syntax/diff checks pass. Next, hand the scoped source commit to the publisher for Coordinator/Release-cleared integration/deployment. Then perform an unmocked synthetic public form submission, authenticated operator read and closure with retained audit. No public/installed acceptance is claimed yet. The public browser never receives admin credentials; existing ordinary reports remain separate.
+Complete: source234/234 and syntax/diff checks passed; publisher integrated only the scoped567d5ab patch through370fb70 into installed service39d501bc2443bbc3853b9b5e282dc98304da68a6 after explicit Coordinator clearance December3. Website0aec7ab actual public browser anonymously loaded the released locator (daily-2026-12-03, four songs) and submitted one clearly synthetic notice, n-20261203-417471, receiving201 with server ID/received status only. Pico operator GET reviewed every legal field and exact statement; POST/reject closed it with a labeled reason; fresh GET confirms statusclosed, rejected audit and retained legal fields. No resolution, action, tombstone or DELETE was called. Browser/admin credentials never mixed. Evidence and three inspected public PNGs are in website evidence/public-dmca/installed; owning native acceptance session records5/5 required rows at site-0aec7ab_api-39d501b. Older reader history on this branch was not deployed wholesale. No game redeploy.
 
 ## Minimal change
 
