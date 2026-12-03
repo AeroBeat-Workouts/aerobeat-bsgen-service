@@ -1,0 +1,140 @@
+// @ts-check
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { suite, test } from "../scripts/run-tests.js";
+import { createApi } from "../src/api/handler.js";
+import { createGhosts, GHOST_MAX_BYTES } from "../src/domain/ghosts.js";
+import { createLocalBlobStore } from "../src/local/blob-store.js";
+import { createLocalSocialStore } from "../src/local/settings-picks.js";
+import { createLocalPrivateFiles } from "../src/local/private-files.js";
+import { createFriendGraph } from "../src/domain/friend-graph.js";
+import { createFriends } from "../src/domain/friends.js";
+import { cameraGhostBytes, xrGhostBytes } from "./helpers/ghost-fixtures.js";
+
+suite("Ghosts loopback HTTP, private PUT/read and current Friends");
+const compatibleIdentity = { package: "synthetic-package", variant: "original", chart: "Expert", mode: "flow", ruleset: "v1", recipe: "r1", mapHash: "synthetic-map", scoreIdentityHash: "synthetic-score", modifiers: [], inputKind: "camera", gameSetup: { equipment: "wrist" } };
+async function boundary(run) {
+  const root = await mkdtemp(join(tmpdir(), "ghosts-http-"));
+  const social = createLocalSocialStore({ root }), blobs = createLocalBlobStore({ root: join(root, "blobs") });
+  const graph = createFriendGraph({ social }), friends = createFriends({ social });
+  let clock = Date.now(), origin;
+  const identities = { owner: { subject: "owner", tier: "paid", verified: true }, friend: { subject: "friend", tier: "paid", verified: true }, free: { subject: "free", tier: "free", verified: true }, stranger: { subject: "stranger", tier: "paid", verified: true }, admin: { subject: "friend", tier: "admin", verified: true } };
+  const files = createLocalPrivateFiles({ blobs, origin: () => origin, now: () => clock });
+  const ghosts = createGhosts({ social, blobs, files, graph });
+  const api = createApi({ pipeline: /** @type {any} */ ({}), ghosts, graph, friends, resolveIdentity: async token => identities[token] ?? null });
+  const server = createServer(async (req, res) => {
+    try {
+      if (await files.handle(req, res)) return;
+      let raw = ""; for await (const chunk of req) raw += chunk;
+      const out = await api.handle({ method: req.method, path: req.url, headers: /** @type {any} */ (req.headers), body: raw ? JSON.parse(raw) : undefined });
+      res.writeHead(out.status, { "content-type": "application/json", ...out.headers }); res.end(JSON.stringify(out.body));
+    } catch (e) { res.writeHead(500); res.end(String(e)); }
+  });
+  try {
+    await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    origin = `http://127.0.0.1:${/** @type {any} */ (server.address()).port}`;
+    const call = async (method, path, token = "owner", body) => {
+      const r = await fetch(origin + path, { method, headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+      return { status: r.status, body: await r.json(), cache: r.headers.get("cache-control") };
+    };
+    for (const id of ["owner", "friend", "free", "stranger"]) assert.equal((await call("PUT", "/v1/me/age", id, { month: 1, year: 1990 })).status, 200);
+    for (const id of ["friend", "free"]) {
+      const owner = await friends.get("owner");
+      await graph.request(id, { code: owner.code }); await graph.accept("owner", id);
+    }
+    const create = async (bytes = cameraGhostBytes(), changes = {}) => {
+      const body = { requestId: "run-1", shareWithFriends: true, completed: true, format: "aerobeat/play_movement_recording", schemaVersion: 2, byteSize: bytes.length, compatibleIdentity, score: 123, ...changes };
+      const r = await call("POST", "/v1/ghosts", "owner", body);
+      return { ...r, bytes, request: body };
+    };
+    await run({ call, create, social, graph, friends, blobs, identities, advance: ms => { clock += ms; } });
+  } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await rm(root, { recursive: true, force: true }); }
+}
+const path = id => `/v1/ghosts/${id}`;
+const find = (call, token = "friend", identity = compatibleIdentity) => call("POST", "/v1/friends/ghosts/find", token, { compatibleIdentity: identity });
+async function uploadComplete(call, created) {
+  assert.equal(created.status, 201);
+  assert.equal((await fetch(created.body.uploadUrl, { method: "PUT", body: created.bytes })).status, 200);
+  const r = await call("POST", path(created.body.ghostId) + "/complete");
+  assert.equal(r.status, 200, JSON.stringify(r.body)); return created.body.ghostId;
+}
+
+test("owner uploads real camera bytes; only current paid/admin compatible Friends find and read", async () => boundary(async ({ call, create, graph, social, identities }) => {
+  const c = await create(); assert.equal(c.status, 201); const id = c.body.ghostId;
+  assert.equal((await find(call)).body.ghosts.length, 0);
+  assert.equal((await call("GET", path(id))).status, 404);
+  assert.equal((await call("POST", path(id) + "/complete", "friend")).status, 404);
+  assert.equal((await call("POST", path(id) + "/complete")).status, 400);
+  await uploadComplete(call, c);
+  const found = await find(call); assert.equal(found.cache, "private, no-store"); assert.equal(found.body.ghosts[0].ghostId, id); assert.equal(found.body.ghosts[0].score, 123); assert.equal(found.body.ghosts[0].downloadUrl, undefined);
+  assert.equal((await find(call, "admin")).body.ghosts.length, 1);
+  assert.equal((await find(call, "free")).status, 403);
+  assert.equal((await find(call, "stranger")).body.ghosts.length, 0);
+  for (const token of ["free", "stranger"]) assert.ok([403, 404].includes((await call("GET", path(id), token)).status));
+  const read = await call("GET", path(id), "friend"); assert.equal(read.status, 200); assert.deepEqual(read.body.compatibleIdentity, compatibleIdentity);
+  assert.deepEqual(Buffer.from(await (await fetch(read.body.downloadUrl)).arrayBuffer()), c.bytes);
+  // A pending PUT grant cannot mutate the separate, already-validated published object.
+  const replacement = Buffer.alloc(c.bytes.length, 1);
+  assert.equal((await fetch(c.body.uploadUrl, { method: "PUT", body: replacement })).status, 200);
+  assert.deepEqual(Buffer.from(await (await fetch(read.body.downloadUrl)).arrayBuffer()), c.bytes);
+  for (const key of Object.keys(compatibleIdentity)) {
+    const changed = { ...compatibleIdentity, [key]: key === "modifiers" ? ["different"] : key === "gameSetup" ? { equipment: "different" } : key === "inputKind" ? "xr" : "different" };
+    assert.equal((await find(call, "friend", changed)).body.ghosts.length, 0, key);
+  }
+  const p = await social.getProfile("owner"); await social.putProfile("owner", { ...p, enabled: false });
+  assert.equal((await find(call)).body.ghosts.length, 0); assert.equal((await call("GET", path(id), "friend")).status, 404);
+  assert.equal((await call("GET", path(id))).status, 200, "own read survives Friends off");
+  await social.putProfile("owner", p);
+  const friendProfile = await social.getProfile("friend");
+  await social.putProfile("friend", { ...friendProfile, ageBand: null });
+  assert.equal((await find(call)).status, 403); assert.equal((await call("GET", path(id), "friend")).status, 404);
+  await social.putProfile("friend", { ...friendProfile, enabled: false });
+  assert.equal((await find(call)).status, 403); assert.equal((await call("GET", path(id), "friend")).status, 404);
+  await social.putProfile("friend", friendProfile);
+  identities.friend.tier = "free"; assert.equal((await call("GET", path(id), "friend")).status, 403); identities.friend.tier = "paid";
+  await graph.remove("friend", "owner"); assert.equal((await find(call)).body.ghosts.length, 0); assert.equal((await call("GET", path(id), "friend")).status, 404);
+}));
+
+test("withdrawal denies new access; downgrade keeps own read/delete; prior private URL expires normally", async () => boundary(async ({ call, create, identities, advance }) => {
+  const c = await create(), id = await uploadComplete(call, c);
+  const issued = (await call("GET", path(id), "friend")).body.downloadUrl;
+  identities.owner.tier = "free";
+  assert.equal((await call("GET", path(id))).status, 200);
+  assert.equal((await call("DELETE", path(id), "friend")).status, 404);
+  assert.equal((await call("DELETE", path(id))).status, 200);
+  assert.equal((await call("DELETE", path(id))).status, 200);
+  assert.equal((await find(call)).body.ghosts.length, 0);
+  for (const token of ["owner", "friend"]) assert.equal((await call("GET", path(id), token)).status, 404);
+  assert.equal((await call("POST", path(id) + "/complete")).status, 404);
+  assert.equal((await create()).status, 404, "retry cannot reverse withdrawal");
+  assert.equal((await fetch(issued)).status, 200); advance(3600_000); assert.equal((await fetch(issued)).status, 403);
+}));
+
+test("explicit consent, age/enabled, exact size and supported numeric completed bytes are enforced", async () => boundary(async ({ call, create, social }) => {
+  assert.equal((await call("POST", "/v1/ghosts", null, {})).status, 401);
+  for (const change of [{ shareWithFriends: false }, { shareWithFriends: undefined }, { completed: false }, { format: "video/mp4" }, { byteSize: GHOST_MAX_BYTES + 1 }, { compatibleIdentity: { ...compatibleIdentity, mapHash: undefined } }, { compatibleIdentity: { ...compatibleIdentity, modifiers: ["z", "a"] } }]) assert.equal((await create(undefined, change)).status, 400);
+  const p = await social.getProfile("owner"); await social.putProfile("owner", { ...p, enabled: false }); assert.equal((await create()).status, 403);
+  await social.putProfile("owner", { ...p, ageBand: null }); assert.equal((await create()).body.code, "age_required"); await social.putProfile("owner", p);
+  const bad = await create(gzipSync(Buffer.from("not numeric movement")), { requestId: "bad-media" });
+  assert.equal((await fetch(bad.body.uploadUrl, { method: "PUT", body: bad.bytes })).status, 200);
+  assert.equal((await call("POST", path(bad.body.ghostId) + "/complete")).status, 400);
+  assert.equal((await find(call)).body.ghosts.length, 0);
+  const c = await create(); assert.equal((await fetch(c.body.uploadUrl, { method: "PUT", body: c.bytes.subarray(1) })).status, 400);
+  await uploadComplete(call, c);
+  assert.equal((await create(undefined, { score: 124 })).status, 400, "id retry cannot change source score");
+  assert.equal((await call("POST", path(c.body.ghostId) + "/complete")).status, 200);
+}));
+
+test("XR numeric upload passes same private HTTP flow and stays input-incompatible with camera", async () => boundary(async ({ call, create }) => {
+  const identity = { ...compatibleIdentity, inputKind: "xr" };
+  const c = await create(xrGhostBytes(), { requestId: "xr-run", format: "aerobeat-xr-capture", schemaVersion: 1, compatibleIdentity: identity });
+  const id = await uploadComplete(call, c);
+  assert.equal((await find(call)).body.ghosts.length, 0);
+  assert.equal((await find(call, "friend", identity)).body.ghosts[0].ghostId, id);
+  const r = await call("GET", path(id), "friend"); assert.equal(r.status, 200);
+  assert.deepEqual(Buffer.from(await (await fetch(r.body.downloadUrl)).arrayBuffer()), c.bytes);
+}));

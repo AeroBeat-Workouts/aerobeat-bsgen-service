@@ -1,0 +1,42 @@
+# Current-Friends numeric ghosts backend
+
+Status: complete backend slice; approved scope, Bead aerobeat-web-assembly-7s3p.1.
+Approval: Coordinator43415 relayed Derrick approval17:48 ET December3; source proposal in sibling .ghosts-design-plan/.plans/2026-12-03-ghost-sharing-proposal.md.
+
+## Current action
+Backend domain/API and local private upload/read boundary passed normal npm run check:372passing,0failing, including real loopback HTTP with synthetic camera/XR bytes. Next: parent integrates this review branch and composes production S3/Dynamo, then deployment6364 and real installed acceptance. No live customer data, AWS operations or new identities were used.
+
+## Scope
+Per-run explicit consent; supported completed numeric camera v2 JSONL gzip and XR v1 binary gzip only. Current approved Friends, valid age and enabled Friends; actual paid/admin tier to consume. Owner read/withdraw remains available after downgrade. Exact compatibility across package, variant, chart, mode, ruleset, recipe, mapHash, scoreIdentityHash, sorted modifiers, inputKind and gameSetup. No leaderboard, diagnostic captures, video/audio, new account/friend tier, signatures or anti-cheat.
+
+## Tasks
+1. Inspect real formats and send DTO to parent: done.
+2. Domain, optional createApi routes and local private files seam: done.
+3. Existing runner format tests and loopback private PUT/read authorization regressions: done.
+4. README contract, check, explicit-file commit and push HEAD:refs/heads/review/backend2-ghosts: done in backend delivery commit.
+
+Ordinary format coder77b6fb42-2548-4380-9a0a-260b955d008d verified running by list_agents; owns ghost-format.js and its fixtures/tests only. Parent owns domain/API/local composition/HTTP tests/docs/integration. No separate auditor or new proof framework.
+
+## Evidence
+Native acceptance owner session fd9f091f-71f8-4f43-a97a-a95ef6062c20; required rows: ghost-numeric-finalization, ghost-current-friends, ghost-withdraw. Screenshot N/A: nonvisual API boundary. Local-built proof only; installed/public acceptance explicitly not claimed. No additional visual gates apply.
+
+## Design decisions
+Use existing social store and graph; ghost-specific object namespace and consent records. Pending uploads never appear in find/read. Finalization reads actual bytes and copies validated data to a separate published key, so an unexpired upload PUT cannot replace the published recording. Withdrawal is a separate persistent marker; completing/retrying never restores withdrawn consent. Existing one-hour private URLs are honored: withdrawal prevents new authorization, not use of previously issued URLs before expiry or recall of downloaded data.
+
+## Debugging record
+Problem: normal npm run check initially failed outside the ghost slice.
+Observed symptom: first missing fflate dependency; after npm ci,351passing/21failing including pipeline ENOENT copying test/fixtures/bsgen-two-diff.zip.
+Expected: existing generation fixtures load before pipeline assertions.
+Execution path: API tests -> pipeline -> fake compute -> test/helpers/fake-package.js copyFile -> missing ignored fixture -> generation500/cache404.
+Root cause: isolated worktree lacks installed dependencies and ignored shared test fixture, not changed ghost routes. Evidence: new24ghost cases passed; failing traces point to unchanged helper fixture path. Alternative regression hypothesis contradicted by routes being optional and unrelated source unchanged.
+Failed approach: running full suite without initializing worktree assets. No speculative code changes made.
+Corrective action: npm ci --ignore-scripts; copied existing owned service fixture read-only into this worktree's ignored test/fixtures directory.
+Verification: rerun normal npm run check. No fixture generation, other-worktree edits, or gate changes.
+Remaining uncertainty: none in this bounded local slice. Final normal run passed372/372.
+
+## Results
+Final `npm run check`:372passing,0failing (including20format cases and4real loopback HTTP ghost cases); seam/taxonomy checks pass. Log: /tmp/backend2-ghosts-check-final.log. Format coder confirmed both fixture byte streams parse via real assembly readers and actual XR recorder output passes validation. Required backend acceptance3/3 local-built; screenshot N/A, nonvisual HTTP. No installed or AWS proof is claimed.
+
+Production integration remains parent-owned: compose createGhosts with existing social/graph/blobs/private files and inject createApi({ghosts}); use actual current account tiers, size-locked PUT and one-hour private URLs. The validator mirrors supported numeric schemas while preserving opaque configuration/calibration; it is not media-content scanning, scoring verification or provenance. No extra frame-count or expanded XR size gate was introduced. XR keeps the existing reader's whole-buffer expansion behavior; normal compressed10MiB upload cap applies. Parent owns storage lifecycle and account erasure wiring, which this bounded API does not claim to deploy.
+
+Delivery: explicit10-file backend commit pushed as HEAD:refs/heads/review/backend2-ghosts; no foreign dirty files staged, no other worktree changed. Owning Bead closure records the exact commit. Approved proposal remains in its owning integration tree rather than being modified here.
