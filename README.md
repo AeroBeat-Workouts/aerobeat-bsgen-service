@@ -251,7 +251,7 @@ injected `email.send(to, subject, text, unsubscribeUrl, html)` adapter. A perman
 `email_suppressed` result drops that row; other provider errors retain it for retry.
 The AWS adapter checks SES bounce/complaint suppression before every send.
 
-## Ordinary reports and Friends conduct (review candidate)
+## Ordinary reports and Friends conduct
 
 `POST /v1/reports` accepts anonymous content reports as well as the existing
 signed-in `{athlete, reason}` safety report. Content reports use:
@@ -294,10 +294,54 @@ Handle filtering uses the pinned449-entry MIT English dataset and exact candidat
 policy documented in `src/data/handle-filter/README.md`; the complete upstream
 license is retained. Reserved service identities remain a separate existing rule.
 
-Local validation: `npm run check` includes actual loopback HTTP through the product
-handler/domain/file stores in `test/reports-moderation-http.test.js`. Synthetic
-local identities and historical profile fixtures are not public/installed proof.
-Deployment and public acceptance belong to the API owner after review.
+Local validation: `npm run check` passed269/269, including132 checks over104 actual
+loopback requests through the product handler/domain/file stores. This is source-runtime
+proof, not installed acceptance.
+
+Installed proof on December3 used the API owner's cleared service
+`f088ab941e7b7bab53c8ac63f6d62bae71f035bd`, vendor
+`be2fc958117616db31f269008e4e7ff90648c74d`, template58 (owner guard244/244):
+
+- Report/moderation HTTP:152 successful checks over111 requests. A script-only
+  object-key-order assertion was corrected with fresh fixtures; failed evidence retained.
+- Actual unchanged public client3f2cd84:53 checks,28 runner and79 browser API requests.
+  Real mouse Report, actual safe replacement and restricted Send request all passed.
+- Explicit reporter abuse:36 checks/21 requests. Only its actual reporter received
+  one strike/warning; the target's profile and inbox stayed unchanged.
+- Installed filter:12 checks/5 requests. Before first assignment, profanity produced
+  the exact filter error without starting cooldown; Scunthorpe was accepted.
+- Independent public website form:24/24, one browser POST and five direct API calls,
+  including real admin read/close and cleanup. Website proof is committed at11a6868.
+
+All owned Cognito fixtures and registered Dynamo keys were deleted and read-confirmed
+absent. Counters include already-absent registered keys, not just pre-existing rows.
+No global settings, foreign users, dispatch or copyright standing changed. No upload
+success is claimed. Actual logs/results remain under `.tmp/evidence/`; the owning plan
+names each run. Three parent-inspected first-candidate screenshots and their manifest
+are retained in `test/evidence/reports-moderation-2026-12-03/`. They are functional
+witnesses, not approved designs or pixel-diff passes. Legacy status-text clipping is
+nonblocking follow-up da54-43c; the rare conditional-profile-write race is da54-fpn.
+
+The real runner is `scripts/e2e-reports-moderation-public.mjs`. It uses genuine issued
+Cognito identities and protects admin review with the owned canonical tier, not mocked
+claims or Cognito groups. Commands require the explicit owned-fixture approval below;
+only run against the API owner's cleared target.
+The pin recorded by this runner is owner-supplied, not independently read deployment
+metadata. Choose one mode; with no mode it runs the report/moderation HTTP suite:
+
+```sh
+export AWS_PROFILE=aerobeat AWS_REGION=us-east-1 AEROBEAT_OWNED_ADMIN_BOOTSTRAP=1
+# Each line is a separate mode, not a reason to rerun the entire suite.
+AEROBEAT_REPORTER_ABUSE_ONLY=1 node scripts/e2e-reports-moderation-public.mjs
+AEROBEAT_HANDLE_FILTER_ONLY=1 node scripts/e2e-reports-moderation-public.mjs
+AEROBEAT_REPORTS_UI=1 AEROBEAT_E2E_BROWSER_WS="$ASSIGNED_WS" node scripts/e2e-reports-moderation-public.mjs
+```
+
+UI mode connects only to the explicitly assigned existing software browser; it never
+launches or falls back locally. Secure a fresh coordinated window before using it.
+The completed Spark-B browser, scope, port, profile and tunnel were verified stopped;
+its native claim was released early at10:49. Birthday/privacy-new-client acceptance
+still awaits Integration's separate published0.1.3 target. Email/SMS remainOFF.
 
 ## Copyright notices (DMCA)
 

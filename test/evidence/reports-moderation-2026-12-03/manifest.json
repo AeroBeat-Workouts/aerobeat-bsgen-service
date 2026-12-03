@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-03",
+  "status": "first candidates; functional witnesses, not approved design or golden passes",
+  "url": "https://www.aerobeat-workouts.com/review/integration/",
+  "scope": "Unchanged installed legacy moderation client with the new backend. Not birthday/privacy-new-client acceptance.",
+  "viewport": "1280x720",
+  "actualUi": {
+    "webAssembly": "3f2cd84",
+    "webApi": "3789129",
+    "frutigerAqua": "39234ac",
+    "asset": "integration-B1XsFaTu.js",
+    "assetSha256": "93671a1bf1f6c93d93b3a8a4492f7d2ca539b94d3eeb6ecba137faa41823a23e"
+  },
+  "installedApi": {
+    "service": "f088ab941e7b7bab53c8ac63f6d62bae71f035bd",
+    "vendor": "be2fc958117616db31f269008e4e7ff90648c74d",
+    "template": 58,
+    "authority": "API-owner supplied/cleared installed pin; final deploy guard244/244, not independently read by this runner"
+  },
+  "test": {
+    "entrypoint": "scripts/e2e-reports-moderation-public.mjs with AEROBEAT_REPORTS_UI=1",
+    "checks": 53,
+    "runnerHttpRequests": 28,
+    "browserApiRequests": 79,
+    "result": "pass",
+    "pageJavaScriptErrors": 0,
+    "evidenceDirectory": ".tmp/evidence/reports-1796312502056-cf751012",
+    "cleanup": "Final3 owned Cognito users and58 explicit Dynamo keys deleted/read absent, own partitions empty, errors[]. All prior UI attempts also cleaned:15 Cognito and181 explicit key operations overall. Flags false unchanged."
+  },
+  "states": [
+    {
+      "state": "moderation-report-selector",
+      "file": "candidates/moderation-report-selector.png",
+      "expected": "Real mouse opens Report and selects Offensive handle; actual POST201/minimal legacy receipt; snapshot matches original handle/generation.",
+      "sha256": "7991952a859e5da828f3d1c776db232e9d8299c197773caded1eb412c27dd9d8"
+    },
+    {
+      "state": "moderation-safe-replacement",
+      "file": "candidates/moderation-safe-replacement.png",
+      "expected": "Actual admin uphold resets original to athlete#5042 with one strike; real API refresh/tab clicks show athlete rather than the offensive name. Legacy display omits discriminator.",
+      "sha256": "3a8fc1105b71db4887db2886022ebe1162842ab8303bda770bc8705d5345102a"
+    },
+    {
+      "state": "moderation-restricted-request",
+      "file": "candidates/moderation-restricted-request.png",
+      "expected": "Actual third confirmed strike restricts only Friends. Real mouse keypad/Send request returns403 forbidden_tier; actual restriction inbox notice verified.",
+      "sha256": "1af10c4c08026770dd87689f5658db85b5c5ac607c1d7fcd5170f6086c657b75"
+    }
+  ],
+  "residual": "Legacy status heading clips the long restriction note and has low contrast. Core restriction reason remains visible; complete HTTP response is retained in raw evidence. Nonblocking follow-up da54-43c recommends fixing the new presenter, not hotpatching the legacy bundle.",
+  "comparison": "No approved or prior candidate baseline exists for these three states. No self-comparison, baseline repin, visual approval or pixel-diff pass is claimed. Parent opened all three genuine captures.",
+  "browserCleanup": "Parent verified actual dgx-spark-b scope, PID1203546, port9453, own browser processes and /tmp/aerobeat-ce35-reports-20261203-1015 absent at10:48 ET. Launcher job58 exit0; tunnel64 stopped/collected. Native claim d0ebb001650a43369048c7ed22fb7936 released10:49; Center notified before11:00. Read-only retained runtime untouched."
+}
