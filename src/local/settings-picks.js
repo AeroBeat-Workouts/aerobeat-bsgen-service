@@ -5,7 +5,12 @@
 // Picks: the first time an athlete picks a song; replays are free, so only firsts count.
 
 import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+
+// All playlist mutations for one local file share this process-local seam.
+/** @type {Map<string, Promise<void>>} */
+const playlistWrites = new Map();
 
 /** Defaults (Derrick, 2026-11-30). Overridden per key by stored settings. */
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -70,15 +75,32 @@ export function createLocalPickStore({ root, now = Date.now }) {
 
 /** Local PlaylistStore. @param {{root: string}} o */
 export function createLocalPlaylistStore({ root }) {
-  const f = loader(join(root, "playlists.json"));
+  const file = resolve(root, "playlists.json");
+  const f = loader(file);
+  /** @param {(d: any) => void} change */
+  function mutate(change) {
+    const result = (playlistWrites.get(file) ?? Promise.resolve()).then(async () => { const d = await f.load(); change(d); await f.save(d); });
+    playlistWrites.set(file, result.then(() => {}, () => {}));
+    return result;
+  }
   return {
     /** @param {any} p */
-    async put(p) { const d = await f.load(); d[`p:${p.id}`] = p; await f.save(d); },
+    async put(p) { await mutate((d) => { d[`p:${p.id}`] = p; }); },
+    /** One snapshot-conditional file replacement publishes all three changes together.
+     * @param {{candidate: any, original: any, scheduled: any, archived: any, date: string}} change */
+    async atomicReplace({ candidate, original, scheduled, archived, date }) {
+      await mutate((d) => {
+        if (candidate.id === original.id || candidate.status !== "derrick_pending" || candidate.revises !== original.id || original.status !== "scheduled" || candidate.date !== date || original.date !== date || d[`d:${date}`] !== original.id || !isDeepStrictEqual(d[`p:${candidate.id}`], candidate) || !isDeepStrictEqual(d[`p:${original.id}`], original)) throw Object.assign(new Error("stale playlist replacement"), { code: "invalid_request" });
+        d[`p:${candidate.id}`] = scheduled;
+        d[`p:${original.id}`] = archived;
+        d[`d:${date}`] = candidate.id;
+      });
+    },
     /** @param {string} id */
     async get(id) { return (await f.load())[`p:${id}`] ?? null; },
     async all() { return Object.entries(await f.load()).filter(([k]) => k.startsWith("p:")).map(([, v]) => v); },
     /** @param {string} date @param {string | null} id */
-    async setDay(date, id) { const d = await f.load(); if (id) d[`d:${date}`] = id; else delete d[`d:${date}`]; await f.save(d); },
+    async setDay(date, id) { await mutate((d) => { if (id) d[`d:${date}`] = id; else delete d[`d:${date}`]; }); },
     /** @param {string} date */
     async getDay(date) { return (await f.load())[`d:${date}`] ?? null; },
   };

@@ -410,3 +410,45 @@ What athletes see:
 - `GET /v1/inbox` lists messages; `POST /v1/inbox/:id/read` marks one read.
 
 Settings: `dmca.strikeLimit` (3), `dmca.strikeWindowDays` (365), `dmca.counterBusinessDays` (10), `dmca.replacementGapDays` (14).
+
+## Controlled playlist revisions (isolated review)
+
+`PUT /v1/admin/playlists/:candidate/revision` accepts exactly
+`{revises: "originalId", reason: "operator explanation"}`. Existing admin identity
+and `x-aerobeat-actor` audit conventions apply. Reason is trimmed, nonempty and at
+most 2000 characters. Candidate and original must be distinct. The active,
+non-scheduled candidate must already have the same valid calendar date as a future
+scheduled original, and the original must still own that calendar day. Missing
+candidate returns 404; invalid association/body/status returns 400 without writes.
+Only `revises` and one appended audit entry change. Content, checks, review history
+and status remain intact. Repeating the same valid association is a no-op.
+
+Draft creation/replacement rejects supplied `revises` or `replacedBy`; omitting them
+preserves the controlled association. `/check` revalidates current association and
+calendar ownership, then excludes **only that original** from the 84-day song reuse
+check. Every other scheduled repeat still fails. Unlinked checks, celebration,
+NPS, artist, duration, lyrics, themes, copyright and review rules remain unchanged.
+
+The candidate needs its own curator check/submission, separate reviewer passing
+check and game E2E evidence. No original approval is reused. For linked candidates,
+existing `POST …/:candidate/status {to:"scheduled", reason:"Derrick approval"}`
+requires `derrick_pending` and a nonblank approval reason. Date cannot change.
+It revalidates ownership, future date and other-playlist repeats before writing.
+The existing `PlaylistStore.atomicReplace` publishes candidate `scheduled`, original
+`archived` with `replacedBy`, and calendar→candidate together, or none of them.
+Both records retain their complete content, checks, evidence and earlier audit;
+each gains a transition audit entry. The original remains available in the admin
+playlist list, not the athlete released archive. Archive is not deletion.
+
+Local replacement uses one snapshot-conditional JSON file rename with serialized
+playlist mutations in the serving process (including separate store instances for
+the same resolved path). It is not a cross-process file lock. The AWS adapter uses
+one conditional DynamoDB transaction over the existing three meta rows. There is
+no sequential fallback. Stale state/ownership fails without partial replacement.
+The older unlinked scheduling and date-move behavior is deliberately unchanged;
+the move route remains non-atomic as documented above.
+
+Plan: `.plans/2026-12-03-playlist-revisions.md`. Tests use synthetic local identities
+and loopback HTTP; this is not deployed/installed acceptance. No real association,
+replacement or approval was performed. Parent owns deployment review and installed
+association proof. The real Dec 29 revision still needs Derrick's final approval.
