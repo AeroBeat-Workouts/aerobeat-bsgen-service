@@ -1,0 +1,317 @@
+// Synthetic media and identities; actual loopback HTTP, handler, domain, file
+// stores, capability adapter and ffprobe. This is local API proof, not deployment.
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { suite, test } from "../scripts/run-tests.js";
+import { createApi } from "../src/api/handler.js";
+import { createWorkoutRecordings } from "../src/domain/workout-recordings.js";
+import { createFriends } from "../src/domain/friends.js";
+import { createLocalWorkoutRecordingStore } from "../src/local/workout-recording-store.js";
+import { createLocalWorkoutRecordingMedia } from "../src/local/workout-recording-media.js";
+import { createLocalBlobStore } from "../src/local/blob-store.js";
+import { createLocalAthleteStore } from "../src/local/athlete-store.js";
+import { createLocalSocialStore, createLocalSettingsStore } from "../src/local/settings-picks.js";
+
+const run = promisify(execFile);
+const BASE = "/v1/workout-recordings";
+const sessionPath = id => `${BASE}/sessions/${id}`;
+const devicePath = (id, deviceId) => `${sessionPath(id)}/devices/${deviceId}`;
+
+async function fixture(fn, configuration = {}) {
+  const root = await mkdtemp(join(tmpdir(), "workout-recordings-http-"));
+  let server;
+  try {
+    let clock = Date.parse("2026-12-03T20:00:00Z"), counter = 0;
+    const now = () => clock;
+    const athletes = createLocalAthleteStore({ root });
+    const social = createLocalSocialStore({ root });
+    const identities = {};
+    for (const token of ["paid", "free", "other", "no-age", "under13"]) {
+      const athlete = await athletes.findOrCreateByIdentity(`synthetic-recording-${token}`);
+      await athletes.setTier(athlete.athleteId, token === "free" ? "free" : "paid");
+      identities[token] = { subject: athlete.athleteId, tier: "paid", verified: true };
+      if (token !== "no-age") await social.putProfile(athlete.athleteId, { ageBand: token === "under13" ? "under13" : "adult" });
+    }
+    const store = createLocalWorkoutRecordingStore({ root });
+    const blobs = createLocalBlobStore({ root: join(root, "blobs") });
+    let media, api;
+    server = createServer(async (req, res) => {
+      try {
+        const url = new URL(req.url, "http://127.0.0.1");
+        const chunks = []; for await (const chunk of req) chunks.push(chunk);
+        const bytes = Buffer.concat(chunks);
+        const isMedia = url.pathname.startsWith("/local-workout-media/");
+        const request = { method: req.method, path: url.pathname, query: Object.fromEntries(url.searchParams), headers: req.headers,
+          body: isMedia ? bytes : bytes.length ? JSON.parse(bytes.toString("utf8")) : undefined };
+        const result = await media.handle(request) ?? await api.handle(request);
+        res.writeHead(result.status, result.headers ?? {});
+        if (result.body instanceof Uint8Array) res.end(result.body);
+        else res.end(result.body == null ? undefined : JSON.stringify(result.body));
+      } catch { res.writeHead(500); res.end(JSON.stringify({ error: { code: "test_adapter_failure" } })); }
+    });
+    server.listen(0, "127.0.0.1"); await once(server, "listening");
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    media = createLocalWorkoutRecordingMedia({ blobs, origin, now });
+    const settings = createLocalSettingsStore({ root });
+    await settings.set(configuration);
+    const recordings = createWorkoutRecordings({ store, media, settings, now });
+    const friends = createFriends({ social, now, removeAccount: id => athletes.remove(id) });
+    api = createApi({ recordings, resolveIdentity: async token => identities[token] ?? null,
+      tiers: { getTier: async id => (await athletes.get(id))?.tier }, friends });
+    async function call(method, path, body, token = "paid") {
+      const response = await fetch(origin + path, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), "content-type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+      return { status: response.status, body: await response.json(), headers: response.headers };
+    }
+    async function ok(method, path, body, token) {
+      const result = await call(method, path, body, token);
+      assert.equal(result.status, 200, `${method} recording control: ${result.body.code ?? result.body.error?.code ?? "unexpected status"}`);
+      return result.body;
+    }
+    async function create() { return ok("POST", BASE + "/sessions", { requestId: `create-${counter++}` }); }
+    async function register(id, role = "front", ready = true) { return ok("POST", sessionPath(id) + "/devices", { role, ready, consentVersion: 1 }); }
+    function startBody(deviceId) { return { requestId: `start-${counter++}`, deviceId, fullPlaylist: true, playlistId: "synthetic-playlist", queue: [{ songKey: "synthetic:one" }] }; }
+    async function begin(withSide = false) {
+      const setup = await create(), id = setup.sessionId;
+      const front = await register(id);
+      const side = withSide ? await register(id, "side") : null;
+      const player = await register(id, "player");
+      const start = startBody(player.deviceId);
+      const started = await ok("POST", sessionPath(id) + "/start", start);
+      clock = started.startAtMs + 1000;
+      const end = { requestId: `end-${counter++}`, deviceId: player.deviceId, reason: "early_end", markers: [{ type: "end", atMs: 1000 }] };
+      await ok("POST", sessionPath(id) + "/end", end);
+      return { id, front: front.deviceId, side: side?.deviceId, player: player.deviceId, started, start, end };
+    }
+    async function video(audio = false) {
+      const output = join(root, audio ? "with-audio.webm" : "silent.webm");
+      await run("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=64x48:r=10", ...(audio ? ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono"] : []), "-t", "1", "-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "8", ...(audio ? ["-c:a", "libopus"] : ["-an"]), output], { timeout: 30_000 });
+      return readFile(output);
+    }
+    async function upload(recording, bytes, skipPut = false) {
+      const chunks = [], urls = [];
+      const partSize = Math.ceil(bytes.length / 3);
+      for (let index = 0, offset = 0; offset < bytes.length; index++, offset += partSize) {
+        const part = bytes.subarray(offset, offset + partSize);
+        const declaration = { index, byteSize: part.length, mimeType: "video/webm", elapsedMs: index * 300 };
+        const path = devicePath(recording.id, recording.front) + "/chunks";
+        const declared = await ok("POST", path, declaration);
+        const retried = await ok("POST", path, declaration);
+        assert.equal(retried.objectRef, declared.objectRef, "same sequence retains object identity");
+        if (!skipPut) {
+          const response = await fetch(declared.uploadUrl, { method: "PUT", headers: { "content-type": "video/webm" }, body: part });
+          assert.equal(response.status, 204, "raw binary PUT");
+        }
+        urls.push(declared.uploadUrl);
+        chunks.push({ index, objectRef: declared.objectRef, byteSize: part.length, elapsedMs: declaration.elapsedMs });
+      }
+      return { body: { chunks, mimeType: "video/webm", actualStartMs: recording.started.startAtMs, actualEndMs: recording.started.startAtMs + 1000, elapsedMs: 1000, clockUncertaintyMs: 20, pauses: [] }, urls };
+    }
+    const finalize = (r, body) => call("POST", devicePath(r.id, r.front) + "/finalize", body);
+    async function save(bytes) {
+      const recording = await begin(), uploaded = await upload(recording, bytes);
+      const result = await finalize(recording, uploaded.body);
+      assert.equal(result.status, 200, "valid silent video finalized");
+      return { ...recording, uploaded, feedback: result.body };
+    }
+    await fn({ call, ok, create, register, startBody, begin, video, upload, finalize, save, athletes, identities, store, blobs, now,
+      advance(ms) { clock += ms; } });
+  } finally {
+    if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+suite("private workout recordings HTTP");
+test("all controls authenticate; ownership, stored Pro tier and age are authoritative", () => fixture(async h => {
+  const setup = await h.create(), id = setup.sessionId, d = (await h.register(id)).deviceId;
+  const routes = [
+    ["GET", BASE], ["POST", BASE + "/sessions", { requestId: "spoof", tier: "paid", paid: true }],
+    ["POST", sessionPath(id) + "/devices", { role: "side", consentVersion: 1 }],
+    ["POST", devicePath(id, d) + "/heartbeat", { ready: true }], ["DELETE", devicePath(id, d)],
+    ["POST", sessionPath(id) + "/start", h.startBody(d)], ["POST", sessionPath(id) + "/end", { requestId: "end", deviceId: d, reason: "early_end" }],
+    ["POST", devicePath(id, d) + "/chunks", {}], ["POST", devicePath(id, d) + "/finalize", {}],
+    ["GET", `${BASE}/${id}`], ["GET", `${BASE}/${id}/playback?view=front`], ["DELETE", `${BASE}/${id}`],
+  ];
+  for (const [method, path, body] of routes) assert.equal((await h.call(method, path, body, null)).status, 401, `anonymous ${method} control`);
+  for (const [method, path, body] of routes.filter(([, path]) => path.startsWith(sessionPath(id)) || path.includes(`/${id}/playback`))) {
+    assert.equal((await h.call(method, path, body, "other")).status, 404, `foreign ${method} control`);
+  }
+  assert.equal((await h.call("GET", `${BASE}/${id}`, undefined, "other")).status, 404);
+  assert.equal((await h.call("DELETE", `${BASE}/${id}`, undefined, "other")).status, 200, "foreign delete is harmless idempotent absence");
+  assert.equal((await h.ok("GET", `${BASE}/${id}`)).id, id);
+  assert.deepEqual((await h.ok("GET", BASE, undefined, "other")).slots, []);
+  assert.equal((await h.call("POST", BASE + "/sessions", { requestId: "free-spoof", paid: true, tier: "paid" }, "free")).status, 403);
+  await h.athletes.setTier(h.identities.paid.subject, "free");
+  assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "side", consentVersion: 1 })).status, 403);
+  assert.equal((await h.call("POST", sessionPath(id) + "/start", h.startBody(d))).status, 403);
+  assert.equal((await h.call("GET", BASE, undefined, "no-age")).status, 403);
+  assert.equal((await h.call("GET", BASE, undefined, "under13")).status, 403);
+}));
+
+test("explicit consent, front/side roles, ready cameras, single controller, retries and terminal end", () => fixture(async h => {
+  const id = (await h.create()).sessionId;
+  assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "front", ready: true })).status, 400);
+  assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "front", consentVersion: 2 })).status, 400);
+  assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "third", consentVersion: 1 })).status, 400);
+  const front = await h.register(id), side = await h.register(id, "side", false);
+  assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "front", consentVersion: 1 })).status, 409);
+  assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "side", consentVersion: 1 })).status, 409);
+  const p1 = await h.register(id, "player"), p2 = await h.register(id, "player");
+  assert.equal((await h.call("POST", sessionPath(id) + "/start", h.startBody(p1.deviceId))).status, 409, "not-ready camera blocks start");
+  await h.ok("POST", devicePath(id, side.deviceId) + "/heartbeat", { ready: true });
+  const bodies = [h.startBody(p1.deviceId), h.startBody(p2.deviceId)];
+  const results = await Promise.all(bodies.map(body => h.call("POST", sessionPath(id) + "/start", body)));
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+  const winner = results.findIndex(r => r.status === 200), started = results[winner].body;
+  assert.equal(started.cameras.length, 2);
+  assert.equal((await h.ok("POST", sessionPath(id) + "/start", bodies[winner])).startAtMs, started.startAtMs);
+  assert.equal((await h.call("POST", sessionPath(id) + "/end", { requestId: "wrong-controller", deviceId: bodies[1 - winner].deviceId, reason: "early_end" })).status, 409);
+  h.advance(4000);
+  const end = { requestId: "terminal-end", deviceId: bodies[winner].deviceId, reason: "early_end", markers: [{ type: "end", atMs: 1000 }] };
+  const ended = await h.ok("POST", sessionPath(id) + "/end", end);
+  assert.equal(ended.state, "ended");
+  assert.equal((await h.ok("POST", sessionPath(id) + "/end", end)).version, ended.version);
+  assert.equal((await h.call("POST", sessionPath(id) + "/start", h.startBody(front.deviceId))).status, 409);
+  assert.equal((await h.ok("POST", sessionPath(id) + "/start", bodies[winner])).state, "ended", "old start retry never restarts recording");
+}));
+
+test("fragmented silent stream finalizes once; private binary playback and deletion revoke old capabilities", () => fixture(async h => {
+  const bytes = await h.video(), recording = await h.save(bytes);
+  assert.equal(recording.feedback.cameraCount, 1);
+  assert.equal(recording.feedback.analysis.status, "unavailable", "no fabricated analysis");
+  assert.ok(recording.feedback.durationSec > 0);
+  assert.equal((await h.finalize(recording, recording.uploaded.body)).status, 200);
+  assert.deepEqual((await h.ok("GET", BASE)).slots.map(s => s.id), [recording.id]);
+  const playback = await h.ok("GET", `${BASE}/${recording.id}/playback?view=front`);
+  const response = await fetch(playback.url);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "video/webm");
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes, "ordered fragments reconstruct exact container");
+  assert.equal((await h.call("GET", `${BASE}/${recording.id}/playback?view=front`, undefined, "other")).status, 404);
+  await h.athletes.setTier(h.identities.paid.subject, "free");
+  assert.equal((await h.call("GET", `${BASE}/${recording.id}/playback?view=front`)).status, 200, "downgrade retains access");
+  await h.ok("DELETE", `${BASE}/${recording.id}`);
+  assert.equal((await fetch(playback.url)).status, 403, "issued playback revoked immediately");
+  assert.equal((await fetch(recording.uploaded.urls[0], { method: "PUT", headers: { "content-type": "video/webm" }, body: bytes.subarray(0, Math.ceil(bytes.length / 3)) })).status, 403, "old PUT cannot resurrect deleted media");
+  assert.equal((await h.call("GET", `${BASE}/${recording.id}`)).status, 404);
+  assert.equal((await h.finalize(recording, recording.uploaded.body)).status, 404);
+  await h.ok("DELETE", `${BASE}/${recording.id}`);
+  assert.deepEqual((await h.ok("GET", BASE)).slots, []);
+  assert.deepEqual(await h.blobs.list("workout-recordings/"), []);
+}));
+
+test("audio-bearing video is rejected even when declared video/webm", () => fixture(async h => {
+  const recording = await h.begin(), uploaded = await h.upload(recording, await h.video(true));
+  const result = await h.finalize(recording, uploaded.body);
+  assert.equal(result.status, 400);
+  assert.equal(result.body.code, "invalid_request");
+  assert.deepEqual((await h.ok("GET", BASE)).slots, []);
+  assert.equal((await h.call("GET", `${BASE}/${recording.id}/playback?view=front`)).status, 404);
+}));
+
+test("three slots survive failed fourth upload; durable fourth replaces only oldest, retry is no-op", () => fixture(async h => {
+  const bytes = await h.video(), saved = [];
+  for (let i = 0; i < 3; i++) saved.push(await h.save(bytes));
+  const ids = saved.map(r => r.id);
+  const oldestPlayback = await h.ok("GET", `${BASE}/${ids[0]}/playback?view=front`);
+  const fourth = await h.begin();
+  assert.equal(fourth.started.replacesId, ids[0]);
+  assert.deepEqual((await h.ok("GET", BASE)).slots.map(s => s.id), ids);
+  const absent = await h.upload(fourth, bytes, true);
+  assert.equal((await h.finalize(fourth, absent.body)).status, 400, "missing binary parts reject finalization");
+  assert.deepEqual((await h.ok("GET", BASE)).slots.map(s => s.id), ids);
+  assert.equal((await fetch(oldestPlayback.url)).status, 200, "failed replacement preserves old playable bytes");
+  const uploaded = await h.upload(fourth, bytes);
+  assert.deepEqual((await h.ok("GET", BASE)).slots.map(s => s.id), ids, "upload alone does not replace");
+  assert.equal((await h.finalize(fourth, uploaded.body)).status, 200);
+  const expected = [ids[1], ids[2], fourth.id];
+  assert.deepEqual((await h.ok("GET", BASE)).slots.map(s => s.id), expected);
+  assert.equal((await fetch(oldestPlayback.url)).status, 403);
+  assert.equal((await h.call("GET", `${BASE}/${ids[0]}`)).status, 404);
+  assert.equal((await h.finalize(saved[0], saved[0].uploaded.body)).status, 404, "delayed old finalization cannot resurrect replaced slot");
+  assert.equal((await h.finalize(fourth, uploaded.body)).status, 200);
+  assert.deepEqual((await h.ok("GET", BASE)).slots.map(s => s.id), expected);
+  for (const id of ids.slice(1)) assert.equal((await h.call("GET", `${BASE}/${id}/playback?view=front`)).status, 200);
+}));
+
+test("missing side camera commits saved front through GET only after configured finalization grace", () => fixture(async h => {
+  const bytes = await h.video(), recording = await h.begin(true);
+  const uploaded = await h.upload(recording, bytes);
+  assert.equal((await h.finalize(recording, uploaded.body)).status, 200);
+  let listed = await h.ok("GET", BASE);
+  assert.equal(listed.limits.finalizationGraceMs, 6000, "operational setting overrides ten-minute default");
+  assert.deepEqual(listed.slots, []);
+  assert.equal(listed.reservation.sessionId, recording.id);
+  h.advance(5999);
+  const pending = await h.ok("GET", `${BASE}/${recording.id}`);
+  assert.equal(pending.state, "uploading");
+  assert.equal(pending.views.find(v => v.view === "side").state, "uploading");
+  listed = await h.ok("GET", BASE);
+  assert.deepEqual(listed.slots, [], "before grace, front does not prematurely publish workout");
+  assert.equal(listed.reservation.sessionId, recording.id);
+  h.advance(2);
+  const saved = await h.ok("GET", `${BASE}/${recording.id}`);
+  assert.equal(saved.state, "partial");
+  assert.equal(saved.cameraCount, 1);
+  assert.equal(saved.views.find(v => v.view === "front").state, "complete");
+  assert.equal(saved.views.find(v => v.view === "side").state, "missing");
+  listed = await h.ok("GET", BASE);
+  assert.deepEqual(listed.slots.map(s => s.id), [recording.id]);
+  assert.equal(listed.reservation, null, "disappeared side does not deadlock reservation");
+  const playback = await h.ok("GET", `${BASE}/${recording.id}/playback?view=front`);
+  const response = await fetch(playback.url);
+  assert.equal(response.status, 200);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+  assert.equal((await h.call("GET", `${BASE}/${recording.id}/playback?view=side`)).status, 404);
+  assert.equal((await h.call("POST", devicePath(recording.id, recording.side) + "/heartbeat", { ready: true })).status, 404, "late heartbeat cannot resurrect discarded side");
+  assert.deepEqual((await h.ok("GET", BASE)).slots.map(s => s.id), [recording.id], "repeated cleanup does not duplicate slot");
+}, { "recordings.finalizationGraceMs": 6000 }));
+
+test("explicit removal of missing side immediately commits already finalized front", () => fixture(async h => {
+  const recording = await h.begin(true), uploaded = await h.upload(recording, await h.video());
+  assert.equal((await h.finalize(recording, uploaded.body)).status, 200);
+  assert.deepEqual((await h.ok("GET", BASE)).slots, []);
+  await h.ok("DELETE", devicePath(recording.id, recording.side));
+  const listed = await h.ok("GET", BASE);
+  assert.deepEqual(listed.slots.map(s => s.id), [recording.id]);
+  assert.equal(listed.reservation, null);
+  assert.equal(listed.slots[0].state, "partial");
+  assert.equal(listed.slots[0].views.find(v => v.view === "side").state, "missing");
+  assert.equal((await h.finalize(recording, uploaded.body)).status, 200);
+  assert.deepEqual((await h.ok("GET", BASE)).slots.map(s => s.id), [recording.id]);
+}));
+
+test("under-13 age correction removes all saved and pending recording media and revokes capabilities", () => fixture(async h => {
+  const bytes = await h.video();
+  const saved = [await h.save(bytes), await h.save(bytes)];
+  const playback = [];
+  for (const recording of saved) playback.push(await h.ok("GET", `${BASE}/${recording.id}/playback?view=front`));
+  const pending = await h.begin(), upload = await h.upload(pending, bytes);
+  assert.equal((await h.ok("GET", BASE)).slots.length, 2);
+  const corrected = await h.ok("PUT", "/v1/me/age", { month: 1, year: 2020 });
+  assert.equal(corrected.band, "under13");
+  assert.equal(corrected.removed, true);
+  assert.equal(await h.athletes.get(h.identities.paid.subject), null, "actual account removal callback executed");
+  for (const capability of playback) assert.equal((await fetch(capability.url)).status, 403, "all issued playback capabilities revoked");
+  const response = await fetch(upload.urls[0], { method: "PUT", headers: { "content-type": "video/webm" }, body: bytes.subarray(0, Math.ceil(bytes.length / 3)) });
+  assert.equal(response.status, 403, "pending upload cannot resurrect personal media after account removal");
+  const state = await h.store.read(h.identities.paid.subject);
+  assert.deepEqual(state.slots, []);
+  assert.deepEqual(state.cleanup, []);
+  assert.equal(Object.values(state.sessions).length, 3);
+  for (const session of Object.values(state.sessions)) {
+    assert.equal(session.deleted, true);
+    assert.deepEqual(session.devices, {});
+    assert.equal(Object.hasOwn(session, "markers"), false, "deleted tombstone retains no timeline");
+    assert.equal(Object.hasOwn(session, "playlistId"), false, "deleted tombstone retains no playlist metadata");
+  }
+  assert.deepEqual(await h.blobs.list("workout-recordings/"), [], "saved videos and pending fragments physically removed locally");
+  assert.equal((await h.call("GET", BASE)).status, 403, "stale bearer cannot read after age/account removal");
+}));
