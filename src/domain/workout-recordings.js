@@ -119,6 +119,13 @@ export function createWorkoutRecordings({ store, media, settings, now = Date.now
     async heartbeat(a, id, deviceId, body) {
       return store.transact(a, async (state) => {
         const s = session(state, id), d = device(s, deviceId);
+        if (body && Object.hasOwn(body, "paused")) {
+          if (typeof body.paused !== "boolean") bad("paused must be boolean");
+          if (s.controllerId !== deviceId) conflict("Controlling player required for pause");
+          if (!s.startAtMs || now() < s.startAtMs || !["scheduled", "recording", "paused"].includes(s.state)) conflict("Session cannot change pause state");
+          const next = body.paused ? "paused" : "recording";
+          if (s.state !== next) { s.state = next; s.version++; }
+        }
         d.seenAt = now(); if (d.ready !== (body?.ready === true)) { d.ready = body?.ready === true; s.version++; }
         return command(s, { deviceId });
       });
