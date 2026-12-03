@@ -142,6 +142,20 @@ function normalizeMapId(r) {
           ...(friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
       }
 
+      // Public read-only legal locator; domain projects only released metadata and rate-limits.
+      if (parts[0] === "v1" && parts[1] === "dmca" && parts[2] === "playlists" && dmca) {
+        if (parts.length !== 4 || request.method !== "GET") throw new ServiceError("provider_not_found", "No public playlist mutation route");
+        try { return { status: 200, body: await dmca.locatePlaylist(decodeURIComponent(parts[3])) }; }
+        catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+      }
+
+      // Public legal notice intake only. Admin reads/review/actions stay protected.
+      if (parts[0] === "v1" && parts[1] === "dmca" && parts[2] === "notices" && dmca) {
+        if (parts.length !== 3 || request.method !== "POST") throw new ServiceError("provider_not_found", "No public notice read or action route");
+        try { return { status: 201, body: await dmca.receivePublic(request.body) }; }
+        catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+      }
+
       // POST /v1/billing/webhook   — Stripe (signature-verified, no athlete token)
       // POST /v1/billing/checkout  — signed-in athlete -> Stripe payment page URL
       // POST /v1/billing/portal    — signed-in athlete -> Stripe manage-billing URL
@@ -284,6 +298,7 @@ function normalizeMapId(r) {
             if (parts[3] === "notices") {
               if (request.method === "POST" && !id) return { status: 200, body: await dmca.receive(b, by) };
               if (request.method === "GET" && !id) return { status: 200, body: { notices: await dmca.list() } };
+              if (request.method === "PATCH" && id && !parts[5]) return { status: 200, body: await dmca.resolveItems(id, b.items, by) };
               if (request.method === "GET" && !parts[5]) { const n = await dmca.get(id); if (!n) throw new ServiceError("provider_not_found", "no such notice"); return { status: 200, body: n }; }
               if (request.method === "DELETE" && !parts[5]) return { status: 200, body: await dmca.purge(id) };
               if (request.method === "GET" && parts[5] === "plan") return { status: 200, body: await dmca.plan(id) };
