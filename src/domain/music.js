@@ -30,9 +30,9 @@ export const MUSIC_DEFAULTS = Object.freeze({
   "music.free.maxBytes": 0,
   "music.paid.maxBytes": 3 * 1024 ** 3,
   "music.admin.maxBytes": 1024 ** 4,
-  "music.free.maxPlaylists": 0,
-  "music.paid.maxPlaylists": 50,
-  "music.admin.maxPlaylists": 1000,
+  "music.free.maxPlaylists": 5,
+  "music.paid.maxPlaylists": null, // null means unlimited (JSON-safe).
+  "music.admin.maxPlaylists": null,
   "music.free.maxShareFriends": 0,
   "music.paid.maxShareFriends": 25,
   "music.admin.maxShareFriends": 100,
@@ -70,17 +70,19 @@ const ytId = (/** @type {string} */ u) => (String(u).match(/(?:v=|youtu\.be\/|sh
  *   picks: {has: (a: string, s: string) => Promise<boolean>, add: (a: string, s: string, via: string) => Promise<boolean>, countedToday: (a: string) => Promise<number>},
  *   settings?: {all: () => Promise<Record<string, unknown>>},
  *   takedowns?: {get: (provider: string, mapId: string) => Promise<unknown>},
+ *   isKnownPublicSong?: (ref: {provider: string, mapId: string}) => Promise<boolean>,
  *   onQueued?: () => Promise<unknown>,
  *   now?: () => number,
  * }} o
  */
-export function createMusic({ social, blobs, files, pipeline, picks, settings, takedowns, onQueued, now = Date.now }) {
+export function createMusic({ social, blobs, files, pipeline, picks, settings, takedowns, isKnownPublicSong, onQueued, now = Date.now }) {
   // A stored null (or other non-number) falls back to the default rather than meaning 0.
   const conf = async () => { const c = /** @type {Record<string, any>} */ ({ ...MUSIC_DEFAULTS, ...(settings ? await settings.all() : {}) }); for (const k of Object.keys(MUSIC_DEFAULTS)) if (typeof c[k] !== "number") c[k] = /** @type {any} */ (MUSIC_DEFAULTS)[k]; return c; };
   const limitsFor = async (/** @type {string} */ tier) => {
     const c = await conf();
     const t = ["free", "paid", "admin"].includes(tier) ? tier : "free";
-    return { maxSongs: Number(c[`music.${t}.maxSongs`]), maxBytes: Number(c[`music.${t}.maxBytes`]), maxPlaylists: Number(c[`music.${t}.maxPlaylists`]),
+    // Playlist count is the current product entitlement, not a legacy settings cap.
+    return { maxSongs: Number(c[`music.${t}.maxSongs`]), maxBytes: Number(c[`music.${t}.maxBytes`]), maxPlaylists: t === "free" ? 5 : null,
       maxShareFriends: Number(c[`music.${t}.maxShareFriends`]), maxPlaylistSongs: Number(c["music.maxPlaylistSongs"]), maxFileBytes: Number(c["music.maxFileBytes"]),
       dailyNewSongs: Number(c[`tiers.${t}.dailyNewSongs`] ?? 0) };
   };
@@ -211,7 +213,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     return out;
   }
 
-  /** Each song in a playlist must be the owner's own (uploads) or picked (other providers). @param {string} a @param {any[]} list @param {number} max */
+  /** Own uploads, existing picks, or validated known-public BeatSaver references. @param {string} a @param {any[]} list @param {number} max */
   async function checkSongs(a, list, max) {
     if (!Array.isArray(list)) bad("songs must be a list of {provider, mapId}");
     if (list.length > max) throw err("quota_exhausted", `A playlist holds up to ${max} songs.`);
@@ -219,10 +221,18 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     for (const s of list) {
       const ref = { provider: String(s?.provider ?? ""), mapId: String(s?.mapId ?? "") };
       if (!ref.provider || !ref.mapId) bad("each song needs provider and mapId");
+      if (ref.provider === "beatsaver") ref.mapId = ref.mapId.toLowerCase();
+      if (await isTombstoned(ref.provider, ref.mapId)) throw err("taken_down", "Removed after a copyright notice.");
       if (ref.provider === "upload") {
         const e = await entry(a, ref.mapId);
         if (!e || e.removed || e.retainedObjectKey) bad(`song ${ref.mapId.slice(0, 12)} is not in your library`);
-      } else if (!(await picks.has(a, songKeyOf(ref)))) bad(`add ${songKeyOf(ref)} to your library first`);
+      } else if (!(await picks.has(a, songKeyOf(ref)))) {
+        // This callback reads existing public catalog/cache state only. It must not
+        // fetch, pick, charge or generate; private/shared identities never enter it.
+        const knownPublic = ref.provider === "beatsaver" && /^[0-9a-f]+$/.test(ref.mapId)
+          && isKnownPublicSong && await isKnownPublicSong(ref) === true;
+        if (!knownPublic) bad(`add ${songKeyOf(ref)} to your library first`);
+      }
       out.push(ref);
     }
     return out;
@@ -343,8 +353,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     /** POST /v1/music/playlists {title, songs}. @param {string} a @param {string} tier @param {any} body */
     async createPlaylist(a, tier, body) {
       const lim = await limitsFor(tier);
-      if (lim.maxPlaylists <= 0) throw err("forbidden_tier", "Personal playlists are part of AeroBeat Premium.");
-      if ((await playlists(a)).length >= lim.maxPlaylists) throw err("quota_exhausted", `You can keep up to ${lim.maxPlaylists} playlists.`);
+      if (lim.maxPlaylists !== null && (await playlists(a)).length >= lim.maxPlaylists) throw err("quota_exhausted", `You can keep up to ${lim.maxPlaylists} playlists.`);
       const title = clean(body?.title, 60);
       if (!title) bad("a playlist needs a title");
       const p = { id: randomBytes(6).toString("hex"), owner: a, title, songs: await checkSongs(a, body?.songs ?? [], lim.maxPlaylistSongs), shares: [], createdAt: iso(), updatedAt: iso() };
@@ -355,7 +364,6 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     /** PUT /v1/music/playlists/:id {title?, songs?}. @param {string} a @param {string} tier @param {string} id @param {any} body */
     async updatePlaylist(a, tier, id, body) {
       const lim = await limitsFor(tier);
-      if (lim.maxPlaylists <= 0) throw err("forbidden_tier", "Personal playlists are part of AeroBeat Premium.");
       const p = await getPlaylist(a, id);
       if (!p) throw err("provider_not_found", "no such playlist");
       const next = { ...p, updatedAt: iso() };

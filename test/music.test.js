@@ -107,14 +107,14 @@ test("paid upload: attest, presign, complete, charts generate, owner-only playba
   assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "paid2")).headers?.location, `get:library-audio/paid2/${sha(bytes)}.ogg`);
 });
 
-test("free athletes can't upload, add links or make playlists", async () => {
+test("free athletes can't upload or add links, but can save private playlists", async () => {
   const h = await harness();
   const bytes = await tone(h.root, 300);
   const r = await h.call("POST", "/v1/music/uploads", "free", { sha256: sha(bytes), bytes: bytes.byteLength, ext: "ogg", attest: true });
   assert.equal(r.status, 403);
   assert.equal(/** @type {any} */ (r.body).code, "forbidden_tier");
   assert.equal((await h.call("POST", "/v1/music/youtube", "free", { url: "https://youtu.be/dQw4w9WgXcQ", attest: true })).status, 403);
-  assert.equal((await h.call("POST", "/v1/music/playlists", "free", { title: "x", songs: [] })).status, 403);
+  assert.equal((await h.call("POST", "/v1/music/playlists", "free", { title: "x", songs: [] })).status, 201);
   assert.equal((await h.call("GET", "/v1/music", "free")).status, 200, "free athletes can see their (empty) library and shares");
   assert.equal((await h.call("GET", "/v1/music", null)).status, 401);
 });
@@ -135,12 +135,12 @@ test("limits: song count, storage, file size, daily new-song cap, playlists, sha
   assert.match(/** @type {any} */ ((await h.upload("paid", two)).body).message, /new songs today/);
   const p = await h.call("POST", "/v1/music/playlists", "paid", { title: "Mine", songs: [{ provider: "upload", mapId: sha(one) }] });
   assert.equal(p.status, 201);
-  assert.equal((await h.call("POST", "/v1/music/playlists", "paid", { title: "Two", songs: [] })).status, 429);
+  assert.equal((await h.call("POST", "/v1/music/playlists", "paid", { title: "Two", songs: [] })).status, 201, "legacy count settings do not cap Pro playlists");
   await h.befriend("paid", "free"); await h.befriend("paid", "paid2");
   const id = /** @type {any} */ (p.body).id;
   assert.equal((await h.call("PUT", `/v1/music/playlists/${id}/shares`, "paid", { friends: ["free", "paid2"] })).status, 429, "max friends per playlist");
   assert.equal((await h.call("PUT", `/v1/music/playlists/${id}/shares`, "paid", { friends: ["stranger"] })).status, 400, "friends only");
-  assert.equal((await h.call("POST", "/v1/music/playlists", "paid", { title: "x", songs: [{ provider: "upload", mapId: "f".repeat(64) }] })).status, 429);
+  assert.equal((await h.call("POST", "/v1/music/playlists", "paid", { title: "x", songs: [{ provider: "upload", mapId: "f".repeat(64) }] })).status, 400, "private ownership still required");
 });
 
 test("share with a free friend: they see it, get the package and the owner's audio; unsharing and unfriending revoke", async () => {
