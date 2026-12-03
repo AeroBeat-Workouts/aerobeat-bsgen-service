@@ -148,7 +148,7 @@ export function createPipeline(deps) {
           /** @type {{audioBlobKey: string, audioExpiresAt?: string} | Record<string, never>} */
           let delivered = {};
           if (((sharedSongAudio && ref.provider === "beatsaver") || audio.deliverAudio) && /** @type {any} */ (audio).keepCopy !== false) {
-            const audioBlobKey = sharedSongAudio ? sharedAudioKey({ ...ref, inputDigest: meta.archiveDigest }) : `audio/${key}.ogg`;
+            const audioBlobKey = sharedSongAudio ? sharedAudioKey({ ...ref, inputDigest: meta.archiveDigest }) : `transient-audio/${key}`;
             await assertNotTakenDown(ref);
             if (!(await blobs.has(audioBlobKey))) await blobs.put(audioBlobKey, new Uint8Array(await readFile(audioPath)));
             delivered = { audioBlobKey, ...(!sharedSongAudio ? { audioExpiresAt: new Date(Date.now() + AUDIO_RETENTION_MS).toISOString() } : {}) };

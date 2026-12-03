@@ -21,7 +21,10 @@ approved tests. AWS wiring reads `SHARED_SONG_AUDIO === "true"`; browser builds 
 represent the same feature switch in server and client builds. No production
 setting is enabled by this change. Only Derrick's legal clearance permits enabling
 it. OFF keeps BeatSaver audio upstream, private library originals per athlete, and
-existing YouTube behavior. The design below describes the enabled feature.
+existing YouTube behavior: picked YouTube audio retains `transient-audio/<chartKey>`,
+its 24-hour expiry and picked-athlete authorization. Reading or retrying a private
+library entry does not promote it while OFF. The design below describes only the
+enabled feature; no public ingestion or delivery switch is authorized here.
 
 **Songs are shared; charts remain separate.** Original audio is stored once per
 provider song/version at `song-audio/<provider>/<mapId>/<inputDigest>`. Private
@@ -89,7 +92,7 @@ rejected, which cost a failed delivery.
 ## Queue and leases
 
 `pipeline.processNext({ jobIds: [...] })` forwards optional explicit job selection
-to the queue adapter. The AWS adapter filters candidates before leasing; `[]`
+to the queue adapter. Both local and AWS adapters filter candidates before leasing; `[]`
 allows no work, while omission preserves normal priority selection. This is used
 by bounded Spark workers, not a new API or scheduling mode.
 

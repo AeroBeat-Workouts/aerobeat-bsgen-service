@@ -25,6 +25,23 @@ Current relevant smokes also passed: closed synthetic copyright receipt/legal fi
 
 Report folder publication is complete: only index.html/report.css/report.js from websiteecb39af (identical to76f135b), correct MIME/no-cache/byte match. Scoped invalidationI4K207PWREGOWCIVNNEAR19POH completed. Existing auth/legal dependencies were GET-verified, not uploaded. Publication evidencebc8114d is on review/report-publication-ecb39af. Friends owns the actual single public report submission/browser proof. Copyright source0aec7ab and the game root were untouched.
 
+## Held source integration (not deployed)
+
+The isolated matching pair on `review/api-013-held-integration` integrates reviewed
+shared-audio de19728 (music da9fb7a and minimal dependencies), vendor wiring-only
+7c84025, and exact-job service f1750bf/e206040 plus vendor bb12d4f. Assembly ns65
+is claimed; o4ik remains parent-owned. Neither Bead is closed. The deployed status
+above is unchanged. Client dada4ba0 and website remain separately owned/untouched.
+
+Local results: service313/313 plus music10/10, retained HTTP57/57, social132 checks/
+104HTTP, revision20HTTP; vendor56/56 plus focused job adapters5/5.14 unavailable AWS
+emulator cases are not passes. Actual matching Lambda esbuild/Node syntax passed.
+Default OFF, original picked YouTube transient prefix and moderation new-sharing
+restriction are retained; local jobIds filtering now matches the documented seam.
+See `.plans/2026-12-03-held-source-integration.md` for diagnosis and exact limits.
+These are SOURCE/LOCAL results only. No deployment, live actions, worker run or
+legal clearance is implied. All public audio switches remain held.
+
 ## Remaining boundaries and follow-ups
 
 1. Backend and public-form installed proof is complete: source303/vendor51 is separate from genuine152checks/111HTTP and public24/24. Friends owns remaining client UI captures; receipt screenshots are candidates, not approved goldens.

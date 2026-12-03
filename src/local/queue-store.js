@@ -92,17 +92,19 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
     },
 
     /**
-     * @param {{leaseMs?: number, now?: number}} [options]
+     * @param {{leaseMs?: number, now?: number, minPriority?: number, jobIds?: string[]}} [options]
      * @returns {Promise<WorkItem | null>}
      */
-    async claim({ leaseMs = defaultLeaseMs, now = Date.now(), minPriority = -Infinity } = {}) {
+    async claim({ leaseMs = defaultLeaseMs, now = Date.now(), minPriority = -Infinity, jobIds } = {}) {
+      const allowed = jobIds === undefined ? null : new Set(jobIds);
+      if (allowed?.size === 0) return null;
       const data = await load();
       /** @type {WorkItem[]} */
       const eligible = Object.values(data).filter(
         (i) =>
           (i.state === "queued" && i.leaseId === null) ||
           (i.state === "leased" && i.leaseExpiresAt <= now),
-      ).filter((i) => (i.priority ?? 0) >= minPriority);
+      ).filter((i) => (i.priority ?? 0) >= minPriority && (allowed === null || allowed.has(i.id)));
       if (eligible.length === 0) return null;
 
       // Highest priority first, then oldest. Ties on priority resolve to whoever

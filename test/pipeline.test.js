@@ -25,7 +25,7 @@ const RECIPE = Object.freeze({
 });
 
 /**
- * @param {{digest?: string, gate?: ReturnType<typeof createPermissiveGate> | ReturnType<typeof createRejectingGate>, computeRuns?: {count: number}, failCompute?: boolean}} [options]
+ * @param {{digest?: string, gate?: ReturnType<typeof createPermissiveGate> | ReturnType<typeof createRejectingGate>, computeRuns?: {count: number}, failCompute?: boolean, deliverAudio?: boolean}} [options]
  */
 async function harness(options = {}) {
   const root = await mkdtemp(join(tmpdir(), "aerobeat-pipeline-"));
@@ -63,6 +63,7 @@ async function harness(options = {}) {
       await promisify(execFile)("zip", ["-qr", zip, "Info.dat", "song.egg"], { cwd: stage });
       return {
         path: zip,
+        deliverAudio: options.deliverAudio ?? false,
         sha256: "c".repeat(64),
         async dispose() {},
       };
@@ -92,7 +93,7 @@ async function harness(options = {}) {
     catalog: createLocalCatalogStore({ root: join(root, "catalog") }),
     queue: createLocalQueueStore({ root: join(root, "queue") }),
     compute,
-    providers: { beatsaver: provider },
+    providers: { beatsaver: provider, youtube: provider },
     gate: options.gate ?? createPermissiveGate(),
     workDir: join(root, "work"),
     converter: { converterVersion: "1.0.0", profileHash: "p1" },
@@ -117,6 +118,21 @@ test("a cold request generates, gates, stores, and then hits cache", async () =>
   const second = await pipeline.generate(REF, RECIPE);
   assert.equal(second.skipped, true, "second request must be served from cache");
   assert.equal(runs.count, 1, "a cache hit must not run compute");
+});
+
+test("default OFF keeps picked YouTube audio transient with its original delivery manifest and expiry", async () => {
+  const { pipeline, deps } = await harness({ deliverAudio: true });
+  assert.equal(pipeline.sharedSongAudio, false);
+  const { record } = await pipeline.generate({ provider: "youtube", mapId: "abcdefghijk" }, RECIPE);
+  assert.equal(record.audioBlobKey, `transient-audio/${record.chartKey}`);
+  assert.ok(Date.parse(record.audioExpiresAt) > Date.now());
+  const bundle = JSON.parse(new TextDecoder().decode(await pipeline.fetchPackage(record)));
+  assert.equal(bundle.audioManifest.source.serverDelivered, true);
+  assert.equal(new TextDecoder().decode(await pipeline.fetchDeliveredAudio(record)), "fake audio bytes");
+  assert.equal(await pipeline.fetchDeliveredAudio(record, Date.parse(record.audioExpiresAt)), null);
+  assert.deepEqual(await deps.blobs.list("song-audio/"), []);
+  await pipeline.sweepTransientAudio(Date.parse(record.audioExpiresAt) + 1);
+  assert.equal(await deps.blobs.has(record.audioBlobKey), false);
 });
 
 test("lookup reports a hit only for a stored artifact", async () => {
