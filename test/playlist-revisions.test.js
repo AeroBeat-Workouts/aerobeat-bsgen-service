@@ -117,6 +117,29 @@ test("check excludes only validated original, still fails another case-insensiti
   assert.equal(await h.snapshot(), before, "invalid association must not append a report");
 }));
 
+test("historical links use normal checks while every active candidate still revalidates ownership", () => fixture(async h => {
+  await h.link();
+  const candidate = await h.store.get("candidate"), original = await h.store.get("original");
+  await h.store.put({ ...original, status: "archived", replacedBy: "candidate" });
+  for (const status of ["draft", "changes_requested", "submitted", "approved", "derrick_pending"]) {
+    await h.store.put({ ...candidate, status });
+    const before = await h.snapshot();
+    assert.equal((await h.call("POST", path + "/check")).status, 400, status);
+    assert.equal(await h.snapshot(), before);
+  }
+  for (const status of ["scheduled", "archived", "rejected", "removed"]) {
+    await h.store.put({ ...candidate, status });
+    const checked = await h.call("POST", path + "/check");
+    assert.equal(checked.status, 200, status);
+    assert.equal(checked.body.passed, true, status);
+    await h.store.put({ ...draft("other"), status: "scheduled", date: "2027-01-21", songs: [{ provider: "beatsaver", mapId: "A" }], log: [] });
+    const repeated = await h.call("POST", path + "/check");
+    assert.equal(repeated.status, 200, status);
+    assert.deepEqual(repeated.body.results.filter(r => !r.ok).map(r => r.rule), ["beatsaver:a: not used in the last 12 weeks"], status);
+    await h.store.put({ ...draft("other"), status: "draft", log: [] });
+  }
+}));
+
 test("linked scheduling cannot borrow original approvals and requires own pending review, evidence and reason", () => fixture(async h => {
   await h.link(); const linked = await h.store.get("candidate");
   await h.review("candidate"); const ready = await h.store.get("candidate");
@@ -237,7 +260,14 @@ test("actual loopback HTTP runs candidate's own checks and review, atomically re
     const after = await h.snapshot();
     await call("POST", "/candidate/status", { to: "scheduled", reason: "Retry cannot replace again" }, "operator", "admin", 400);
     assert.equal(await h.snapshot(), after);
-    console.log(`ACTUAL playlist revision HTTP: ${requests} real HTTP requests; own checks/review, replacement and full admin retention passed; synthetic local data only.`);
+    const postSwap = await call("POST", "/candidate/check", undefined, "reviewer");
+    assert.equal(postSwap.passed, true, "scheduled revision must remain normally checkable after replacement");
+    assert.deepEqual(postSwap.results.filter(r => !r.ok), []);
+    await h.store.put({ ...draft("other"), status: "scheduled", date: "2027-01-21", songs: [{ provider: "beatsaver", mapId: "A" }], log: [] });
+    const repeatedAfterSwap = await call("POST", "/candidate/check", undefined, "reviewer");
+    assert.equal(repeatedAfterSwap.passed, false);
+    assert.deepEqual(repeatedAfterSwap.results.filter(r => !r.ok).map(r => r.rule), ["beatsaver:a: not used in the last 12 weeks"], "historical link must not skip any other scheduled repeat");
+    console.log(`ACTUAL playlist revision HTTP: ${requests} real HTTP requests; own checks/review, replacement, full admin retention and normal post-swap checks passed; synthetic local data only.`);
   } finally {
     if (server.listening) { const closed = once(server, "close"); server.close(); server.closeAllConnections(); await closed; }
   }

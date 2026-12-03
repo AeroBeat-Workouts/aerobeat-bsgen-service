@@ -424,9 +424,13 @@ Only `revises` and one appended audit entry change. Content, checks, review hist
 and status remain intact. Repeating the same valid association is a no-op.
 
 Draft creation/replacement rejects supplied `revises` or `replacedBy`; omitting them
-preserves the controlled association. `/check` revalidates current association and
-calendar ownership, then excludes **only that original** from the 84-day song reuse
-check. Every other scheduled repeat still fails. Unlinked checks, celebration,
+preserves the controlled association. For active candidates (`draft`,
+`changes_requested`, `submitted`, `approved`, `derrick_pending`), `/check` revalidates
+current association and calendar ownership, then excludes **only that original**
+from the 84-day song reuse check. For `scheduled`, `archived`, `rejected` and `removed`
+playlists, the link is historical: normal checks run without a revision exclusion.
+A scheduled replacement therefore remains checkable after its original is archived.
+Every other scheduled repeat still fails. Unlinked checks, celebration,
 NPS, artist, duration, lyrics, themes, copyright and review rules remain unchanged.
 
 The candidate needs its own curator check/submission, separate reviewer passing
