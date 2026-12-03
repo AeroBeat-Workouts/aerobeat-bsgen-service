@@ -58,7 +58,7 @@ async function harness() {
   const upload = async (/** @type {string} */ tok, /** @type {Uint8Array} */ bytes, extra = {}) => {
     const r = await call("POST", "/v1/music/uploads", tok, { sha256: sha(bytes), bytes: bytes.byteLength, ext: "ogg", title: "Song", artist: "Me", attest: true, ...extra });
     if (r.status !== 201) return r;
-    await blobs.put(`library-audio/${tok}/${sha(bytes)}.ogg`, bytes);
+    await blobs.put(/** @type {any} */ (r.body).uploadUrl.split(":")[1], bytes);
     return call("POST", `/v1/music/uploads/${sha(bytes)}/complete`, tok);
   };
   const befriend = async (/** @type {string} */ a, /** @type {string} */ b) => { await social.put(`ath#${a}`, `friend#${b}`, { since: "x" }); await social.put(`ath#${b}`, `friend#${a}`, { since: "x" }); };
@@ -73,9 +73,11 @@ test("paid upload: attest, presign, complete, charts generate, owner-only playba
   assert.equal((await h.call("POST", "/v1/music/uploads", "paid", { sha256: sha(bytes), bytes: bytes.byteLength, ext: "ogg" })).status, 400, "the rights box is required");
   const pre = await h.call("POST", "/v1/music/uploads", "paid", { sha256: sha(bytes), bytes: bytes.byteLength, ext: "ogg", title: "Tone", attest: true });
   assert.equal(pre.status, 201);
-  assert.equal(/** @type {any} */ (pre.body).uploadUrl, `put:library-audio/paid/${sha(bytes)}.ogg:${bytes.byteLength}`, "size-locked, per-athlete key");
+  const stagingKey = /** @type {any} */ (pre.body).uploadUrl.split(":")[1];
+  assert.match(stagingKey, new RegExp(`^library-staging/paid/${sha(bytes)}/[0-9a-f]{32}$`), "isolated per-attempt owner key");
+  assert.equal(/** @type {any} */ (pre.body).uploadUrl, `put:${stagingKey}:${bytes.byteLength}`, "size-locked PUT");
   assert.equal((await h.call("POST", `/v1/music/uploads/${sha(bytes)}/complete`, "paid")).status, 404, "no file yet");
-  await h.blobs.put(`library-audio/paid/${sha(bytes)}.ogg`, bytes);
+  await h.blobs.put(stagingKey, bytes);
   const done = await h.call("POST", `/v1/music/uploads/${sha(bytes)}/complete`, "paid");
   assert.equal(done.status, 200);
   assert.equal(/** @type {any} */ (done.body).state, "generating");
@@ -95,13 +97,13 @@ test("paid upload: attest, presign, complete, charts generate, owner-only playba
   assert.equal((await h.blobs.list("transient-audio/")).length, 0, "no 24 h transient copy for library songs");
   const a = await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "paid");
   assert.equal(a.status, 302);
-  assert.equal(/** @type {any} */ (a.headers).location, `get:library-audio/paid/${sha(bytes)}.ogg`);
+  assert.equal(/** @type {any} */ (a.headers).location, `get:song-audio/${sha(bytes)}`);
   assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "stranger")).status, 403, "other athletes can't stream it");
   assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/package`, "stranger", undefined, RECIPE)).status, 403);
-  // A second athlete with the same file: own copy, chart shared (no new generation).
+  // A second athlete with the same file: private reference, shared bytes/chart (no new generation).
   const second = await h.upload("paid2", bytes);
   assert.equal(/** @type {any} */ (second.body).state, "ready");
-  assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "paid2")).headers?.location, `get:library-audio/paid2/${sha(bytes)}.ogg`);
+  assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "paid2")).headers?.location, `get:song-audio/${sha(bytes)}`);
 });
 
 test("free athletes can't upload, add links or make playlists", async () => {
@@ -154,7 +156,7 @@ test("share with a free friend: they see it, get the package and the owner's aud
   assert.equal(mine.sharedWithMe[0].title, "Cardio");
   assert.equal((await h.call("GET", `/v1/music/shared/paid/${p.id}`, "free")).status, 200);
   assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/package`, "free", undefined, RECIPE)).status, 200);
-  assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "free")).headers?.location, `get:library-audio/paid/${sha(bytes)}.ogg`);
+  assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "free")).headers?.location, `get:song-audio/${sha(bytes)}`);
   assert.equal((await h.call("GET", `/v1/music/shared/paid/${p.id}`, "stranger")).status, 404);
   await h.call("PUT", `/v1/music/playlists/${p.id}/shares`, "paid", { friends: [] });
   assert.equal((await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "free")).status, 403);
@@ -178,7 +180,7 @@ test("YouTube link: relay fetch, then stored and generated like an upload", asyn
   assert.equal(v.songs[0].source, "youtube");
   assert.equal(v.songs[0].title, "Clip");
   assert.equal(v.songs[0].sha, sha(bytes));
-  assert.ok(await h.blobs.has(`library-audio/paid/${sha(bytes)}.ogg`), "stored in the athlete's library");
+  assert.ok(await h.blobs.has(`song-audio/${sha(bytes)}`), "stored as shared validated audio");
   assert.equal((await h.pipeline.processNext({ leaseMs: 60_000 }))?.ok, true);
   assert.equal(/** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body).songs[0].state, "ready");
   assert.equal((await h.call("POST", "/v1/music/youtube", "paid", { url: "dQw4w9WgXcQ", attest: true })).status, 409, "already in the library");
@@ -200,7 +202,7 @@ test("YouTube link: relayed audio over the file or storage cap is refused, not s
     const row = v.songs.find((/** @type {any} */ s) => s.youtubeId === id);
     assert.equal(row?.state, "failed", "the link stays visible as failed");
     assert.match(row.error, reason);
-    assert.equal(await h.blobs.has(`library-audio/paid/${sha(bytes)}.ogg`), false, "no private copy kept");
+    assert.equal(await h.blobs.has(`song-audio/${sha(bytes)}`), false, "no shared copy kept");
     assert.equal(await h.blobs.has(`upload-meta/${sha(bytes)}.json`), false, "no generator pointer");
     assert.equal(await h.social.get("ath#paid", `music#${sha(bytes)}`), null, "no library entry");
     assert.equal(await h.pipeline.processNext({ leaseMs: 60_000 }), null, "nothing queued");
@@ -241,13 +243,14 @@ test("a failed song can be retried and its maps made", async () => {
   assert.equal(/** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body).songs[0].state, "ready");
 });
 
-test("delete removes the file and drops the song from playlists", async () => {
+test("delete removes the reference and generator pointer, drops the song from playlists", async () => {
   const h = await harness();
   const bytes = await tone(h.root, 900);
   await h.upload("paid", bytes);
   const p = /** @type {any} */ ((await h.call("POST", "/v1/music/playlists", "paid", { title: "L", songs: [{ provider: "upload", mapId: sha(bytes) }] })).body);
   assert.equal((await h.call("DELETE", `/v1/music/${sha(bytes)}`, "paid")).status, 200);
-  assert.equal(await h.blobs.has(`library-audio/paid/${sha(bytes)}.ogg`), false);
+  assert.equal(await h.blobs.has(`upload-meta/${sha(bytes)}.json`), false);
+  assert.equal(await h.blobs.has(`song-audio/${sha(bytes)}`), true, "library removal is not global audio garbage collection");
   const v = /** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body);
   assert.equal(v.songs.length, 0);
   assert.equal(v.playlists.find((/** @type {any} */ x) => x.id === p.id).songs.length, 0);
@@ -265,10 +268,10 @@ test("DMCA hooks: tombstone refuses re-upload, strikes disable uploads, markRemo
   assert.deepEqual(owners.map((o) => o.athlete).sort(), ["paid", "paid2"]);
   await h.takedowns.put({ provider: "upload", mapId: sha(bytes), reason: "dmca", actor: "t", createdAt: "x" });
   const out = await h.music.forDmca.markRemoved(sha(bytes), { noticeId: "n1" });
-  assert.equal(out.deleted.length, 2);
+  assert.equal(out.deleted.length, 1, "shared object deleted once for both owners");
   assert.deepEqual(out.playlists, [{ owner: "paid", id: p.id }]);
   assert.deepEqual(out.sharedWith, ["free"]);
-  assert.equal(await h.blobs.has(`library-audio/paid/${sha(bytes)}.ogg`), false);
+  assert.equal(await h.blobs.has(`song-audio/${sha(bytes)}`), false);
   const v = /** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body);
   assert.equal(v.songs[0].state, "removed");
   assert.equal(v.songs[0].removed.reason, "copyright");
