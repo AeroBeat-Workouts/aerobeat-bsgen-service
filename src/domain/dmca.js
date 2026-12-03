@@ -61,7 +61,7 @@ export function addBusinessDays(t, n) {
  *   pipeline: {takedown: (ref: any, by: any) => Promise<any>, restore: (ref: any, by: any) => Promise<any>},
  *   chartsFor?: (provider: string, mapId: string) => Promise<any[]>,
  *   library?: Library,
- *   notify?: {transactional: (m: {athleteId?: string, to?: string, subject: string, text: string}) => Promise<unknown>},
+ *   notify?: {transactional: (m: {athleteId?: string, to?: string, subject: string, text: string, copyright?: {noticeId: string, kind: "notice" | "counter_notice"}}) => Promise<any>},
  *   now?: () => number}} o
  */
 export function createDmca({ social, settings, playlists, takedowns, pipeline, chartsFor, library, notify, now = Date.now }) {
@@ -342,21 +342,25 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
       await playlists.store.setDay(d.date, d.to);
       await social.put("dmca", `swap#${d.date}`, { from: d.from, to: d.to, noticeId: id, at });
     }
-    // 4. Strike each uploader. 5. Tell them (inbox + email) and the other holders (inbox).
+    // 4. Record pending allegations. 5. Tell uploaders and other holders.
+    const notificationIds = [];
     for (const [a, songs] of uploaders) {
       await social.put(P(a), `strike#${id}`, { noticeId: id, songs: songs.map((s) => s.key), at, status: "pending" });
       for (const s of songs) {
         const body = uploaderMessage(s.title, n.claimant.name);
         await notifyInbox(a, { kind: "dmca_removed", title: "A song was removed after a copyright notice", body, link: TEXT.helpLink });
-        if (notify) await notify.transactional({ athleteId: a, subject: "AeroBeat: a song was removed after a copyright notice", text: body });
+        if (notify) {
+          const queued = await notify.transactional({ athleteId: a, subject: "AeroBeat: a song was removed after a copyright notice", text: body, copyright: { noticeId: id, kind: "notice" } });
+          if (queued?.notificationId) notificationIds.push(queued.notificationId);
+        }
       }
     }
     for (const a of holders) if (!uploaders.has(a)) await notifyInbox(a, { kind: "dmca_removed", title: "A song in a shared playlist was removed", body: `A song in a playlist shared with you was ${TEXT.songRemoved.toLowerCase()}`, link: TEXT.helpLink });
     n.status = "actioned";
     n.actionedAt = at;
     n.result = { songs: p.songs.map((s) => s.key), playlists: p.playlists.map((x) => ({ id: x.id, replacement: x.replacement?.id ?? null })), days: p.days,
-      unreplacedDays: p.unreplacedDays, deletedObjects: deleted.length, retainedObjects: p.songs.reduce((m, s) => m + s.objects.length, 0), uploaders: [...uploaders.keys()], holders: holders.size };
-    n.log.push({ at, by, action: "actioned" });
+      unreplacedDays: p.unreplacedDays, deletedObjects: deleted.length, retainedObjects: p.songs.reduce((m, s) => m + s.objects.length, 0), uploaders: [...uploaders.keys()], holders: holders.size, notificationIds };
+    n.log.push({ at, by, action: "actioned", notificationIds });
     await putNotice(n);
     // The summary for the coordinator/operator is the response body.
     return { notice: n, plan: p };
@@ -397,11 +401,12 @@ export function createDmca({ social, settings, playlists, takedowns, pipeline, c
     }
     // §512(g)(2)(B): send the claimant a copy. Queued until email sending is on.
     if (notify && n.claimant.contact && /@/.test(n.claimant.contact)) {
-      await notify.transactional({ to: n.claimant.contact, subject: `Counter-notice for your copyright notice ${id}`,
+      const queued = await notify.transactional({ to: n.claimant.contact, subject: `Counter-notice for your copyright notice ${id}`, copyright: { noticeId: id, kind: "counter_notice" },
         text: `We received a counter-notice for the material you asked us to remove (notice ${id}). Unless you tell us you have filed a court action, we will restore it after ${n.counter.restoreAfter.slice(0, 10)}.\n\nComplete counter-notice copy:\n${JSON.stringify(n.counter, null, 2)}` });
       n.counter.claimantCopy = "queued";
+      if (queued?.notificationId) n.counter.notificationId = queued.notificationId;
     }
-    n.log.push({ at: iso(), by, action: "counter_received" });
+    n.log.push({ at: iso(), by, action: "counter_received", ...(n.counter.notificationId ? { notificationId: n.counter.notificationId } : {}) });
     await putNotice(n);
     return n;
   }

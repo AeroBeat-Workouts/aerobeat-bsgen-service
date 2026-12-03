@@ -284,6 +284,12 @@ test("upload removal creates pending allegations; only human-confirmed strikes a
   assert.equal((await h.call("GET", "/v1/inbox", "t-f1", null)).body.unread, 1, "share holder told in game");
   const q = await h.social.query("notifyq", "email#");
   assert.equal(q.filter((m) => m.event === "transactional").length, 2, "uploader emails queued (held until SES is on)");
+  assert.deepEqual(r.notice.result.notificationIds.slice().sort(), q.map((m) => m.notificationId).sort());
+  assert.deepEqual(r.notice.log.at(-1).notificationIds, r.notice.result.notificationIds);
+  for (const m of q) {
+    assert.deepEqual(m.copyright, { noticeId: "n-up", kind: "notice" });
+    assert.equal((await h.social.get("notifydelivery", m.notificationId)).status, "queued");
+  }
   assert.equal((await h.call("POST", `/v1/inbox/${inbox.items[0].id}/read`, "t-u1", null)).body.read, true);
   assert.equal((await h.call("GET", "/v1/inbox", "t-u1", null)).body.unread, 0);
   assert.deepEqual(await h.dmca.uploadsAllowed("u1"), { allowed: true, strikes: 0, limit: 3 });
@@ -427,6 +433,10 @@ test("counter-notice validates full elements, refuses rehearsal clocks, and forw
   assert.equal(n.counter.restoreAfter, "2026-12-24T12:00:00.000Z");
   assert.equal(n.counter.restoreBy, "2026-12-30T12:00:00.000Z");
   const copy = (await h.social.query("notifyq", "email#")).find((x) => x.to === "claimant@example.invalid");
+  assert.deepEqual(copy.copyright, { noticeId: "rehearsal-full", kind: "counter_notice" });
+  assert.equal(n.counter.notificationId, copy.notificationId);
+  assert.equal(n.log.at(-1).notificationId, copy.notificationId);
+  assert.equal((await h.social.get("notifydelivery", copy.notificationId)).status, "queued");
   for (const value of [...Object.values(validCounter().from), validCounter().material, validCounter().signature, validCounter().jurisdiction, "penalty of perjury", "accept service of process"]) assert.ok(copy.text.includes(value), value);
   h.setNow(Date.parse(n.counter.restoreAfter) - 1);
   assert.deepEqual((await h.dmca.run()).restored, []);
