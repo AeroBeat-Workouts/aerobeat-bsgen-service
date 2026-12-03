@@ -171,10 +171,12 @@ Later Automatic runs exclude fixed minutes from rating blend weights. Automatic
 rating behavior is otherwise unchanged. This is handler/domain proof only; main
 and production remain frozen pending parent integration and installed checks.
 
-Playlist Options are currently client-local: this service has no playlist-options
-API or persistence boundary. No new endpoint/store is introduced here. Client
-integration must make a downgraded account's effective option Automatic and handle
-the server's fixed-activity 403; existing capture/region preferences are unchanged.
+Playlist Options remain client-local by approved design: there are no server
+Options calls and no customer need for a new endpoint or store. The host binds
+Options to the actual `/v1/me` tier and serializes the per-song difficulty snapshot
+into activity. Client integration makes a downgraded account's effective option
+Automatic and handles the server's fixed-activity 403. Existing capture/region
+preferences are unchanged.
 
 ## Playlist check network budget
 
