@@ -22,7 +22,7 @@ const audioBytes = strToU8("OggS original source audio");
 const digest = "b".repeat(64);
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-async function harness() {
+async function harness(options = { sharedSongAudio: true }) {
   const root = await mkdtemp(join(tmpdir(), "aerobeat-shared-audio-"));
   const blobs = createLocalBlobStore({ root: join(root, "blobs") });
   const catalog = createLocalCatalogStore({ root: join(root, "catalog") });
@@ -39,7 +39,7 @@ async function harness() {
     },
   };
   const pipeline = createPipeline({ blobs, catalog, queue: createLocalQueueStore({ root: join(root, "queue") }), takedowns,
-    compute: {}, providers: { beatsaver: provider }, gate: {}, workDir: join(root, "work"), converter });
+    compute: {}, providers: { beatsaver: provider }, gate: {}, workDir: join(root, "work"), converter, ...options });
   const ref = { provider: "beatsaver", mapId: "5aa2" };
   const intermediateKey = bsIntermediateKey(recipe, ref, digest);
   const key = chartKey(intermediateKey, converterFingerprint(converter));
@@ -53,6 +53,17 @@ async function harness() {
 }
 
 suite("shared server audio");
+test("default OFF leaves BeatSaver playback upstream and never ingests shared audio", async () => {
+  const h = await harness({});
+  try {
+    const pkg = JSON.parse(new TextDecoder().decode(await h.pipeline.fetchPackage(h.record)));
+    assert.equal(pkg.audioManifest.source.serverDelivered, false);
+    assert.equal(await h.pipeline.deliveredAudioKey(h.record), null);
+    assert.equal(await h.pipeline.fetchDeliveredAudio(h.record), null);
+    assert.equal(h.downloads, 0);
+    assert.equal((await h.blobs.list("song-audio/")).length, 0);
+  } finally { await rm(h.root, { recursive: true, force: true }); }
+});
 test("first-use ingestion is shared by recipes, survives upstream outage, and central takedown blocks stale readers", async () => {
   const h = await harness();
   try {

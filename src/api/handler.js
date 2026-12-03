@@ -397,12 +397,13 @@ function normalizeMapId(r) {
         if (picks) {
           const who = principalFromClaims(await resolveIdentity(token));
           const song = songKey(ref);
+          if (!pipeline.sharedSongAudio && !who) throw new ServiceError("unauthenticated", "Sign in to get this song's audio.");
           const ok = who?.tier === "admin" || (who && await picks.has(who.subject, song))
-            || await isServed(song, who?.subject ?? null, "any", who?.tier)
-            || (music && who && await music.sharedHas(who.subject, song));
+            || (pipeline.sharedSongAudio && (await isServed(song, who?.subject ?? null, "any", who?.tier)
+              || (music && who && await music.sharedHas(who.subject, song))));
           if (!ok) throw new ServiceError("forbidden_tier", "Pick this song first, or play it from a playlist.");
         }
-        if (request.query?.as === "url" && captures?.presignGet && pipeline.deliveredAudioKey) {
+        if (pipeline.sharedSongAudio && request.query?.as === "url" && captures?.presignGet && pipeline.deliveredAudioKey) {
           const key = await pipeline.deliveredAudioKey(result.record);
           if (!key) throw new ServiceError("audio_unavailable", "the shared song audio is unavailable");
           return { status: 200, body: { url: await captures.presignGet(key), expiresIn: 3600 }, headers: { "cache-control": "no-store" } };
