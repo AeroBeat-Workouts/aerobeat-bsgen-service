@@ -102,6 +102,134 @@ test("title metadata domain rejects extra fields and unreviewed statuses", async
   assert.deepEqual(await h.playlists.get("draft"), before);
 });
 
+test("date move is admin-only and preserves the full playlist, review and calendar", async () => {
+  const h = await harness();
+  await h.make("move", "2027-01-28", ["second", "first"]);
+  await h.playlists.setThemeNotes("move", { text: "Keep this", tags: ["winter"], themeId: "winter-holidays" }, "curator");
+  const before = await h.playlists.get("move");
+  const body = { date: "2027-02-01", reason: "  approved date correction  " };
+  for (const [token, status] of [[undefined, 401], ["t-free", 403], ["t-paid", 403]]) {
+    assert.equal((await h.call("POST", "/v1/admin/playlists/move/move", token, body)).status, status);
+    assert.deepEqual(await h.playlists.get("move"), before);
+    assert.equal(await h.playlists.store.getDay(body.date), null);
+  }
+  // A destination already pointing to the same id is permitted.
+  await h.playlists.store.setDay(body.date, "move");
+  const response = await h.call("POST", "/v1/admin/playlists/move/move", "t-admin", body);
+  assert.equal(response.status, 200);
+  const entry = { at: new Date(DAY).toISOString(), by: "test", from: "scheduled", to: "scheduled", reason: "approved date correction", oldDate: before.date, newDate: body.date };
+  assert.deepEqual(response.body, { ...before, date: body.date, log: [...before.log, entry] });
+  assert.deepEqual(await h.playlists.get("move"), response.body);
+  assert.equal(await h.playlists.store.getDay(before.date), null);
+  assert.equal(await h.playlists.store.getDay(body.date), "move");
+});
+
+test("date move uses absolute target spacing: 83 days denied, 84 allowed both ways", async () => {
+  for (const offset of [-84, -83, 83, 84]) {
+    const h = await harness();
+    const date = "2027-05-01";
+    const other = new Date(Date.parse(`${date}T00:00:00Z`) + offset * 86_400_000).toISOString().slice(0, 10);
+    await h.make("move", "2027-12-01", ["AbC"]);
+    await h.make("other", other, ["abc"]);
+    const before = await h.playlists.get("move");
+    let writes = 0;
+    for (const key of ["put", "setDay"]) { const original = h.playlists.store[key]; h.playlists.store[key] = async (...args) => { writes++; return original(...args); }; }
+    const response = await h.call("POST", "/v1/admin/playlists/move/move", "t-admin", { date, reason: "spacing" });
+    assert.equal(response.status, Math.abs(offset) === 84 ? 200 : 400, String(offset));
+    if (Math.abs(offset) === 83) {
+      assert.equal(writes, 0);
+      assert.deepEqual(await h.playlists.get("move"), before);
+      assert.equal(await h.playlists.store.getDay(date), null);
+      assert.equal(await h.playlists.store.getDay(before.date), "move");
+    }
+  }
+});
+
+test("date move excludes self, non-scheduled playlists and different providers", async () => {
+  const h = await harness();
+  await h.make("move", "2027-01-28", ["a"]);
+  await h.make("approved", "2027-02-02", ["a"], "approved");
+  await h.playlists.store.put({ id: "different-provider", title: "Different", status: "scheduled", date: "2027-02-02", songs: [{ provider: "upload", mapId: "a" }], log: [] });
+  assert.equal((await h.call("POST", "/v1/admin/playlists/move/move", "t-admin", { date: "2027-02-01", reason: "self excluded" })).status, 200);
+});
+
+test("date move rejects malformed bodies, invalid Gregorian dates and past targets before any write", async () => {
+  const h = await harness();
+  await h.make("move", "2027-01-28", ["a"]);
+  const before = await h.playlists.get("move");
+  const valid = { date: "2027-02-01", reason: "date correction" };
+  const invalid = [undefined, null, [], "date", {}, { date: valid.date }, { reason: "missing date" }];
+  for (const date of [null, 42, "2027-2-01", "2027-02-29", "2100-02-29", "2028-02-30", "2027-04-31", "2027-00-01", "2027-13-01", "2027-01-00", "0000-01-01", "2026-12-09", "not-a-date"]) invalid.push({ ...valid, date });
+  for (const reason of [null, 1, "", " \n\t "]) invalid.push({ ...valid, reason });
+  for (const field of ["songs", "title", "status", "log", "checks", "evidence", "id", "unknown"]) invalid.push({ ...valid, [field]: "forbidden" });
+  let writes = 0;
+  for (const key of ["put", "setDay"]) h.playlists.store[key] = async () => { writes++; };
+  for (const body of invalid) {
+    const response = await h.call("POST", "/v1/admin/playlists/move/move", "t-admin", body);
+    assert.equal(response.status, 400, JSON.stringify(body));
+    assert.deepEqual(await h.playlists.get("move"), before);
+  }
+  await assert.rejects(() => h.playlists.moveDate("move", { ...valid, songs: [] }, "test"), { code: "invalid_request" });
+  assert.equal(writes, 0);
+});
+
+test("date move accepts leap day and today's destination using release-day semantics", async () => {
+  for (const date of ["2028-02-29", "2026-12-10"]) {
+    const h = await harness();
+    await h.make("move", "2027-01-28", ["a"]);
+    assert.equal((await h.call("POST", "/v1/admin/playlists/move/move", "t-admin", { date, reason: "valid date" })).status, 200);
+  }
+});
+
+test("date move rejects occupied destinations, inconsistent source and released or wrong statuses without writes", async () => {
+  for (const scenario of ["occupied", "wrong-source", "missing-source", "today", "past", "draft", "submitted", "changes_requested", "approved", "derrick_pending", "rejected", "removed"]) {
+    const h = await harness();
+    await h.make("move", "2027-01-28", ["a"]);
+    const p = await h.playlists.get("move");
+    if (scenario === "occupied") await h.playlists.store.setDay("2027-02-01", "other");
+    else if (scenario.endsWith("source")) await h.playlists.store.setDay(p.date, scenario === "wrong-source" ? "other" : null);
+    else if (["today", "past"].includes(scenario)) { await h.playlists.store.setDay(p.date, null); p.date = scenario === "today" ? "2026-12-10" : "2026-12-09"; await h.playlists.store.setDay(p.date, p.id); await h.playlists.store.put(p); }
+    else { p.status = scenario; await h.playlists.store.put(p); }
+    const before = await h.playlists.get("move");
+    const calendarBefore = [await h.playlists.store.getDay(before.date), await h.playlists.store.getDay("2027-02-01")];
+    let writes = 0;
+    for (const key of ["put", "setDay"]) h.playlists.store[key] = async () => { writes++; };
+    assert.equal((await h.call("POST", "/v1/admin/playlists/move/move", "t-admin", { date: "2027-02-01", reason: "no write" })).status, 400, scenario);
+    assert.deepEqual(await h.playlists.get("move"), before);
+    assert.deepEqual([await h.playlists.store.getDay(before.date), await h.playlists.store.getDay("2027-02-01")], calendarBefore);
+    assert.equal(writes, 0, scenario);
+  }
+});
+
+test("date move missing is 404; same valid date is a write-free no-op even with existing spacing conflicts", async () => {
+  const h = await harness();
+  const body = { date: "2027-01-28", reason: "no change" };
+  assert.equal((await h.call("POST", "/v1/admin/playlists/missing/move", "t-admin", body)).status, 404);
+  await h.make("move", body.date, ["a"]);
+  await h.make("nearby", "2027-01-29", ["a"]);
+  const before = await h.playlists.get("move");
+  let writes = 0;
+  for (const key of ["put", "setDay"]) h.playlists.store[key] = async () => { writes++; };
+  const response = await h.call("POST", "/v1/admin/playlists/move/move", "t-admin", body);
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, before);
+  assert.equal(writes, 0);
+  assert.equal((await h.call("POST", "/v1/admin/playlists/move/move", "t-admin", { ...body, reason: "" })).status, 400);
+});
+
+test("date move surfaces basic store write failures without continuing or reporting success", async () => {
+  for (const failAt of [1, 2, 3]) {
+    const h = await harness();
+    await h.make("move", "2027-01-28", ["a"]);
+    let writes = 0;
+    for (const key of ["put", "setDay"]) { const original = h.playlists.store[key]; h.playlists.store[key] = async (...args) => { writes++; if (writes === failAt) throw new Error("store unavailable"); return original(...args); }; }
+    const response = await h.call("POST", "/v1/admin/playlists/move/move", "t-admin", { date: "2027-02-01", reason: "failure check" });
+    assert.equal(response.status, 500);
+    assert.equal(writes, failAt);
+    assert.equal(await h.playlists.store.getDay("2027-01-28"), "move", "failed operation never clears source");
+  }
+});
+
 test("POST check persists lookup failure as a failed report and blocks submission", async () => {
   const h = await harness({ failLookup: true });
   await h.call("POST", "/v1/admin/playlists", "t-admin", { id: "timeout", title: "Timeout", songs: ["a", "b", "c", "d"].map((mapId) => ({ provider: "beatsaver", mapId })) });

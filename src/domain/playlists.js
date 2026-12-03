@@ -22,7 +22,7 @@ export const STATUS_FLOW = Object.freeze({
 
 /**
  * @typedef {{id: string, title: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number}[],
- *   status: keyof typeof STATUS_FLOW, date?: string, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string, oldTitle?: string, newTitle?: string}[]}} Playlist
+ *   status: keyof typeof STATUS_FLOW, date?: string, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string, oldTitle?: string, newTitle?: string, oldDate?: string, newDate?: string}[]}} Playlist
  * @typedef {{put: (p: Playlist) => Promise<void>, get: (id: string) => Promise<Playlist | null>, all: () => Promise<Playlist[]>,
  *   setDay: (date: string, id: string | null) => Promise<void>, getDay: (date: string) => Promise<string | null>}} PlaylistStore
  */
@@ -35,6 +35,24 @@ function normalizeMapId(r) {
   if (r.provider === "beatsaver") return id.toLowerCase();
   if (r.provider === "youtube") { const m = id.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/) ?? id.match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : id; }
   return id;
+}
+
+/** Mechanical-check reuse identity: providers stay distinct; BeatSaver ids ignore case.
+ * @param {{provider: string, mapId: string}} s */
+export const reuseSongKey = (s) => `${s.provider}:${s.provider === "beatsaver" ? String(s.mapId).toLowerCase() : s.mapId}`;
+
+/** All other scheduled songs within 12 weeks on either side of the target.
+ * @param {Playlist[]} all @param {string} id @param {number} target */
+export function scheduledSongsNear(all, id, target) {
+  return new Set(all.filter((p) => p.id !== id && p.date && p.status === "scheduled" && Math.abs(Date.parse(`${p.date}T00:00:00Z`) - target) < 84 * 86_400_000)
+    .flatMap((p) => p.songs.map(reuseSongKey)));
+}
+
+/** @param {unknown} date @returns {date is string} */
+function isCalendarDate(date) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith("0000-")) return false;
+  const time = Date.parse(`${date}T00:00:00Z`);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
 }
 
 /**
@@ -122,6 +140,36 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
       if (p.title === title) return p;
       const updated = { ...p, title, log: [...p.log, { at: new Date(now()).toISOString(), by, from: p.status, to: p.status, reason: "playlist title updated", oldTitle: p.title, newTitle: title }] };
       await store.put(updated);
+      return updated;
+    },
+
+    /** Move an unreleased scheduled playlist intact, without reopening review.
+     * @param {string} id @param {unknown} body @param {string} by */
+    async moveDate(id, body, by) {
+      const fail = (/** @type {string} */ message) => { throw Object.assign(new Error(message), { code: "invalid_request" }); };
+      const b = /** @type {{date?: unknown, reason?: unknown} | null} */ (body);
+      if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).length !== 2 || !Object.hasOwn(b, "date") || !Object.hasOwn(b, "reason") || !isCalendarDate(b.date) || typeof b.reason !== "string" || !b.reason.trim()) {
+        fail("body must contain only a valid date (YYYY-MM-DD) and a nonblank string reason");
+      }
+      const date = /** @type {string} */ (b.date), reason = /** @type {string} */ (b.reason).trim();
+      const p = await store.get(id);
+      if (!p) throw Object.assign(new Error("no such playlist"), { code: "provider_not_found" });
+      const day = await today();
+      if (p.status !== "scheduled" || !isCalendarDate(p.date) || p.date <= day) fail("only future scheduled playlists can move");
+      if (date < day) fail("destination date must not be in the past");
+      const oldDate = /** @type {string} */ (p.date);
+      if (await store.getDay(oldDate) !== id) fail("source calendar mapping does not match playlist");
+      const taken = await store.getDay(date);
+      if (taken && taken !== id) fail(`${date} already has ${taken}`);
+      if (date === oldDate) return p;
+      const recentSongs = scheduledSongsNear(await store.all(), id, Date.parse(`${date}T00:00:00Z`));
+      if (p.songs.some((s) => recentSongs.has(reuseSongKey(s)))) fail("destination repeats a song within 84 days of another scheduled playlist");
+      const updated = { ...p, date, log: [...p.log, { at: new Date(now()).toISOString(), by, from: p.status, to: p.status, reason, oldDate, newDate: date }] };
+      // Existing seam has no conditional writes or transaction: preflight all checks,
+      // then stop and surface any write failure. Do not blindly roll back over peers.
+      await store.setDay(date, id);
+      await store.put(updated);
+      await store.setDay(oldDate, null);
       return updated;
     },
 
