@@ -168,11 +168,22 @@ two attempts, and a 20-second overall resolve budget (see the vendor README).
 
 ## Age corrections and teen safety
 
-`PUT /v1/me/age {month, year}` can be repeated after account setup. Only the age
-band and, for teens, the existing `adultFrom` month are stored; the submitted birth
-month/year are never retained. Repeating an answer preserves the handle, friend
-code, profile identity and athlete preferences. Band changes are logged as
-`audit#…` social items containing only the old/new bands and time.
+`PUT /v1/me/age {month, year, day?}` can be repeated after account setup. A supplied
+day must be an integer valid for that Gregorian month and year, including leap years;
+explicit `day: null` is invalid. Age bands still use the conservative month-based
+boundary, even when a day is supplied. The submitted year is never stored or returned.
+Only the age band, the existing derived `adultFrom` month for teens, and an optional
+`birthday: {month, day}` are retained.
+
+Own `GET /v1/me` returns `birthday: {month, day}` when known, otherwise `birthday: null`.
+Birthday data is absent from friends profiles, feeds and community responses. Legacy
+month/year-only calls remain supported: a known birthday survives only when the
+submitted month matches; changing the month clears it. No day is invented and there
+is no separate birthday-clear operation.
+
+Repeating an answer preserves the handle, friend code, profile identity and athlete
+preferences. Band changes are logged as `audit#…` social items containing only the
+old/new bands and time.
 
 An adult-to-teen correction locks handle search and score sharing off, cancels
 active and pending SMS opt-in (retaining the existing consent proof), and turns off
