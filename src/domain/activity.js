@@ -7,6 +7,8 @@
 
 // v3 (friends): `partial` (skips or rewinds) on playlist_play; a finished playlist sends a
 // second playlist_play with completed: true and the total score, which sets playlist bests.
+import { normalizeDifficulty } from "./difficulty.js";
+
 export const ACTIVITY_SCHEMA = 3;
 const KINDS = new Set(["song_play", "playlist_play", "capture"]);
 export const RATING_KEYS = ["flow-webcam", "flow-vr", "boxing-webcam", "boxing-vr"];
@@ -15,7 +17,7 @@ const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]
 
 /**
  * @typedef {{athleteId: string, at: string, id: string, schema: number, kind: string, song?: string, playlist?: string,
- *   durationSec?: number, completed?: boolean, mode?: string, input?: string, difficulty?: string,
+ *   durationSec?: number, completed?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
  *   score?: {points?: number, accuracy?: number, combo?: number}, calories?: number}} ActivityEvent
  * @typedef {{add: (e: ActivityEvent) => Promise<void>, recent: (athleteId: string, sinceIso: string) => Promise<ActivityEvent[]>,
  *   since: (sinceIso: string) => Promise<ActivityEvent[]>, putPopularity: (window: string, rows: any[]) => Promise<void>,
@@ -42,7 +44,8 @@ export function normalizeEvent(b, athleteId, now) {
     ...(typeof b.completed === "boolean" ? { completed: b.completed } : {}),
     ...(typeof b.partial === "boolean" ? { partial: b.partial } : {}),
     ...(b.mode ? { mode: b.mode } : {}), ...(b.input ? { input: b.input } : {}),
-    ...(typeof b.difficulty === "string" ? { difficulty: b.difficulty.slice(0, 20) } : {}),
+    // Older clients send the chart's display label, not a fixed-mode selection.
+    difficulty: typeof b.difficulty === "string" ? b.difficulty.slice(0, 20) : normalizeDifficulty(b.difficulty),
     ...(b.score && typeof b.score === "object" ? { score: Object.fromEntries(["points", "accuracy", "combo"].map((k) => [k, num(b.score[k], 1e9)]).filter(([, v]) => v !== undefined)) } : {}),
     ...(num(b.calories, 10000) !== undefined ? { calories: num(b.calories, 10000) } : {}),
     // v2 (athlete score): per-section results feed the rating on the server.

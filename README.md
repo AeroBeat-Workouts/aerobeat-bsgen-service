@@ -152,6 +152,30 @@ AeroBeat, the AeroBeat logo and AeroBeat art are trademarks of Gambit Games LLC.
 - **Chart sanity in the pipeline:** small overshoots past the audio are trimmed; anything else fails the job.
 - **My Music (paid):** a private song library from file uploads (size-locked presigned PUT, then `complete`) or YouTube links (home-network relay); each song is `upload:<sha256>` and its charts are shared by hash. Personal playlists shared with friends; limits in server settings (`music.*`); repeat copyright strikes return `uploads_disabled`. Routes `/v1/me/rights`, `/v1/music…`, audio via `GET /v1/maps/upload/:sha/audio`. Code: `src/domain/music.js`. Plan: `aerobeat-web-assembly/.plans/2026-12-02-my-music.md`.
 
+## Fixed difficulty (isolated review contract)
+
+`POST /v1/activity` (and the existing `/v1/plays` alias) accepts
+`difficulty: {mode: "automatic"}` or
+`difficulty: {mode: "fixed", level: "Easy" | "Normal" | "Hard" | "Expert" | "ExpertPlus"}`.
+Omitting difficulty keeps Automatic behavior. Older string chart labels remain
+accepted as Automatic activity metadata.
+
+Fixed play requires the current stored account's `tier === "paid"`; a body tier or
+`paid: true` grants nothing. Free fixed submissions return 403 before any activity
+or rating write. `/v1/me` exposes the tier string, not a paid boolean.
+
+Fixed runs still record exercise, minutes, scores, calories, streaks, workouts and
+community activity. Supplied rating/sections never update adaptive ratings, section
+counts or blend weights, and the response returns the current rating unchanged.
+Later Automatic runs exclude fixed minutes from rating blend weights. Automatic
+rating behavior is otherwise unchanged. This is handler/domain proof only; main
+and production remain frozen pending parent integration and installed checks.
+
+Playlist Options are currently client-local: this service has no playlist-options
+API or persistence boundary. No new endpoint/store is introduced here. Client
+integration must make a downgraded account's effective option Automatic and handle
+the server's fixed-activity 403; existing capture/region preferences are unchanged.
+
 ## Playlist check network budget
 
 Mechanical checks run independent songs concurrently and keep report rows in playlist

@@ -450,16 +450,19 @@ function normalizeMapId(r) {
 
       // POST /v1/activity  — record what the athlete did (song/playlist play; extensible)
       if (request.method === "POST" && (parts[1] === "activity" || parts[1] === "plays") && activity) {
-        const principal = principalFromClaims(await resolveIdentity(token));
+        const me = /** @type {any} */ (await resolveIdentity(token));
+        const principal = principalFromClaims(me);
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
         let e; try { e = normalizeEvent(request.body, principal.subject, Date.now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+        const fixed = e.difficulty?.mode === "fixed";
+        if (fixed && me.tier !== "paid") throw new ServiceError("forbidden_tier", "Fixed difficulty is part of AeroBeat Premium.");
         // Country opt-out: the region is never stored for athletes who turned it off.
-        if (/** @type {any} */ (await resolveIdentity(token))?.prefs?.regionOptOut === true) delete /** @type {any} */ (e).region;
-        let rating = null;
-        if (ratings && e.kind === "song_play" && e.ratingKey && e.sections?.length) {
+        if (me.prefs?.regionOptOut === true) delete /** @type {any} */ (e).region;
+        let rating = fixed && ratings ? ratingView(await ratings.get(principal.subject)) : null;
+        if (!fixed && ratings && e.kind === "song_play" && e.ratingKey && e.sections?.length) {
           const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
           const playSeconds30d = {};
-          for (const x of await activity.recent(principal.subject, since)) if (x.ratingKey && x.durationSec) playSeconds30d[x.ratingKey] = (playSeconds30d[x.ratingKey] ?? 0) + x.durationSec;
+          for (const x of await activity.recent(principal.subject, since)) if (x.difficulty?.mode !== "fixed" && x.ratingKey && x.durationSec) playSeconds30d[x.ratingKey] = (playSeconds30d[x.ratingKey] ?? 0) + x.durationSec;
           playSeconds30d[e.ratingKey] = (playSeconds30d[e.ratingKey] ?? 0) + (e.durationSec ?? 0);
           const out = applyPlay(await ratings.get(principal.subject), e, { now: Date.now(), playSeconds30d });
           /** @type {any} */ (e).rating = { before: out.before, after: out.after };

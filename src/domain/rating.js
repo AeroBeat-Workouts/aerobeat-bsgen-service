@@ -16,7 +16,8 @@ export const emptyRecord = () => /** @type {RatingRecord} */ ({ ratings: {}, pla
 export function applyPlay(rec, event, ctx) {
   const r = rec ?? emptyRecord();
   const key = event.ratingKey;
-  if (!key || !Array.isArray(event.sections) || event.sections.length === 0) return { record: r, before: null, after: null };
+  // Fixed play counts as exercise, never as adaptive rating evidence (including blend weights).
+  if (event.difficulty?.mode === "fixed" || !key || !Array.isArray(event.sections) || event.sections.length === 0) return { record: r, before: null, after: null };
   const prev = r.ratings[key];
   const idleDays = prev?.updatedAt ? (ctx.now - Date.parse(prev.updatedAt)) / 86_400_000 : 0;
   let cur = prev ? inflateIdle({ R: prev.R, sigma: prev.sigma, sections: prev.sections }, idleDays) : newRating();
