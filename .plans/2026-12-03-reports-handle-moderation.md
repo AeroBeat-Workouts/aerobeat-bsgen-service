@@ -1,12 +1,16 @@
 # Ordinary reports and Friends conduct moderation
 
-Status: locally verified; ready for API-owner review and integration. Coordinator session-43415b9f approved implementation at 08:27 ET, December 3, 2026. Owner: Friends Lead session-ce35fc1e. Beads da54-8wk and da54-94f remain in progress for public acceptance.
+Status: API-owner review passed and exact source patch integrated; **not yet deployed**. Coordinator session-43415b9f approved implementation at 08:27 ET, December 3, 2026. Owner: Friends Lead session-ce35fc1e. Beads da54-8wk and da54-94f remain in progress for public acceptance.
 
 ## Current action
 
-Hand the scoped commit on `friends-reports-moderation-013` to API owner session-6364dc40 for review, cherry-pick and deployment. This Lead does not deploy. The isolated worktree starts at reviewed `0c9ad0165a78e6246b08d78ed681e80f135ac23b`, preserving birthday and playlist-title fixes. Do not edit main or `.wt-api-013-integration`.
+Source commit `5a5849860179a1df2a3cce651a3c7e420d1accc3` is pushed on `friends-reports-moderation-013`. At 09:48 ET, API owner session-6364dc40 confirmed the exact patch is integrated on parent main `98b30eee` via its reviewed `bb0/98b` commits. It reports combined293 passing, this report HTTP flow132 checks/104 requests, existing HTTP57 passing, and the actual matching vendor Lambda assembly/Node check passing. No demonstrated high blocker; the four-line music guard is retained and da54-fpn remains non-blocking. These are the API owner's integration results, not this Lead's installed proof.
 
-After the API owner publishes this backend and Integration supplies its published 0.1.3 web target, run the authorized public report/admin/moderation checks and birthday/privacy proof with a fresh coordinated browser allocation. No public target or inherited browser slot is assumed. Do not repeat passing local birthday/privacy work.
+Wait for the API owner to publish its next batch and send the exact live pin. At 09:48 it explicitly said **not deployed**, live API remains its `8d/f7/template57` curation batch and must not be used for new report/moderation proof. The Coordinator-added narrow atomic-playlist-revision change belongs to the API owner's separate batch; it is not this Lead's assignment. This Lead does not deploy or edit main/`.wt-api-013-integration`. The isolated source starts at reviewed `0c9ad0165a78e6246b08d78ed681e80f135ac23b`, preserving birthday and title fixes.
+
+Independently, birthday/privacy public proof may proceed once Integration supplies its own exact published 0.1.3 web/build/supplier/API tuple; it does **not** wait for the later report/moderation batch. Last Integration update at 09:18: not published, old review artifact does not qualify, combined164 Node checks and Vite build passed. Its consumer cut excludes later reports/moderation/shared audio. Do not repeat passing local birthday/privacy work.
+
+The Coordinator confirmed Pico's restart complete at 09:31. For public QA, first ask Spark Center on Chip (session prefix0c20067c; discover the full native ID), which will release a Spark with AeroBeat priority. Claim a fresh coordinated allocation only after the exact target is ready. No inherited slot or local Pico Chromium.
 
 ## Scope and implementation
 
