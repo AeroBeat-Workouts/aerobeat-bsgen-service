@@ -46,6 +46,7 @@ import {
 
 /**
  * @typedef {object} PipelineDeps
+ * @property {boolean} [sharedSongAudio] Default false until legal clearance.
  * @property {BlobStore} blobs
  * @property {CatalogStore} catalog
  * @property {QueueStore} queue
@@ -64,7 +65,7 @@ import {
  * @param {PipelineDeps} deps
  */
 export function createPipeline(deps) {
-  const { blobs, catalog, queue, compute, providers, gate, workDir, converter, takedowns, versions } = deps;
+  const { blobs, catalog, queue, compute, providers, gate, workDir, converter, takedowns, versions, sharedSongAudio = false } = deps;
 
   /**
    * Run one claimed item to completion: audio, bsgen, gate, convert, store.
@@ -119,7 +120,7 @@ export function createPipeline(deps) {
               sourceAudioPath: audioPath,
               songFilename,
               edits,
-              serverDelivered: ref.provider === "beatsaver" || Boolean(audio?.deliverAudio),
+              serverDelivered: (sharedSongAudio && ref.provider === "beatsaver") || Boolean(audio?.deliverAudio),
             });
             return { [MANIFEST_ENTRY]: JSON.stringify(manifest, null, 2) };
           });
@@ -144,13 +145,13 @@ export function createPipeline(deps) {
 
           // One original audio object per provider song/version, shared by every recipe
           // and playlist. Private uploads already have their content-addressed library copy.
-          /** @type {{audioBlobKey: string} | Record<string, never>} */
+          /** @type {{audioBlobKey: string, audioExpiresAt?: string} | Record<string, never>} */
           let delivered = {};
-          if ((ref.provider === "beatsaver" || audio.deliverAudio) && /** @type {any} */ (audio).keepCopy !== false) {
-            const audioBlobKey = sharedAudioKey({ ...ref, inputDigest: meta.archiveDigest });
+          if (((sharedSongAudio && ref.provider === "beatsaver") || audio.deliverAudio) && /** @type {any} */ (audio).keepCopy !== false) {
+            const audioBlobKey = sharedSongAudio ? sharedAudioKey({ ...ref, inputDigest: meta.archiveDigest }) : `audio/${key}.ogg`;
             await assertNotTakenDown(ref);
             if (!(await blobs.has(audioBlobKey))) await blobs.put(audioBlobKey, new Uint8Array(await readFile(audioPath)));
-            delivered = { audioBlobKey };
+            delivered = { audioBlobKey, ...(!sharedSongAudio ? { audioExpiresAt: new Date(Date.now() + AUDIO_RETENTION_MS).toISOString() } : {}) };
           }
 
           /** @type {import("../seams/contracts.js").ArtifactRecord} */
@@ -282,6 +283,7 @@ export function createPipeline(deps) {
    * @param {import("../seams/contracts.js").ArtifactRecord} record */
   async function ensureStoredAudio(record) {
     await assertNotTakenDown(record);
+    if (!sharedSongAudio && (record.provider === "beatsaver" || record.audioBlobKey?.startsWith("song-audio/"))) return null;
     if (record.provider !== "beatsaver") return record.audioExpiresAt && Date.parse(record.audioExpiresAt) <= Date.now() ? null : record.audioBlobKey ?? null;
     const key = sharedAudioKey(record);
     if (!(await blobs.has(key))) {
@@ -358,6 +360,7 @@ export function createPipeline(deps) {
   }
 
   return {
+    sharedSongAudio,
     /**
      * Cheap cache lookup. Returns the artifact if a valid one exists.
      * @param {{provider: string, mapId: string}} ref
@@ -367,9 +370,9 @@ export function createPipeline(deps) {
       const recipe = safeRecipe(applyVersion(recipeInput, "lookup"));
       // A tombstone answers 410 before any provider call (the provider may not even exist here).
       await assertNotTakenDown(earlyRef(rawRef));
-      // Once ingested, our version is authoritative for playback. A BeatSaver outage
-      // must not break a playlist whose original audio and charts we already hold.
-      if (rawRef.provider === "beatsaver") {
+      // Once ingested, our version is authoritative for playback. An upstream outage
+      // or expired relay must not break a playlist whose audio and charts we hold.
+      if (sharedSongAudio && (rawRef.provider === "beatsaver" || rawRef.provider === "youtube")) {
         const candidates = await catalog.listByMap(rawRef.provider, earlyRef(rawRef).mapId);
         const stored = candidates.filter((r) => r.audioBlobKey?.startsWith("song-audio/")
           && r.generatorFingerprint === generatorFingerprint(recipe)
@@ -583,9 +586,9 @@ export function createPipeline(deps) {
       if (!bytes) return null;
       const plain = record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;
       if (record.provider !== "beatsaver") return plain;
-      await ensureStoredAudio(record);
+      if (sharedSongAudio) await ensureStoredAudio(record);
       const bundle = JSON.parse(new TextDecoder().decode(plain));
-      bundle.audioManifest.source.serverDelivered = true;
+      bundle.audioManifest.source.serverDelivered = sharedSongAudio;
       return new TextEncoder().encode(JSON.stringify(bundle));
     },
   };

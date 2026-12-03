@@ -14,6 +14,15 @@ The cache grows as a byproduct of normal use.
 
 ## The two decisions that shape everything
 
+**Legal rollout hold:** shared song audio is implemented but defaults **OFF**.
+`createPipeline` and `createMusic` accept `sharedSongAudio: true` only for explicit
+approved tests. AWS wiring reads `SHARED_SONG_AUDIO === "true"`; browser builds read
+`VITE_SHARED_SONG_AUDIO === "true"` (test ports may set `sharedSongAudio`). These
+represent the same feature switch in server and client builds. No production
+setting is enabled by this change. Only Derrick's legal clearance permits enabling
+it. OFF keeps BeatSaver audio upstream, private library originals per athlete, and
+existing YouTube behavior. The design below describes the enabled feature.
+
 **Songs are shared; charts remain separate.** Original audio is stored once per
 provider song/version at `song-audio/<provider>/<mapId>/<inputDigest>`. Private
 library uploads and relayed links use their validated byte digest at
