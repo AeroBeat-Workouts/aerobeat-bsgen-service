@@ -1,5 +1,41 @@
 # aerobeat-bsgen-service
 
+## Account achievements
+
+`GET /v1/me/achievements` requires an athlete identity and returns
+`{completedWorkouts, earnedThemeIds, canEquipRewards, achievements, grandfathering}`.
+Responses are private/no-store. Each achievement has `id`, `name`, `requirement`,
+`earnedAt` (null until earned), optional theme `reward`, and seasonal `window`
+with start-inclusive/end-exclusive UTC `from`/`to`. Seasonal entries have no count
+requirement. First Steps earns at one completed workout; Aero at five. Winter
+Visitor runs Dec 18–26 UTC and Midnight Mover Dec 28–Jan 2 UTC, repeating annually.
+Free and Pro earn equally; only current paid/admin may equip earned themes.
+Downgrade never removes earned ownership. Historical Aero ownership is not guessed:
+`grandfathering.status` is `no_reliable_server_evidence` until trustworthy server
+history and an approved migration exist. Aqua remains the default.
+
+Actual scored workout completion uses existing `POST /v1/activity` with
+`{kind:"playlist_play", playlist, completed:true, partial:false,
+context:"workout", completionId}`. Create one opaque `completionId` (1–128 letters,
+digits, `_`, `.`, `:`, or `-`) at actual workout-run creation; reuse it on retries.
+The first server completion timestamp wins. Every new exercise run gets a new ID,
+including repeating a Library workout. Recorded playback uses `context:"replay"`;
+preview/Test use `preview`/`test`. None qualifies. Start, abandoned/partial runs,
+per-song events and legacy events without both ID and explicit workout context do
+not award. No minimum score or duration is required. Private/local playlists may
+submit their own identity through the same authenticated activity route. Never
+submit completion from the collection UI. The response adds
+`achievements:{counted:boolean}`; retry false means already recorded or ineligible,
+not a failed activity request.
+
+The existing social store retains immutable, account-scoped completion timestamps
+with atomic first-write-wins insertion. Readback derives awards deterministically;
+there is no client grant route, new anti-cheat service, or browser-storage backfill.
+Account deletion clears these records; deleting only Friends data does not.
+The AWS adapter must supply `putIfAbsent(pk,sk,data)` and compose `createAchievements`.
+Local HTTP regression: `test/achievements-http.test.js` (normal `npm run check`).
+This source contract does not itself mean the live Lambda has been deployed.
+
 Turns a song request into playable AeroBeat charts, and keeps a durable cache of
 everything it has generated.
 

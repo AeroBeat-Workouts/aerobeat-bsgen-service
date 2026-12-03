@@ -1,0 +1,56 @@
+// @ts-check
+// Account achievements derive from immutable, retry-stable workout completions.
+// No client grant route and no guessed historical/browser-storage backfill.
+import { createHash } from "node:crypto";
+
+const CATALOG = [
+  { id: "first-steps", name: "First Steps", requirement: { completedWorkouts: 1 } },
+  { id: "aero", name: "Aero", requirement: { completedWorkouts: 5 }, reward: { kind: "theme", id: "frutiger-aero" } },
+  { id: "winter-visitor", name: "Winter Visitor", reward: { kind: "theme", id: "winter-holidays" } },
+  { id: "midnight-mover", name: "Midnight Mover", reward: { kind: "theme", id: "new-years" } },
+];
+const PK = (a) => `achievements#${a}`;
+const completionKey = (id) => `completion#${createHash("sha256").update(id).digest("hex")}`;
+
+/** Recurring earning window containing, or next after, the supplied instant. */
+export function earningWindow(id, at) {
+  const t = new Date(at), year = t.getUTCFullYear();
+  if (id === "winter-visitor") {
+    const y = at >= Date.UTC(year, 11, 27) ? year + 1 : year;
+    return { from: new Date(Date.UTC(y, 11, 18)).toISOString(), to: new Date(Date.UTC(y, 11, 27)).toISOString() };
+  }
+  const y = at < Date.UTC(year, 0, 3) ? year - 1 : year;
+  return { from: new Date(Date.UTC(y, 11, 28)).toISOString(), to: new Date(Date.UTC(y + 1, 0, 3)).toISOString() };
+}
+function inWindow(id, at) {
+  const w = earningWindow(id, Date.parse(at));
+  return at >= w.from && at < w.to;
+}
+
+/** Existing SocialItems plus one conditional insert (same local/Dynamo contract).
+ * @param {{social:any, now?:()=>number}} options */
+export function createAchievements({ social, now = Date.now }) {
+  return {
+    /** Completion remains validated client-reported activity, not physical/anti-cheat proof.
+     * @param {string} athlete @param {any} event */
+    async onActivity(athlete, event) {
+      if (event.kind !== "playlist_play" || event.completed !== true || event.partial !== false || !event.completionId || event.context !== "workout") return { counted: false };
+      // The first server timestamp wins even if a retry crosses a holiday boundary.
+      const inserted = await social.putIfAbsent(PK(athlete), completionKey(event.completionId), { at: event.at });
+      return { counted: inserted };
+    },
+    /** @param {string} athlete @param {string} tier */
+    async view(athlete, tier) {
+      const rows = (await social.query(PK(athlete), "completion#")).filter((r) => Number.isFinite(Date.parse(r.at))).sort((a, b) => a.at.localeCompare(b.at));
+      const achievements = CATALOG.map((item) => {
+        const earned = item.requirement ? rows[item.requirement.completedWorkouts - 1] : rows.find((r) => inWindow(item.id, r.at));
+        return { ...item, earnedAt: earned?.at ?? null, ...(!item.requirement ? { window: earningWindow(item.id, now()) } : {}) };
+      });
+      return { completedWorkouts: rows.length, earnedThemeIds: achievements.filter((a) => a.earnedAt && a.reward).map((a) => a.reward.id),
+        canEquipRewards: tier === "paid" || tier === "admin", achievements,
+        grandfathering: { status: "no_reliable_server_evidence" } };
+    },
+    /** Account deletion only; turning Friends off must retain account awards. */
+    async forget(athlete) { for (const row of await social.query(PK(athlete), "")) await social.del(PK(athlete), row.sk); },
+  };
+}

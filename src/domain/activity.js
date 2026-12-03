@@ -17,7 +17,7 @@ const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]
 
 /**
  * @typedef {{athleteId: string, at: string, id: string, schema: number, kind: string, song?: string, playlist?: string,
- *   durationSec?: number, completed?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
+ *   durationSec?: number, completed?: boolean, completionId?: string, context?: string, partial?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
  *   score?: {points?: number, accuracy?: number, combo?: number}, calories?: number}} ActivityEvent
  * @typedef {{add: (e: ActivityEvent) => Promise<void>, recent: (athleteId: string, sinceIso: string) => Promise<ActivityEvent[]>,
  *   since: (sinceIso: string) => Promise<ActivityEvent[]>, putPopularity: (window: string, rows: any[]) => Promise<void>,
@@ -35,6 +35,8 @@ export function normalizeEvent(b, athleteId, now) {
   if (b.mode !== undefined && !MODES.has(b.mode)) bad("unknown mode");
   if (b.input !== undefined && !INPUTS.has(b.input)) bad("unknown input");
   const num = (/** @type {any} */ v, /** @type {number} */ max) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined);
+  if (b.completionId !== undefined && (typeof b.completionId !== "string" || !/^[A-Za-z0-9_.:-]{1,128}$/.test(b.completionId))) bad("completionId must be a stable 1–128 character workout ID");
+  if (b.context !== undefined && !["workout", "preview", "test", "replay"].includes(b.context)) bad("unknown activity context");
   const at = new Date(now()).toISOString();
   return {
     athleteId, at, id: `${at}#${Math.random().toString(36).slice(2, 8)}`, schema: ACTIVITY_SCHEMA, kind: b.kind,
@@ -42,6 +44,8 @@ export function normalizeEvent(b, athleteId, now) {
     ...(b.playlist ? { playlist: String(b.playlist).slice(0, 80) } : {}),
     ...(num(b.durationSec, 6 * 3600) !== undefined ? { durationSec: num(b.durationSec, 6 * 3600) } : {}),
     ...(typeof b.completed === "boolean" ? { completed: b.completed } : {}),
+    ...(b.completionId ? { completionId: b.completionId } : {}),
+    ...(b.context ? { context: b.context } : {}),
     ...(typeof b.partial === "boolean" ? { partial: b.partial } : {}),
     ...(b.mode ? { mode: b.mode } : {}), ...(b.input ? { input: b.input } : {}),
     // Older clients send the chart's display label, not a fixed-mode selection.

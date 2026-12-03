@@ -57,6 +57,7 @@ import { randomUUID, createHash } from "node:crypto";
  * @param {() => Promise<Array<{provider: string, mapId: string}>>} [deps.catalogMaps]  Maps with stored charts (for the offline mirror).
  * @param {ReturnType<typeof import("../domain/dmca.js").createDmca>} [deps.dmca]  DMCA notices, strikes, inbox.
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
+ * @param {ReturnType<typeof import("../domain/achievements.js").createAchievements>} [deps.achievements] Account completion awards.
  * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string, title?: string, seconds?: number, available?: boolean, nsfw?: boolean, nps?: number | null, npsDifficulty?: string | null} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
  * @param {ReturnType<typeof import("../domain/friends.js").createFriends>} [deps.friends]  Friends profiles (age band, handle, code, share switches).
@@ -76,7 +77,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, isKnownPublicSong, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, isKnownPublicSong, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -506,6 +507,13 @@ function normalizeMapId(r) {
         return { status: 202, headers: { location: `/v1/requests/${submitted.jobId}` }, body: { state: submitted.state, counted, jobId: submitted.jobId, chartKey: submitted.chartKey } };
       }
 
+      // Account-owned readback only; awards enter through validated workout activity.
+      if (request.method === "GET" && parts.join("/") === "v1/me/achievements" && achievements) {
+        const principal = principalFromClaims(await checkedIdentity(token));
+        if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await achievements.view(principal.subject, principal.tier) };
+      }
+
       // POST /v1/activity  — record what the athlete did (song/playlist play; extensible)
       if (request.method === "POST" && (parts[1] === "activity" || parts[1] === "plays") && activity) {
         const me = /** @type {any} */ (await checkedIdentity(token));
@@ -528,9 +536,10 @@ function normalizeMapId(r) {
           rating = ratingView(out.record);
         }
         await activity.add(e);
+        const achievementUpdate = achievements && principal.subject !== "admin-token" ? await achievements.onActivity(principal.subject, e) : null;
         // Friends: fold the play into the athlete's summary (a failure here never loses the play).
         if (friendActivity) await friendActivity.onActivity(e).catch(() => {});
-        return { status: 201, body: { id: e.id, ...(rating ? { rating } : {}) } };
+        return { status: 201, body: { id: e.id, ...(rating ? { rating } : {}), ...(achievementUpdate ? { achievements: achievementUpdate } : {}) } };
       }
 
       // GET /v1/stats/popular  (paid) — top playlists and songs by unique athletes, 30 days
@@ -694,7 +703,7 @@ function normalizeMapId(r) {
         const wrap = async (/** @type {() => Promise<any>} */ fn) => { try { return await fn(); } catch (err) { const c = /** @type {any} */ (err).code; if (c === "invalid_request" || c === "age_required") throw new ServiceError(c, /** @type {Error} */ (err).message); throw err; } };
         if (parts[2] === "age" && request.method === "PUT") {
           const result = await wrap(() => friends.setAge(a, request.body));
-          if (result.band === "under13") await forgetSocial(a);
+          if (result.band === "under13") { await forgetSocial(a); if (achievements) await achievements.forget(a); }
           return { status: 200, body: result };
         }
         if (parts[2] === "me" && request.method === "GET") {

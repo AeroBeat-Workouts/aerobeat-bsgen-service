@@ -1,0 +1,101 @@
+// @ts-check
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { suite, test } from "../scripts/run-tests.js";
+import { createAchievements } from "../src/domain/achievements.js";
+import { createFriends } from "../src/domain/friends.js";
+import { createFriendGraph } from "../src/domain/friend-graph.js";
+import { createApi } from "../src/api/handler.js";
+import { createLocalSocialStore, createLocalActivityStore } from "../src/local/settings-picks.js";
+
+suite("Achievements real HTTP and durable account awards");
+async function boundary(run) {
+  const root = await mkdtemp(join(tmpdir(), "achievement-http-"));
+  const social = createLocalSocialStore({ root });
+  const achievements = createAchievements({ social });
+  const activity = createLocalActivityStore({ root });
+  const identities = { free: { subject: "a", tier: "free", verified: true }, paid: { subject: "a", tier: "paid", verified: true }, other: { subject: "b", tier: "paid", verified: true }, admin: { subject: "admin-token", tier: "admin", verified: true } };
+  const removed = [];
+  const friends = createFriends({ social, removeAccount: async (id) => { removed.push(id); } });
+  const graph = createFriendGraph({ social });
+  const api = createApi({ pipeline: /** @type {any} */ ({}), activity, achievements, friends, graph, resolveIdentity: async (token) => identities[token] ?? null });
+  const server = createServer(async (req, res) => {
+    let raw = ""; for await (const chunk of req) raw += chunk;
+    const out = await api.handle({ method: req.method, path: req.url, headers: /** @type {any} */ (req.headers), body: raw ? JSON.parse(raw) : undefined });
+    res.writeHead(out.status, { "content-type": "application/json", ...out.headers }); res.end(JSON.stringify(out.body));
+  });
+  try {
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const origin = `http://127.0.0.1:${/** @type {any} */ (server.address()).port}`;
+    const call = async (method, token, body, path = method === "GET" ? "/v1/me/achievements" : "/v1/activity") => {
+      const r = await fetch(origin + path, { method, headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+      return { status: r.status, cache: r.headers.get("cache-control"), body: await r.json() };
+    };
+    await run({ call, achievements, social, root, removed });
+  } finally { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); await rm(root, { recursive: true, force: true }); }
+}
+const complete = (id, extra = {}) => ({ kind: "playlist_play", playlist: "synthetic-local-workout", completed: true, partial: false, completionId: id, context: "workout", ...extra });
+
+test("Free earns at1/5; retries deduplicate; downgrade retains ownership; accounts isolated", async () => boundary(async ({ call, root }) => {
+  assert.equal((await call("GET")).status, 401);
+  assert.equal((await call("GET", "admin")).status, 401);
+  assert.equal((await call("POST", null, complete("guest"))).status, 401);
+  const first = await call("POST", "free", complete("run-1"));
+  assert.equal(first.status, 201); assert.equal(first.body.achievements.counted, true);
+  for (let i = 0; i < 3; i++) assert.equal((await call("POST", "free", complete("run-1"))).body.achievements.counted, false);
+  let view = await call("GET", "free");
+  assert.equal(view.body.completedWorkouts, 1); assert.ok(view.body.achievements[0].earnedAt); assert.equal(view.body.achievements[1].earnedAt, null);
+  for (let i = 2; i <= 5; i++) assert.equal((await call("POST", "free", complete(`run-${i}`))).status, 201);
+  view = await call("GET", "paid");
+  assert.equal(view.cache, "private, no-store"); assert.equal(view.body.completedWorkouts, 5); assert.equal(view.body.canEquipRewards, true);
+  assert.deepEqual(view.body.earnedThemeIds, ["frutiger-aero"]);
+  const downgraded = await call("GET", "free"); assert.equal(downgraded.body.canEquipRewards, false); assert.deepEqual(downgraded.body.earnedThemeIds, view.body.earnedThemeIds);
+  assert.equal((await call("GET", "other")).body.completedWorkouts, 0);
+  const fresh = createAchievements({ social: createLocalSocialStore({ root }) });
+  assert.equal((await fresh.view("a", "free")).completedWorkouts, 5, "survives service recreation");
+}));
+
+test("legacy/start/preview/Test/replay/abandon/song events cannot grant; malformed ID rejected", async () => boundary(async ({ call }) => {
+  const variants = [{ completionId: undefined }, { completed: false }, { partial: true }, { context: "preview" }, { context: "test" }, { context: "replay" }, { context: undefined }, { kind: "song_play", song: "beatsaver:abc" }];
+  for (let i = 0; i < variants.length; i++) assert.equal((await call("POST", "free", complete(`ignored-${i}`, variants[i]))).status, 201);
+  assert.equal((await call("GET", "free")).body.completedWorkouts, 0);
+  assert.equal((await call("POST", "free", complete("bad id"))).status, 400);
+  assert.equal((await call("POST", "free", complete("x".repeat(129)))).status, 400);
+}));
+
+test("concurrent retry first-write-wins, annual UTC boundaries, no guessed grandfathering, delete", async () => boundary(async ({ achievements, social }) => {
+  const event = (id, at) => ({ ...complete(id), at });
+  const results = await Promise.all(Array.from({ length: 8 }, () => achievements.onActivity("holiday", event("same", "2026-12-18T00:00:00.000Z"))));
+  assert.equal(results.filter((r) => r.counted).length, 1);
+  await achievements.onActivity("holiday", event("same", "2026-12-27T00:00:00.000Z"));
+  let v = await achievements.view("holiday", "paid"); assert.equal(v.completedWorkouts, 1); assert.equal(v.achievements[2].earnedAt, "2026-12-18T00:00:00.000Z");
+  for (const [id, before, inside, end] of [
+    ["winter-visitor", "2027-12-17T23:59:59.999Z", "2027-12-26T23:59:59.999Z", "2027-12-27T00:00:00.000Z"],
+    ["midnight-mover", "2027-12-27T23:59:59.999Z", "2028-01-02T23:59:59.999Z", "2028-01-03T00:00:00.000Z"],
+  ]) {
+    for (const [at, earned] of [[before, false], [inside, true], [end, false]]) {
+      await achievements.onActivity(at, event(at, at));
+      assert.equal(Boolean((await achievements.view(at, "free")).achievements.find((a) => a.id === id).earnedAt), earned);
+    }
+  }
+  assert.deepEqual(v.grandfathering, { status: "no_reliable_server_evidence" });
+  await achievements.forget("holiday"); assert.equal((await achievements.view("holiday", "paid")).completedWorkouts, 0);
+  assert.equal((await social.query("achievements#holiday", "")).length, 0);
+}));
+
+test("both Friends-only resets retain awards; actual under13 account-removal path clears them", async () => boundary(async ({ call, removed }) => {
+  assert.equal((await call("PUT", "free", { month: 1, year: 1990 }, "/v1/me/age")).status, 200);
+  assert.equal((await call("POST", "free", complete("retained"))).status, 201);
+  assert.equal((await call("DELETE", "free", undefined, "/v1/friends/me")).status, 200);
+  assert.equal((await call("GET", "free")).body.completedWorkouts, 1);
+  assert.equal((await call("DELETE", "admin", { reason: "synthetic moderation reset" }, "/v1/admin/athletes/a/social")).status, 200);
+  assert.equal((await call("GET", "free")).body.completedWorkouts, 1, "social moderation must not remove account rewards");
+  assert.deepEqual(removed, []);
+  const year = new Date().getUTCFullYear();
+  assert.equal((await call("PUT", "free", { month: 1, year: year - 5 }, "/v1/me/age")).status, 200);
+  assert.deepEqual(removed, ["a"]);
+  assert.equal((await call("GET", "free")).body.completedWorkouts, 0);
+}));
