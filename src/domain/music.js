@@ -157,7 +157,13 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     await assertAvailable(e);
     if (e.objectKey === `song-audio/${e.sha}`) return e;
     const bytes = await blobs.get(e.objectKey);
-    if (!bytes) throw err("audio_unavailable", "The file is missing; remove the song and add it again.");
+    if (!bytes) {
+      // Another authorized reader may have promoted and deleted this legacy copy.
+      const current = await entry(a, e.sha);
+      await assertAvailable(current ?? e);
+      if (current && current.state !== "uploading" && current.state !== "missing" && current.objectKey === `song-audio/${e.sha}` && await blobs.has(current.objectKey)) return current;
+      throw err("audio_unavailable", "The file is missing; remove the song and add it again.");
+    }
     const next = await promote(e, bytes);
     await putEntry(a, next);
     await writeMeta(next);

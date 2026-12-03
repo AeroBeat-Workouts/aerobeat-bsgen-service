@@ -134,6 +134,56 @@ test("legacy per-owner objects stay readable and promote lazily; removing legacy
   assert.equal(await restoredMusic.audioUrl("alice", sha), `get:${key}`);
 });
 
+test("simultaneous legacy owner/friend reads survive another request deleting the old object", async (t) => {
+  const h = await harness(t);
+  const legacyKey = `library-audio/alice/${sha}.ogg`;
+  const e = { sha, song: `upload:${sha}`, objectKey: legacyKey, ext: "ogg", bytes: audio.length, state: "ready", title: "Legacy", addedAt: new Date().toISOString() };
+  await h.blobs.put(legacyKey, audio);
+  await h.social.put("ath#alice", `music#${sha}`, e);
+  await h.social.put("ath#friend", "friend#alice", { since: "test" });
+  await h.social.put("ath#alice", "friend#friend", { since: "test" });
+  const p = await h.music.createPlaylist("alice", "paid", { title: "Shared", songs: [{ provider: "upload", mapId: sha }] });
+  await h.music.setShares("alice", "paid", p.id, { friends: ["friend"] });
+  const entered = Promise.withResolvers(), release = Promise.withResolvers();
+  const get = h.options.blobs.get;
+  let first = true;
+  h.options.blobs.get = async (k) => {
+    if (k === legacyKey && first) {
+      first = false;
+      entered.resolve();
+      await release.promise;
+    }
+    return get(k);
+  };
+  const ownerUrl = h.music.audioUrl("alice", sha);
+  await entered.promise; // Owner has the old entry, but hasn't read its bytes yet.
+  try {
+    assert.equal(await h.music.audioUrl("friend", sha), `get:${key}`);
+    assert.equal(await h.blobs.has(legacyKey), false, "friend completed migration while owner was paused");
+  } finally { release.resolve(); }
+  assert.equal(await ownerUrl, `get:${key}`, "stale owner read uses the promoted entry");
+});
+
+test("legacy read fallback still rejects a takedown or a removed owner reference", async (t) => {
+  for (const change of ["tombstone", "remove-reference", "missing-canonical"]) {
+    const h = await harness(t);
+    const legacyKey = `library-audio/alice/${sha}.ogg`;
+    const e = { sha, song: `upload:${sha}`, objectKey: legacyKey, ext: "ogg", bytes: audio.length, state: "ready" };
+    await h.social.put("ath#alice", `music#${sha}`, e);
+    await h.blobs.put(key, audio);
+    const get = h.options.blobs.get;
+    h.options.blobs.get = async (k) => {
+      if (k !== legacyKey) return get(k);
+      await h.social.put("ath#alice", `music#${sha}`, { ...e, objectKey: key });
+      if (change === "tombstone") await h.tombstone();
+      else if (change === "remove-reference") await h.social.del("ath#alice", `music#${sha}`);
+      else await h.blobs.delete(key);
+      return null;
+    };
+    await assert.rejects(h.music.audioUrl("alice", sha), code(change === "tombstone" ? "taken_down" : "audio_unavailable"), change);
+  }
+});
+
 test("YouTube and upload bytes deduplicate; relay format is sniffed and global video tombstone is rechecked", async (t) => {
   const h = await harness(t);
   await h.upload("alice");
