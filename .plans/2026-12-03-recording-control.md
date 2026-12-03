@@ -38,6 +38,14 @@ Parent confirmed FeatureLeadaea's simplest manual-pause contract within approved
 
 Implemented in the domain and frozen DTO document. Actual Node HTTP regression covers countdown rejection, noncontroller camera/losing player rejection, exact-start pause, camera observation, idempotent retry, resume and terminal no-resurrection. npm run check367/367 pass (nine HTTP cases plus existing suites), log /tmp/backend2-recordings-pause-check.log. Existing source/local-runtime-only caveats remain; no deployed proof.
 
+## Capacity/DTO correction,18:16 ET
+
+Feature Lead confirms128MiB covers roughly3–7minutes, not a typical30-minute two-camera workout estimated0.9–1.8GB. Kept it explicitly as configurable LOCAL TEST default only. Production must choose playable caps and suitably bounded/streaming media; no production-playable or feature-ready claim. Parent owns Dynamo/S3 and real pose worker separately; this follow-up does not expand review or deployment.
+
+All successful recording JSON controls/reads now expose limits; session responses use their frozen caps, list root uses current creation caps and nested objects their frozen caps. Fixed join/create response to retain old session caps. Command/feedback expose recordingId===sessionId; feedback id is the same. markers.atMs is server epoch milliseconds, not elapsed/performance.now()/seconds. GET list/feedback/playback exact schemas and time/size units are explicit in docs/workout-recordings.md. No binary video in list/feedback.
+
+Actual HTTP suite now asserts effective limits on EVERY successful recording JSON response, checks identifier aliases and nested slot caps, and sends epoch markers. Normal npm run check367/367 pass, log /tmp/backend2-recordings-contract-check.log. No larger media-capacity acceptance is inferred from these small synthetic videos.
+
 ## Explicit scope limits
 
 This is source/local-runtime proof, not installed acceptance. No AWS/IAM/deploy/notifications/paid AI/customer video or live identities touched. Local store serializes one process; production requires equivalent atomic snapshot transaction. Local media URLs are five-minute bearer capabilities and revoked before cleanup. A production S3 adapter needs actual immediate revocation semantics, not ordinary long-lived presigned URLs. Pose worker and operational scheduled cleanup remain integration seams; no fake ready status or metrics.
