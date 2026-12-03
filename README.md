@@ -24,6 +24,11 @@ it with real current account identity; this source change is not a deployment.
   never movement URLs. Only published consented exact matches from current Friends
   are returned. Consumer must currently be paid/admin; both participants need valid
   teen/adult age, Friends enabled and unrestricted Friends standing.
+- `GET /v1/ghosts` lists only the signed-in owner's non-withdrawn records as
+  `{ghosts:[{ghostId,score,format,schemaVersion,compatibleIdentity,published,createdAt}]}`.
+  Pending uploads have `published:false`. No movement URLs are returned. This works
+  after reload, downgrade, or Friends being turned off, so owners can withdraw old
+  shares without retaining IDs in browser storage. All signed-in athlete tiers qualify.
 - `GET /v1/ghosts/:id` returns those source fields plus
   `{downloadUrl,expiresIn:3600,byteSize}`. Current membership, consent and consumer
   tier are checked again. The owner can read after downgrade, even with Friends off.

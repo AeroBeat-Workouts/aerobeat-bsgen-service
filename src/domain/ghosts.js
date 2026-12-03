@@ -54,6 +54,15 @@ export function createGhosts({ social, blobs, files, graph, now = Date.now }) {
     return { ghostId: row.ghostId, athleteId: row.owner, name: p?.handle ? `${p.handle}#${p.number}` : "Athlete", score: row.score, format: row.format, schemaVersion: row.schemaVersion, compatibleIdentity: row.compatibleIdentity };
   };
   return {
+    async list(a) {
+      const ghosts = [];
+      for (const pointer of await social.query(P(a), "ghost#")) {
+        const row = await read(pointer.ghostId);
+        if (!row || row.owner !== a || await withdrawn(row.ghostId)) continue;
+        ghosts.push({ ghostId: row.ghostId, score: row.score, format: row.format, schemaVersion: row.schemaVersion, compatibleIdentity: row.compatibleIdentity, published: row.state === "published", createdAt: row.createdAt });
+      }
+      return { ghosts };
+    },
     async create(a, body) {
       await active(a, true);
       if (!object(body) || body.shareWithFriends !== true || body.completed !== true) bad("explicit per-run consent and completed:true are required");

@@ -25,7 +25,9 @@ async function boundary(run) {
   const identities = { owner: { subject: "owner", tier: "paid", verified: true }, friend: { subject: "friend", tier: "paid", verified: true }, free: { subject: "free", tier: "free", verified: true }, stranger: { subject: "stranger", tier: "paid", verified: true }, admin: { subject: "friend", tier: "admin", verified: true } };
   const files = createLocalPrivateFiles({ blobs, origin: () => origin, now: () => clock });
   const ghosts = createGhosts({ social, blobs, files, graph });
-  const api = createApi({ pipeline: /** @type {any} */ ({}), ghosts, graph, friends, resolveIdentity: async token => identities[token] ?? null });
+  const makeApi = service => createApi({ pipeline: /** @type {any} */ ({}), ghosts: service, graph, friends, resolveIdentity: async token => identities[token] ?? null });
+  let api = makeApi(ghosts);
+  const reload = () => { api = makeApi(createGhosts({ social: createLocalSocialStore({ root }), blobs, files, graph })); };
   const server = createServer(async (req, res) => {
     try {
       if (await files.handle(req, res)) return;
@@ -51,7 +53,7 @@ async function boundary(run) {
       const r = await call("POST", "/v1/ghosts", "owner", body);
       return { ...r, bytes, request: body };
     };
-    await run({ call, create, social, graph, friends, blobs, identities, advance: ms => { clock += ms; } });
+    await run({ call, create, social, graph, friends, blobs, identities, reload, advance: ms => { clock += ms; } });
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await rm(root, { recursive: true, force: true }); }
 }
 const path = id => `/v1/ghosts/${id}`;
@@ -127,6 +129,31 @@ test("explicit consent, age/enabled, exact size and supported numeric completed 
   await uploadComplete(call, c);
   assert.equal((await create(undefined, { score: 124 })).status, 400, "id retry cannot change source score");
   assert.equal((await call("POST", path(c.body.ghostId) + "/complete")).status, 200);
+}));
+
+test("owner lists durable IDs after reload/downgrade and Friends off, then withdraws without movement URLs", async () => boundary(async ({ call, create, identities, social, reload }) => {
+  const published = await create(), id = await uploadComplete(call, published);
+  const pending = await create(undefined, { requestId: "pending-own-list" });
+  assert.equal(pending.status, 201);
+  identities.owner.tier = "free";
+  const profile = await social.getProfile("owner");
+  await social.putProfile("owner", { ...profile, enabled: false });
+  reload();
+  assert.equal((await call("GET", "/v1/ghosts", null)).status, 401);
+  for (const token of ["friend", "free", "stranger", "admin"]) assert.deepEqual((await call("GET", "/v1/ghosts", token)).body, { ghosts: [] }, "only own IDs");
+  const own = await call("GET", "/v1/ghosts");
+  assert.equal(own.status, 200); assert.equal(own.cache, "private, no-store");
+  assert.equal(own.body.ghosts.length, 2);
+  const row = own.body.ghosts.find(g => g.published);
+  assert.equal(row.ghostId, id); assert.equal(row.score, 123); assert.deepEqual(row.compatibleIdentity, compatibleIdentity);
+  assert.equal(row.format, "aerobeat/play_movement_recording"); assert.equal(row.schemaVersion, 2); assert.ok(Number.isFinite(Date.parse(row.createdAt)));
+  assert.deepEqual(Object.keys(row).sort(), ["ghostId", "score", "format", "schemaVersion", "compatibleIdentity", "published", "createdAt"].sort());
+  assert.equal(own.body.ghosts.find(g => g.ghostId === pending.body.ghostId).published, false);
+  assert.equal((await call("DELETE", path(row.ghostId))).status, 200);
+  reload();
+  assert.deepEqual((await call("GET", "/v1/ghosts")).body.ghosts.map(g => g.ghostId), [pending.body.ghostId]);
+  assert.equal((await call("DELETE", path(pending.body.ghostId))).status, 200);
+  assert.deepEqual((await call("GET", "/v1/ghosts")).body, { ghosts: [] });
 }));
 
 test("XR numeric upload passes same private HTTP flow and stays input-incompatible with camera", async () => boundary(async ({ call, create }) => {

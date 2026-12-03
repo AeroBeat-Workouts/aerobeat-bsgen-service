@@ -1,7 +1,10 @@
 # Current-Friends numeric ghosts backend
 
-Status: complete backend slice; approved scope, Bead aerobeat-web-assembly-7s3p.1.
+Status: complete, including approved owner-list follow-up; Bead aerobeat-web-assembly-7s3p.1.
 Approval: Coordinator43415 relayed Derrick approval17:48 ET December3; source proposal in sibling .ghosts-design-plan/.plans/2026-12-03-ghost-sharing-proposal.md.
+
+## Approved owner-list follow-up (18:31 ET)
+Concrete client requirement: after reload or downgrade the owner must recover IDs to withdraw existing shares. Add authenticated owner-only GET /v1/ghosts from the existing owner partition, across all athlete tiers and even Friends off. Return only ghostId, score, format, schemaVersion, compatibleIdentity, published and createdAt; no URLs. Pending uploads are identifiable as unpublished; withdrawn records are excluded. No new ledger/dashboard. Actual HTTP regression recreates the service/store, downgrades owner and turns Friends off, lists IDs and withdraws published and pending rows. Implemented with nine domain lines and one API route, no new store. Final normal npm run check373passing/0failing, including new actual HTTP reload/downgrade list/delete regression; log /tmp/backend2-ghosts-owner-list-check.log. Required backend acceptance now4/4 local-built including ghost-owner-list, still no installed proof. Explicit follow-up commit/push on same review/backend2-ghosts branch. Client confirmed camera inputKind and remaining DTO fit existing readers.
 
 ## Current action
 Backend domain/API and local private upload/read boundary passed normal npm run check:372passing,0failing, including real loopback HTTP with synthetic camera/XR bytes. Next: parent integrates this review branch and composes production S3/Dynamo, then deployment6364 and real installed acceptance. No live customer data, AWS operations or new identities were used.
