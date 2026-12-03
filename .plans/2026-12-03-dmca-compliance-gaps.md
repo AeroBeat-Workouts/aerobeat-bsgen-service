@@ -71,8 +71,8 @@ do not claim an email acknowledgment exists or silently add public email sending
   installed outcomes are complete; the added C watchdog remains open. Native
   tracker is authoritative. Handler/music ownership remains ForYouc726 and all
   credentialed deployments remain bsgen-owned; no API change needed for C.
-- Coordinator confirms SES production access approved Dec2, not sandbox; bsgen
-  can read back the nonsecret ProductionAccessEnabled boolean before Google setup.
+- Actual SES GetAccount readback confirms ProductionAccessEnabled and
+  SendingEnabled TRUE. That outbound readiness does not grant receiving access.
 - cp6i source READY: inbound2bed609, dual metadata queryd30488c, local poll/ack
   wrapper275222b. Parent normal vendor105/105, actual CLI filesystem ack, syntax
   and diff checks passed; emulator suite skipped/unreachable, not AWS proof.
@@ -84,6 +84,15 @@ do not claim an email acknowledgment exists or silently add public email sending
   claimed configured. Coordinator43415b9f explicitly owns the15-minute native
   timer and phone relay, has exact command/output/private ID-state path. Arm only
   after actual read works; acknowledge snapshot only after successful alert.
+- C receiving permission stop, actual December3 16:59 ET: CreateReceiptRuleSet
+  is explicitly denied by aerobeat-agent-auth. No receiving resources, DNS or
+  relay were created; do NOT ask for Google confirmation yet. Coordinator owns
+  Derrick's narrow AWS-admin permission action. No retry, bypass, self-grant,
+  alternate privileged principal or agent edit of the denied policy. Installer
+  first-start empty CLI output handling was separately fixed/pushed4ffc297.
+  The already-approved Query-only reader/profile can proceed independently under
+  CURRENT permissions; owner was asked for actual read or exact additional denial.
+  A verified reader enables WEB-QUEUE-only monitoring, not incoming Gmail coverage.
 - Coordinator15:53 accepts actual HTTP GET/content assertions for the public
   legal copy; no screenshot strictly required for this non-redesign. No Chip
   claim or browser environment changes are authorized/needed in this lane.
@@ -96,10 +105,12 @@ copying a live matrix. Capture actual public policy/protected queue when a brows
 slot is available; no redesign/mockup/new dashboard scope exists.
 
 The original four installed outcomes are complete. Next executable step: bsgen
-provisions/verifies metadata-only receiving and Query-only reader, then proves one
-owned incoming/forwarded message. Coordinator arms the15-minute timer only after
-an actual metadata query works. Backend143 and final public copy have passed;
-no repeat backend run is needed for the completed copy-only clarification.
+verifies the approved Query-only reader/profile under existing permissions so
+Coordinator can start web-queue-only monitoring. Receiving resumes ONLY after
+Derrick's AWS-admin action resolves its explicit denial. Then verify one owned
+incoming/forwarded message before human Google/Gmail setup. No retry of receiving
+or independent policy change is authorized while denied. Backend143 and final
+public copy have passed; do not repeat those completed checks.
 
 Use the published registered-agent Gambit Gmail first, optional existing AeroBeat
 Gmail second (vendor docs73b40a3 corrected earlier AeroBeat-only instructions).
