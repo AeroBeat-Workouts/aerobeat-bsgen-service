@@ -17,7 +17,6 @@ import { ServiceError, toClientError } from "../domain/errors.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
 import { normalizeEvent, popularity, forYou, communityTotals } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
-import { scheduledSongsNear } from "../domain/playlists.js";
 import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
 import { randomUUID, createHash } from "node:crypto";
 
@@ -205,6 +204,9 @@ function normalizeMapId(r) {
             try { return { status: 200, body: await playlists.setCelebration(parts[3], request.body, by) }; }
             catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
           }
+          if (request.method === "PUT" && parts[0] === "v1" && parts.length === 5 && parts[4] === "revision") {
+            return { status: 200, body: await playlists.setRevision(parts[3], request.body, by) };
+          }
           if (request.method === "POST" && parts[0] === "v1" && parts.length === 5 && parts[4] === "move") {
             return { status: 200, body: await playlists.moveDate(parts[3], request.body, by) };
           }
@@ -215,9 +217,7 @@ function normalizeMapId(r) {
           if (request.method === "POST" && parts[4] === "check") {
             const p = await playlists.get(parts[3]);
             if (!p) throw new ServiceError("provider_not_found", "no such playlist");
-            const all = await playlists.store.all();
-            const ref = p.date ? Date.parse(`${p.date}T00:00:00Z`) : Date.now();
-            const recentSongs = scheduledSongsNear(all, p.id, ref);
+            const recentSongs = await playlists.recentSongsForCheck(p);
             const report = await checkPlaylist({
               playlist: p, settings: settings ? await settings.all() : {}, recentSongs,
               lookupChart: async (s) => { const r = await pipeline.lookup(s, {}); if (!r.hit) return { hit: false }; const bytes = await pipeline.fetchPackage(r.record); return { hit: true, difficulties: r.record.difficulties, bundle: bytes ? JSON.parse(new TextDecoder().decode(bytes)) : undefined }; },

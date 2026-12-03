@@ -15,6 +15,7 @@ export const STATUS_FLOW = Object.freeze({
   derrick_pending: ["scheduled", "rejected"],
   scheduled: ["rejected"],
   rejected: [],
+  archived: [], // Replaced future original; retained for admin audit, never released.
   // Set only by a DMCA action (dmca.js), never by a curator transition; a restore returns
   // the playlist to its previous status.
   removed: [],
@@ -22,9 +23,10 @@ export const STATUS_FLOW = Object.freeze({
 
 /**
  * @typedef {{id: string, title: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number}[],
- *   status: keyof typeof STATUS_FLOW, date?: string, celebration?: boolean, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string, oldTitle?: string, newTitle?: string, oldCelebration?: boolean, newCelebration?: boolean, oldDate?: string, newDate?: string}[]}} Playlist
+ *   status: keyof typeof STATUS_FLOW, date?: string, celebration?: boolean, revises?: string, replacedBy?: string, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string, oldTitle?: string, newTitle?: string, oldCelebration?: boolean, newCelebration?: boolean, oldDate?: string, newDate?: string, oldRevises?: string | null, newRevises?: string, replacedBy?: string}[]}} Playlist
  * @typedef {{put: (p: Playlist) => Promise<void>, get: (id: string) => Promise<Playlist | null>, all: () => Promise<Playlist[]>,
- *   setDay: (date: string, id: string | null) => Promise<void>, getDay: (date: string) => Promise<string | null>}} PlaylistStore
+ *   setDay: (date: string, id: string | null) => Promise<void>, getDay: (date: string) => Promise<string | null>,
+ *   atomicReplace: (change: {candidate: Playlist, original: Playlist, scheduled: Playlist, archived: Playlist, date: string}) => Promise<void>}} PlaylistStore
  */
 
 /** @param {{provider: string, mapId: string}} s */
@@ -92,8 +94,38 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
     return (await store.all()).filter((p) => p.status === "removed" && /** @type {any} */ (p).removed?.previousStatus === "scheduled" && Boolean(p.date) && /** @type {string} */ (p.date) <= day);
   }
 
+  /** Revalidate the only allowed reuse exclusion, including current calendar ownership.
+   * @param {Playlist} candidate */
+  async function revisionOriginal(candidate) {
+    const fail = () => { throw Object.assign(new Error("revision must replace a distinct future scheduled original owning the same calendar date"), { code: "invalid_request" }); };
+    if (!candidate.revises || candidate.revises === candidate.id || candidate.status === "scheduled" || candidate.status === "archived" || !isCalendarDate(candidate.date)) fail();
+    const original = await store.get(/** @type {string} */ (candidate.revises));
+    if (!original || original.status !== "scheduled" || original.date !== candidate.date || /** @type {string} */ (candidate.date) <= await today() || await store.getDay(/** @type {string} */ (candidate.date)) !== original.id) fail();
+    return /** @type {Playlist} */ (original);
+  }
+
   return {
-    store, today, daily, archive, removedReleased,
+    store, today, daily, archive, removedReleased, revisionOriginal,
+    /** @param {Playlist} p */
+    async recentSongsForCheck(p) {
+      const original = p.revises ? await revisionOriginal(p) : null;
+      const all = await store.all();
+      return scheduledSongsNear(original ? all.filter((other) => other.id !== original.id) : all, p.id, p.date ? Date.parse(`${p.date}T00:00:00Z`) : now());
+    },
+    /** @param {string} id @param {unknown} body @param {string} by */
+    async setRevision(id, body, by) {
+      const b = /** @type {{revises?: unknown, reason?: unknown} | null} */ (body);
+      if (!b || typeof b !== "object" || Array.isArray(b) || Object.keys(b).length !== 2 || typeof b.revises !== "string" || !b.revises.trim() || typeof b.reason !== "string" || !b.reason.trim() || b.reason.trim().length > 2000) throw Object.assign(new Error("body must contain only revises and a 1–2000 character reason"), { code: "invalid_request" });
+      const p = await store.get(id);
+      if (!p) throw Object.assign(new Error("no such playlist"), { code: "provider_not_found" });
+      if (!["draft", "changes_requested", "submitted", "approved", "derrick_pending"].includes(p.status)) throw Object.assign(new Error("revision candidate must be active and not scheduled"), { code: "invalid_request" });
+      const updated = { ...p, revises: b.revises };
+      await revisionOriginal(updated);
+      if (p.revises === b.revises) return p;
+      updated.log = [...p.log, { at: new Date(now()).toISOString(), by, from: p.status, to: p.status, reason: b.reason.trim(), oldRevises: p.revises ?? null, newRevises: b.revises }];
+      await store.put(updated);
+      return updated;
+    },
     /** @param {string} id */
     async get(id) { return store.get(id); },
 
@@ -112,6 +144,7 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
     async createDraft(p, by) {
       if (!p.id || !p.title || !Array.isArray(p.songs) || p.songs.length === 0) throw Object.assign(new Error("id, title and songs are required"), { code: "invalid_request" });
       if (Object.hasOwn(p, "celebration")) throw Object.assign(new Error("celebration may only be set through the admin celebration route with an approval reason"), { code: "invalid_request" });
+      if (Object.hasOwn(p, "revises") || Object.hasOwn(p, "replacedBy")) throw Object.assign(new Error("revision association may only be set through the admin revision route"), { code: "invalid_request" });
       const existing = await store.get(p.id);
       if (existing && existing.status !== "draft" && existing.status !== "changes_requested") throw Object.assign(new Error(`playlist ${p.id} is ${existing.status}`), { code: "invalid_request" });
       const log = [...(existing?.log ?? []), { at: new Date(now()).toISOString(), by, from: existing?.status ?? "none", to: existing?.status ?? "draft", reason: "draft saved" }];
@@ -123,7 +156,7 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
       // themeId: kebab-case theme catalog id (aerobeat-web-contracts playlistThemeFieldName).
       const themeId = typeof /** @type {any} */ (p).themeId === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(/** @type {any} */ (p).themeId) ? /** @type {any} */ (p).themeId : /** @type {any} */ (existing)?.themeId;
       if (/** @type {any} */ (p).themeId !== undefined && !themeId) throw Object.assign(new Error("themeId must be kebab-case, e.g. winter-holidays"), { code: "invalid_request" });
-      await store.put({ ...p, ...(themeNotes ? { themeNotes } : {}), ...(themeId ? { themeId } : {}), celebration: existing?.celebration === true, status: existing?.status ?? "draft", log });
+      await store.put({ ...p, ...(themeNotes ? { themeNotes } : {}), ...(themeId ? { themeId } : {}), celebration: existing?.celebration === true, ...(existing?.revises ? { revises: existing.revises } : {}), status: existing?.status ?? "draft", log });
     },
 
     /** Operator-approved exception only; keep review history and status unchanged.
@@ -232,6 +265,20 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
         if (!meta.evidence) fail("approve needs evidence (game E2E result)");
       }
       if ((to === "changes_requested" || to === "rejected") && !meta.reason) fail("a reason is required");
+      if (to === "scheduled" && p.revises) {
+        if (p.status !== "derrick_pending" || typeof meta.reason !== "string" || !meta.reason.trim()) fail("revision scheduling requires Derrick-pending approval with a reason");
+        const approved = [...p.log].reverse().find((l) => l.to === "approved");
+        if (!submitter || !approved?.evidence || approved.by === submitter || !lastBy(submitter)?.passed || !lastBy(approved.by)?.passed) fail("revision requires its own curator and reviewer checks and E2E approval");
+        if (meta.date !== undefined && meta.date !== p.date) fail("revision scheduling cannot change the original date");
+        const original = await revisionOriginal(p);
+        const recentSongs = await this.recentSongsForCheck(p);
+        if (p.songs.some((s) => recentSongs.has(reuseSongKey(s)))) fail("revision repeats a song within 84 days of another scheduled playlist");
+        const at = new Date(now()).toISOString();
+        const scheduled = { ...p, status: /** @type {const} */ ("scheduled"), log: [...p.log, { at, by: meta.by, from: p.status, to, reason: meta.reason.trim() }] };
+        const archived = { ...original, status: /** @type {const} */ ("archived"), replacedBy: p.id, log: [...original.log, { at, by: meta.by, from: original.status, to: "archived", reason: meta.reason.trim(), replacedBy: p.id }] };
+        await store.atomicReplace({ candidate: p, original, scheduled, archived, date: /** @type {string} */ (p.date) });
+        return scheduled;
+      }
       if (to === "scheduled") {
         const date = meta.date ?? p.date;
         if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Object.assign(new Error("scheduling needs a date (YYYY-MM-DD)"), { code: "invalid_request" });
