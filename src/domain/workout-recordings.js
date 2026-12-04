@@ -25,7 +25,8 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
     const config = settings ? await settings.all() : {};
     return Object.fromEntries(Object.entries(RECORDING_DEFAULTS).map(([k, fallback]) => {
       const value = config[`recordings.${k}`];
-      return [k, integer(value, 1, Number.MAX_SAFE_INTEGER) ? value : fallback];
+      const chosen = integer(value, 1, Number.MAX_SAFE_INTEGER) ? value : fallback;
+      return [k, k === "maxDurationMs" ? Math.min(chosen, RECORDING_DEFAULTS.maxDurationMs) : chosen];
     }));
   };
   const pro = (tier) => { if (tier !== "paid" && tier !== "admin") throw new ServiceError("forbidden_tier", "Recording creation requires Pro"); };
@@ -127,11 +128,15 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
     s.version++; commitIfComplete(state, s);
   }
   function combinedAnalysis(s) {
+    const scoredHitEventsAvailable = Array.isArray(s.scoredHitTimesMs);
     const views = Object.values(s.devices).filter((d) => !d.removed && d.analysis).map((d) => ({ ...d.analysis, view: d.role }));
-    if (!views.length) return unavailableAnalysis();
+    if (!views.length) return { ...unavailableAnalysis(), scoredHitEventsAvailable };
+    const monthly = views.find(v => v.reason === "monthly_compute_budget");
     const status = views.some((v) => v.status === "processing") ? "processing" : views.some((v) => v.status === "queued") ? "queued" : views.some((v) => ["ready", "partial"].includes(v.status)) ? "partial" : views.some((v) => v.status === "insufficient_visibility") ? "insufficient_visibility" : "unavailable";
-    return { status, reason: views.find((v) => v.reason)?.reason ?? null, version: views.find((v) => v.metricVersion)?.metricVersion ?? null,
-      observations: views.flatMap((v) => (v.observations ?? []).map((o) => ({ ...o, view: v.view }))), pointer: views.find((v) => v.pointer)?.pointer ?? null, views };
+    return { status, reason: monthly?.reason ?? views.find((v) => v.reason)?.reason ?? null,
+      ...(monthly ? { message: "Analysis is paused this month.", ...(Number.isSafeInteger(monthly.nextMonthAtMs) && monthly.nextMonthAtMs > 0 ? { nextMonthAtMs: monthly.nextMonthAtMs } : {}) } : {}),
+      version: views.find((v) => v.metricVersion)?.metricVersion ?? null,
+      observations: views.flatMap((v) => (v.observations ?? []).map((o) => ({ ...o, view: v.view }))), pointer: views.find((v) => v.pointer)?.pointer ?? null, views, scoredHitEventsAvailable };
   }
   const feedback = (s) => ({ id: s.id, sessionId: s.id, recordingId: s.id, limits: s.limits, state: s.feedbackState ?? "uploading", createdAt: s.createdAt,
     durationSec: Math.max(0, ...Object.values(s.devices).map((d) => (d.durationMs ?? 0) / 1000)),
@@ -226,6 +231,14 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
           if (!s.startAtMs) conflict("Session has not started");
           if (!["complete", "early_end", "camera_failure"].includes(body.reason)) bad("Invalid end reason");
           if (body.markers !== undefined && (!Array.isArray(body.markers) || body.markers.length > 2048 || body.markers.some((m) => !m || !["song", "pause", "resume", "end"].includes(m.type) || !finite(m.atMs)))) bad("Invalid timeline markers");
+          const elapsedMs = body.elapsedMs === undefined ? Math.min(s.limits.maxDurationMs, Math.max(0, now() - s.startAtMs)) : body.elapsedMs;
+          if (!finite(elapsedMs) || elapsedMs < 0 || elapsedMs > s.limits.maxDurationMs) bad("Invalid elapsed recording duration");
+          if (body.scoredHitTimesMs !== undefined && (!Array.isArray(body.scoredHitTimesMs) || body.scoredHitTimesMs.some(time => !finite(time) || time < 0 || time > elapsedMs))) bad("Invalid scored hit times");
+          // Actual game wall-time hits, not authored notes or a pause-subtracted clock.
+          // Presence distinguishes known no hits ([]) from legacy unavailable data.
+          if (body.scoredHitTimesMs !== undefined) s.scoredHitTimesMs = [...new Set(body.scoredHitTimesMs)].sort((a, b) => a - b);
+          else delete s.scoredHitTimesMs;
+          s.elapsedMs = elapsedMs;
           s.markers = body.markers ?? []; s.state = "ended"; s.endAtMs = now(); s.reason = body.reason; s.version++;
         });
       });
@@ -252,7 +265,7 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
     async finalize(a, id, deviceId, body) {
       if (!body || typeof body !== "object") bad("Finalization body required");
       let shouldDispatch = false;
-      const result = await store.transact(a, async (state) => {
+      let result = await store.transact(a, async (state) => {
         shouldDispatch = false;
         const s = session(state, id), d = camera(s, deviceId);
         if (d.pendingFinalization && d.pendingFinalization.hash !== digest(body)) conflict("Finalization payload changed");
@@ -272,7 +285,7 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
           // Only a deployment with a real consumer supplies this dispatch seam.
           // Persist before dispatch; retrying the same manifest can resend safely.
           d.videoKey = key; d.pendingFinalization = { hash: digest(body), body: structuredClone(body) };
-          if (!d.processingId) d.analysis = { status: "queued", reason: null, observations: [], pointer: null };
+          if (!d.processingId) d.analysis = unavailableAnalysis("analysis_dispatch_pending");
           shouldDispatch = !d.processingId; return feedback(s);
         }
         const assembled = await media.assemble({ keys: chunks.map((c) => c.key), key, mimeType: body.mimeType, maxDurationMs: s.limits.maxDurationMs, maxBytes: s.limits.maxSessionBytes });
@@ -280,7 +293,19 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
         return feedback(s);
       });
       if (shouldDispatch) {
-        try { await enqueueFinalization({ athleteId: a, sessionId: id, deviceId }); }
+        try {
+          const dispatch = await enqueueFinalization({ athleteId: a, sessionId: id, deviceId });
+          result = await store.transact(a, async (state) => {
+            const s = session(state, id), d = camera(s, deviceId);
+            if (d.pendingFinalization && !d.processingId && !d.finalized) {
+              d.analysis = dispatch?.reason === "monthly_compute_budget"
+                ? { ...unavailableAnalysis("monthly_compute_budget"), message: "Analysis is paused this month.",
+                  ...(Number.isSafeInteger(dispatch.nextMonthAtMs) && dispatch.nextMonthAtMs > 0 ? { nextMonthAtMs: dispatch.nextMonthAtMs } : {}) }
+                : { status: "queued", reason: null, observations: [], pointer: null };
+            }
+            return feedback(s);
+          });
+        }
         catch {
           await store.transact(a, async (state) => {
             const s = state.sessions[id], d = s?.devices?.[deviceId];
@@ -300,13 +325,20 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
         d.processingId = randomUUID(); d.processingUntil = now() + 15 * 60_000;
         d.analysis = { status: "processing", reason: null, observations: [], pointer: null };
         return { claim: d.processingId, key: d.videoKey, view: d.role, body: structuredClone(d.pendingFinalization.body),
-          hash: d.pendingFinalization.hash, keys: Object.values(d.chunks).sort((x, y) => x.index - y.index).map((c) => c.key), limits: s.limits };
+          hash: d.pendingFinalization.hash, keys: Object.values(d.chunks).sort((x, y) => x.index - y.index).map((c) => c.key), limits: s.limits,
+          startAtMs: s.startAtMs, scoredHitEventsAvailable: Array.isArray(s.scoredHitTimesMs), scoredHitTimesMs: structuredClone(s.scoredHitTimesMs ?? []) };
       });
       if (!job) { await clean(a); return { processed: false }; }
       let assembled, published = false;
       try {
         assembled = await media.assemble({ keys: job.keys, key: job.key, mimeType: job.body.mimeType, maxDurationMs: job.limits.maxDurationMs, maxBytes: job.limits.maxSessionBytes });
-        const analysis = analyzeVideo ? await analyzeVideo({ key: job.key, view: job.view, maxBytes: job.limits.maxSessionBytes }) : unavailableAnalysis();
+        // Camera origin is actualStartMs; offsetMs is stored only after analysis.
+        // Convert once here using that same definition. Paused wall time stays intact.
+        const offsetMs = job.body.actualStartMs - job.startAtMs;
+        const scoredHitTimesMs = job.scoredHitTimesMs.map(time => time - offsetMs)
+          .filter(time => finite(time) && time >= 0 && time <= assembled.durationMs);
+        const measured = analyzeVideo ? await analyzeVideo({ key: job.key, view: job.view, maxBytes: job.limits.maxSessionBytes, scoredHitTimesMs }) : unavailableAnalysis();
+        const analysis = { ...(measured ?? unavailableAnalysis()), scoredHitEventsAvailable: job.scoredHitEventsAvailable };
         published = await store.transact(a, async (state) => {
           const s = state.sessions[id], d = s?.devices?.[deviceId];
           if (!s || s.deleted || s.replaced || !d || d.removed || d.processingId !== job.claim || d.pendingFinalization?.hash !== job.hash) return false;
