@@ -172,6 +172,8 @@ export function createLocalSocialStore({ root }) {
     async put(pk, sk, d, exp) { const x = await f.load(); ((x.items ??= {})[pk] ??= {})[sk] = { d, ...(exp ? { exp } : {}) }; await f.save(x); },
     /** @param {string} pk @param {string} sk */
     async get(pk, sk) { const it = (await f.load()).items?.[pk]?.[sk]; return it && (!it.exp || it.exp * 1000 > Date.now()) ? it.d : null; },
+    /** First write wins, including its original server timestamp. */
+    async putIfAbsent(pk, sk, d) { const x = await f.load(); const items = ((x.items ??= {})[pk] ??= {}); if (items[sk]) return false; items[sk] = { d }; await f.save(x); return true; },
     /** @param {string} pk @param {string} sk */
     async del(pk, sk) { const x = await f.load(); delete x.items?.[pk]?.[sk]; await f.save(x); },
     /** @param {string} pk @param {string} prefix */
@@ -185,7 +187,7 @@ export function createLocalSocialStore({ root }) {
   // HTTP decisions have the same conditional-claim behavior as the Dynamo store,
   // without losing items or racing the temporary-file rename.
   let tail = Promise.resolve();
-  for (const name of ["putProfile", "deleteProfile", "claim", "release", "put", "del", "bump"]) {
+  for (const name of ["putProfile", "deleteProfile", "claim", "release", "put", "putIfAbsent", "del", "bump"]) {
     const operation = store[name];
     store[name] = (...args) => {
       const result = tail.then(() => operation(...args));

@@ -1,5 +1,109 @@
 # aerobeat-bsgen-service
 
+## Opt-in numeric Friends ghosts (backend integration candidate)
+
+`createGhosts({social, blobs, files, graph})` reuses the existing social store,
+Friend graph, BlobStore and size-locked private `presignPut`/`presignGet` convention.
+Pass it as optional `createApi({ghosts, ...})`. The production adapter must compose
+it with real current account identity; this source change is not a deployment.
+
+- `POST /v1/ghosts` accepts `{requestId, shareWithFriends:true, completed:true,
+  format, schemaVersion, byteSize, compatibleIdentity, score}` and returns
+  `{ghostId, uploadUrl, expiresIn:3600, maxBytes:10485760, byteSize}`. Reuse one
+  requestId on retries; a changed run needs a new ID. Consent is per run, not the
+  existing Capture Data or score-sharing preference. Free owners may share.
+- PUT exactly byteSize bytes to uploadUrl, then owner `POST /v1/ghosts/:id/complete`
+  returns `{ghostId,published:true}` only after validating the actual stored file.
+  Supported files are camera `aerobeat/play_movement_recording`, schemaVersion2
+  (`.jsonl.gz`), and XR `aerobeat-xr-capture`, schemaVersion1 (`.abxc.gz`). No
+  video/audio or judgement-only diagnostic exports are accepted. Configuration and
+  calibration remain in the original numeric file; no supplied metadata can bypass
+  byte validation. The compressed upload cap matches Capture Data:10MiB.
+- `POST /v1/friends/ghosts/find {compatibleIdentity}` returns
+  `{ghosts:[{ghostId,athleteId,name,score,format,schemaVersion,compatibleIdentity}]}`,
+  never movement URLs. Only published consented exact matches from current Friends
+  are returned. Consumer must currently be paid/admin; both participants need valid
+  teen/adult age, Friends enabled and unrestricted Friends standing.
+- `GET /v1/ghosts` lists only the signed-in owner's non-withdrawn records as
+  `{ghosts:[{ghostId,score,format,schemaVersion,compatibleIdentity,published,createdAt}]}`.
+  Pending uploads have `published:false`. No movement URLs are returned. This works
+  after reload, downgrade, or Friends being turned off, so owners can withdraw old
+  shares without retaining IDs in browser storage. All signed-in athlete tiers qualify.
+- `GET /v1/ghosts/:id` returns those source fields plus
+  `{downloadUrl,expiresIn:3600,byteSize}`. Current membership, consent and consumer
+  tier are checked again. The owner can read after downgrade, even with Friends off.
+- Owner `DELETE /v1/ghosts/:id` returns `{ghostId,withdrawn:true}` and stops new
+  discovery/download authorization. It works after downgrade. **Already issued
+  private URLs remain usable until their normal one-hour expiry; already downloaded
+  data cannot be recalled.** Withdrawal cannot be reversed by an upload retry.
+
+compatibleIdentity has exactly these required fields: `package`, `variant`, `chart`,
+`mode`, `ruleset`, `recipe`, `mapHash`, `scoreIdentityHash`, `modifiers`, `inputKind`,
+`gameSetup`. Modifiers are unique sorted strings; inputKind is `camera` or `xr`.
+Other identity values retain the client's JSON shape; equality is exact, including
+nested values (object key order is immaterial). No identity is guessed or relaxed.
+Score is a finite nonnegative run score, not an anti-cheat assertion. Responses
+are private/no-store. Generic admin tokens are not athlete accounts.
+
+Objects use `ghosts/pending/<id>.gz` and `ghosts/published/<id>.gz`, never captures.
+Finalization copies validated bytes to the published key so an outstanding PUT
+cannot replace them. Social records are `ghost#<id>/meta`, `ghost#<id>/withdrawn`
+and owner `ath#<id>/ghost#<ghostId>` index entries. Withdrawing intentionally keeps
+bytes for already-issued URL expiry; it is not immediate physical account erasure.
+`ghosts.forget(athlete)` is different: actual account removal first withdraws every
+indexed run, deletes its pending and published private objects, then deletes its
+full metadata and owner index. Only an opaque ghost-ID withdrawal timestamp remains,
+without athlete identity, score, compatibility or movement. The handler calls it
+explicitly in the actual under13/account-removal branch, alongside achievements
+cleanup. It is **not** part of generic Friends deletion: both self-service and admin
+Friends-only resets retain private owner recordings, while current-Friends access
+naturally stops. Other actual account-removal adapters must call forget explicitly.
+Existing object PUT grants cannot be individually recalled by this domain; their
+normal one-hour expiry still applies. No new storage policy or lifecycle is configured.
+
+Local composition: `createLocalPrivateFiles({blobs,origin,now?})` supplies the same
+private-file seam and `handle(req,res)` for a loopback HTTP host. It creates no
+accounts and supplies no authentication. `test/ghosts-http.test.js` composes it
+with the real API/domain/file/social stores and synthetic numeric fixtures through
+actual HTTP PUT and reads. It runs in normal `npm run check`; these are local-built
+checks, not installed/public acceptance. Leaderboards are out of scope.
+
+## Account achievements
+
+`GET /v1/me/achievements` requires an athlete identity and returns
+`{completedWorkouts, earnedThemeIds, canEquipRewards, achievements, grandfathering}`.
+Responses are private/no-store. Each achievement has `id`, `name`, `requirement`,
+`earnedAt` (null until earned), optional theme `reward`, and seasonal `window`
+with start-inclusive/end-exclusive UTC `from`/`to`. Seasonal entries have no count
+requirement. First Steps earns at one completed workout; Aero at five. Winter
+Visitor runs Dec 18–26 UTC and Midnight Mover Dec 28–Jan 2 UTC, repeating annually.
+Free and Pro earn equally; only current paid/admin may equip earned themes.
+Downgrade never removes earned ownership. Historical Aero ownership is not guessed:
+`grandfathering.status` is `no_reliable_server_evidence` until trustworthy server
+history and an approved migration exist. Aqua remains the default.
+
+Actual scored workout completion uses existing `POST /v1/activity` with
+`{kind:"playlist_play", playlist, completed:true, partial:false,
+context:"workout", completionId}`. Create one opaque `completionId` (1–128 letters,
+digits, `_`, `.`, `:`, or `-`) at actual workout-run creation; reuse it on retries.
+The first server completion timestamp wins. Every new exercise run gets a new ID,
+including repeating a Library workout. Recorded playback uses `context:"replay"`;
+preview/Test use `preview`/`test`. None qualifies. Start, abandoned/partial runs,
+per-song events and legacy events without both ID and explicit workout context do
+not award. No minimum score or duration is required. Private/local playlists may
+submit their own identity through the same authenticated activity route. Never
+submit completion from the collection UI. The response adds
+`achievements:{counted:boolean}`; retry false means already recorded or ineligible,
+not a failed activity request.
+
+The existing social store retains immutable, account-scoped completion timestamps
+with atomic first-write-wins insertion. Readback derives awards deterministically;
+there is no client grant route, new anti-cheat service, or browser-storage backfill.
+Account deletion clears these records; deleting only Friends data does not.
+The AWS adapter must supply `putIfAbsent(pk,sk,data)` and compose `createAchievements`.
+Local HTTP regression: `test/achievements-http.test.js` (normal `npm run check`).
+This source contract does not itself mean the live Lambda has been deployed.
+
 Turns a song request into playable AeroBeat charts, and keeps a durable cache of
 everything it has generated.
 

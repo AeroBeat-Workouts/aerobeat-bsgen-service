@@ -38,3 +38,6 @@ export { createPermissiveGate, createRejectingGate } from "./pipeline/gate.js";
 export { createAeroBeatGate } from "./pipeline/beatsaver-gate.js";
 export { createPipeline } from "./pipeline/generate.js";
 export { extractAudio } from "./pipeline/extract-audio.js";
+export { createGhosts, ghostIdentityKey, GHOST_MAX_BYTES, GHOST_URL_SECONDS } from "./domain/ghosts.js";
+export { validateGhostBytes } from "./domain/ghost-format.js";
+export { createLocalPrivateFiles } from "./local/private-files.js";
