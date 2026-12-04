@@ -7,7 +7,9 @@ Order: execute AFTER the recording cost-test milestone in9bpmg. That milestone c
 
 ## Current decision and dependencies
 
-Coordinator assigned this slice December4,01:31 ET. Reuse the generator hook already delivered by BackendLead2 in service61a4dc6/62e9561. Do not create a second planner, endpoint, cache or sidecar. Phase durations come from trusted configuration, not request input or guessed defaults. VR LeadC19 supplies initial prepareMs/holdMs/descentMs/recoveryMs and owns tuning; values have been requested and are pending.
+Coordinator assigned this slice December4,01:31 ET. Reuse the generator hook already delivered by BackendLead2 in service61a4dc6/62e9561. Do not create a second planner, endpoint, cache or sidecar. Phase durations come from trusted configuration, not request input or guessed defaults. VR LeadC19 supplied the initial DEVICE-TEST values December4,01:38 ET: prepareMs=2000, holdMs=600, descentMs=600, recoveryMs=800. Use the SAME explicit configuration for left, left+right and right profiles; Seated has no timing variant. These are provisional starting values, NOT video-derived measurements or device-tuned acceptance. C19 owns subsequent real-device tuning and adjusted values. No hidden planner fallback is allowed.
+
+For analyzed contact time T, prepare starts at T−3200ms, hold at T−1200ms, descent at T−600ms and recovery ends at T+800ms. Reserve every involved hand over that entire4000ms interval. Reject infeasible candidates normally; never move the analyzed drop or invent beats.
 
 No new recipe deployment or default activation until the paired client is ready. C19 owns resolved_content_event v3 composition, selected package/chart binding, calibrated upper-body reach and distinct knee score identity. Modifier owner06f3 owns Seated/One-handed/mirror consumption. Runtime integration4672642 follows0.1.3. Source transport tests are not installed gameplay or tuning acceptance.
 
