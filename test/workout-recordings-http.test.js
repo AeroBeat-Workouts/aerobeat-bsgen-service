@@ -84,12 +84,12 @@ export async function fixture(fn, configuration = {}, workerOptions = {}) {
       return result.body;
     }
     async function create() { return ok("POST", BASE + "/sessions", { requestId: `create-${counter++}` }); }
-    async function register(id, role = "front", ready = true) { return ok("POST", sessionPath(id) + "/devices", { role, ready, consentVersion: 1 }); }
+    async function register(id, role = "front", ready = true, kind = role === "side" ? "camera" : "player") { return ok("POST", sessionPath(id) + "/devices", { kind, role, ready, consentVersion: 1 }); }
     function startBody(deviceId) { return { requestId: `start-${counter++}`, deviceId, fullPlaylist: true, playlistId: "synthetic-playlist", queue: [{ songKey: "synthetic:one" }] }; }
     async function begin(withSide = false, comparisonContext, durationMs = 1000, endFields = {}) {
       const setup = await create(), id = setup.sessionId;
-      const front = await register(id);
-      const side = withSide ? await register(id, "side") : null;
+      const front = await register(id, "front", true, "camera");
+      const side = withSide ? await register(id, "side", true, "camera") : null;
       const player = await register(id, "player");
       const start = { ...startBody(player.deviceId), ...(comparisonContext ? { comparisonContext } : {}) };
       const started = await ok("POST", sessionPath(id) + "/start", start);
@@ -103,12 +103,12 @@ export async function fixture(fn, configuration = {}, workerOptions = {}) {
       await run("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=64x48:r=10", ...(audio ? ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono"] : []), "-t", String(durationSec), "-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "8", ...(audio ? ["-c:a", "libopus"] : ["-an"]), output], { timeout: 30_000 });
       return readFile(output);
     }
-    async function upload(recording, bytes, skipPut = false, durationMs = 1000) {
+    async function upload(recording, bytes, skipPut = false, durationMs = 1000, chunkStepMs = 300) {
       const chunks = [], urls = [];
       const partSize = Math.ceil(bytes.length / 3);
       for (let index = 0, offset = 0; offset < bytes.length; index++, offset += partSize) {
         const part = bytes.subarray(offset, offset + partSize);
-        const declaration = { index, byteSize: part.length, mimeType: "video/webm", elapsedMs: index * 300 };
+        const declaration = { index, byteSize: part.length, mimeType: "video/webm", elapsedMs: index * chunkStepMs };
         const path = devicePath(recording.id, recording.front) + "/chunks";
         const declared = await ok("POST", path, declaration);
         const retried = await ok("POST", path, declaration);
@@ -138,6 +138,54 @@ export async function fixture(fn, configuration = {}, workerOptions = {}) {
 }
 
 suite("private workout recordings HTTP");
+test("optional analysis preview warns safely on create and start without blocking capture or playback", async () => {
+  const nextMonthAtMs = Date.parse("2027-01-01T00:00:00Z");
+  for (const [mode, preview] of [
+    ["monthly", { status: "refused", reason: "monthly_compute_budget", nextMonthAtMs, message: "private-adapter-message", reservedMicrousd: 10000000, privateBudgetDetails: "never-public" }],
+    ["busy", { status: "refused", reason: "analysis_busy", nextMonthAtMs, message: "not-a-monthly-warning", reservedMicrousd: 10000000 }],
+    ["available", { status: "available", nextMonthAtMs, privateBudgetDetails: "never-public" }],
+    ["throw", null],
+  ]) {
+    let previews = 0;
+    await fixture(async h => {
+      const setup = await h.create(), id = setup.sessionId;
+      const front = (await h.register(id)).deviceId, player = (await h.register(id, "player")).deviceId;
+      const started = await h.ok("POST", sessionPath(id) + "/start", h.startBody(player));
+      for (const command of [setup, started]) {
+        if (mode === "available") assert.equal(Object.hasOwn(command, "analysis"), false, "preview is not a reservation or readiness promise");
+        else {
+          assert.equal(command.analysis.status, "unavailable");
+          assert.equal(command.analysis.reason, mode === "monthly" ? "monthly_compute_budget" : mode === "busy" ? "analysis_busy" : "analysis_preview_unavailable");
+          assert.deepEqual(command.analysis.observations, []);
+          if (mode === "monthly") {
+            assert.equal(command.analysis.message, "Analysis is paused this month.");
+            assert.equal(command.analysis.nextMonthAtMs, nextMonthAtMs);
+          } else {
+            assert.equal(Object.hasOwn(command.analysis, "message"), false);
+            assert.equal(Object.hasOwn(command.analysis, "nextMonthAtMs"), false);
+          }
+          assert.deepEqual(command.analysis, {
+            status: "unavailable", reason: mode === "monthly" ? "monthly_compute_budget" : mode === "busy" ? "analysis_busy" : "analysis_preview_unavailable",
+            version: null, observations: [], pointer: null,
+            ...(mode === "monthly" ? { message: "Analysis is paused this month.", nextMonthAtMs } : {}),
+          }, "exact safe source warning projection, never adapter cost details");
+        }
+        assert.equal(JSON.stringify(command).includes("privateBudgetDetails"), false);
+        assert.equal(JSON.stringify(command).includes("reservedMicrousd"), false);
+        assert.equal(JSON.stringify(command).includes("private-adapter-message"), false);
+      }
+      assert.equal(previews, 2, "both create and start consult the optional preview");
+      h.advance(started.startAtMs - h.now() + 1000);
+      await h.ok("POST", sessionPath(id) + "/end", { requestId: "preview-end", deviceId: player, reason: "complete", elapsedMs: 1000 });
+      const r = { id, front, started }, bytes = await h.video(), uploaded = await h.upload(r, bytes);
+      assert.equal((await h.finalize(r, uploaded.body)).status, 200);
+      const playback = await h.ok("GET", `${BASE}/${id}/playback?view=front`);
+      assert.deepEqual(Buffer.from(await (await fetch(playback.url)).arrayBuffer()), bytes, "warnings or preview errors never prevent saved capture");
+      assert.equal(previews, 2, "media finalization does not initialize admission preview");
+    }, {}, { previewAnalysis: async () => { previews++; if (mode === "throw") throw Error("synthetic preview outage"); return preview; } });
+  }
+});
+
 test("all controls authenticate; ownership, stored Pro tier and age are authoritative", () => fixture(async h => {
   const setup = await h.create(), id = setup.sessionId, d = (await h.register(id)).deviceId;
   const routes = [
@@ -164,12 +212,64 @@ test("all controls authenticate; ownership, stored Pro tier and age are authorit
   assert.equal((await h.call("GET", BASE, undefined, "under13")).status, 403);
 }));
 
+test("stored player kind alone can Start; legacy kinds, camera spoof denial and VR ready views", () => fixture(async h => {
+  const id = (await h.create()).sessionId, path = sessionPath(id);
+  const snapshot = () => h.store.read(h.identities.paid.subject);
+  for (const kind of [null, "viewer", "", 1]) {
+    const before = await snapshot();
+    assert.equal((await h.call("POST", path + "/devices", { kind, role: "front", consentVersion: 1 })).status, 400);
+    assert.deepEqual(await snapshot(), before);
+  }
+  assert.equal((await h.call("POST", path + "/devices", { kind: "camera", role: "player", consentVersion: 1 })).status, 400);
+  const front = await h.ok("POST", path + "/devices", { role: "front", ready: true, consentVersion: 1 });
+  const side = await h.register(id, "side", false, "camera");
+  assert.equal(front.kind, "camera", "legacy front infers camera"); assert.equal(side.kind, "camera");
+  for (const camera of [front, side]) {
+    const before = await snapshot();
+    assert.equal(before.sessions[id].devices[camera.deviceId].kind, "camera");
+    for (const claims of [{}, { kind: "player", cameraId: camera.deviceId }]) {
+      assert.equal((await h.call("POST", path + "/start", { ...h.startBody(camera.deviceId), ...claims })).status, 409);
+      assert.deepEqual(await snapshot(), before, "camera Start cannot change state, controller or retry records");
+    }
+  }
+  const player = await h.ok("POST", path + "/devices", { role: "player", ready: true, consentVersion: 1 });
+  assert.equal(player.kind, "player", "legacy player role infers persisted player kind");
+  assert.equal((await h.call("POST", path + "/start", h.startBody(player.deviceId))).status, 409, "VR still needs every video view ready");
+  await h.ok("POST", devicePath(id, side.deviceId) + "/heartbeat", { ready: true });
+  const started = await h.ok("POST", path + "/start", h.startBody(player.deviceId));
+  assert.equal(started.state, "scheduled"); assert.equal(started.cameras.length, 2);
+  assert.deepEqual(started.cameras.map(d => [d.role, d.kind]), [["front", "camera"], ["side", "camera"]]);
+  const stored = (await snapshot()).sessions[id];
+  assert.equal(stored.controllerId, player.deviceId);
+  assert.equal(stored.devices[player.deviceId].kind, "player");
+  assert.deepEqual(stored.expectedDevices, [front.deviceId, side.deviceId]);
+}));
+
+test("one combined player+front participant starts, uploads, finalizes and saves normal private video", () => fixture(async h => {
+  const id = (await h.create()).sessionId, front = await h.register(id);
+  assert.equal(front.kind, "player");
+  assert.deepEqual(front.cameras.map(d => [d.deviceId, d.role, d.kind]), [[front.deviceId, "front", "player"]]);
+  const started = await h.ok("POST", sessionPath(id) + "/start", h.startBody(front.deviceId));
+  const state = (await h.store.read(h.identities.paid.subject)).sessions[id];
+  assert.equal(Object.keys(state.devices).length, 1, "no second tab or logical participant required");
+  assert.equal(state.controllerId, front.deviceId); assert.deepEqual(state.expectedDevices, [front.deviceId]);
+  h.advance(started.startAtMs - h.now() + 1000);
+  await h.ok("POST", sessionPath(id) + "/end", { requestId: "one-page-end", deviceId: front.deviceId, reason: "complete" });
+  const recording = { id, front: front.deviceId, started }, bytes = await h.video();
+  const uploaded = await h.upload(recording, bytes), saved = await h.finalize(recording, uploaded.body);
+  assert.equal(saved.status, 200); assert.equal(saved.body.cameraCount, 1);
+  assert.equal(saved.body.views[0].view, "front"); assert.equal(saved.body.views[0].state, "complete");
+  assert.equal((await h.ok("GET", BASE)).slots[0].id, id);
+  const playback = await h.ok("GET", `${BASE}/${id}/playback?view=front`), response = await fetch(playback.url);
+  assert.equal(response.status, 200); assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+}));
+
 test("explicit consent, front/side roles, ready cameras, single controller, retries and terminal end", () => fixture(async h => {
   const id = (await h.create()).sessionId;
   assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "front", ready: true })).status, 400);
   assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "front", consentVersion: 2 })).status, 400);
   assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "third", consentVersion: 1 })).status, 400);
-  const front = await h.register(id), side = await h.register(id, "side", false);
+  const front = await h.register(id, "front", true, "camera"), side = await h.register(id, "side", false, "camera");
   assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "front", consentVersion: 1 })).status, 409);
   assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "side", consentVersion: 1 })).status, 409);
   const p1 = await h.register(id, "player"), p2 = await h.register(id, "player");
@@ -193,7 +293,7 @@ test("explicit consent, front/side roles, ready cameras, single controller, retr
 
 test("end captures normalized private wall-time scored hits including paused time, never public arrays", () => fixture(async h => {
   const id = (await h.create()).sessionId;
-  const front = (await h.register(id)).deviceId, player = (await h.register(id, "player")).deviceId;
+  const front = (await h.register(id, "front", true, "camera")).deviceId, player = (await h.register(id, "player")).deviceId;
   const started = await h.ok("POST", sessionPath(id) + "/start", h.startBody(player));
   h.advance(started.startAtMs - h.now() + 1000);
   await h.ok("POST", devicePath(id, player) + "/heartbeat", { ready: true, paused: true });
@@ -224,7 +324,7 @@ test("end captures normalized private wall-time scored hits including paused tim
 
 test("end rejects malformed or out-of-range events and elapsed duration without ending the session", () => fixture(async h => {
   const id = (await h.create()).sessionId;
-  await h.register(id);
+  await h.register(id, "front", true, "camera");
   const player = (await h.register(id, "player")).deviceId;
   const started = await h.ok("POST", sessionPath(id) + "/start", h.startBody(player));
   h.advance(started.startAtMs - h.now() + 1000);
@@ -234,7 +334,7 @@ test("end rejects malformed or out-of-range events and elapsed duration without 
     const result = await h.call("POST", sessionPath(id) + "/end", { ...base, scoredHitTimesMs });
     assert.equal(result.status, 400, `invalid hit array ${JSON.stringify(scoredHitTimesMs)}`);
   }
-  for (const elapsedMs of [null, -1, "1000", 3600001, 1e100]) {
+  for (const elapsedMs of [null, -1, "1000", 3615001, 1e100]) {
     assert.equal((await h.call("POST", sessionPath(id) + "/end", { ...base, elapsedMs, scoredHitTimesMs: [] })).status, 400);
   }
   const before = (await h.store.read(h.identities.paid.subject)).sessions[id];
@@ -250,19 +350,65 @@ test("administrator duration settings cannot raise the sixty-minute event ceilin
     await fixture(async h => {
       const setup = await h.create(), id = setup.sessionId;
       assert.equal(setup.limits.maxDurationMs, effective);
-      await h.register(id);
+      await h.register(id, "front", true, "camera");
       const player = (await h.register(id, "player")).deviceId;
       const started = await h.ok("POST", sessionPath(id) + "/start", h.startBody(player));
       h.advance(started.startAtMs - h.now() + 1000);
       const body = { requestId: "duration-ceiling", deviceId: player, reason: "complete", scoredHitTimesMs: [] };
-      assert.equal((await h.call("POST", sessionPath(id) + "/end", { ...body, elapsedMs: effective + 1 })).status, 400);
-      await h.ok("POST", sessionPath(id) + "/end", { ...body, elapsedMs: effective, scoredHitTimesMs: [effective] });
+      assert.equal((await h.call("POST", sessionPath(id) + "/end", { ...body, elapsedMs: effective + 15001 })).status, 400);
+      assert.equal((await h.call("POST", sessionPath(id) + "/end", { ...body, elapsedMs: effective + 1, scoredHitTimesMs: [effective + 1] })).status, 400, "raw tail never extends logical hit range");
+      await h.ok("POST", sessionPath(id) + "/end", { ...body, elapsedMs: effective + 1, scoredHitTimesMs: [effective] });
       const stored = (await h.store.read(h.identities.paid.subject)).sessions[id];
       assert.equal(stored.elapsedMs, effective);
       assert.deepEqual(stored.scoredHitTimesMs, [effective]);
     }, { "recordings.maxDurationMs": configured });
   }
 });
+
+test("fixed fifteen-second raw tail accepts real four-second media at a two-second logical cap", () => fixture(async h => {
+  const r = await h.begin(false, undefined, 4000, { elapsedMs: 4000, scoredHitTimesMs: [0, 2000] });
+  assert.equal(r.started.limits.maxDurationMs, 2000);
+  assert.equal(r.started.limits.captureTailAllowanceMs, 15000, "administrator cannot override fixed raw grace");
+  const ended = await h.ok("POST", sessionPath(r.id) + "/end", r.end);
+  assert.equal(ended.stopAtMs, r.started.startAtMs + 2000, "controller RTT does not extend logical stop");
+  const bytes = await h.video(false, 4), uploaded = await h.upload(r, bytes, false, 4000, 8500);
+  uploaded.body.elapsedMs = 17000;
+  const result = await h.finalize(r, uploaded.body);
+  assert.equal(result.status, 200, "chunk timestamps and manifest elapsed may reach logical cap plus tail");
+  assert.equal(result.body.durationSec, 4, "actual probed duration is never rewritten to logical cap");
+  const stored = (await h.store.read(h.identities.paid.subject)).sessions[r.id];
+  assert.equal(stored.elapsedMs, 2000);
+  assert.equal(stored.devices[r.front].timing.actualStartMs, r.started.startAtMs);
+  assert.equal(stored.devices[r.front].timing.actualEndMs, r.started.startAtMs + 4000);
+  const playback = await h.ok("GET", `${BASE}/${r.id}/playback?view=front`);
+  assert.deepEqual(Buffer.from(await (await fetch(playback.url)).arrayBuffer()), bytes);
+}, { "recordings.maxDurationMs": 2000, "recordings.captureTailAllowanceMs": 999999 }));
+
+test("raw tail has independent span and absolute bounds, strict pause clocks and actual probe enforcement", () => fixture(async h => {
+  const r = await h.begin(false, undefined, 4000, { elapsedMs: 4000 });
+  const bytes = await h.video(false, 4), uploaded = await h.upload(r, bytes, false, 4000);
+  const start = r.started.startAtMs, path = devicePath(r.id, r.front);
+  assert.equal((await h.call("POST", path + "/chunks", { index: 3, byteSize: 1, mimeType: "video/webm", elapsedMs: 17001 })).status, 400);
+  const invalid = [
+    { elapsedMs: 17001 },
+    { actualStartMs: start + 1000, actualEndMs: start + 18000, elapsedMs: 17000 }, // span fits; absolute end does not
+    { actualStartMs: start - 15000, actualEndMs: start + 2001, elapsedMs: 17000 }, // absolute end fits; span does not
+    { actualStartMs: start - 15001, actualEndMs: start + 1000 },
+    { actualStartMs: start + 2000, actualEndMs: start + 4000 },
+    { actualStartMs: start - 1000, actualEndMs: start },
+    { pauses: [{ startMs: start + 1000, endMs: start + 1000 }] },
+    { pauses: [{ startMs: start + 1000, endMs: start + 2500 }, { startMs: start + 2000, endMs: start + 3000 }] },
+    { pauses: [{ startMs: start + 2000, endMs: start + 3000 }, { startMs: start + 500, endMs: start + 1000 }] },
+    { pauses: [{ startMs: start - 1, endMs: start + 1000 }] },
+    { pauses: [{ startMs: start + 1000, endMs: start + 4001 }] },
+  ];
+  for (const fields of invalid) assert.equal((await h.finalize(r, { ...uploaded.body, ...fields })).status, 400, JSON.stringify(fields));
+  assert.equal((await h.finalize(r, uploaded.body)).status, 200, "invalid attempts did not claim or publish manifest");
+  const tooLong = await h.begin(false, undefined, 4000, { elapsedMs: 4000 });
+  const over = await h.upload(tooLong, await h.video(false, 18), false, 17000);
+  assert.equal((await h.finalize(tooLong, over.body)).status, 400, "actual ffprobe eighteen seconds exceeds seventeen-second raw limit");
+  assert.equal((await h.call("GET", `${BASE}/${tooLong.id}/playback?view=front`)).status, 404);
+}, { "recordings.maxDurationMs": 2000 }));
 
 test("legacy absent events differ from known empty events; explicit elapsed accepts the sixty-minute boundary", () => fixture(async h => {
   const bytes = await h.video();
@@ -418,7 +564,7 @@ test("under-13 age correction removes all saved and pending recording media and 
 
 test("only controlling player heartbeat pauses after scheduled start and camera polls observe versioned state", () => fixture(async h => {
   const setup = await h.create(), id = setup.sessionId;
-  const front = await h.register(id), side = await h.register(id, "side"), player = await h.register(id, "player");
+  const front = await h.register(id, "front", true, "camera"), side = await h.register(id, "side", true, "camera"), player = await h.register(id, "player");
   const otherPlayer = await h.register(id, "player");
   const started = await h.ok("POST", sessionPath(id) + "/start", h.startBody(player.deviceId));
   const beat = (deviceId, paused) => h.call("POST", devicePath(id, deviceId) + "/heartbeat", { ready: true, paused });
