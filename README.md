@@ -324,10 +324,13 @@ Tuning uses this same hook and existing recipe fingerprint; no second cache exis
 The public `bakeMusicalKneePlan` receives the analyzed contact with lead already
 applied once. It reserves involved hands for the full prepare→hold→descent→recovery
 window. Activity is unioned across every root-bound package/chart/variant/difficulty;
-whole-body activity, caller global intervals and all selected global transitions
-occupy both hands. The planner omits unsafe knees without moving contact or deleting
-ordinary notes. No drop evidence means no knees. Old leg-knee charts are not a source
-of new knee actions.
+whole-body activity and caller global intervals occupy both hands. Knees take priority
+over generated mode/turn changes: bake every requested knee profile first against
+complete ordinary/supplied activity, then reserve EVERY full knee window for global
+planning. Global cuts shift or omit, never knees/ordinary notes/contact. Directional
+plans must still finish at12 strictly before the endpoint. No drop evidence means no
+knees. Old leg-knee charts are not a source of new knee actions. Derrick approved this
+priority rule through C4 at18:25 December4; opt-in/defaultOFF is unchanged.
 
 Output is the existing closed `musicalVariants` schemaVersion2/plannerVersion2.0.0.
 The existing public audio-attachment exporter rebinds final package hashes and writes
@@ -344,6 +347,38 @@ regressions. Frozen dependency pins, commands and retained output boundary are i
 `.plans/archive/2026-12-04-knee-planner-generator-integration.md`. Independent QA passed the same checks and verified exact historical recipe/cache hashes; positive real-music movement remains follow-up `aerobeat-web-assembly-tc8x4`. Screenshot N/A (backend).
 No deployment/default recipe activation occurred. Paired-client release hold remains;
 physical tuning and installed gameplay acceptance belong to their existing owners.
+
+### Approved typed transition cues (selection/annotation v3)
+
+New trusted typed generation selects `version: "3.0.0"`, the complete v2 knee
+configuration and policy shape, with `policy.cueLeadMs: 2400` explicitly required.
+The hook reads approved V6 durations: mode2400ms, turn600ms, existing stance1000ms.
+Each existing global baker call uses its type's lead and exports the already-owned
+v3 `plan.cueDurationMs`. Canonical Mixed→ninety→full-circle planning reserves each
+accepted full global window before the next type. Complete4/12 cycles and hard
+end-facing12 remain mandatory after any retiming/omission. Stance is the existing
+explicitly authored1000ms kind; detected generation emits `stanceActions: []`, not
+new stance candidates. This is the existing closed v3 contract, not extra v1/v2 fields.
+
+The version is part of the existing recipe/queue/cache fingerprint. Typed generation
+cannot hit an old500ms result and pretend it was fixed. Historical normal/default,
+v1 and v2 identities/closed packet decoding stay unchanged; legacy500ms annotations
+are historical compatibility, not approved typed output. No new API, flag or cache.
+Transport remains AEROPKG1 metadata v2 with strict v6 song-package/chart fields.
+
+Typed producer intake uses existing committed authoring
+`7bf1625d65e0e8396894aacb64148f811228f94f` and content
+`f52a6743c6717064afa7eacae32ce9cdf5ded55c`. No source in71's isolated lanes is edited.
+The new `.tmp/tqu6z-frozen` closure and `.tmp/tqu6z-service-source` Git-archive stage
+use separate pinned dependencies. Old `.tmp/aqda6-frozen` and root dependency links
+remain intact. Run the normal check from the new source stage, not against stale v2
+package links. Exact pin/setup commands and actual output evidence are in
+`.plans/2026-12-04-positive-generated-mixed-package.md`.
+
+C4 authorizes curated6b55 LOCAL/internal testing and private handoff to71, excluding
+1059c. This is NOT public/commercial redistribution permission. No published build
+may host song audio/charts; a separately authorized review must use normal in-browser
+BeatSaver import. No public build, deployment, UI work or default activation here.
 
 ## Status
 

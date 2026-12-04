@@ -15,6 +15,12 @@ Status: ACTIVE promotion + timing fix, approved by Derrick through C4 at18:25 De
 
 Problem: shared500ms generated cue windows violate approved per-type timing. Evidence: actual strict-reloaded packet and hook forwarding shared policy. Corrective action: reuse existing closed v3 per-plan timing contract and existing version/fingerprint path. Remaining uncertainty: actual new longer-window counts after normal regeneration, to be measured, not guessed.
 
+First staged check:374/403 passed.28 failures are the same ENOENT for Git-ignored existing synthetic `test/fixtures/bsgen-two-diff.zip`, omitted by Git archive; copy that existing fixture into the stage, not regenerate music or alter product code. One new typed test completed all timing/safety/finish assertions, then its identity helper failed `recipe.bsgenVersion is required`; it omitted the required baseline fields used by the existing tuning test. Correct only that helper's recipe fields. Existing closed stance/per-type script PASS. No production failure or prior timing retry is inferred from fixture/setup errors.
+
+### Promoted source verification
+
+Normal `npm --prefix .tmp/tqu6z-service-source run check` PASS403/403 with taxonomy22codes; log `.tmp/tqu6z-service-final-check.log`. Existing owned `validate-authored-stance.js` PASS exact2400/600/1000, legacy closure,7global/knee/forward negative gates,52finish12 prefixes and19stance negatives; log `.tmp/tqu6z-existing-stance-check.log`. New regressions cover typed full windows/cross-kind safety+knee priority, zero-recovery endpoint omission, old cached v1/v2 packets byte-exact/closed, typed identity miss and converter-only replay. No production retry was needed after the setup/helper corrections. `git diff --check` PASS. Next: commit this coherent promotion+timing source, refresh exact source stage from that commit, and run ONE actual6b55Hard export/reload with NEW typed-output name.
+
 ## Historical candidate slice — superseded by18:25 approval
 
 1. Change ONLY existing `annotateMusicalVariants`: bake requested knee profiles first against complete ordinary and caller-supplied global hand reservations. Reserve the union of EVERY full generated knee window across all requested profiles for BOTH-hand global planning, then call the existing global baker. Keep exact phases2000/600/600/800, lead once, complete root safety, policies and complete4/12 finish-forward rules. Ordinary notes/contact never move; global cuts may shift/omit. V1 stays unchanged. No new planner/schema/cache/API/flag/default/gate/legacy path.

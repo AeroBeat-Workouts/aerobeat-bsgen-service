@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { suite, test } from '../scripts/run-tests.js';
 import { annotateMusicalVariants, collectMusicalVariantReservations } from '../src/pipeline/musical-variants.js';
-import { normalizeMusicalVariants } from '../src/domain/musical-variants.js';
+import { normalizeMusicalVariants, musicalTransitionCueDurationsMs } from '../src/domain/musical-variants.js';
 import { generatorFingerprint, normalizeRecipe } from '../src/domain/identity.js';
 import { convertDifficulty, deriveBeatSaberSpawnTiming, validateAuthoredPackage } from '@aerobeat/web-content-authoring';
 import { bakeMusicalKneePlan } from '@aerobeat/web-content-authoring/musical-variant-planner';
@@ -70,7 +70,7 @@ test('union includes other bound package/chart full approach and end; only invol
   }
   assert.deepEqual(b, before);
 });
-test('supplied global activity blocks both hands; proposed knee priority makes generated globals yield', async () => {
+test('supplied global activity blocks both hands; approved knee priority makes generated globals yield', async () => {
   const b = await bundle(), s = selection(); s.activityIntervalsMs = [{ startMs: 31000, endMs: 32000 }];
   await annotateMusicalVariants(b, s);
   assert.deepEqual(b.musicalVariants.kneePlans.map(p => p.cues.length), [1, 1, 1], 'recovery-only overlap omitted');
@@ -110,7 +110,7 @@ test('v1 finish-forward stays exact through normal hook: complete four/twelve cy
   assert.deepEqual(endpoint.musicalVariants.plans.map(p => p.transitions.length), [4, 0, 0], 'an endpoint cut cannot complete a directional cycle, even with recovery zero');
 });
 
-test('proposed knee-priority rule, pending Derrick: preserve 68s contact and every profile window before retiming or omitting globals', async () => {
+test('approved v2 knee priority: preserve 68s contact and every profile window before retiming or omitting globals', async () => {
   const configured = () => ({ ...selection(), variants: ['mixed', 'ninety', 'full-circle'],
     policy: { cueLeadMs: 500, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 } });
   const evidence = () => ({ ...analysis([68]), sections: [10, 20, 30, 40, 50, 60, 80, 90].map((s, i) => ({
@@ -158,4 +158,50 @@ test('proposed knee-priority rule, pending Derrick: preserve 68s contact and eve
   const noShift = configured(); noShift.policy.maximumShiftMs = 0;
   const omitted = await check(await crossRoot(), noShift, [0, 0, 1]);
   assert.ok(omitted.plans.every(p => p.transitions.every(t => t.sourceCandidateId !== 'drop-0')), 'global opportunity is omitted when unchanged shift policy cannot clear the retained knee');
+});
+
+test('typed generation reads approved mode2400/turn600, preserves knees first and reserves all selected global windows', async () => {
+  assert.deepEqual(musicalTransitionCueDurationsMs, { mode: 2400, turn: 600, stance: 1000 });
+  assert.ok(Object.isFrozen(musicalTransitionCueDurationsMs));
+  const b = await bundle(), s = selection();
+  s.version = '3.0.0'; s.variants = ['mixed', 'ninety', 'full-circle'];
+  s.policy = { cueLeadMs: 2400, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 };
+  b.audioManifest.musicalAnalysis = { ...analysis([68]), sections: [10, 20, 30, 40, 50, 60, 80, 90].map((chartSeconds, i) => ({ id: `s-${i}`, start: { chartSeconds }, strength: 1, confidence: 1, reasons: ['energy_change'] })) };
+  const ordinary = structuredClone(b.packages), audio = structuredClone(b.audioManifest);
+  await annotateMusicalVariants(b, s);
+  const a = b.musicalVariants;
+  assert.equal(a.schemaVersion, 3); assert.equal(a.plannerVersion, '3.0.0'); assert.deepEqual(a.stanceActions, [], 'no invented stance candidates');
+  assert.deepEqual(a.kneePlans.map(p => p.cues.length), [1, 1, 1]);
+  const windows = [];
+  for (const plan of a.plans) {
+    const lead = plan.variant === 'mixed' ? 2400 : 600;
+    assert.equal(plan.cueDurationMs, lead);
+    for (const t of plan.transitions) { assert.equal(t.cueTimeMs, t.cutTimeMs - lead); windows.push({ start: t.cueTimeMs, end: t.cutTimeMs + s.policy.recoveryMs }); }
+    if (plan.variant !== 'mixed' && plan.transitions.length) { assert.equal(plan.transitions.length % (plan.variant === 'ninety' ? 4 : 12), 0); assert.deepEqual(plan.transitions.at(-1).state, { clockPosition: 12, headingDegrees: 0 }); assert.ok(plan.transitions.every(t => t.cutTimeMs < a.durationMs)); }
+  }
+  windows.sort((x, y) => x.start - y.start);
+  for (let i = 1; i < windows.length; i++) assert.ok(windows[i].start > windows[i - 1].end, 'no simultaneous global type preparation/recovery');
+  for (const p of a.kneePlans) for (const r of p.reservations) {
+    assert.deepEqual([r.startMs, r.endMs], [64800, 68800]);
+    assert.ok(windows.every(w => w.end < r.startMs || w.start > r.endMs));
+  }
+  assert.ok(a.plans.find(p => p.variant === 'mixed').transitions.length > 0);
+  assert.ok(a.plans.find(p => p.variant === 'ninety').transitions.length >= 4);
+  assert.ok(a.plans.find(p => p.variant === 'mixed').transitions.every(t => t.sourceCandidateId !== 'drop-0'), '2400ms mode window cannot clear knee within2s shift; omit global, not knee');
+  assert.deepEqual(b.packages, ordinary); assert.deepEqual(b.audioManifest, audio);
+  const fingerprint = input => generatorFingerprint(normalizeRecipe({ bsgenVersion: 'test', weightsHash: 'test', musicalAnalysisVersion: '1.0.0', musicalVariants: input }));
+  assert.notEqual(fingerprint(s), fingerprint({ ...s, version: '2.0.0' }), 'typed semantic version never aliases old cached policy');
+  assert.throws(() => normalizeMusicalVariants({ ...s, policy: { ...s.policy, cueLeadMs: 500 } }), { code: 'invalid_request' });
+});
+
+test('typed finish12 remains hard after omission, including endpoint cuts with zero recovery', async () => {
+  for (const variant of ['ninety', 'full-circle']) {
+    const s = selection(); s.version = '3.0.0'; s.variants = [variant]; s.policy.cueLeadMs = 2400; s.policy.recoveryMs = 0;
+    const b = await bundle();
+    b.audioManifest.musicalAnalysis = { ...analysis([]), sections: Array.from({ length: 13 }, (_, i) => ({ id: `s-${i}`, start: { chartSeconds: 10 + i * 3 }, strength: 1, confidence: 1, reasons: ['energy_change'] })) };
+    await annotateMusicalVariants(b, s);
+    const p = b.musicalVariants.plans[0]; assert.equal(p.transitions.length, 12); assert.deepEqual(p.transitions.at(-1).state, { clockPosition: 12, headingDegrees: 0 });
+    b.audioManifest.musicalAnalysis.sections = [91, 94, 97, 100].map((chartSeconds, i) => ({ id: `end-${i}`, start: { chartSeconds }, strength: 1, confidence: 1, reasons: ['energy_change'] }));
+    await annotateMusicalVariants(b, s); assert.equal(b.musicalVariants.plans[0].transitions.length, 0, 'a duration-end return cannot complete a heading cycle');
+  }
 });

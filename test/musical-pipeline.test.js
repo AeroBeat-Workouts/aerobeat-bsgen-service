@@ -276,3 +276,40 @@ test("v2 configured recipe uses the existing queue/cache/reconversion path and p
     assert.deepEqual(await h.pipeline.fetchPackage(v1.record), oldBytes);
   } finally { await rm(h.root, { recursive: true, force: true }); }
 });
+
+test("typed generation misses old cache identities while v1/v2 cached packets remain closed and unchanged", async () => {
+  const { validateMusicalVariantAnnotations } = await import('@aerobeat/web-content-authoring/musical-variant-annotations');
+  const h = await harness();
+  h.deps.compute.analyzeAudio = async () => { h.events.push('analyze-original'); return emptyEvidence(); };
+  const knees = { profiles: [['left'], ['left', 'right'], ['right']], durations: { prepareMs: 2000, holdMs: 600, descentMs: 600, recoveryMs: 800 } };
+  try {
+    const cached = [];
+    for (const version of ['1.0.0', '2.0.0']) {
+      const config = { ...selected(), version, ...(version === '2.0.0' ? { knees } : {}) };
+      const result = await h.pipeline.generate(ref, { ...recipe, musicalVariants: config });
+      const bytes = await h.pipeline.fetchPackage(result.record);
+      const a = JSON.parse(new TextDecoder().decode(bytes)).musicalVariants;
+      assert.equal(validateMusicalVariantAnnotations(a), a);
+      const unknown = structuredClone(a); unknown.plans[0].cueDurationMs = 2400;
+      assert.throws(() => validateMusicalVariantAnnotations(unknown), 'old closed versions do not accept typed fields');
+      cached.push({ record: result.record, bytes });
+    }
+    const config = { ...selected(), version: '3.0.0', knees, policy: { ...selected().policy, cueLeadMs: 2400 } };
+    const request = { ...recipe, musicalVariants: config };
+    assert.equal((await h.pipeline.lookup(ref, request)).hit, false);
+    const result = await h.pipeline.generate(ref, request);
+    assert.ok(cached.every(c => c.record.chartKey !== result.record.chartKey));
+    const packet = JSON.parse(new TextDecoder().decode(await h.pipeline.fetchPackage(result.record)));
+    assert.equal(packet.musicalVariants.schemaVersion, 3); assert.deepEqual(packet.musicalVariants.stanceActions, []);
+    assert.equal(validateMusicalVariantAnnotations(packet.musicalVariants), packet.musicalVariants);
+    assert.ok(packet.musicalVariants.plans.every(p => p.cueDurationMs === (p.variant === 'mixed' ? 2400 : 600)));
+    assert.equal((await h.pipeline.generate(ref, request)).skipped, true);
+    const events = h.events.length;
+    const upgraded = createPipeline({ ...h.deps, converter: { converterVersion: 'fixture-typed-replay', profileHash: 'p' } });
+    const replay = await upgraded.generate(ref, request);
+    assert.equal(replay.reconverted, true);
+    assert.deepEqual(JSON.parse(new TextDecoder().decode(await upgraded.fetchPackage(replay.record))).musicalVariants, packet.musicalVariants);
+    assert.equal(h.events.length, events);
+    for (const c of cached) assert.deepEqual(await h.pipeline.fetchPackage(c.record), c.bytes, 'old500 cache bytes never relabeled as fixed');
+  } finally { await rm(h.root, { recursive: true, force: true }); }
+});

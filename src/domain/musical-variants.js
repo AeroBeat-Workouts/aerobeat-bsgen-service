@@ -7,11 +7,15 @@
  * @typedef {{cueLeadMs: number, recoveryMs: number, maximumShiftMs: number, minimumSpacingMs: number, beatStep: number}} MusicalVariantPolicy
  * @typedef {{startMs: number, endMs: number}} ActivityInterval
  * @typedef {{profiles: Array<Array<'left'|'right'>>, durations: {prepareMs: number, holdMs: number, descentMs: number, recoveryMs: number}}} KneeConfiguration
- * @typedef {{version: "1.0.0"|"2.0.0", variants: MusicalVariant[], policy: MusicalVariantPolicy, lateJudgementMs: number, activityIntervalsMs: ActivityInterval[], knees?: KneeConfiguration}} MusicalVariants
+ * @typedef {{version: "1.0.0"|"2.0.0"|"3.0.0", variants: MusicalVariant[], policy: MusicalVariantPolicy, lateJudgementMs: number, activityIntervalsMs: ActivityInterval[], knees?: KneeConfiguration}} MusicalVariants
  */
 const DAY_MS = 24 * 60 * 60 * 1000;
 const VARIANTS = /** @type {const} */ (["mixed", "ninety", "full-circle"]);
 const POLICY_KEYS = ["cueLeadMs", "recoveryMs", "maximumShiftMs", "minimumSpacingMs", "beatStep"];
+
+// Approved V6 timings, read by typed generation. Stance remains an existing
+// explicitly authored 1000ms kind; this generator does not invent stance actions.
+export const musicalTransitionCueDurationsMs = Object.freeze({ mode: 2400, turn: 600, stance: 1000 });
 
 /** @param {string} message @returns {never} */
 function invalid(message) {
@@ -46,11 +50,11 @@ function number(value, name, positive = false) {
  */
 export function normalizeMusicalVariants(input) {
   if (input == null) return undefined;
-  const v2 = input?.version === "2.0.0";
-  const value = exactObject(input, ["version", "variants", "policy", "lateJudgementMs", "activityIntervalsMs", ...(v2 ? ["knees"] : [])], "selection");
-  if (value.version !== "1.0.0" && !v2) invalid('version must be "1.0.0" or "2.0.0"');
+  const v2 = input?.version === "2.0.0", v3 = input?.version === "3.0.0";
+  const value = exactObject(input, ["version", "variants", "policy", "lateJudgementMs", "activityIntervalsMs", ...(v2 || v3 ? ["knees"] : [])], "selection");
+  if (value.version !== "1.0.0" && !v2 && !v3) invalid('version must be "1.0.0", "2.0.0" or "3.0.0"');
   let knees;
-  if (v2) {
+  if (v2 || v3) {
     const raw = exactObject(value.knees, ["profiles", "durations"], "knees");
     const supported = ["left", "left+right", "right"];
     if (!Array.isArray(raw.profiles) || raw.profiles.length < 1 || raw.profiles.length > 3 ||
@@ -68,6 +72,7 @@ export function normalizeMusicalVariants(input) {
   const policy = /** @type {MusicalVariantPolicy} */ (Object.fromEntries(
     POLICY_KEYS.map((key) => [key, number(rawPolicy[key], `policy.${key}`, key === "beatStep")]),
   ));
+  if (v3 && policy.cueLeadMs !== musicalTransitionCueDurationsMs.mode) invalid("typed policy.cueLeadMs must explicitly be approved mode timing 2400ms");
   const lateJudgementMs = number(value.lateJudgementMs, "lateJudgementMs");
   if (!Array.isArray(value.activityIntervalsMs) || value.activityIntervalsMs.length > 65536) {
     invalid("activityIntervalsMs must be an array with at most 65536 intervals");

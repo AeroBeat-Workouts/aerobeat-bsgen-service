@@ -4,7 +4,7 @@ import { createAuthoredBeatToTimelineMs, maximumAuthoredTimelineMs } from "@aero
 import { validateMusicalVariantAnnotations, validateAuthoredPackage, verifyBeatSaberSpawnTiming } from "@aerobeat/web-content-authoring";
 import { bakeMusicalVariantPlan, bakeMusicalKneePlan } from "@aerobeat/web-content-authoring/musical-variant-planner";
 import { canonicalJson } from "../domain/identity.js";
-import { normalizeMusicalVariants } from "../domain/musical-variants.js";
+import { normalizeMusicalVariants, musicalTransitionCueDurationsMs } from "../domain/musical-variants.js";
 
 /** @param {string} a @param {string} b */
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -85,22 +85,35 @@ export async function annotateMusicalVariants(bundle, input) {
     if (!validated.valid || validated.packageHash !== entry.packageHash || entry.packageId !== entry.package.packageId) throw new TypeError("Musical variants require valid unchanged authored package hashes");
   }
   const { timing, durationMs, occupiedIntervalsMs, handActivityIntervalsMs, chartBindings } = collectMusicalVariantReservations(bundle, selection);
-  // Proposed knee-priority rule, pending Derrick. Keep ordinary and supplied
-  // global activity authoritative; generated globals yield to every full knee
-  // window across ALL requested profiles sharing the root chart bindings.
+  // Approved knee priority: ordinary and supplied global activity remain
+  // authoritative. Generated globals yield to every full knee window across
+  // ALL requested profiles sharing the root chart bindings; finish12 stays hard.
   const kneePlans = selection.knees?.profiles.map((hands) => bakeMusicalKneePlan({
     analysis, durationMs, hands, durations: selection.knees.durations, handActivityIntervalsMs,
   }));
   const globalReservations = kneePlans ? [...occupiedIntervalsMs, ...kneePlans.flatMap((plan) =>
     plan.reservations.map(({ startMs, endMs }) => ({ startMs, endMs })))] : occupiedIntervalsMs;
-  const plans = selection.variants.map((variant) => bakeMusicalVariantPlan({
-    analysis, timing, durationMs, occupiedIntervalsMs: globalReservations, policy: selection.policy, variant,
-  }));
+  const typed = selection.version === "3.0.0";
+  const plans = selection.variants.map((variant) => {
+    const policy = typed ? { ...selection.policy, cueLeadMs: variant === "mixed"
+      ? musicalTransitionCueDurationsMs.mode : musicalTransitionCueDurationsMs.turn } : selection.policy;
+    const plan = bakeMusicalVariantPlan({
+      analysis, timing, durationMs, occupiedIntervalsMs: globalReservations, policy, variant,
+    });
+    if (!typed) return plan;
+    // Existing v3 contract combines selected global kinds. Reserve the entire
+    // accepted typed window before the next kind; never trim ordinary activity.
+    for (const transition of plan.transitions) globalReservations.push({
+      startMs: transition.cueTimeMs, endMs: transition.cutTimeMs + policy.recoveryMs,
+    });
+    return { ...plan, cueDurationMs: policy.cueLeadMs };
+  });
   const annotation = {
-    schema: "aerobeat.musical-variants", schemaVersion: selection.version === "2.0.0" ? 2 : 1, plannerVersion: selection.version,
+    schema: "aerobeat.musical-variants", schemaVersion: typed ? 3 : selection.version === "2.0.0" ? 2 : 1, plannerVersion: selection.version,
     durationMs, policy: structuredClone(selection.policy), lateJudgementMs: selection.lateJudgementMs,
     activityIntervalsMs: structuredClone(selection.activityIntervalsMs), chartBindings, plans,
     ...(kneePlans ? { kneePlans } : {}),
+    ...(typed ? { stanceActions: [] } : {}),
   };
   validateMusicalVariantAnnotations(annotation);
   bundle.musicalVariants = annotation;
