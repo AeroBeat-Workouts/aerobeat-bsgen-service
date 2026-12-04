@@ -10,6 +10,61 @@ Owner: DMCA Lead session-8f8f563e-547b-49b1-ab48-49ff357f5109.
 Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8.
 Parent Bead: aerobeat-web-assembly-kk1j.
 
+## December 4 bounded read-only served35 QA
+Coordinator434 approved at13:11 ET under existing Ops6z14i: check the actual
+`https://www.aerobeat-workouts.com/review/integration/integration.html` legal/footer
+navigation to copyright, correct designated-agent contact and takedown instructions,
+and HTTP200 for legal/locator links. Screenshots or actual HTTP proof suffice.
+No submissions, backend writes, legal-state changes or deployment. The original
+five setup outcomes remain complete; the standing watchdog continues unchanged.
+QA child4bda5336-94b5-4398-8c49-e83c32b5b0c6 completed; Lead read the actual report.
+Result: PARTIAL, not a full navigation pass. Actual Chromium loaded the exact entry
+HTTP200 (HTML SHA2565d7cd637b328533aa172f19273cdcd50f4a01a15e26c3aebc54b94b1915f43d4,
+entry integration-DzzWdjnM.js, legacy proof metadata0.0.153). Welcome/Webcam/VR/Sign In
+canvas rendered; no legal/footer link visible or DOM anchor. Native click and dwell
+on Webcam did not advance. App-to-copyright journey is therefore NOT VERIFIED.
+Direct copyright page and its index variant both passed200/10299bytes, exact
+canonical deployed legal278159d SHA ce08e10a00cd2aed1181cf8b290d211b44f6ad945703879b964424c4c8c95b4e.
+Rendered agent Derrick Barra/Gambit Games LLC/gambitgamesllc@gmail.com and takedown,
+counter-notice, retained restoration and human-review instructions match this plan.
+Report/terms/privacy links and public agent-directory landing returned200. No
+playlist-specific locator journey was reached, so locator API200 is NOT claimed.
+Existing Playwright/cached Chromium, fresh anonymous1440x1000/DPR1 context; actual
+screenshots, read-method-only guard, no writes/submissions or environment installs.
+Evidence and exact commands: service `.tmp/ops6z14i-qa-20261204T1814/REPORT.md`,
+probe.json/navigation.json/legal.json and integration.png/webcam-menu.png/copyright.png.
+Final navigation JSON has a stale click action label; report explicitly records
+that final run used native dwell. No source fix or extra audit is authorized here.
+Next: Coordinator/publisher decide how to reach the rendered app legal location;
+standing watchdog continues. Documentation is this addendum; original five setup
+acceptance rows are unchanged.
+
+Operations checkpoint: two incoming IDs received17:46:04.901Z and17:49:45.191Z
+were alerted and explicitly confirmed relayed by Coordinator at13:09 ET. Exact
+saved-snapshot local acknowledgment succeeded web0/incoming2. Their content is not
+retained by ingress. At13:14 ET Coordinator relayed Derrick's actual Gmail review:
+b3f3a9a9… and c5f70d3a… are spam, not takedown notices; no action is needed.
+This is human classification, not a reader/content inference. Local seen-state has
+no classification field, so classification is recorded here only.
+
+At13:22 ET Derrick changed the published Gambit Gmail forwarding filter from
+`DMCA OR copyright OR "[AeroBeat-DMCA]"` to
+`subject:(DMCA OR takedown OR infringement OR "[AeroBeat-DMCA]")`, per Coordinator.
+The optional aerobeat.workouts@gmail.com has no forwarding. This narrows alerts to
+subject matches, not all-mail forwarding or comprehensive legal-notice coverage.
+Derrick may send a tagged test; report any new arrival through the normal timed
+ID-only alert/confirmed-relay/local-ack flow. Do not infer test identity from opaque
+IDs or add an extra poll without an explicit approved request.
+
+New subject-filter end-to-end check passed: Derrick sent a tagged empty-body test;
+Coordinator explicitly requested one read-only check at13:30 ET. Actual query at
+18:30:21.803Z detected c0da414b88b9b727b503b96885c3cd57ac25315f6da4edf97abc1cc1e377e9f0,
+received18:28:44.510Z, total6. Exact private0600 snapshot is vendor
+`.tmp/dmca-watchdog-alert-20261204T183021803Z.json`; alert834dc7a0 sent ID/time.
+Coordinator13:31 confirmed this exact ID was Derrick's test and relayed to him.
+Exact-snapshot local ack passed web0/incoming1. This proves the positive tagged
+forwarding path after the filter change, not that all unrelated mail is excluded.
+
 ## Scope and owners
 1. ooap/core worker f3881494: three active human-confirmed infringements within365
    days; separate reasoned account termination/reinstatement; current service
