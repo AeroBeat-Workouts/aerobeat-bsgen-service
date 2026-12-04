@@ -18,6 +18,43 @@ async function fixture(run) {
   finally { await rm(root, { recursive: true, force: true }); }
 }
 
+test("preview reads only and never initializes or changes the local snapshot", () => fixture(async ({ create, store, root }) => {
+  const { readFile } = await import("node:fs/promises");
+  let reads = 0;
+  const readOnly = { read: async (key) => { reads++; assert.equal(key, "__private_recording_analysis_compute__"); return store.read(key); }, transact: () => { throw new Error("preview must not transact"); } };
+  const a = create(settings, readOnly);
+  assert.deepEqual(await a.preview(), { status: "available" });
+  await assert.rejects(readFile(join(root, "workout-recordings.json")), { code: "ENOENT" });
+  await create().admit(ids(), async () => {});
+  const before = await readFile(join(root, "workout-recordings.json"), "utf8");
+  assert.deepEqual(await a.preview(), { status: "refused", reason: "analysis_busy" });
+  assert.equal(await readFile(join(root, "workout-recordings.json"), "utf8"), before);
+  assert.equal(reads, 2);
+}));
+
+test("preview distinguishes monthly budget, rollover and active cross-month job without leaking ledger", () => fixture(async ({ create, clock }) => {
+  const a = create({ ...settings, monthlyLimitMicrousd: 1000 });
+  await a.admit(ids(), async () => {});
+  clock(Date.parse("2027-01-01T00:00:00Z"));
+  assert.deepEqual(await a.preview(), { status: "refused", reason: "analysis_busy" });
+  await a.finish(ids(), { billedWallSeconds: 1 });
+  assert.deepEqual(await a.preview(), { status: "refused", reason: "monthly_compute_budget", nextMonthAtMs: Date.parse("2027-02-01T00:00:00Z"), message: "Analysis is paused this month." });
+  clock(Date.parse("2027-02-01T00:00:00Z"));
+  assert.deepEqual(await a.preview(), { status: "available" });
+  await a.admit(ids("two"), async () => {});
+  await a.finish(ids("two"), { billedWallSeconds: 101 });
+  assert.deepEqual(await a.preview(), { status: "refused", reason: "analysis_cost_overrun" });
+}));
+
+test("preview missing config skips storage; configured read failure propagates", async () => {
+  let reads = 0;
+  const store = { read: async () => { reads++; throw new Error("synthetic storage failure"); }, transact: () => { throw new Error("must not transact"); } };
+  assert.deepEqual(await createRecordingAnalysisAdmission({ store }).preview(), { status: "refused", reason: "analysis_configuration" });
+  assert.equal(reads, 0);
+  await assert.rejects(createRecordingAnalysisAdmission({ store, settings }).preview(), /synthetic storage failure/);
+  assert.equal(reads, 1);
+});
+
 test("same-job races across local store instances reserve and submit once", () => fixture(async ({ root, create }) => {
   let calls = 0;
   const a = create(), b = create(settings, createLocalWorkoutRecordingStore({ root }));

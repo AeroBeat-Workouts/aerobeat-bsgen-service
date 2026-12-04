@@ -6,13 +6,17 @@ Status: bounded source implementation complete; dispatcher/runtime integration r
 
 Implement only a pure admission module, focused tests and documentation. Root requires at most $10/project/month analysis compute, one global active job and no idle worker. Runtime6364 owns actual resource pricing, wall deadline enforcement, provider configuration, alarms and controlled-cost acceptance. Storage/playback are separate.
 
+## Root20:47 follow-up (4w9d1 under ejzjm)
+
+Approved small read-only `preview()` addition for create/start warning. CPU analysis jobs ONLY consume the budget: video assembly/finalization must always remain outside admission and publish/play/replace-oldest normally. Existing admit/finish behavior is unchanged. Preview uses only store.read(PROJECT), never creates state, reserves, transacts or submits. Missing config refuses without storage access; read failures throw for caller to convert to analysis-only unavailable, never capture failure. Returns only available or existing reason/message/nextMonthAtMs; no rate/spend/ledger fields. Availability is not a reservation or promise of future admission. Test focused .mjs only; no full suite or runtime changes.
+
 ## Dispatcher contract (worker3)
 
 `createRecordingAnalysisAdmission({store, settings, now?})` uses existing injected `{read, transact}` recording store under private project key. Trusted settings: `rateMicrousdPerBilledSecond` (positive safe integer, conservative full CPU+memory cost per billed wall second), `worstCaseBilledSeconds` (positive integer, enforced provider deadline), `monthlyLimitMicrousd` (positive integer <=10000000). No default pricing; missing/invalid configuration refuses admission.
 
 `admit({athleteId,sessionId,deviceId}, submit)` derives a canonical job key, atomically reserves maximum cost and the single global slot, then calls submit ONCE outside transaction. Callback receives `{jobKey, deadlineAtMs}`. Repeated/racing same-job calls never resubmit. Failed/unknown submit retains reservation/slot; returns held status for trusted reconciliation, no blind retry.
 
-`finish(ids, {billedWallSeconds})` is trusted-only completion/reconciliation. Billed wall includes startup, assembly and runtime, not Python CPU. Charges ceil(seconds)*stored integer rate, releases unused reservation and slot, double finish is no-op. Overrun is charged and latches fail-closed future admissions. Cross-month jobs block all new work; completion conservatively charges full actual cost to every UTC month touched (not prorated). No automatic unlock at deadline.
+`finish(ids, {billedWallSeconds})` is trusted-only completion/reconciliation. Billed wall covers the CPU-analysis job including its startup/preparation, not Python CPU and not separate video assembly/finalization. Charges ceil(seconds)*stored integer rate, releases unused reservation and slot, double finish is no-op. Overrun is charged and latches fail-closed future admissions. Cross-month jobs block all new work; completion conservatively charges full actual cost to every UTC month touched (not prorated). No automatic unlock at deadline.
 
 Results: admitted/submitted, existing, held, or refused. Budget refusal `reason:monthly_compute_budget`, `nextMonthAtMs`, athlete message `Analysis is paused this month.` Global busy uses separate `reason:analysis_busy`; worker3 defers it rather than showing budget pause. Configuration refusal `analysis_configuration`; overrun refusal `analysis_cost_overrun`.
 
@@ -23,6 +27,10 @@ Results: admitted/submitted, existing, held, or refused. Budget refusal `reason:
 3. Document integration and honest limits; commit/push exact owned files; report pin and commands.
 
 No recordings domain/processor/Node pose/vendor edits, AWS launch, public knobs or new storage framework. Source tests are not installed/global cost acceptance.
+
+## Preview follow-up result
+
+20:56ET: focused `node --test test/recording-analysis-admission.test.mjs`11/11 PASS (three new preview cases, eight unchanged admission/finish cases). Exact read-only output assertions cover absent snapshot/no file created, existing snapshot bytes unchanged, configuration without storage access, propagated read failure, active across UTC rollover, monthly budget reset and overrun. Syntax and diff whitespace checks PASS. No full suite or provider/resource work. Follow-up child4w9d1; docs clarify CPU-analysis-only budget and unconditional independent video finalization.
 
 ## Actual results
 
