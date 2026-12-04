@@ -1,5 +1,6 @@
 // @ts-check
-// Opt-in conversion annotation selection. No policy or production defaults.
+// Opt-in generation-recipe annotation selection, bound to existing queue identity.
+// No policy or production defaults.
 
 /**
  * @typedef {"mixed"|"ninety"|"full-circle"} MusicalVariant
