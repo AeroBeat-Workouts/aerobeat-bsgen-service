@@ -11,18 +11,85 @@ import time
 
 from workout_pose_metrics import METRIC_VERSION, summarize
 
+BASE_FPS = 2
+BURST_FPS = 10
+BURST_HALF_WIDTH_SEC = 0.75
+MAX_SOURCE_SECONDS = 3600
+MAX_SAMPLES = 36001  # Entire 60min at 10Hz, including the time3600 boundary.
+MAX_DECODED_FRAMES = 1000000  # More than 60min of native 240fps video.
+MAX_WALL_SECONDS = 7200
+MAX_SCORED_HITS = 1000000
+MAX_EVENT_BYTES = 32 * 1024 * 1024
+EPSILON = 1e-6
+
 
 def unavailable(view, reason):
     return {"schemaVersion": 1, "metricVersion": METRIC_VERSION, "modelVersion": None,
             "status": "unavailable", "reason": reason, "view": view, "observations": []}
 
 
+def sampling_targets(scored_hit_times_ms=None, max_seconds=MAX_SOURCE_SECONDS):
+    """Fixed video-zero grids, not invented events. Returns (second, baseline, burst).
+
+    Windows are merged before selecting global 100ms ticks. Baseline ticks remain
+    every500ms, including outside every burst. A target is not an inferred frame.
+    """
+    if not isinstance(max_seconds, (int, float)) or not math.isfinite(max_seconds) or max_seconds <= 0:
+        raise ValueError("invalid_duration_bound")
+    max_seconds = min(max_seconds, MAX_SOURCE_SECONDS)
+    if scored_hit_times_ms is not None:
+        if not isinstance(scored_hit_times_ms, list) or len(scored_hit_times_ms) > MAX_SCORED_HITS:
+            raise ValueError("invalid_scored_hit_times")
+        for value in scored_hit_times_ms:
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise ValueError("invalid_scored_hit_times")
+    windows = []
+    for value in scored_hit_times_ms or []:
+        center = value / 1000
+        start, end = max(0, center - BURST_HALF_WIDTH_SEC), min(max_seconds, center + BURST_HALF_WIDTH_SEC)
+        if start <= end:
+            windows.append((start, end))
+    merged = []
+    for start, end in sorted(windows):
+        if merged and start <= merged[-1][1] + EPSILON:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    last_tick = math.floor(max_seconds * BURST_FPS + EPSILON)
+    baseline = set(range(0, last_tick + 1, BURST_FPS // BASE_FPS))
+    burst = set()
+    for start, end in merged:
+        first = max(0, math.ceil(start * BURST_FPS - EPSILON))
+        last = min(last_tick, math.floor(end * BURST_FPS + EPSILON))
+        burst.update(range(first, last + 1))
+    targets = [(tick / BURST_FPS, tick in baseline, tick in burst) for tick in sorted(baseline | burst)]
+    return targets, {"policy": "whole-workout-scored-hit-v2", "baselineFps": BASE_FPS,
+                     "burstFps": BURST_FPS, "burstHalfWindowSec": BURST_HALF_WIDTH_SEC,
+                     "scoredHitEvents": "unavailable" if scored_hit_times_ms is None else ("provided" if scored_hit_times_ms else "provided_empty"),
+                     "scoredHitCount": len(scored_hit_times_ms) if scored_hit_times_ms is not None else None,
+                     "mergedBurstWindows": len(merged), "maxSourceSeconds": max_seconds,
+                     "maxSourceTargetFrames": len(targets)}
+
+
+def take_targets(targets, index, timestamp):
+    """Consume due targets once per actual native frame, even if it spans many ticks."""
+    start = index
+    baseline = burst = False
+    while index < len(targets) and targets[index][0] <= timestamp + EPSILON:
+        baseline = baseline or targets[index][1]
+        burst = burst or targets[index][2]
+        index += 1
+    return index, baseline, burst, index - start
+
+
 def analyze(media_path, view, model_path, mirrored=False, standing_baseline_sec=None,
-            sample_fps=5, max_samples=1800, max_decoded_frames=108000, max_seconds=3600,
-            max_wall_seconds=90, max_width=640):
-    """Sequential container decode; bounded prefix only, never decode each upload chunk."""
+            scored_hit_times_ms=None, max_samples=MAX_SAMPLES, max_decoded_frames=MAX_DECODED_FRAMES,
+            max_seconds=MAX_SOURCE_SECONDS, max_wall_seconds=MAX_WALL_SECONDS, max_width=640):
+    """Sequential decode of the whole accepted source; never individual upload chunks."""
     if view not in ("front", "side"):
         raise ValueError("invalid_view")
+    targets, policy = sampling_targets(scored_hit_times_ms, max_seconds)
+    max_seconds = policy["maxSourceSeconds"]
     if not Path(media_path).is_absolute() or not Path(media_path).is_file():
         return unavailable(view, "media_unavailable")
     if not Path(model_path).is_file():
@@ -37,7 +104,6 @@ def analyze(media_path, view, model_path, mirrored=False, standing_baseline_sec=
         from mediapipe.tasks.python.core.base_options import BaseOptions
     except ImportError:
         return unavailable(view, "mediapipe_unavailable")
-    # Explicit CPU; no package installation, automatic model download or GPU fallback.
     try:
         model_version = "mediapipe-pose-task-sha256:" + hashlib.sha256(Path(model_path).read_bytes()).hexdigest()
         options = vision.PoseLandmarkerOptions(
@@ -48,15 +114,15 @@ def analyze(media_path, view, model_path, mirrored=False, standing_baseline_sec=
     except Exception:
         return unavailable(view, "mediapipe_initialization_failed")
     capture = cv2.VideoCapture(str(media_path))
-    samples, decoded, next_time, last_time = [], 0, 0.0, None
+    samples, decoded, target_index, last_time, first_time = [], 0, 0, None, None
+    baseline_frames = burst_frames = coalesced_targets = 0
     started = time.monotonic()
     stop_reason = None
+    reached_end = False
     multiple_people = 0
     try:
         if not capture.isOpened():
             return unavailable(view, "video_decode_failed")
-        # Sequential grab preserves ordering and presentation timestamps. Only selected
-        # frames are retrieved/resized/inferred; native decoder work is still bounded.
         while True:
             if len(samples) >= max_samples:
                 stop_reason = "sample_limit"
@@ -68,6 +134,7 @@ def analyze(media_path, view, model_path, mirrored=False, standing_baseline_sec=
                 stop_reason = "wall_time_limit"
                 break
             if not capture.grab():
+                reached_end = True
                 break
             decoded += 1
             timestamp = capture.get(cv2.CAP_PROP_POS_MSEC) / 1000
@@ -75,10 +142,13 @@ def analyze(media_path, view, model_path, mirrored=False, standing_baseline_sec=
                 stop_reason = "invalid_media_timestamps"
                 break
             last_time = timestamp
+            if first_time is None:
+                first_time = timestamp
             if timestamp > max_seconds:
                 stop_reason = "duration_limit"
                 break
-            if timestamp + 1e-6 < next_time:
+            next_index, baseline, burst, consumed = take_targets(targets, target_index, timestamp)
+            if not consumed:
                 continue
             ok, frame = capture.retrieve()
             if not ok or frame is None:
@@ -92,7 +162,6 @@ def analyze(media_path, view, model_path, mirrored=False, standing_baseline_sec=
                 frame = cv2.resize(frame, (max_width, max(1, round(height * max_width / width))))
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
             result = processor.detect(image)
-            # Never pick an arbitrary person from a multi-person frame.
             landmarks = []
             if len(result.pose_landmarks) == 1:
                 landmarks = [{"x": p.x, "y": p.y, "visibility": p.visibility, "presence": p.presence}
@@ -100,7 +169,10 @@ def analyze(media_path, view, model_path, mirrored=False, standing_baseline_sec=
             elif len(result.pose_landmarks) > 1:
                 multiple_people += 1
             samples.append({"timeSec": timestamp, "aspect": width / height, "landmarks": landmarks})
-            next_time = timestamp + 1 / sample_fps
+            target_index = next_index
+            baseline_frames += int(baseline)
+            burst_frames += int(burst)
+            coalesced_targets += max(0, consumed - 1)
     except Exception:
         stop_reason = "video_inference_failed"
     finally:
@@ -112,14 +184,35 @@ def analyze(media_path, view, model_path, mirrored=False, standing_baseline_sec=
     result = {"schemaVersion": 1, "metricVersion": METRIC_VERSION, "modelVersion": model_version,
               "runtimeVersion": "mediapipe:" + getattr(mp, "__version__", "unknown") + ";opencv:" + cv2.__version__,
               "view": view, "mirrored": bool(mirrored), **summary,
-              "sampling": {"targetFps": sample_fps, "sampledFrames": len(samples),
-                           "decodedFrames": decoded, "firstTimestampSec": samples[0]["timeSec"],
-                           "lastTimestampSec": samples[-1]["timeSec"], "truncated": stop_reason is not None,
+              "sampling": {**policy, "sampledFrames": len(samples), "decodedFrames": decoded,
+                           "firstTimestampSec": samples[0]["timeSec"], "lastTimestampSec": samples[-1]["timeSec"],
+                           "firstDecodedTimestampSec": first_time, "lastDecodedTimestampSec": last_time,
+                           "sampledBaselineFrames": baseline_frames, "sampledBurstFrames": burst_frames,
+                           "coalescedTargetFrames": coalesced_targets,
+                           "maxSampleGapSec": max((b["timeSec"] - a["timeSec"] for a, b in zip(samples, samples[1:])), default=0),
+                           "reachedDecoderEnd": reached_end, "truncated": stop_reason is not None,
                            "stopReason": stop_reason, "multiplePeopleFramesExcluded": multiple_people,
-                           "elapsedSec": time.monotonic() - started}}
+                           "maxSampleFrames": max_samples, "maxDecodedFrames": max_decoded_frames,
+                           "maxWallSeconds": max_wall_seconds, "elapsedSec": time.monotonic() - started}}
     if stop_reason:
+        result["status"] = "partial"
         result["reason"] = stop_reason
     return result
+
+
+def read_scored_hit_times(path):
+    if path is None:
+        return None
+    with Path(path).open("rb") as stream:
+        raw = stream.read(MAX_EVENT_BYTES + 1)
+    if len(raw) > MAX_EVENT_BYTES:
+        raise ValueError("invalid_scored_hit_events")
+    events = json.loads(raw)
+    if not isinstance(events, list):
+        raise ValueError("invalid_scored_hit_events")
+    # Validate before opening the video/model. No fallback that quietly loses bursts.
+    sampling_targets(events)
+    return events
 
 
 def main():
@@ -129,12 +222,23 @@ def main():
     parser.add_argument("--model-path", required=True)
     parser.add_argument("--mirrored", action="store_true")
     parser.add_argument("--standing-baseline-sec", type=float)
+    parser.add_argument("--scored-hit-times-path")
+    # Trusted operator/Node constructor setting, never read from event/job JSON.
+    parser.add_argument("--max-wall-seconds", type=float, default=MAX_WALL_SECONDS)
     args = parser.parse_args()
+    if not math.isfinite(args.max_wall_seconds) or args.max_wall_seconds <= 0:
+        parser.error("wall budget must be positive finite seconds")
     if args.standing_baseline_sec is not None and (not math.isfinite(args.standing_baseline_sec) or args.standing_baseline_sec <= 0):
         parser.error("standing baseline must be positive finite seconds")
-    # Keep Python library stdout out of the JSON protocol; stderr is not returned to clients.
     with contextlib.redirect_stdout(sys.stderr):
-        result = analyze(args.media_path, args.view, args.model_path, args.mirrored, args.standing_baseline_sec)
+        try:
+            events = read_scored_hit_times(args.scored_hit_times_path)
+        except (OSError, ValueError, TypeError, OverflowError):
+            result = unavailable(args.view, "scored_hit_events_invalid_or_unavailable")
+        else:
+            result = analyze(args.media_path, args.view, args.model_path, args.mirrored,
+                             args.standing_baseline_sec, scored_hit_times_ms=events,
+                             max_wall_seconds=args.max_wall_seconds)
     print(json.dumps(result, allow_nan=False, separators=(",", ":")))
 
 
