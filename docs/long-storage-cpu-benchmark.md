@@ -42,4 +42,12 @@ That script contains the exact pinned Docker/emulator and harness commands, star
 
 ## Results
 
-Execution in progress. No full-coverage or resource result is claimed until actual job collection and DTO inspection.
+Recovery execution in progress. Initial actual finalization passed at19.554s container wall (19.302s CLI+children),1CPU/2GiB,129884KiB maximum-child RSS and854892544-byte cgroup peak. Its model CLI completed exit0 after520.929s, but a host cleanup permission error on UID10001-owned cache descendants threw before the callback returned. Admission honestly marked that callback held. No whole-coverage DTO survived the final cleanup, so that attempt does **not** establish full coverage. Its resources remain in `.tmp/long-storage`, including model maximum-child RSS517192KiB and806055936-byte cgroup peak.
+
+Harness fix1b072a2 treats host cache cleanup as nonfatal and checkpoints real per-view DTOs before later assertions. It does not alter the model, product sources or image. Recovery uses one managed job, with the exact same profiles and synthetic load:
+
+```sh
+bash scripts/run-long-storage-benchmark.sh "$PWD/.tmp/long-storage-recovery1"
+```
+
+The failed earlier job and emulator finished before recovery began. This recovery is a necessary repeat after lost acceptance evidence, not an additional claimed independent sample. Final one-/two-view results remain pending actual collection.

@@ -6,7 +6,8 @@ VENDOR=/home/derrick/.dsh/projects/aerobeat/.backend2-vendor-integrated
 SERVICE=/home/derrick/.dsh/projects/aerobeat/.backend2-adaptive-events
 IMAGE=sha256:4a69974fcac6798031f10f6a6bcb47bdfd900d97c25a09e2d2bc71909126c791
 NAME=aerobeat-pose-benchmark-s3-19192
-OUT="$ROOT/.tmp/long-storage"
+OUT="${1:-$ROOT/.tmp/long-storage}"
+case "$OUT" in "$ROOT/.tmp/"*) ;; *) echo 'Output must be private checkout .tmp' >&2; exit 2;; esac
 mkdir -p "$OUT"
 # Documentation-only descendants may land; executable source must match frozen pin.
 git -C "$SERVICE" diff --quiet 09a8f0300813343dbbcf40c629560925dfc253c3 -- src scripts
