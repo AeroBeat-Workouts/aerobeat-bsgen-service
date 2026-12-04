@@ -301,7 +301,9 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
               d.analysis = dispatch?.reason === "monthly_compute_budget"
                 ? { ...unavailableAnalysis("monthly_compute_budget"), message: "Analysis is paused this month.",
                   ...(Number.isSafeInteger(dispatch.nextMonthAtMs) && dispatch.nextMonthAtMs > 0 ? { nextMonthAtMs: dispatch.nextMonthAtMs } : {}) }
-                : { status: "queued", reason: null, observations: [], pointer: null };
+                : ["analysis_busy", "analysis_configuration", "analysis_cost_overrun"].includes(dispatch?.reason)
+                  ? unavailableAnalysis(dispatch.reason)
+                  : { status: "queued", reason: null, observations: [], pointer: null };
             }
             return feedback(s);
           });
