@@ -9,6 +9,7 @@ import { createLocalSocialStore } from "../src/local/settings-picks.js";
 import { createFriends, ageBand, checkHandleName, CODE_ALPHABET } from "../src/domain/friends.js";
 import { createApi } from "../src/api/handler.js";
 import { createFriendGraph } from "../src/domain/friend-graph.js";
+import { createMusic } from "../src/domain/music.js";
 
 const NOW = Date.parse("2026-12-15T12:00:00Z");
 
@@ -17,7 +18,9 @@ async function harness(now = () => NOW) {
   const removed = [];
   const friends = createFriends({ social, now, removeAccount: async (a) => { removed.push(a); } });
   const who = { a: { subject: "a", tier: "free", verified: true }, t: { subject: "t", tier: "paid", verified: true }, k: { subject: "k", tier: "free", verified: true }, b: { subject: "b", tier: "free", verified: true } };
-  const api = createApi({ pipeline: /** @type {any} */ ({}), friends, graph: createFriendGraph({ social }), resolveIdentity: async (tk) => /** @type {any} */ (who)[tk ?? ""] ?? null });
+  // Rights acceptance needs only the real social store; upload/generation seams are unused.
+  const music = createMusic(/** @type {any} */ ({ social, now }));
+  const api = createApi({ pipeline: /** @type {any} */ ({}), friends, music, graph: createFriendGraph({ social }), resolveIdentity: async (tk) => /** @type {any} */ (who)[tk ?? ""] ?? null });
   const call = (/** @type {string} */ method, /** @type {string} */ path, /** @type {string | null} */ tok, /** @type {any} */ body) => api.handle({ method, path, headers: tok ? { authorization: `Bearer ${tok}` } : {}, body });
   return { call, social, removed };
 }
@@ -215,6 +218,52 @@ test("adult correction to under13 removes existing profile and unique keys", asy
   assert.equal(await h.social.get("ath#c", "in#a"), null);
   assert.deepEqual(await h.social.query("ath#a", "friend#"), []);
   assert.deepEqual(await h.social.query("ath#a", "out#"), []);
+});
+
+test("under13 age route erases rights and all age audits, retaining other athletes and SMS legal proof", async () => {
+  const h = await harness();
+  for (const a of ["a", "b"]) {
+    assert.equal((await h.call("PUT", "/v1/me/age", a, { month: 3, year: 1988 })).status, 200);
+    assert.equal((await h.call("PUT", "/v1/me/rights", a, { accepted: true })).status, 200);
+    assert.equal((await h.call("PUT", "/v1/me/age", a, { month: 6, year: 2010 })).status, 200);
+    const logs = await h.social.query(`ath#${a}`, "audit#");
+    assert.equal(logs.length, 1);
+    assert.deepEqual([logs[0].from, logs[0].to], ["adult", "teen"]);
+  }
+  assert.equal((await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 1988 })).status, 200);
+  assert.equal((await h.social.query("ath#a", "audit#")).length, 2, "multiple historical band audits exist");
+  assert.ok(await h.social.get("ath#a", "rights"));
+  const otherProfile = await h.social.getProfile("b");
+  const otherRows = await h.social.query("ath#b", "");
+  const phone = "+12025550123", smsPk = `sms#${phone}`;
+  const consent = { athleteId: "a", at: "2026-12-01T12:00:00.000Z", version: "synthetic-v1", text: "Synthetic consent proof", method: "web double opt-in" };
+  const priorOptout = { athleteId: "a", at: "2026-11-01T12:00:00.000Z", via: "settings" };
+  await h.social.put(smsPk, `consent#${consent.at}`, consent);
+  await h.social.put(smsPk, `optout#${priorOptout.at}`, priorOptout);
+  await h.social.put(smsPk, "owner", { athleteId: "a" });
+  const p = await h.social.getProfile("a");
+  await h.social.putProfile("a", { ...p, notify: { ...p.notify, sms: { phone } } });
+  await h.social.put("ath#a", "smspending", { phone });
+
+  const r = await h.call("PUT", "/v1/me/age", "a", { month: 1, year: 2016 });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { band: "under13", removed: true });
+  assert.deepEqual(h.removed, ["a"]);
+  assert.equal(await h.social.getProfile("a"), null);
+  assert.equal(await h.social.get("ath#a", "rights"), null);
+  assert.deepEqual(await h.social.query("ath#a", "audit#"), [], "no historical or new under13 audit survives");
+  assert.deepEqual(await h.social.getProfile("b"), otherProfile);
+  assert.deepEqual(await h.social.query("ath#b", ""), otherRows, "other athlete rights and adult-to-teen audit survive");
+  assert.equal(await h.social.get("ath#a", "smspending"), null);
+  assert.equal(await h.social.get(smsPk, "owner"), null);
+  const [{ sk, exp, ...retainedConsent }] = await h.social.query(smsPk, "consent#");
+  assert.equal(sk, `consent#${consent.at}`);
+  assert.deepEqual(retainedConsent, consent);
+  assert.ok(exp > Date.now() / 1000, "existing stopSms adds legal retention expiry");
+  assert.deepEqual(await h.social.get(smsPk, `optout#${priorOptout.at}`), priorOptout);
+  const optouts = await h.social.query(smsPk, "optout#");
+  assert.equal(optouts.length, 2);
+  assert.ok(optouts.some((x) => x.via === "age_change" && x.athleteId === "a" && x.exp > Date.now() / 1000));
 });
 
 test("friend code rotates; the old one stops resolving", async () => {
