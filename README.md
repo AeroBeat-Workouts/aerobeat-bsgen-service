@@ -366,6 +366,13 @@ v1 and v2 identities/closed packet decoding stay unchanged; legacy500ms annotati
 are historical compatibility, not approved typed output. No new API, flag or cache.
 Transport remains AEROPKG1 metadata v2 with strict v6 song-package/chart fields.
 
+Fresh6b55Hard typed replay on service23912e0 passed actual CPU analysis→normal hook→
+strict export/closed load/reload:8mode cues2400ms,8ninety heading cues600ms ending12,
+and1generated knee per hand profile at68s. All1289events/four charts/original audio
+remain exact. Source checks403/403, existing1000ms stance checks and legacy v1/v2
+closed decode/byte identity passed. This is local data proof, not installed/visual
+or physical acceptance. The new output and full hashes are recorded in the plan.
+
 Typed producer intake uses existing committed authoring
 `7bf1625d65e0e8396894aacb64148f811228f94f` and content
 `f52a6743c6717064afa7eacae32ce9cdf5ded55c`. No source in71's isolated lanes is edited.

@@ -1,6 +1,6 @@
 # Knee-priority musical generation and approved per-type cue timing
 
-Status: ACTIVE promotion + timing fix, approved by Derrick through C4 at18:25 December4. Knees take priority over generated lane changes when both enabled; ending facing12 strictly before duration remains HARD. Existing opt-in/defaultOFF stays. Parent owns tc8x4/tqu6z closure. tqu6z claim attempted first but remains assigned to parent6364; coordination reported, no claim takeover. Old negative and b6d302 candidate artifacts below are preserved historical evidence, never renamed as new output.
+Status: PROMOTED + TYPED SOURCE AND ACTUAL LOCAL EXPORT PASS. Derrick approved knee priority through C4 at18:25 December4; tqu6z source fix and one fresh typed6b55Hard strict export/reload are complete. Knees take priority over generated lane changes when both enabled; ending facing12 strictly before duration remains HARD. Existing opt-in/defaultOFF stays. Parent owns tc8x4/tqu6z closure. tqu6z claim attempted first but remains assigned to parent6364; coordination reported, no claim takeover. Old negative and b6d302 candidate artifacts below are preserved historical evidence, never renamed as new output.
 
 ## Persistent diagnosis and approved execution (before code)
 
@@ -19,7 +19,24 @@ First staged check:374/403 passed.28 failures are the same ENOENT for Git-ignore
 
 ### Promoted source verification
 
-Normal `npm --prefix .tmp/tqu6z-service-source run check` PASS403/403 with taxonomy22codes; log `.tmp/tqu6z-service-final-check.log`. Existing owned `validate-authored-stance.js` PASS exact2400/600/1000, legacy closure,7global/knee/forward negative gates,52finish12 prefixes and19stance negatives; log `.tmp/tqu6z-existing-stance-check.log`. New regressions cover typed full windows/cross-kind safety+knee priority, zero-recovery endpoint omission, old cached v1/v2 packets byte-exact/closed, typed identity miss and converter-only replay. No production retry was needed after the setup/helper corrections. `git diff --check` PASS. Next: commit this coherent promotion+timing source, refresh exact source stage from that commit, and run ONE actual6b55Hard export/reload with NEW typed-output name.
+Normal `npm --prefix .tmp/tqu6z-service-source run check` PASS403/403 with taxonomy22codes; log `.tmp/tqu6z-service-final-check.log`. Existing owned `validate-authored-stance.js` PASS exact2400/600/1000, legacy closure,7global/knee/forward negative gates,52finish12 prefixes and19stance negatives; log `.tmp/tqu6z-existing-stance-check.log`. New regressions cover typed full windows/cross-kind safety+knee priority, zero-recovery endpoint omission, old cached v1/v2 packets byte-exact/closed, typed identity miss and converter-only replay. No production retry was needed after the setup/helper corrections. `git diff --check` PASS. Coherent source23912e058d94cfab169b31f2451b3d863de2d370 was committed; the actual stage was refreshed from EXACT Git archive23912e0, and final source-file hashes equal that commit. Existing closed export tests also PASS v1 byte identity/v2 binding/rebinding. No further source-test replay is required.
+
+### Current actual typed result and LOCAL handoff
+
+ONE fresh original6b55Hard PCM→normal promoted typed hook→public strict AEROPKG→closed content ready/reload PASS (bash-292 collected exit0). SAME output has8Mixed MODE cuts at2400ms lead,8ninety HEADING cuts at600ms lead,0full-circle, and ONE knee per alternative left/both/right profile. No new stance generation; existing stance1000ms contract/negatives PASS. All full ordinary/supplied activity, full cross-profile knee windows and all selected global type windows are disjoint. All1289events/4charts and10,974,157original audio bytes remain exact, packageHash unchangedsha256:7f1d195ad31c2a136f72673c4964f0bebcb632d82a2d54d42ed5655783dfb326.
+
+Knee contact68,000ms and phases64,800/66,800/67,400/68,000/68,800ms remain unchanged2000/600/600/800 for all profiles/Seated. Longer mode preparation correctly omits unsafe mode opportunities rather than moving knees. The turn at that drop is now cue68,818.6046511628/cut69,418.6046511628ms, beyond full knee recovery. Eight heading cuts finish12 at181,133.72093023255ms, strictly before259,000ms. No notes culled or acoustic contacts retimed; source evidence still30sections/13drops, lead0 applied once.
+
+NEW output `.tmp/typed-knee-priority-6b55-Hard/typed-knee-priority-6b55-hard-v3.aeropkg` is11,731,430bytes, SHA256958670ecb0f07232f95e81b93c4843cf94f1ce13a9e62ebd5d8d0041b61aebf6; canonical annotationSHA1e0fe5e38f5bd246ee5265014b5153ca0ce13b1e1eacc6078b972564f723a929. `local-typed-handoff.json` beside it records exact service23912e0/source tree/module hashes, authoring7bf1625/contentf52a674 and unchanged contracts/hash/vendor/analyzer pins, original archive/audio/Info/Hard hashes, complete policy/approved typed durations, source-driver path and all file hashes. Also summary/analysis/manifest/annotations/converted/full-hand-reservations/safe-omission diagnostics/log/selection retained. Old b6d302 candidate was strict-read by the NEW closed inspector, hash preserved, schema2/500ms values unchanged; no relabeling. Legacy source/cache tests and v1 byte identity/export tests PASS.
+
+Exact actual command, ALREADY completed once, from `.tmp/tqu6z-service-source`:
+
+```sh
+node .tmp/typed-producer/produce-typed.mjs 6b55 /home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/typed-knee-priority-6b55-Hard
+node .tmp/typed-producer/finalize-typed.mjs
+```
+
+Old negative029e0d18, historical b6d302 candidate, aqda6 frozen closure/root dependency links and71 source/work/artifacts were NOT overwritten. New frozen source/dependency stage is separate; no live-sibling package fallback. PUBLIC rule unchanged: no hosted song audio/charts; separately authorized public review must normal-browser BeatSaver import. C4 LOCAL/internal curated authority permits private71 handoff, excluding1059c; NOT a commercial/public distribution grant. No public build/UI/deploy/default activation, extra flag/API/cache/planner/codec extension, paid/model/audio generation or extra auditor. All resources settled. Parent owns task closure and private71 handoff; stop after this ONE promoted typed actual result.
 
 ## Historical candidate slice — superseded by18:25 approval
 
