@@ -1,5 +1,56 @@
 # aerobeat-bsgen-service
 
+## Private recording-analysis compute admission (source candidate)
+
+`createRecordingAnalysisAdmission` in `src/domain/recording-analysis-admission.js`
+reuses the recording store's `read`/`transact` seam under a private project key.
+It adds only `analysisAdmission` to the existing mandatory snapshot collections.
+Worker3 must call it **before** submitting analysis, across every analysis entry
+point, using the same shared project store. This module does not launch workers.
+
+Trusted factory settings are required: `rateMicrousdPerBilledSecond` (positive
+integer micro-US dollars, conservatively rounded UP for the full configured CPU
+and memory price per billed wall second), `worstCaseBilledSeconds` (positive integer
+maximum including startup, assembly and runtime), and `monthlyLimitMicrousd`
+(positive integer at most10000000 = $10). There is no default AWS price. Missing or
+invalid settings refuse analysis. Storage and playback are not this compute budget.
+Runtime6364 owns actual pricing, resource limits, enforced wall deadline, global
+configuration, no-idle lifecycle, alarms, deployment and controlled-cost testing.
+
+- `admit({athleteId,sessionId,deviceId}, submit)` derives a canonical job key,
+  atomically reserves worst-case cost and the one global slot, then invokes
+  `submit({jobKey,deadlineAtMs})` once outside the transaction. The provider must
+  honor this absolute deadline and disable submission SDK retries. Concurrent or
+  repeated same-job calls return `status:"existing"` and never resubmit. Successful
+  submission returns `status:"submitted"`; thrown/unknown submission returns
+  `status:"held"` and retains cost/slot. A process crash before submission also
+  retains them. Only trusted reconciliation may resolve uncertainty; do not use
+  a new ID, re-reserve, or interpret a lost response as proof no job ran.
+- Budget refusal is `status:"refused", reason:"monthly_compute_budget"` with
+  `nextMonthAtMs` and message **Analysis is paused this month.** Worker3 maps it to
+  existing private-feedback unavailable behavior, not fake queued work. Global
+  busy uses `reason:"analysis_busy"` and must be deferred separately. Missing
+  settings use `analysis_configuration`; a recorded overrun uses
+  `analysis_cost_overrun`. No new public settings or endpoint are introduced.
+- Trusted-only `finish(ids,{billedWallSeconds})` charges rounded-up actual billed
+  **wall time**, including startup and assembly, using the reservation's stored
+  rate. It releases unused reservation and the slot atomically. Repeat completion
+  returns the original charge. Actual cost above reservation is retained and
+  latches future admission closed for operator review; no automatic reset exists.
+  Never expose settlement to athlete requests. A confirmed never-started job may
+  settle at zero; an ambiguous provider response may not.
+- Active work blocks new work even after a UTC month rollover or its deadline.
+  Settlement conservatively charges full actual cost to every UTC calendar month
+  touched, rather than guessing a prorated bill. This may pause more analysis than
+  strictly necessary, but cannot silently forget cross-month exposure. Normal
+  clean UTC month rollover restores the budget, unless an overrun is latched.
+
+Focused source check: `node --test test/recording-analysis-admission.test.mjs`.
+These eight cases use the real atomic local file store, including concurrent store
+instances, and a discarded-CAS-attempt wrapper. Run this explicit command alongside
+`npm run check`; the legacy `.test.js` discovery does not select `.test.mjs`.
+No installed, globally deployed cost-cap or actual AWS pricing claim is made.
+
 ## Opt-in numeric Friends ghosts (backend integration candidate)
 
 `createGhosts({social, blobs, files, graph})` reuses the existing social store,
