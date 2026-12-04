@@ -152,7 +152,7 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
 
     /**
      * Set or correct age and optional birthday month/day. Never retain the submitted year.
-     * Under 13 removes the account; band changes use the existing social item log.
+     * Under 13 removes the account and age audits; teen/adult changes use the social item log.
      * @param {string} a @param {any} body
      */
     async setAge(a, body) {
@@ -163,7 +163,8 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       if (r.band === "under13") {
         if (removeAccount) await removeAccount(a);
         await this.forget(a);
-        if (previous) await social.put(`ath#${a}`, `audit#${new Date(t).toISOString()}#${randomUUID()}`, { action: "age_band_changed", from: previous, to: r.band, at: new Date(t).toISOString() });
+        await social.del(`ath#${a}`, "rights");
+        for (const row of await social.query(`ath#${a}`, "audit#")) await social.del(`ath#${a}`, row.sk);
         return { band: "under13", removed: Boolean(removeAccount) };
       }
       // Existing profiles retain identity and all choices; becoming adult never opts in.

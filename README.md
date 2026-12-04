@@ -591,15 +591,17 @@ submitted month matches; changing the month clears it. No day is invented and th
 is no separate birthday-clear operation.
 
 Repeating an answer preserves the handle, friend code, profile identity and athlete
-preferences. Band changes are logged as `audit#…` social items containing only the
-old/new bands and time.
+preferences. Teen/adult band changes are logged as `audit#…` social items containing
+only the old/new bands and time.
 
 An adult-to-teen correction locks handle search and score sharing off, cancels
 active and pending SMS opt-in (retaining the existing consent proof), and turns off
 all social email except friend requests. Queued alerts recheck the current teen
 rules before sending. Becoming adult does not turn sharing or notifications back
 on automatically. Under-13 corrections use account removal and delete the social
-profile, unique keys and friend graph. Guest play remains available.
+profile, unique keys, friend graph, music-rights acceptance and all prior age-band
+audits, without writing a new under-13 audit. Phone-based SMS consent and opt-out
+proof retains its existing legal retention behavior. Guest play remains available.
 
 ## Notification delivery
 
