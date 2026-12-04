@@ -341,7 +341,7 @@ Fresh approved304ea replay: five packages,12,585 activity spans,284 aligned poin
 This proves fresh music-based bake/export/consumer safe omission, not positive knee
 play or finish-forward motion. Positive cycles/phases/conflicts/tuning are synthetic
 regressions. Frozen dependency pins, commands and retained output boundary are in
-`.plans/2026-12-04-knee-planner-generator-integration.md`. Screenshot N/A (backend).
+`.plans/archive/2026-12-04-knee-planner-generator-integration.md`. Independent QA passed the same checks and verified exact historical recipe/cache hashes; positive real-music movement remains follow-up `aerobeat-web-assembly-tc8x4`. Screenshot N/A (backend).
 No deployment/default recipe activation occurred. Paired-client release hold remains;
 physical tuning and installed gameplay acceptance belong to their existing owners.
 

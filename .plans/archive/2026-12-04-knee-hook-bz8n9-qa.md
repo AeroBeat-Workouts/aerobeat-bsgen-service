@@ -1,6 +1,6 @@
 # Focused knee-hook QA — GO for SOURCE slice
 
-Bead: aerobeat-web-assembly-bz8n9. Owning plan: `.plans/2026-12-04-knee-planner-generator-integration.md`. Parent alone owns aqda6 closure.
+Bead: aerobeat-web-assembly-bz8n9. Owning completed plan: `.plans/archive/2026-12-04-knee-planner-generator-integration.md`. Parent alone owns aqda6 closure.
 
 Reviewed product07bf9e90dfe550c9d5c8507e96c9046f311c321a against f17f349, handed off at b47449a9040c55f3fa5d4610c3b5089a7fe4e03b. Actual checkout bce164d0845ebcefc93c5173f0597a057e8d5a36 adds only unrelated DMCA documentation. No source edits, deployment or default activation. Screenshot N/A: backend data export, not a playable build/publication.
 

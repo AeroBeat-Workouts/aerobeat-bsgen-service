@@ -1,11 +1,17 @@
 # Wire configured knee planner v2 into the existing generator hook
 
-Status: SOURCE READY for parent integration/QA; not deployed.
-Bead: aerobeat-web-assembly-aqda6 (claimed; leave open for parent integration/QA).
-Owner: focused coder under API Lead6364 and Coordinator43415.
+Status: COMPLETE for the approved SOURCE slice; not deployed.
+Bead: aerobeat-web-assembly-aqda6. Independent QA: aerobeat-web-assembly-bz8n9 (GO, closed).
+Owner: API Lead6364 under Coordinator43415.
+
+Parent accepted independent QA December4,14:45 ET. Product07bf9e9 and QA069e9cb are pushed. Both coder and QA passed399/399 service checks, existing frozen planner/export/transport checks and fresh five-package304ea strict-consumer replay. Historical recipe/queue/cache hashes match the previous implementation exactly; no default was activated. Actual real-song output correctly omits every unsafe cue. This is not positive music-movement, acoustic-quality, physical or release acceptance.
+
+Follow-up aerobeat-web-assembly-tc8x4 tracks a positive real-music knee/turn example. It is safe to leave for the next acceptance slice: current omission is correct, not a source blocker. Use genuinely safe approved input; never cull ordinary notes or weaken reservations to manufacture success. Physical tuning stays with existing owners. Derrick's design-look approval and paired-client release holds remain; no new playable, recipe/default activation or deployment is authorized.
+
+Delegates: coder f1b8ba13-e3f8-4458-b166-d09b117f102c and QA9d980f99-2499-447b-aeae-0f547015798d were verified direct running children at launch and are now settled/collected. QA result is archived alongside this plan as 2026-12-04-knee-hook-bz8n9-qa.md.
 Order: unblocked December4 at14:00 ET: parent reports actual two-view recording cost milestone PASSED and cleanup/no-idle independently verified. Parent owns9bpmg closure/evidence concurrently.
 
-Initial checkout: main f17f349. Existing hook61a4dc6/62e9561 and analysis prerequisite were in Git history but absent from main; their owned source changes are now integrated without replacing current backend files. Foreign dirty DMCA plan and .tmp are untouched. Source and fresh public producer→closed consumer checks passed as recorded below. Next owner: parent focused QA. Screenshot N/A (backend only).
+Initial checkout: main f17f349. Existing hook61a4dc6/62e9561 and analysis prerequisite were in Git history but absent from main; their owned source changes are now integrated without replacing current backend files. Foreign dirty DMCA plan and .tmp are untouched. Source, fresh public producer→closed consumer checks and independent focused QA all passed as recorded below. Screenshot N/A (backend only).
 
 ## Current decision and dependencies
 
@@ -91,4 +97,4 @@ Concrete inherited complexity: the existing recipe/queue identity makes a timing
 
 Source commit07bf9e90dfe550c9d5c8507e96c9046f311c321a pushed to origin/main and remote hash verified; pre-code plan checkpointec7f9c3 is included. Only foreign DMCA plan changes and untracked .tmp remain. All background checks are collected; no service/browser/worker was started.
 
-Next executable step: parent performs one focused independent QA against the frozen set and closes aqda6 only after integration acceptance. Coder stops here. Paired-client release hold remains.
+No executable work remains in this approved source slice. Parent reviewed the independent GO note and exact pushed source, then accepted source integration. Resume through follow-up tc8x4 only when its input/scope is approved; do not infer deployment or playable authority from source completion. Paired-client and design-look approval holds remain.
