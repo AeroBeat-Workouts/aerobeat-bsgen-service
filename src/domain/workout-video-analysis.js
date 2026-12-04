@@ -23,7 +23,11 @@ export function createWorkoutVideoAnalyzer({ python, modelPath, timeoutMs = 7320
     throw new TypeError("Invalid worker configuration");
   }
   return {
-    async analyze({ mediaPath, view, scoredHitTimesMs, mirrored = false, standingBaselineSec } = {}) {
+    // analysisEndMs is a trusted processor-derived cap relative to video start, never request/job configuration.
+    async analyze({ mediaPath, view, scoredHitTimesMs, mirrored = false, standingBaselineSec, analysisEndMs } = {}) {
+      if (analysisEndMs !== undefined && (typeof analysisEndMs !== "number" || !Number.isFinite(analysisEndMs) || analysisEndMs < 0 || analysisEndMs > 3600000)) {
+        throw new TypeError("Invalid analysis end time");
+      }
       if (!localString(mediaPath) || !isAbsolute(mediaPath) || !validView(view) || typeof mirrored !== "boolean" ||
           (standingBaselineSec !== undefined && (typeof standingBaselineSec !== "number" || !Number.isFinite(standingBaselineSec) || standingBaselineSec <= 0))) {
         throw new TypeError("Invalid video analysis arguments");
@@ -42,6 +46,7 @@ export function createWorkoutVideoAnalyzer({ python, modelPath, timeoutMs = 7320
       const maxWallSeconds = (timeoutMs - Math.min(5000, timeoutMs / 10)) / 1000;
       const args = [scriptPath, "--media-path", mediaPath, "--view", view, "--model-path", modelPath,
         "--max-wall-seconds", String(maxWallSeconds)];
+      if (analysisEndMs !== undefined) args.push("--analysis-end-ms", String(analysisEndMs));
       if (mirrored) args.push("--mirrored");
       if (standingBaselineSec !== undefined) args.push("--standing-baseline-sec", String(standingBaselineSec));
       let eventDir;

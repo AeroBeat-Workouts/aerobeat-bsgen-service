@@ -123,6 +123,63 @@ class VideoRuntime(unittest.TestCase):
             self.check_video(video, decoded_frames=20, sampled_frames=16, scored_hit_times_ms=[1000])
             print("Nonblank generated pattern: actual CPU baseline4 vs scored-hit16 inferences; NOT positive-person proof")
 
+    def test_actual_generated_nonblank_analysis_cutoff(self):
+        model = Path(os.environ.get("AEROBEAT_POSE_MODEL", str(DEFAULT_MODEL)))
+        if not model.is_file():
+            self.skipTest("existing project task asset required")
+        with tempfile.TemporaryDirectory(prefix="aerobeat-video-analysis-") as directory:
+            video, events = Path(directory) / "raw-pattern.mp4", Path(directory) / "events.json"
+            subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i",
+                            "testsrc2=size=160x120:rate=10:duration=2", "-an", "-c:v", "mpeg4", str(video)],
+                           check=True, timeout=20, capture_output=True)
+            original = video.read_bytes()
+            probe_args = ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(video)]
+            probe = subprocess.run(probe_args, check=True, timeout=20, capture_output=True).stdout
+            self.assertEqual(float(json.loads(probe)["format"]["duration"]), 2)
+            events.write_text("[1000]")  # Explicit synthetic policy event, not athlete game data.
+            events.chmod(0o600)
+            for end_ms, decoded, sampled in ((750, 9, 6), (0, 0, 0)):
+                args = [sys.executable, str(ROOT / "scripts/analyze-workout-video.py"), "--media-path", str(video),
+                        "--view", "front", "--model-path", str(model), "--max-wall-seconds", "3595",
+                        "--scored-hit-times-path", str(events), "--analysis-end-ms", str(end_ms)]
+                direct = subprocess.run(args, check=True, timeout=120, capture_output=True, text=True)
+                module = (ROOT / "src/domain/workout-video-analysis.js").as_uri()
+                config = {"python": sys.executable, "modelPath": str(model), "timeoutMs": 3600000}
+                item = {"mediaPath": str(video), "view": "front", "scoredHitTimesMs": [1000], "analysisEndMs": end_ms}
+                source = ("import {createWorkoutVideoAnalyzer} from " + json.dumps(module) + ";"
+                          "console.log(JSON.stringify(await createWorkoutVideoAnalyzer(" + json.dumps(config)
+                          + ").analyze(" + json.dumps(item) + ")));" )
+                wrapped = subprocess.run(["node", "--input-type=module", "-e", source], check=True,
+                                         timeout=125, capture_output=True, text=True)
+                for process in (direct, wrapped):
+                    self.assertNotIn(str(video), process.stdout)
+                    self.assertNotIn(str(events), process.stdout)
+                    dto = json.loads(process.stdout)
+                    self.assertEqual(dto["metricVersion"], "modest2d-v2")
+                    self.assertEqual(dto["observations"], [])
+                    sampling = dto["sampling"]
+                    self.assertEqual(sampling["analysisEndMs"], end_ms)
+                    self.assertEqual(sampling["decodedFrames"], decoded)
+                    self.assertEqual(sampling["sampledFrames"], sampled)
+                    self.assertEqual(sampling["maxWallSeconds"], 3595)
+                    self.assertTrue(sampling["truncated"])
+                    self.assertFalse(sampling["reachedDecoderEnd"])
+                    self.assertEqual(sampling["stopReason"], "analysis_end_limit")
+                    if end_ms:
+                        self.assertEqual((dto["status"], dto["reason"]), ("partial", "analysis_end_limit"))
+                        self.assertLessEqual(sampling["lastTimestampSec"], 0.75)
+                        self.assertEqual(sampling["lastDecodedTimestampSec"], 0.8)
+                        self.assertEqual(dto["modelVersion"], "mediapipe-pose-task-sha256:59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a")
+                        self.assertTrue(all(metric["value"] is None for metric in dto["metrics"].values()))
+                    else:
+                        self.assertEqual((dto["status"], dto["reason"]), ("unavailable", "empty_analysis_window"))
+                        self.assertIsNone(dto["modelVersion"])
+                        self.assertIsNone(sampling["lastTimestampSec"])
+                        self.assertIsNone(sampling["lastDecodedTimestampSec"])
+                print("Actual2s pattern cutoff", end_ms, "ms:", decoded, "decoded/", sampled, "inferred; raw duration remains2s")
+            self.assertEqual(video.read_bytes(), original)
+            self.assertEqual(subprocess.run(probe_args, check=True, timeout=20, capture_output=True).stdout, probe)
+
 
 if __name__ == "__main__":
     unittest.main()
