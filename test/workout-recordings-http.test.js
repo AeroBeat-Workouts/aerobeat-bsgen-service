@@ -84,12 +84,12 @@ export async function fixture(fn, configuration = {}, workerOptions = {}) {
       return result.body;
     }
     async function create() { return ok("POST", BASE + "/sessions", { requestId: `create-${counter++}` }); }
-    async function register(id, role = "front", ready = true) { return ok("POST", sessionPath(id) + "/devices", { role, ready, consentVersion: 1 }); }
+    async function register(id, role = "front", ready = true, kind = role === "side" ? "camera" : "player") { return ok("POST", sessionPath(id) + "/devices", { kind, role, ready, consentVersion: 1 }); }
     function startBody(deviceId) { return { requestId: `start-${counter++}`, deviceId, fullPlaylist: true, playlistId: "synthetic-playlist", queue: [{ songKey: "synthetic:one" }] }; }
     async function begin(withSide = false, comparisonContext, durationMs = 1000, endFields = {}) {
       const setup = await create(), id = setup.sessionId;
-      const front = await register(id);
-      const side = withSide ? await register(id, "side") : null;
+      const front = await register(id, "front", true, "camera");
+      const side = withSide ? await register(id, "side", true, "camera") : null;
       const player = await register(id, "player");
       const start = { ...startBody(player.deviceId), ...(comparisonContext ? { comparisonContext } : {}) };
       const started = await ok("POST", sessionPath(id) + "/start", start);
@@ -164,12 +164,64 @@ test("all controls authenticate; ownership, stored Pro tier and age are authorit
   assert.equal((await h.call("GET", BASE, undefined, "under13")).status, 403);
 }));
 
+test("stored player kind alone can Start; legacy kinds, camera spoof denial and VR ready views", () => fixture(async h => {
+  const id = (await h.create()).sessionId, path = sessionPath(id);
+  const snapshot = () => h.store.read(h.identities.paid.subject);
+  for (const kind of [null, "viewer", "", 1]) {
+    const before = await snapshot();
+    assert.equal((await h.call("POST", path + "/devices", { kind, role: "front", consentVersion: 1 })).status, 400);
+    assert.deepEqual(await snapshot(), before);
+  }
+  assert.equal((await h.call("POST", path + "/devices", { kind: "camera", role: "player", consentVersion: 1 })).status, 400);
+  const front = await h.ok("POST", path + "/devices", { role: "front", ready: true, consentVersion: 1 });
+  const side = await h.register(id, "side", false, "camera");
+  assert.equal(front.kind, "camera", "legacy front infers camera"); assert.equal(side.kind, "camera");
+  for (const camera of [front, side]) {
+    const before = await snapshot();
+    assert.equal(before.sessions[id].devices[camera.deviceId].kind, "camera");
+    for (const claims of [{}, { kind: "player", cameraId: camera.deviceId }]) {
+      assert.equal((await h.call("POST", path + "/start", { ...h.startBody(camera.deviceId), ...claims })).status, 409);
+      assert.deepEqual(await snapshot(), before, "camera Start cannot change state, controller or retry records");
+    }
+  }
+  const player = await h.ok("POST", path + "/devices", { role: "player", ready: true, consentVersion: 1 });
+  assert.equal(player.kind, "player", "legacy player role infers persisted player kind");
+  assert.equal((await h.call("POST", path + "/start", h.startBody(player.deviceId))).status, 409, "VR still needs every video view ready");
+  await h.ok("POST", devicePath(id, side.deviceId) + "/heartbeat", { ready: true });
+  const started = await h.ok("POST", path + "/start", h.startBody(player.deviceId));
+  assert.equal(started.state, "scheduled"); assert.equal(started.cameras.length, 2);
+  assert.deepEqual(started.cameras.map(d => [d.role, d.kind]), [["front", "camera"], ["side", "camera"]]);
+  const stored = (await snapshot()).sessions[id];
+  assert.equal(stored.controllerId, player.deviceId);
+  assert.equal(stored.devices[player.deviceId].kind, "player");
+  assert.deepEqual(stored.expectedDevices, [front.deviceId, side.deviceId]);
+}));
+
+test("one combined player+front participant starts, uploads, finalizes and saves normal private video", () => fixture(async h => {
+  const id = (await h.create()).sessionId, front = await h.register(id);
+  assert.equal(front.kind, "player");
+  assert.deepEqual(front.cameras.map(d => [d.deviceId, d.role, d.kind]), [[front.deviceId, "front", "player"]]);
+  const started = await h.ok("POST", sessionPath(id) + "/start", h.startBody(front.deviceId));
+  const state = (await h.store.read(h.identities.paid.subject)).sessions[id];
+  assert.equal(Object.keys(state.devices).length, 1, "no second tab or logical participant required");
+  assert.equal(state.controllerId, front.deviceId); assert.deepEqual(state.expectedDevices, [front.deviceId]);
+  h.advance(started.startAtMs - h.now() + 1000);
+  await h.ok("POST", sessionPath(id) + "/end", { requestId: "one-page-end", deviceId: front.deviceId, reason: "complete" });
+  const recording = { id, front: front.deviceId, started }, bytes = await h.video();
+  const uploaded = await h.upload(recording, bytes), saved = await h.finalize(recording, uploaded.body);
+  assert.equal(saved.status, 200); assert.equal(saved.body.cameraCount, 1);
+  assert.equal(saved.body.views[0].view, "front"); assert.equal(saved.body.views[0].state, "complete");
+  assert.equal((await h.ok("GET", BASE)).slots[0].id, id);
+  const playback = await h.ok("GET", `${BASE}/${id}/playback?view=front`), response = await fetch(playback.url);
+  assert.equal(response.status, 200); assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+}));
+
 test("explicit consent, front/side roles, ready cameras, single controller, retries and terminal end", () => fixture(async h => {
   const id = (await h.create()).sessionId;
   assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "front", ready: true })).status, 400);
   assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "front", consentVersion: 2 })).status, 400);
   assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "third", consentVersion: 1 })).status, 400);
-  const front = await h.register(id), side = await h.register(id, "side", false);
+  const front = await h.register(id, "front", true, "camera"), side = await h.register(id, "side", false, "camera");
   assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "front", consentVersion: 1 })).status, 409);
   assert.equal((await h.call("POST", sessionPath(id) + "/devices", { role: "side", consentVersion: 1 })).status, 409);
   const p1 = await h.register(id, "player"), p2 = await h.register(id, "player");
@@ -193,7 +245,7 @@ test("explicit consent, front/side roles, ready cameras, single controller, retr
 
 test("end captures normalized private wall-time scored hits including paused time, never public arrays", () => fixture(async h => {
   const id = (await h.create()).sessionId;
-  const front = (await h.register(id)).deviceId, player = (await h.register(id, "player")).deviceId;
+  const front = (await h.register(id, "front", true, "camera")).deviceId, player = (await h.register(id, "player")).deviceId;
   const started = await h.ok("POST", sessionPath(id) + "/start", h.startBody(player));
   h.advance(started.startAtMs - h.now() + 1000);
   await h.ok("POST", devicePath(id, player) + "/heartbeat", { ready: true, paused: true });
@@ -224,7 +276,7 @@ test("end captures normalized private wall-time scored hits including paused tim
 
 test("end rejects malformed or out-of-range events and elapsed duration without ending the session", () => fixture(async h => {
   const id = (await h.create()).sessionId;
-  await h.register(id);
+  await h.register(id, "front", true, "camera");
   const player = (await h.register(id, "player")).deviceId;
   const started = await h.ok("POST", sessionPath(id) + "/start", h.startBody(player));
   h.advance(started.startAtMs - h.now() + 1000);
@@ -250,7 +302,7 @@ test("administrator duration settings cannot raise the sixty-minute event ceilin
     await fixture(async h => {
       const setup = await h.create(), id = setup.sessionId;
       assert.equal(setup.limits.maxDurationMs, effective);
-      await h.register(id);
+      await h.register(id, "front", true, "camera");
       const player = (await h.register(id, "player")).deviceId;
       const started = await h.ok("POST", sessionPath(id) + "/start", h.startBody(player));
       h.advance(started.startAtMs - h.now() + 1000);
@@ -418,7 +470,7 @@ test("under-13 age correction removes all saved and pending recording media and 
 
 test("only controlling player heartbeat pauses after scheduled start and camera polls observe versioned state", () => fixture(async h => {
   const setup = await h.create(), id = setup.sessionId;
-  const front = await h.register(id), side = await h.register(id, "side"), player = await h.register(id, "player");
+  const front = await h.register(id, "front", true, "camera"), side = await h.register(id, "side", true, "camera"), player = await h.register(id, "player");
   const otherPlayer = await h.register(id, "player");
   const started = await h.ok("POST", sessionPath(id) + "/start", h.startBody(player.deviceId));
   const beat = (deviceId, paused) => h.call("POST", devicePath(id, deviceId) + "/heartbeat", { ready: true, paused });

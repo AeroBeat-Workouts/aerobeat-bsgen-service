@@ -36,7 +36,7 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
   const command = (s, extra = {}) => ({ sessionId: s.id, recordingId: s.id, limits: s.limits, state: s.state, version: s.version, serverTimeMs: now(),
     ...(s.startAtMs ? { startAtMs: s.startAtMs } : {}), ...(s.endAtMs ? { stopAtMs: s.endAtMs, reason: s.reason } : {}),
     replacesId: s.replacesId ?? null, reservedSlot: s.reservedSlot ?? null,
-    cameras: Object.values(s.devices).filter((d) => d.role !== "player" && !d.removed).map((d) => ({ deviceId: d.id, role: d.role, ready: d.ready && now() - d.seenAt <= s.limits.heartbeatMs })), ...extra });
+    cameras: Object.values(s.devices).filter((d) => d.role !== "player" && !d.removed).map((d) => ({ deviceId: d.id, kind: d.kind, role: d.role, ready: d.ready && now() - d.seenAt <= s.limits.heartbeatMs })), ...extra });
   function queueCleanup(state, s, includeVideo = false) {
     for (const d of Object.values(s.devices)) {
       for (const c of Object.values(d.chunks ?? {})) {
@@ -174,11 +174,13 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
         const s = session(state, id);
         if (s.state !== "ready" || now() > s.expiresAt) conflict("Setup is no longer open");
         if (!["front", "side", "player"].includes(body?.role) || body.consentVersion !== 1) bad("Explicit recording consentVersion 1 and role required");
+        const kind = body.kind === undefined ? (body.role === "player" ? "player" : "camera") : body.kind;
+        if (!["player", "camera"].includes(kind) || (kind === "camera" && body.role === "player")) bad("Valid participant kind and camera role required");
         if (Object.keys(s.devices).length >= 8) bad("Device limit reached");
         if (body.role !== "player" && Object.values(s.devices).some((d) => !d.removed && d.role === body.role)) conflict("Camera role already registered");
-        const d = { id: randomUUID(), role: body.role, consentVersion: 1, ready: body.ready === true, seenAt: now(), chunks: {} };
+        const d = { id: randomUUID(), kind, role: body.role, consentVersion: 1, ready: body.ready === true, seenAt: now(), chunks: {} };
         s.devices[d.id] = d; s.version++;
-        return command(s, { deviceId: d.id });
+        return command(s, { deviceId: d.id, kind: d.kind });
       });
     },
     async heartbeat(a, id, deviceId, body) {
@@ -208,6 +210,7 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
         const s = session(state, id);
         return retry(s, "start", body, () => {
           const d = device(s, body.deviceId);
+          if (d.kind !== "player") conflict("Registered player required to start");
           if (s.state !== "ready" || now() > s.expiresAt) conflict("Session cannot start");
           if (body.fullPlaylist !== true || !text(body.playlistId) || !Array.isArray(body.queue) || !body.queue.length || body.queue.length > 200) bad("Whole playlist required");
           if (body.comparisonContext !== undefined) {
