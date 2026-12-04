@@ -1,6 +1,17 @@
-# Produce one positive generated real-music v2 package
+# Proposed knee-priority rule, pending Derrick — joint generated candidate
 
-Status: bounded actual-gap continuation complete; directional output proven, combined directional+knee target NOT met. Bead aerobeat-web-assembly-tc8x4 remains OPEN/in_progress for C4 disposition. Approved17:15 December4, with actual-gap follow-up at17:37. Source product07bf9e9 unchanged.
+Status: ACTIVE CANDIDATE ONLY, pending Derrick. Latest C4 authorization17:52 supersedes prior wording; parent tc8x4 OPEN, fdt5p claimed. The code is a proposed ordering rule, NOT an accepted product rule or activation. Cut-first reference2160a03; keep one isolated candidate code/test/plan commit for easy revert. Prior data-only results below remain historical.
+
+## Current candidate slice — checkpoint before code
+
+1. Change ONLY existing `annotateMusicalVariants`: bake requested knee profiles first against complete ordinary and caller-supplied global hand reservations. Reserve the union of EVERY full generated knee window across all requested profiles for BOTH-hand global planning, then call the existing global baker. Keep exact phases2000/600/600/800, lead once, complete root safety, policies and complete4/12 finish-forward rules. Ordinary notes/contact never move; global cuts may shift/omit. V1 stays unchanged. No new planner/schema/cache/API/flag/default/gate/legacy path.
+2. Focused existing hook/pipeline/identity checks plus regression reproducing68s conflict, other-root hand activity, cross-profile full-window union, global retiming/omission and unchanged ordinary package/audio.
+3. Actual original PCM → normal generating hook → strict export/closed reload on a known clean-use EXISTING input, with≥1heading cut AND≥1knee in the same output. No manual cues/new media/model generation. Inspect retained rights before reuse:6b55 descriptive metadata supplies no retained map/audio grant, so it is NOT yet clean-use for this new handoff requirement.1059c is excluded; no permission inferred from catalog. Bounded existing-license lookup only; parent may supply retained clean-use input/permission.
+4. Commit/push ONLY explicit candidate hook/test/plan changes on current main, in one isolated candidate commit after this pre-code plan checkpoint. Parent owns tc8x4 closure and knee/Ghost look/release holds. No UI/browser/hardware/publication/deployment/recipe activation or extra QA/auditor chain. No permanent dual planner/toggle. Any actual output filename must contain `proposed-knee-priority-rule-pending-Derrick`; no ordinary accepted-product filename/handoff.
+
+Current timing remains the existing configuration. Separate OPEN tqu6z per-type2400ms mode/600ms turn/1000ms stance pass is NOT included; do not claim this candidate fixes timing. Clean-use metadata question is unresolved:6b55 has NO retained map/audio grant; no further6b55 media run or usable positive handoff. Parent is asking C4 for retained clean-use input/grant.1059c excluded. Normal synthetic source fixtures can protect this proposal but cannot count as curated positive acceptance.
+
+Next check: focused68s synthetic regression should first reproduce old cuts-first omission, then pass on the minimal candidate ordering. Source base07bf9e9 on cut-first reference2160a03; frozen aqda6 dependencies/Python unchanged. Prior data-only results are not an accepted product-rule change.
 
 ## Result
 
