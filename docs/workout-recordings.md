@@ -72,7 +72,26 @@ Server settings use `recordings.<field>`. Only positive safe integers override c
 | startDelayMs | 3000 |
 | finalizationGraceMs | 600000 (10minutes) |
 
-**128MiB is a LOCAL TEST safety default, not a whole-playlist production allowance.** Feature Lead estimates it covers only3–7minutes; a typical30-minute two-camera playlist needs roughly0.9–1.8GB at the proposed encoding rates. This patch therefore does NOT meet playable production recording capacity or claim feature readiness. Production owner must choose/configure playable caps and use appropriately bounded/streaming media processing; do not merely raise the local whole-byte adapter into multi-GB workloads. Byte/count/default operational values in this table are configurable local-test defaults, not product-approved production allowances. The fixed15000ms tail cannot be configured, and the logical duration cannot exceed60min. The existing client provisional7200chunks/2hour limits must adapt to the returned effective limits. Local assembly uses O(total session bytes) memory and serializes media operations. ffprobe has30second timeout/32MiB output cap; missing executable, unsupported media or audio-containing video fails finalization without losing old slots. The local capability handler must receive binary Uint8Array PUTs, preserve exact content type and enforce an HTTP body cap before buffering.
+**128MiB and2048 chunks per view remain LOCAL TEST defaults.** They are not whole-playlist production allowances, and this decision does not silently change them.
+
+### Chosen production capacity profile — not deployed
+
+6364/Root selected these exact entries for `settings.all()`:
+
+| Setting key | Explicit value | Meaning |
+|---|---:|---|
+| `recordings.maxSessionBytes` | 4294967296 | 4GiB **aggregate across all views** |
+| `recordings.maxChunkBytes` | 8388608 | 8MiB per chunk |
+| `recordings.maxChunks` | 8192 | Chunk count **per view** |
+| `recordings.maxDurationMs` | 3600000 | 60min logical maximum |
+
+Configure this profile explicitly in the production composition and large-fixture benchmark. Container memory4GiB is a separate setting; it does not configure the recording byte allowance. No video API/worker deployment is claimed.
+
+At creation, effective caps are frozen and returned in `Command.limits` under the unprefixed fields `maxSessionBytes`, `maxChunkBytes`, `maxChunks` and `maxDurationMs`. They must therefore return4294967296,8388608,8192 and3600000 respectively when this profile is configured. AEA must use those returned limits and actual uploaded byte counts for its honest byte-budget stop, rather than assume the local defaults or an encoder bitrate guarantee.
+
+This is capacity margin around a2.5Mbps encoding hint, not a guarantee of real encoder output. The client59:30 stop, fixed15000ms raw tail and analysis<=60min policy are unchanged. The tail cannot be configured, and the logical duration cannot exceed60min. Bounded/streaming media processing is still required for multi-GB workloads; merely raising the local whole-byte adapter is not production readiness.
+
+Local assembly uses O(total session bytes) memory and serializes media operations. ffprobe has30second timeout/32MiB output cap; missing executable, unsupported media or audio-containing video fails finalization without losing old slots. The local capability handler must receive binary Uint8Array PUTs, preserve exact content type and enforce an HTTP body cap before buffering.
 
 ## Storage/media seams and next executable integration
 
