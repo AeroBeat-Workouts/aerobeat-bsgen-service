@@ -5,7 +5,7 @@ Bead: aerobeat-web-assembly-aqda6 (claimed; leave open for parent integration/QA
 Owner: focused coder under API Lead6364 and Coordinator43415.
 Order: unblocked December4 at14:00 ET: parent reports actual two-view recording cost milestone PASSED and cleanup/no-idle independently verified. Parent owns9bpmg closure/evidence concurrently.
 
-Current checkout: main f17f349. Existing hook61a4dc6/62e9561 and analysis prerequisite are in Git history but absent from main; reuse their owned source changes without replacing current backend files. Foreign dirty DMCA plan and .tmp are untouched. Next check: frozen-dependency hook/annotation/export regressions and fresh public producer→closed consumer using retained approved music input. Screenshot N/A (backend only).
+Initial checkout: main f17f349. Existing hook61a4dc6/62e9561 and analysis prerequisite were in Git history but absent from main; their owned source changes are now integrated without replacing current backend files. Foreign dirty DMCA plan and .tmp are untouched. Source and fresh public producer→closed consumer checks passed as recorded below. Next owner: parent focused QA. Screenshot N/A (backend only).
 
 ## Current decision and dependencies
 
@@ -89,4 +89,6 @@ Parent owns one focused independent QA and aqda6 closure. Paired-client deployme
 
 Concrete inherited complexity: the existing recipe/queue identity makes a timing-configuration change a new generation recipe, so production tuning can require regeneration even though planning is CPU-only. A conversion-only selection would be simpler/cheaper only after the existing queue result can distinguish selections; prior source demonstrated wrong-result joining without that identity. Keep the accepted mechanism for this slice; do not add a second cache or gate. No speculative blocker.
 
-Next executable step: collect final service check, commit/push owned coherent source/tests/docs, then parent focused QA. Stop after this bounded source handoff.
+Source commit07bf9e90dfe550c9d5c8507e96c9046f311c321a pushed to origin/main and remote hash verified; pre-code plan checkpointec7f9c3 is included. Only foreign DMCA plan changes and untracked .tmp remain. All background checks are collected; no service/browser/worker was started.
+
+Next executable step: parent performs one focused independent QA against the frozen set and closes aqda6 only after integration acceptance. Coder stops here. Paired-client release hold remains.
