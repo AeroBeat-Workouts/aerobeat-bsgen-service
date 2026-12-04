@@ -50,4 +50,16 @@ Harness fix1b072a2 treats host cache cleanup as nonfatal and checkpoints real pe
 bash scripts/run-long-storage-benchmark.sh "$PWD/.tmp/long-storage-recovery1"
 ```
 
-The failed earlier job and emulator finished before recovery began. This recovery is a necessary repeat after lost acceptance evidence, not an additional claimed independent sample. Final one-/two-view results remain pending actual collection.
+The failed earlier job and emulator finished before recovery began. This recovery is a necessary repeat after lost acceptance evidence, not an independent athlete sample.
+
+Recovery captured actual one-view full logical coverage:18001/18001 target samples,3601 baseline and18001 burst (counts overlap),54002 decoded frames,0–1800.000s inferred,maximum gap0.1s. Four metrics and observations are finite; hipDrop stays null without standing reference. Model CPU loop502.806s, container506.081s; CLI505.761s,CPU644.292+19.410s,maximum-child RSS514936KiB,cgroup peak1001218048bytes. Finalize container18.870s/CLI18.629s,CPU7.716+1.769s,RSS135400KiB,cgroup867221504bytes. Combined phase container wall524.951s (not total storage-pipeline wall).
+
+A second benchmark-only assertion was incorrect: `truncated:false` was expected even though actual raw video probe reports1800.167s while the authoritative logical input is1800.067s. The model correctly stops after the logical endpoint, reports `partial/analysis_end_limit`, and decodes a boundary-check frame at1800.133s. It inferred all18001 scheduled targets through1800.000s. This is **not** a prefix/sample/wall-cap failure or full raw-tail analysis. Fixb83e791 accepts this only with full logical endpoint coverage and correct end-limit metadata; original small-smoke assertions are unchanged.
+
+Private actual DTO: `.tmp/long-storage-recovery1/1-view.json.view-0.partial.json`. The assertion occurred before post-model playback/revocation checks; pre-model identical playback and final deletion ran, but a completed one-view total pipeline wall was not recorded. Do not label this a complete one-view harness pass. Parent was notified. To avoid a third expensive one-view repeat, the remaining two-view complete flow runs separately with both models sequential:
+
+```sh
+bash scripts/run-long-storage-benchmark.sh "$PWD/.tmp/long-storage-two-view" 2
+```
+
+No product/source/image change was made for either harness correction. Two-view full storage-pipeline numbers remain pending actual collection.

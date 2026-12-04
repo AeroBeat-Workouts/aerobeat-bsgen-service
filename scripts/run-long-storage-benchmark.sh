@@ -19,7 +19,10 @@ docker run --detach --rm --name "$NAME" --memory 1g \
   -p 127.0.0.1:19192:9191 -e SERVER_SSL_ENABLED=false \
   -e SERVER_TOMCAT_THREADS_MAX=1 -e SERVER_TOMCAT_THREADS_MIN_SPARE=1 \
   adobe/s3mock:latest > "$OUT/emulator-id.txt"
-for views in 1 2; do
+# Optional second argument selects one remaining case for observed-failure recovery.
+CASES="${2:-1 2}"
+for views in $CASES; do
+  case "$views" in 1|2) ;; *) echo 'Views must be 1 or 2' >&2; exit 2;; esac
   printf 'Starting actual storage pipeline, %s declared view(s) at %s\n' "$views" "$(date -Is)"
   NODE_OPTIONS=--max-old-space-size=6144 node "$VENDOR/ops/recording-worker/test-storage-cli.mjs" \
     --service-dir "$SERVICE" --fixture "$ROOT/.tmp/repeated-fixture-30min.mp4" \
