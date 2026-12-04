@@ -389,6 +389,16 @@ its old slot until ordered silent video has been inspected and stored. The local
 adapter reuses BlobStore and real ffprobe; test video is generated synthetically
 with ffmpeg. No video enters numeric Capture Data.
 
+Registration adds `kind: "player" | "camera"`, independently of video `role`.
+A single `{kind:"player",role:"front"}` participant supports one-page webcam play
+and recording; `{kind:"player",role:"player"}` is VR/gameplay-only, while dedicated
+cameras use `{kind:"camera",role:"front"|"side"}`. Without kind, legacy role player
+infers player; front/side infer camera. Camera kind cannot use role player. Only
+stored player kind may Start; a Start-body kind cannot upgrade a registered camera.
+Front/side remain video-eligible regardless of kind, with existing readiness,
+upload/finalization, Feedback and playback rules. No second tab or unique-player
+gate is introduced. Registration returns kind and camera commands include it.
+
 This is **not deployed Form Tips acceptance**. Feedback explicitly reports analysis
 unavailable; there is no pose worker or invented metric. Production transactional
 storage, media access/revocation, scheduled cleanup and account-removal composition
