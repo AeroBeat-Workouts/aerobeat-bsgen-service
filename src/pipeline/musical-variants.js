@@ -85,22 +85,22 @@ export async function annotateMusicalVariants(bundle, input) {
     if (!validated.valid || validated.packageHash !== entry.packageHash || entry.packageId !== entry.package.packageId) throw new TypeError("Musical variants require valid unchanged authored package hashes");
   }
   const { timing, durationMs, occupiedIntervalsMs, handActivityIntervalsMs, chartBindings } = collectMusicalVariantReservations(bundle, selection);
-  const plans = selection.variants.map((variant) => bakeMusicalVariantPlan({
-    analysis, timing, durationMs, occupiedIntervalsMs, policy: selection.policy, variant,
+  // Proposed knee-priority rule, pending Derrick. Keep ordinary and supplied
+  // global activity authoritative; generated globals yield to every full knee
+  // window across ALL requested profiles sharing the root chart bindings.
+  const kneePlans = selection.knees?.profiles.map((hands) => bakeMusicalKneePlan({
+    analysis, durationMs, hands, durations: selection.knees.durations, handActivityIntervalsMs,
   }));
-  // A root knee profile serves every bound chart and selected variant. Global
-  // transitions therefore reserve both hands, even in another variant's plan.
-  for (const plan of plans) for (const transition of plan.transitions) {
-    handActivityIntervalsMs.push({ hands: ["left", "right"], startMs: transition.cueTimeMs,
-      endMs: transition.cutTimeMs + selection.policy.recoveryMs });
-  }
+  const globalReservations = kneePlans ? [...occupiedIntervalsMs, ...kneePlans.flatMap((plan) =>
+    plan.reservations.map(({ startMs, endMs }) => ({ startMs, endMs })))] : occupiedIntervalsMs;
+  const plans = selection.variants.map((variant) => bakeMusicalVariantPlan({
+    analysis, timing, durationMs, occupiedIntervalsMs: globalReservations, policy: selection.policy, variant,
+  }));
   const annotation = {
     schema: "aerobeat.musical-variants", schemaVersion: selection.version === "2.0.0" ? 2 : 1, plannerVersion: selection.version,
     durationMs, policy: structuredClone(selection.policy), lateJudgementMs: selection.lateJudgementMs,
     activityIntervalsMs: structuredClone(selection.activityIntervalsMs), chartBindings, plans,
-    ...(selection.knees ? { kneePlans: selection.knees.profiles.map((hands) => bakeMusicalKneePlan({
-      analysis, durationMs, hands, durations: selection.knees.durations, handActivityIntervalsMs,
-    })) } : {}),
+    ...(kneePlans ? { kneePlans } : {}),
   };
   validateMusicalVariantAnnotations(annotation);
   bundle.musicalVariants = annotation;

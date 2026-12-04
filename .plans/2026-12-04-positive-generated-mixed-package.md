@@ -1,6 +1,6 @@
 # Proposed knee-priority rule, pending Derrick — joint generated candidate
 
-Status: ACTIVE CANDIDATE ONLY, pending Derrick. Latest C4 authorization17:52 supersedes prior wording; parent tc8x4 OPEN, fdt5p claimed. The code is a proposed ordering rule, NOT an accepted product rule or activation. Cut-first reference2160a03; keep one isolated candidate code/test/plan commit for easy revert. Prior data-only results below remain historical.
+Status: CANDIDATE SOURCE READY, pending Derrick; actual clean-use music input/combined goal still pending. Latest C4 authorization17:52 supersedes prior wording; parent tc8x4 OPEN, fdt5p claimed/open. This is a proposed ordering rule, NOT an accepted product rule or activation. Cut-first reference2160a03; one isolated candidate code/test/plan commit is the easy-revert unit. Prior data-only results below remain historical.
 
 ## Current candidate slice — checkpoint before code
 
@@ -11,7 +11,15 @@ Status: ACTIVE CANDIDATE ONLY, pending Derrick. Latest C4 authorization17:52 sup
 
 Current timing remains the existing configuration. Separate OPEN tqu6z per-type2400ms mode/600ms turn/1000ms stance pass is NOT included; do not claim this candidate fixes timing. Clean-use metadata question is unresolved:6b55 has NO retained map/audio grant; no further6b55 media run or usable positive handoff. Parent is asking C4 for retained clean-use input/grant.1059c excluded. Normal synthetic source fixtures can protect this proposal but cannot count as curated positive acceptance.
 
-Next check: focused68s synthetic regression should first reproduce old cuts-first omission, then pass on the minimal candidate ordering. Source base07bf9e9 on cut-first reference2160a03; frozen aqda6 dependencies/Python unchanged. Prior data-only results are not an accepted product-rule change.
+### Candidate source result — proposed knee-priority rule, pending Derrick
+
+Pre-code plan checkpoint6cfbf79 was committed before test/source edits. Cut-first source2160a03 with the new regression gave399pass/1expected failure: all three68s knees were absent. The minimal hook candidate now bakes all profiles against unchanged complete ordinary/supplied global activity, then appends every full knee reservation to the existing global baker's occupancy. No other production file changed; v1 and default-off behavior remain covered by existing tests.
+
+Final `npm run check` PASS400/400, including existing hook/pipeline/identity checks and one new synthetic68s regression. Log `.tmp/fdt5p-proposed-knee-priority-rule-pending-Derrick/candidate-final-check.log`. The regression retains68,000ms contact and64,800–68,800ms demand; the existing baker shifts the global cut to69,375ms (cue68,875ms) within unchanged2s maximum shift. Zero shift omits the global opportunity instead of the knee. All requested profile windows are checked, including a last/right-only profile whose earlier left/both profiles are blocked by a left Flow arc in the OTHER bound difficulty. All root charts/events/hashes and audio identity/edits/analysis remain exact; eight ninety cuts still finish forward. The initial cross-profile fixture used a color note that also emitted conservatively both-hand-reserved Boxing beats; it was corrected to a valid hand-specific Flow arc, not by stripping charts or changing the production collector. Local diagnosis `.tmp/fdt5p-proposed-knee-priority-rule-pending-Derrick/fixture-diagnosis.md`. `git diff --check` PASS.
+
+These are SYNTHETIC source regressions, not a curated/music/device positive. No candidate AEROPKG or actual media output was generated. Required actual original-PCM→candidate hook→strict export/load/reload on clean-use music is NOT yet run: no retained map+audio use grant or known clean-use original input was identified/supplied. Bounded6b55 metadata inspection found only artist/mapper/counts, no rights grant; project creative-license docs explicitly leave third-party music/maps to their owners.6b55 and1059c were NOT run again. Parent/C4 is obtaining an existing clean-use input/grant; this is the concrete remaining data gap, not a new approval/audit gate. Do not substitute synthetic acceptance or reuse old ambiguous negative packages as candidate positives.
+
+Once such input is identified, any resulting filename must contain `proposed-knee-priority-rule-pending-Derrick`; preserve exact current configuration and label the joint result pending Derrick. Timing pass tqu6z remains separate and unchanged. Source base07bf9e9/cut-first2160a03, frozen dependencies/Python and all look/release holds remain. Parent owns tc8x4 disposition; no actual combined positive or timing-fix acceptance is claimed.
 
 ## Result
 

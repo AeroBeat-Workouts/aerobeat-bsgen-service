@@ -14,10 +14,10 @@ const selection = () => ({ version: '2.0.0', variants: ['ninety'],
   lateJudgementMs: 1000, activityIntervalsMs: [], knees: { profiles: structuredClone(profiles), durations: { ...durations } } });
 const analysis = (times = [20.317, 30.317]) => ({ schema: 'bsgen.musical-analysis', schemaVersion: 1, algorithmVersion: '1.0.0',
   timing: { audioLeadInSeconds: 0.3, beatCount: 0 }, sections: [], drops: times.map((s, i) => ({ id: `drop-${i}`, sourceSeconds: s - 0.3, chartSeconds: s, beat: null, strength: 0.8, confidence: 0.7, reasons: ['sustained_energy_release'] })) });
-async function bundle() {
+async function bundle(notesByDifficulty = {}, slidersByDifficulty = {}) {
   const packages = [];
   for (const difficulty of ['Hard', 'Expert']) {
-    const result = await convertDifficulty({ colorNotes: [{ start: 1, cell: 0, hand: 'left', direction: 1, angleOffset: 0, sourceIndex: 0 }], bombNotes: [], obstacles: [], sliders: [], burstSliders: [] }, {
+    const result = await convertDifficulty({ colorNotes: notesByDifficulty[difficulty] ?? [{ start: 1, cell: 0, hand: 'left', direction: 1, angleOffset: 0, sourceIndex: 0 }], bombNotes: [], obstacles: [], sliders: slidersByDifficulty[difficulty] ?? [], burstSliders: [] }, {
       difficulty, songToken: 'knee-hook', songName: 'Synthetic knee hook', bpm: 120, noteJumpMovementSpeed: 10, noteJumpStartBeatOffset: 1,
       spawnTiming: deriveBeatSaberSpawnTiming(120, 10, 1), sourceProvider: 'synthetic', sourceId: 'knee-hook', sourceVersionHash: 'test-v1',
       sourceInfoFormat: 'v2', sourceInfoVersion: '2.1.0', sourceInfoHash: `sha256:${'7'.repeat(64)}`, sourceDifficultyPath: `${difficulty}.dat`,
@@ -70,15 +70,15 @@ test('union includes other bound package/chart full approach and end; only invol
   }
   assert.deepEqual(b, before);
 });
-test('global scheduled activity and actual selected transitions occupy both hands', async () => {
+test('supplied global activity blocks both hands; proposed knee priority makes generated globals yield', async () => {
   const b = await bundle(), s = selection(); s.activityIntervalsMs = [{ startMs: 31000, endMs: 32000 }];
   await annotateMusicalVariants(b, s);
   assert.deepEqual(b.musicalVariants.kneePlans.map(p => p.cues.length), [1, 1, 1], 'recovery-only overlap omitted');
   const global = await bundle(); global.audioManifest.musicalAnalysis = analysis([20, 30]);
   const mixed = selection(); mixed.variants = ['mixed'];
   await annotateMusicalVariants(global, mixed);
-  assert.ok(global.musicalVariants.plans[0].transitions.length > 0);
-  assert.deepEqual(global.musicalVariants.kneePlans.map(p => p.cues.length), [0, 0, 0]);
+  assert.equal(global.musicalVariants.plans[0].transitions.length, 0);
+  assert.deepEqual(global.musicalVariants.kneePlans.map(p => p.cues.length), [2, 2, 2]);
 });
 test('no drops and unsafe/out-of-song drops omit knees without dropping ordinary notes', async () => {
   for (const times of [[], [1, 99.9, 101]]) {
@@ -98,13 +98,64 @@ test('trusted phase tuning changes normal hook output and existing generation id
   for (const key of Object.keys(durations)) { const bad = selection(); bad.knees.durations[key] = 0; assert.throws(() => normalizeMusicalVariants(bad)); }
   const missing = selection(); delete missing.knees; assert.throws(() => normalizeMusicalVariants(missing));
 });
-test('finish-forward runs through normal hook: complete four/twelve cycles only, Mixed unchanged, cuts strictly preduration with zero recovery', async () => {
+test('v1 finish-forward stays exact through normal hook: complete four/twelve cycles only and cuts strictly preduration with zero recovery', async () => {
   const b = await bundle(); b.audioManifest.musicalAnalysis = analysis(Array.from({ length: 13 }, (_, i) => 10 + i * 3));
-  const s = selection(); s.variants = ['mixed', 'ninety', 'full-circle']; s.policy.recoveryMs = 0;
+  const s = selection(); s.version = '1.0.0'; delete s.knees;
+  s.variants = ['mixed', 'ninety', 'full-circle']; s.policy.recoveryMs = 0;
   await annotateMusicalVariants(b, s);
   assert.deepEqual(b.musicalVariants.plans.map(p => p.transitions.length), [13, 12, 12]);
   for (const p of b.musicalVariants.plans.slice(1)) { assert.deepEqual(p.transitions.at(-1).state, { clockPosition: 12, headingDegrees: 0 }); assert.ok(p.transitions.every(t => t.cutTimeMs < b.musicalVariants.durationMs)); }
   const endpoint = await bundle(); endpoint.audioManifest.musicalAnalysis = analysis([91, 94, 97, 100]);
   await annotateMusicalVariants(endpoint, s);
   assert.deepEqual(endpoint.musicalVariants.plans.map(p => p.transitions.length), [4, 0, 0], 'an endpoint cut cannot complete a directional cycle, even with recovery zero');
+});
+
+test('proposed knee-priority rule, pending Derrick: preserve 68s contact and every profile window before retiming or omitting globals', async () => {
+  const configured = () => ({ ...selection(), variants: ['mixed', 'ninety', 'full-circle'],
+    policy: { cueLeadMs: 500, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 } });
+  const evidence = () => ({ ...analysis([68]), sections: [10, 20, 30, 40, 50, 60, 80, 90].map((s, i) => ({
+    id: `section-${i}`, start: { sourceSeconds: s - 0.3, chartSeconds: s, beat: null }, end: { sourceSeconds: s + 0.7, chartSeconds: s + 1, beat: null },
+    strength: 0.8, confidence: 0.7, reasons: ['sustained_energy_release'],
+  })) });
+  const check = async (b, s, counts) => {
+    b.audioManifest.musicalAnalysis = evidence();
+    b.audioManifest.verify = { kind: 'sha256', sha256: 'e'.repeat(64) }; // synthetic audio identity, not a playable song
+    const ordinary = structuredClone(b.packages), audio = structuredClone(b.audioManifest);
+    await annotateMusicalVariants(b, s);
+    assert.deepEqual(b.packages, ordinary, 'all root-bound ordinary events/hashes remain exact');
+    assert.deepEqual(b.audioManifest, audio, 'audio identity, edits and original analyzed times remain exact');
+    assert.deepEqual(b.musicalVariants.kneePlans.map(p => p.cues.length), counts);
+    for (const p of b.musicalVariants.kneePlans) {
+      assert.deepEqual(p.durations, durations);
+      for (const cue of p.cues) assert.deepEqual(cue.phases, { prepareStartMs: 64800, holdStartMs: 66800, descentStartMs: 67400, contactMs: 68000, recoveryEndMs: 68800 });
+      for (const r of p.reservations) {
+        assert.equal(r.startMs, 64800); assert.equal(r.endMs, 68800);
+        for (const plan of b.musicalVariants.plans) for (const t of plan.transitions) {
+          assert.ok(t.cueTimeMs > r.endMs || t.cutTimeMs + s.policy.recoveryMs < r.startMs, 'every full knee window from every requested profile blocks global both-hand demand');
+        }
+      }
+    }
+    return b.musicalVariants;
+  };
+  const clear = await check(await bundle(), configured(), [1, 1, 1]);
+  const shifted = clear.plans.find(p => p.variant === 'mixed').transitions.find(t => t.sourceCandidateId === 'drop-0');
+  assert.equal(shifted.cutTimeMs, 69375, 'existing global baker retimes within unchanged 2s maximum shift');
+  assert.equal(shifted.cueTimeMs, 68875, 'global preparation starts strictly after knee recovery');
+  const ninety = clear.plans.find(p => p.variant === 'ninety');
+  assert.equal(ninety.transitions.length, 8);
+  assert.deepEqual(ninety.transitions.at(-1).state, { clockPosition: 12, headingDegrees: 0 });
+  assert.equal(clear.plans.find(p => p.variant === 'full-circle').transitions.length, 0);
+
+  // Only the OTHER bound difficulty has a left-hand Flow arc in the knee
+  // preparation window. All Boxing/Flow charts remain intact. Earlier left/both
+  // profiles are empty; the LAST right profile alone accepts a knee, and its
+  // full window must still block globals.
+  const right = { start: 1, cell: 3, hand: 'right', direction: 1, angleOffset: 0, sourceIndex: 0 };
+  const leftArc = { start: 132, end: 134, cell: 0, tailCell: 1, hand: 'left', direction: 1, tailDirection: 1, headCurveMultiplier: 1, tailCurveMultiplier: 1, midAnchorMode: 0 };
+  const crossRoot = () => bundle({ Hard: [right], Expert: [right] }, { Expert: [leftArc] });
+  const rightOnly = await check(await crossRoot(), configured(), [0, 0, 1]);
+  assert.equal(rightOnly.plans.find(p => p.variant === 'mixed').transitions.find(t => t.sourceCandidateId === 'drop-0').cutTimeMs, 69375);
+  const noShift = configured(); noShift.policy.maximumShiftMs = 0;
+  const omitted = await check(await crossRoot(), noShift, [0, 0, 1]);
+  assert.ok(omitted.plans.every(p => p.transitions.every(t => t.sourceCandidateId !== 'drop-0')), 'global opportunity is omitted when unchanged shift policy cannot clear the retained knee');
 });
