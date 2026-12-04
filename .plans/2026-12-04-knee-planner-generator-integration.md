@@ -1,9 +1,11 @@
 # Wire configured knee planner v2 into the existing generator hook
 
-Status: QUEUED, not implemented or deployed.
-Bead: aerobeat-web-assembly-aqda6.
-Owner: API Lead6364, under Coordinator43415.
-Order: execute AFTER the recording cost-test milestone in9bpmg. Human IAM dependency9i5rc is resolved. The actual recording cost run continues in its durable user unit from11:11 ET; full results are not yet accepted. Do not start this implementation ahead of that milestone.
+Status: ACTIVE source implementation; not deployed.
+Bead: aerobeat-web-assembly-aqda6 (claimed; leave open for parent integration/QA).
+Owner: focused coder under API Lead6364 and Coordinator43415.
+Order: unblocked December4 at14:00 ET: parent reports actual two-view recording cost milestone PASSED and cleanup/no-idle independently verified. Parent owns9bpmg closure/evidence concurrently.
+
+Current checkout: main f17f349. Existing hook61a4dc6/62e9561 and analysis prerequisite are in Git history but absent from main; reuse their owned source changes without replacing current backend files. Foreign dirty DMCA plan and .tmp are untouched. Next check: frozen-dependency hook/annotation/export regressions and fresh public producer→closed consumer using retained approved music input. Screenshot N/A (backend only).
 
 ## Current decision and dependencies
 
@@ -39,4 +41,4 @@ When execution reaches fresh generation, consume the new coherent pin and exerci
 
 Actions remain knee_drop_left/right at calibrated_upper_reach. Singleton endpoints follow that hand; both-hand plans alternate accepted cues starting left. Seated uses the SAME normal calibrated upper reach. One-handed behavior retains deliberate hold/path. DROP/IGNORE old leg-knee/9–10 charts; no compatibility or leg fallback. No new runtime cue UI, authoredBeat field, old-release pin changes, new media/model generation or public/paid deployment is authorized by this queued source task.
 
-Next executable step: collect the real recording cost result, then claim this queued source slice. Only planning/input collection has happened here: no fresh musical v2/finish-forward generation, new producer/output pin or audio-quality/negative/export handback exists. Cached output and synthetic fixtures do not fill that gap.
+Next executable step: integrate the existing hook and configured v2 on current main, then run the focused checks and fresh retained-input bake/export. No fresh musical v2/finish-forward output exists yet. Cached output and synthetic fixtures do not fill that gap. Keep paired-client release hold and leave aqda6 open for parent QA.
