@@ -102,4 +102,29 @@ AEROBEAT_POSE_MODEL="$PWD/.work/pose-model/pose_landmarker_lite.task" \
 - Google's [BlazePose GHUM 3D model card](https://developers.google.com/static/ml-kit/images/vision/pose-detection/pose_model_card.pdf), page2, explicitly states **Apache License, Version2.0**. The official card was downloaded and its license text inspected; source model/task artifacts are cached only, not vendored or published by this patch. MediaPipe package metadata also identifies Apache2.0.
 - Package wheels came from PyPI through pip, pinned in the requirements file. The model came directly from the official Google storage URL, not a third-party mirror or account-gated API.
 
-Positive person-video analysis remains an explicit gap until an authorized synthetic-person fixture is available. Recorded project-athlete footage was not used, accessed or reclassified as synthetic. Browser-recorded WebM compatibility, long-workout CPU throughput and installed API/feedback acceptance also remain separate product checks. Use only authorized synthetic video; no customer videos or credentials.
+The earlier blank-video run did not prove positive person detection. The separately authorized private check below proves that local model boundary only. Long-workout throughput and installed API/feedback acceptance remain separate checks. Never use unapproved customer media or credentials.
+
+## Private positive-model check (December 3)
+
+Coordinator43415 explicitly approved the existing client CV test clip matching `flow_swing_lr6*lr12_repeat_04_take_01.mp4` for private local server analysis. It is project-owned recorded test media, **not procedural/synthetic video**, and is not approved for publication or training. No media or numerical DTO is committed. No Blender download or procedural render was attempted after the revised assignment.
+
+The source has H264 video and AAC audio. `ffmpeg -map 0:v:0 -c:v copy -an -map_metadata -1` made ignored `.tmp/approved-fixture-silent.mp4`. ffprobe verified one video stream,414 frames,1920×1080,30fps and13.800s. Video was not trimmed, resized or re-encoded. The original container's extra0.002s was audio.
+
+Opt-in reproduction from this checkout with an explicitly authorized silent file:
+
+```sh
+# SILENT_MEDIA is an absolute path; never pass unapproved personal media.
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 node scripts/check-private-video-analysis.mjs \
+  "$SILENT_MEDIA" \
+  /home/derrick/.dsh/projects/aerobeat/.backend2-video-analysis/.venv/bin/python \
+  /home/derrick/.dsh/projects/aerobeat/.form-recording-host/dist-integration/assets/mediapipe/pose_landmarker_lite.task \
+  .tmp/positive-proof
+```
+
+The helper runs the actual CLI once and actual Node→Python seam once, asserts nonempty actual model output, writes private DTOs under ignored `.tmp`, and compares those two analyses. Comparison flags are true because both runs use the same bytes, configured model, front-view mode and synthetic local owner. This does not establish context for arbitrary retained workouts. No standing baseline is asserted. No analyzer thresholds or product code changed.
+
+Both analyses returned schemaVersion1, metricVersion `modest2d-v1`, status `partial`, reason null, four observations and four finite metrics. Both decoded414 frames and inferred69 samples over0–13.6s, without truncation or multiple-person exclusions. Shoulders/hips were visible in all samples; wrists in68/69. Ankles were never visible; hipDrop stayed null (`standing_reference_required`). Motion metrics had63 usable pairs, coverage0.913 and confidence0.955. Confidence is model joint confidence, not calibrated accuracy. All four same-unit deltas were zero: repeatability, **not improvement**.
+
+Runtime: MediaPipe0.10.32/OpenCV4.12.0, explicit CPU delegate, model SHA59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a. Sequential analyses took3.384s and2.992s including startup. `/usr/bin/time -v` measured6.41s combined wall time,367324KiB peak RSS and no swaps. Thread environment limits were2; these variables do not necessarily limit every native MediaPipe pool. This short clip is not a production-cost or long-workout measurement.
+
+Private evidence: `.tmp/positive-proof/direct.json`, `node.json`, `comparison.json`; `.tmp/positive-summary.json` and `.tmp/positive-runtime.log`. Focused checks passed: helper syntax,17 geometry tests and9 Node seam tests. The parent owns actual API→processor→feedback validation. This is local positive-model seam evidence, not deployed acceptance.

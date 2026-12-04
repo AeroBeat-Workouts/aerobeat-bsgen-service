@@ -1,5 +1,6 @@
 node_modules/
 .work/
+.tmp/
 *.zip
 .venv/
 __pycache__/
