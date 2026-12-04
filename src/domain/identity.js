@@ -21,13 +21,14 @@
 //    are two different charts and must not collapse.
 
 import { createHash } from "node:crypto";
+import { normalizeMusicalVariants } from "./musical-variants.js";
 
 /**
  * @typedef {"beatsaver" | "youtube" | "upload"} Provider
  * @typedef {{provider: Provider, mapId: string}} MapRef
  */
 
-/** Fields that define a generation run. Changing any of them is a different recipe. */
+/** Existing recipe fields; musicalVariants is a conversion-only selector below. */
 export const RECIPE_FIELDS = Object.freeze([
   "bsgenVersion",
   "weightsHash",
@@ -41,6 +42,7 @@ export const RECIPE_FIELDS = Object.freeze([
   "modes",
   "musicalAnalysisVersion",
 ]);
+export const CONVERSION_RECIPE_FIELDS = Object.freeze(["musicalVariants"]);
 
 /**
  * @typedef {object} Recipe
@@ -55,6 +57,7 @@ export const RECIPE_FIELDS = Object.freeze([
  * @property {number} seed
  * @property {string[]} modes           e.g. ["flow", "boxing"]
  * @property {"1.0.0"|null} [musicalAnalysisVersion] null/absent on historical unannotated recipes
+ * @property {import("./musical-variants.js").MusicalVariants} [musicalVariants] Opt-in conversion annotations
  */
 
 /** Stable JSON: sorted keys, no whitespace, so hashing is deterministic. */
@@ -116,6 +119,11 @@ export function normalizeRecipe(input) {
     throw Object.assign(new Error('recipe.musicalAnalysisVersion must be null or "1.0.0"'), { code: "invalid_request" });
   }
 
+  const musicalVariants = normalizeMusicalVariants(input.musicalVariants);
+  if (musicalVariants && musicalAnalysisVersion !== "1.0.0") {
+    throw Object.assign(new Error('recipe.musicalVariants requires musicalAnalysisVersion "1.0.0"'), { code: "invalid_request" });
+  }
+
   return {
     // A recipe that does not pin a version is not a recipe: it would silently
     // change meaning whenever upstream releases. Callers must supply it.
@@ -138,6 +146,7 @@ export function normalizeRecipe(input) {
     seed,
     modes: [...modes].sort(),
     musicalAnalysisVersion,
+    ...(musicalVariants ? { musicalVariants } : {}),
   };
 }
 
@@ -166,16 +175,17 @@ export function generatorFingerprint(recipe) {
  * Fingerprint the conversion half. Separate so a converter change does not need a
  * regeneration pass.
  *
- * `modes` is optional here: a converter version is a converter version regardless of
- * which gameplay mode a given chart is for, and the modes already appear in the
- * generator fingerprint.
- * @param {{converterVersion: string, profileHash: string, modes?: string[]}} input
+ * `modes` retains the existing conversion identity. musicalVariants adds the
+ * complete opt-in selection here only, leaving the analyzed intermediate reusable.
+ * @param {{converterVersion: string, profileHash: string, modes?: string[], musicalVariants?: import("./musical-variants.js").MusicalVariants|null}} input
  */
 export function converterFingerprint(input) {
+  const musicalVariants = normalizeMusicalVariants(input.musicalVariants);
   return hashValue({
     converterVersion: input.converterVersion,
     profileHash: input.profileHash,
     modes: [...(input.modes ?? [])].sort(),
+    ...(musicalVariants ? { musicalVariants } : {}),
   });
 }
 
