@@ -24,7 +24,7 @@ export function createWorkoutRecordingProcessor({ store, media, analyzer, withLo
         if (typeof value !== "string" || !value.length || value.length > 256) throw new TypeError("Invalid recording job");
       }
       const result = await recordings.processFinalization(athleteId, sessionId, deviceId, analyzer
-        ? ({ key, view, maxBytes }) => withLocalVideo(key, (mediaPath) => analyzer.analyze({ mediaPath, view }), { maxBytes })
+        ? ({ key, view, maxBytes, scoredHitTimesMs }) => withLocalVideo(key, (mediaPath) => analyzer.analyze({ mediaPath, view, scoredHitTimesMs }), { maxBytes })
         : undefined);
       return cleanupSchedule(athleteId, result);
     },
