@@ -61,6 +61,18 @@ naturally stops. Other actual account-removal adapters must call forget explicit
 Existing object PUT grants cannot be individually recalled by this domain; their
 normal one-hour expiry still applies. No new storage policy or lifecycle is configured.
 
+For the approved two-fixture browser QA only, `node ops/ghost-fixture-qa.mjs`
+starts the real service on loopback port19455. It authorizes every bearer using the
+normal live API `GET /v1/me`, restricted to the two approved fixture account IDs,
+with their actual current tiers. Existing live Friends profile state is copied to
+local stores; the pair becomes local Friends through normal request/accept HTTP.
+No live profile, age, tier or Friends writes occur. Tokens enter setup only through
+the existing fixture helper's private Node pipe, are never logged or persisted, and
+are never passed in arguments or environment. The launcher permits browser origins
+localhost:5285 and 127.0.0.1:5285, including binary private uploads/downloads. This is
+local QA, not a deployed feature or production authentication adapter. Keep its
+managed job alive while the assigned browser QA runs.
+
 Local composition: `createLocalPrivateFiles({blobs,origin,now?})` supplies the same
 private-file seam and `handle(req,res)` for a loopback HTTP host. It creates no
 accounts and supplies no authentication. `test/ghosts-http.test.js` composes it
