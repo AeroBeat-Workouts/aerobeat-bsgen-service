@@ -192,6 +192,7 @@ const selection = () => ({
   activityIntervalsMs: [{ startMs: 10, endMs: 20 }, { startMs: 0, endMs: 1 }, { startMs: 10, endMs: 10 }],
 });
 const conversion = (musicalVariants) => converterFingerprint({ converterVersion: "1.0.0", profileHash: "p", modes: ["flow"], musicalVariants });
+const generation = (musicalVariants) => generatorFingerprint({ ...BASE_RECIPE, musicalVariants });
 
 test("selection normalizes order without mutating or retaining input objects", () => {
   const input = selection();
@@ -203,7 +204,7 @@ test("selection normalizes order without mutating or retaining input objects", (
   assert.notEqual(normalized.policy, input.policy);
   assert.notEqual(normalized.activityIntervalsMs[0], input.activityIntervalsMs[1]);
   assert.deepEqual(normalizeRecipe({ ...BASE_RECIPE, musicalVariants: input }).musicalVariants, normalized);
-  assert.equal(conversion(input), conversion({ ...input, variants: [...input.variants].reverse(), activityIntervalsMs: [...input.activityIntervalsMs].reverse() }));
+  assert.equal(generation(input), generation({ ...input, variants: [...input.variants].reverse(), activityIntervalsMs: [...input.activityIntervalsMs].reverse() }));
 });
 
 test("absent and null selection preserve exact old recipe output and conversion hash", () => {
@@ -213,29 +214,36 @@ test("absent and null selection preserve exact old recipe output and conversion 
     const recipe = normalizeRecipe({ ...BASE_RECIPE, musicalVariants });
     assert.deepEqual(recipe, oldRecipe);
     assert.equal(Object.hasOwn(recipe, "musicalVariants"), false);
+    assert.equal(generatorFingerprint(recipe), generatorFingerprint(BASE_RECIPE));
     assert.equal(conversion(musicalVariants), hashValue({ converterVersion: "1.0.0", profileHash: "p", modes: ["flow"] }));
   }
 });
 
-test("selection only changes conversion identity, reusing the analyzed intermediate", () => {
+test("selection changes generation identity while converter identity stays unchanged", () => {
+  assert.ok(RECIPE_FIELDS.includes("musicalVariants"));
   const selected = normalizeRecipe({ ...BASE_RECIPE, musicalVariants: selection() });
-  assert.equal(generatorFingerprint(selected), generatorFingerprint(BASE_RECIPE));
-  assert.equal(bsIntermediateKey(selected, REF, DIGEST), bsIntermediateKey(BASE_RECIPE, REF, DIGEST));
-  assert.notEqual(conversion(selected.musicalVariants), conversion(undefined));
-  assert.equal(conversion(selected.musicalVariants), hashValue({ converterVersion: "1.0.0", profileHash: "p", modes: ["flow"], musicalVariants: selected.musicalVariants }));
+  assert.notEqual(generatorFingerprint(selected), generatorFingerprint(BASE_RECIPE));
+  assert.notEqual(bsIntermediateKey(selected, REF, DIGEST), bsIntermediateKey(BASE_RECIPE, REF, DIGEST));
+  assert.equal(conversion(selected.musicalVariants), conversion(undefined));
+  const v1 = conversion(selected.musicalVariants);
+  const v2 = converterFingerprint({ converterVersion: "2.0.0", profileHash: "p", modes: ["flow"] });
+  const intermediate = bsIntermediateKey(selected, REF, DIGEST);
+  assert.notEqual(chartKey(intermediate, v1), chartKey(intermediate, v2));
+  assert.equal(bsIntermediateKey(selected, REF, DIGEST), intermediate, "converter-only changes reuse selected raw identity");
   assert.throws(() => normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: null, musicalVariants: selection() }), { code: "invalid_request" });
 });
 
-test("each policy, variant, late judgement and activity change changes conversion identity", () => {
+test("each policy, variant, late judgement and activity change changes generation identity", () => {
   const base = selection();
-  const fingerprint = conversion(base);
+  const fingerprint = generation(base);
   const changes = Object.keys(base.policy).map((key) => ({ ...base, policy: { ...base.policy, [key]: base.policy[key] + 1 } }));
   for (const variant of ["mixed", "ninety", "full-circle"]) changes.push({ ...base, variants: [variant] });
   changes.push({ ...base, lateJudgementMs: base.lateJudgementMs + 1 });
   changes.push({ ...base, activityIntervalsMs: [] });
   changes.push({ ...base, activityIntervalsMs: [{ startMs: 11, endMs: 20 }, ...base.activityIntervalsMs.slice(1)] });
   changes.push({ ...base, activityIntervalsMs: [{ startMs: 10, endMs: 21 }, ...base.activityIntervalsMs.slice(1)] });
-  const fingerprints = changes.map(conversion);
+  const fingerprints = changes.map(generation);
+  assert.ok(changes.every((value) => conversion(value) === conversion(undefined)));
   assert.ok(fingerprints.every((value) => value !== fingerprint));
   assert.equal(new Set(fingerprints).size, changes.length);
 });
@@ -266,7 +274,7 @@ test("selection rejects unsupported versions, bad variants, invalid numbers and 
   for (const input of malformed) {
     assert.throws(() => normalizeMusicalVariants(input), { code: "invalid_request" });
     assert.throws(() => normalizeRecipe({ ...BASE_RECIPE, musicalVariants: input }), { code: "invalid_request" });
-    assert.throws(() => conversion(input), { code: "invalid_request" });
+    assert.throws(() => generation(input), { code: "invalid_request" });
   }
   const boundary = { ...base, policy: { cueLeadMs: 0, recoveryMs: 0, maximumShiftMs: 86400000, minimumSpacingMs: 0, beatStep: 86400000 }, lateJudgementMs: 86400000, activityIntervalsMs: Array(65536).fill({ startMs: 86400000, endMs: 86400000 }) };
   assert.equal(normalizeMusicalVariants(boundary).activityIntervalsMs.length, 65536);
