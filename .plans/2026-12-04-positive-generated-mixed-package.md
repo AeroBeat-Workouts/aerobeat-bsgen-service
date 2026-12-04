@@ -1,16 +1,16 @@
 # Produce one positive generated real-music v2 package
 
-Status: bounded data run complete; positive target NOT met. Bead aerobeat-web-assembly-tc8x4 remains OPEN/in_progress; parent owns disposition. Approved17:15 December4. Source main cad3587 / product07bf9e9 unchanged.
+Status: bounded actual-gap continuation complete; directional output proven, combined directional+knee target NOT met. Bead aerobeat-web-assembly-tc8x4 remains OPEN/in_progress for C4 disposition. Approved17:15 December4, with actual-gap follow-up at17:37. Source product07bf9e9 unchanged.
 
 ## Result
 
-Five approved local original Easy inputs passed actual original-PCM analysis → normal service `annotateMusicalVariants` hook → public strict AEROPKG export → closed consumer ready/reload. None produced a knee or complete directional cycle. These are genuine generated safe-omission outputs, not synthetic fixtures or hand-authored review annotations. No production bug was found or edited. No399-case rerun was needed.
+The initial Easy runs below passed actual original-PCM analysis → normal service `annotateMusicalVariants` hook → public strict AEROPKG export → closed consumer ready/reload, without knees or complete directional cycles. Subsequent actual gap inspection, independent of average density, found and verified real directional output on6b55Hard/Expert, but still no knee. These are genuine generated outputs, not synthetic fixtures or hand-authored annotations. No production bug was found or edited. No399-case rerun was needed.1059c is excluded from usable handoff; its old local diagnostic is restricted/nonhandoff, with no further use. Parent owns the rights/catalog follow-up; no duplicate issue was created.
 
 | Original Easy | Ordinary events / all bound charts | Mixed mode cuts | Ninety / full-circle cuts | Left / both / right knees | Strict consumer/reload |
 | --- | --- | --- | --- | --- | --- |
 | 15e09 Burn The House Down | 533 / 4 | 3 | 0 / 0 | 0 / 0 / 0 | PASS |
 | 10377 Hocus Pocus | 883 / 4 | 1 | 0 / 0 | 0 / 0 / 0 | PASS |
-| 1059c MORE | 1102 / 4 | 1 | 0 / 0 | 0 / 0 / 0 | PASS |
+| 1059c MORE — RESTRICTED/NONHANDOFF historical diagnostic | 1102 / 4 | 1 | 0 / 0 | 0 / 0 / 0 | PASS (not usable handoff) |
 | 74e9 Where Are You Christmas | 1088 / 4 | 0 | 0 / 0 | 0 / 0 / 0 | PASS |
 | 43a25 Lifelike | 494 / 4 | 0 | 0 / 0 | 0 / 0 / 0 | PASS |
 
@@ -35,7 +35,17 @@ Primary returned package (NEGATIVE evidence, not the requested positive):
 
 Primary directory also holds `original-analysis.json`, `audio-manifest.json`, `musical-variants.json`, `converted.json`, `summary.json`, `complete-hand-reservations.json`, `safe-omission-diagnostics.json`, `file-hashes.json`, `aggregate-summary.json` and `local-approved-input-inventory.json`. Per-candidate alternatives and hashes remain under `alternatives/MAP_ID/`. No binary/music/raw analysis arrays are committed.
 
-Readonly inventory covered17 retained survey originals and10 other existing source ZIPs, intersected with the local curated catalog. The five suitable sparse actual Easy candidates above were exercised; other inspected catalog entries lack actual Easy or have denser lowest charts. This is bounded candidate evidence, not a claim that every possible local song was exhausted. For74e9 only, sourceVersionHash is the normal service's archive-SHA256 prefix, not a claimed published BeatSaver version; full source archive digest is recorded. Retained1059c mapper metadata forbids use outside Beat Saber: local diagnostic use only, no publication/gameplay permission asserted.
+Readonly inventory covered17 retained survey originals and10 other existing source ZIPs, intersected with the local curated catalog. Average NPS was only an initial ranking, never proof that higher-density roots lack gaps; the actual follow-up below checks every approved actual difficulty in that inventory. This is bounded local evidence, not a claim that every possible local song was exhausted. For74e9 and the gap-scan conversions, sourceVersionHash is the normal service's archive-SHA256 prefix, not a claimed published BeatSaver version; full source archive digests are recorded.1059c is RESTRICTED/NONHANDOFF and absent from gap inspection and usable closure metadata. Original metadata/private inputs remain read-only; catalog presence is not permission.
+
+## Actual full-root gap follow-up and two negative target exports
+
+`window-scan.mjs` used the existing frozen public conversion and normal full-root reservation collector on30roots: all actual approved difficulties in the inventoried nonrestricted originals, retaining all four charts of each selected source root. No source was rejected on average density. Plain interval complements found real4s hand windows on higher-density roots, including304eaExpert left-only and1023Expert. A conservative directional-capacity upper bound used the unchanged1s total cue/recovery and8s spacing within each actual common free window; it ignored cross-window spacing and beat-grid/evidence constraints, so it could overestimate but not establish musical acceptance. All roots except6b55Hard/Expert had capacity0–3, insufficient for a complete four-cut excursion. Results and exact windows: `.tmp/tc8x4-positive-15e09/window-scan/{results,capacity-and-actual-drops}.json`.
+
+6b55Hard has seven full-hand windows, longest23,767.44186046513ms, and17-cut geometry upper bound. It was selected for actual original-PCM analysis, not a fabricated opportunity. Actual producer/export/consumer reload PASS: **11Mixed mode cuts,8ninety heading cuts (two complete excursions ending12), full-circle0, knees0left/both/right**. Ninety cut times:2005.8139534883721,14127.906976744185,25552.325581395347,36453.48837209302,44563.95348837209,52587.20930232558,68023.25581395348,78052.32558139534ms. All are before259000ms. Full1289ordinary events/all4charts remain exact (280×3Boxing+449Flow), along with10,974,157original audio bytes. No new media/model generation occurred.
+
+Among13actual drops, only68,000ms clears the ordinary full4000ms hand window in Hard or Expert. Existing Mixed and ninety transitions reserve BOTH hands at67,523.25581395348–68,523.25581395348ms, intersecting that knee's64,800–68,800ms demand. Other drop windows conflict with ordinary activity. Thus the knee is correctly omitted even though ordinary geometry clears. Expert was then checked through the same actual analyzer/hook/export/reload:11Mixed/8ninety/0full-circle/0knees,1566ordinary events preserved; no hidden alternative remains among the geometry-cleared roots. Its local binary SHA256 is7abd77790076de98fb23ce8a1633bad3f8ae0a7bb08d693f648830549ef1edcb.
+
+Second returned package (directional-positive but NEGATIVE for the combined requested target): `.tmp/tc8x4-positive-15e09/window-scan/6b55/Hard/generated-6b55-hard-v2.aeropkg`,11,730,749bytes, SHA256029e0d18d0449b56ca59db70b3141a901af94fce785bab80764471c5c310c3a8. Strict package hashsha256:7f1d195ad31c2a136f72673c4964f0bebcb632d82a2d54d42ed5655783dfb326. Source original ZIP `../aerobeat-web-assembly/.tmp/6b55/m.zip` SHA256f3bb30361fa03c4bd8ca5355b6c4522cb1e66fddd59d8d802cc85fdefce2a3fc; original audio SHAbeb038528522b98dd48b8d8db456c5258093ac7047dec69590ed2010cf8835af. Lead0 is derived from original byte identity/offset/anchor as above. Full analysis/annotations/summary/diagnostics and source hashes remain beside each output; `.tmp/tc8x4-positive-15e09/closure-handoff.json` names ONLY15e09 and6b55Hard as the two combined-target-negative handoff artifacts.1059c is not included.
 
 ## Exact producer/configuration and commands
 
@@ -49,12 +59,16 @@ Exact one-off commands from service root:
 unzip -p ../.mixed-engine-authoring/.tmp/real-15e09-original.zip burnthehousedown.egg > .tmp/tc8x4-positive-15e09/original-audio.egg
 node .tmp/tc8x4-positive-15e09/produce.mjs
 node .tmp/tc8x4-positive-15e09/inventory.mjs
-# For each id:10377,1059c,74e9,43a25
+# Historical allowed Easy candidates only:10377,74e9,43a25; NEVER1059c
 node .tmp/tc8x4-positive-15e09/prepare-alternative.mjs MAP_ID
 node .tmp/tc8x4-positive-15e09/produce.mjs MAP_ID
-node .tmp/tc8x4-positive-15e09/aggregate.mjs
+# Actual gap continuation, no audio analysis during scan:
+node .tmp/tc8x4-positive-15e09/window-scan.mjs
+node .tmp/tc8x4-positive-15e09/produce.mjs 6b55 .tmp/tc8x4-positive-15e09/window-scan/6b55/Hard
+node .tmp/tc8x4-positive-15e09/produce.mjs 6b55 .tmp/tc8x4-positive-15e09/window-scan/6b55/Expert
+node .tmp/tc8x4-positive-15e09/close-data.mjs
 ```
 
 The one-off driver consumes only unannotated input metadata and invokes the actual producer hook; it never constructs musical cues. Alternatives select original Easy BEFORE creating its root through existing public conversion APIs, retaining all four generated chart variants. Public strict envelope/hash validation, authored package validation, chart identity, asset byte equality and closed consumer reload all pass. Two driver-only corrections (unexported internal reader name, and raw-vs-normalized audio filename casing) are recorded locally in `driver-diagnosis.md`; no product or validation gate changed.
 
-Next: parent reviews actual omission/input inventory and chooses another approved natural-gap source if desired. tc8x4 stays open; no positive knee/directional or installed/physical acceptance is claimed. No QA/auditor chain was started. Screenshot N/A backend data. All started checks are collected; no process/service remains running.
+Stop after this bounded result. Parent/C4 owns tc8x4 disposition and any separately approved next input/product decision. The two handoff artifacts prove actual generated output and strict transport;6b55 proves real ninety heading cycles but neither meets the combined knee+direction target. No positive knee, combined-target, installed or physical acceptance is claimed. No QA/auditor chain was started. Screenshot N/A backend data. All started checks are collected; no process/service remains running.
