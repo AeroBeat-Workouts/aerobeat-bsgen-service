@@ -4,7 +4,7 @@ Backend Lead2 (session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb) owns source/API del
 
 ## Current decision
 
-All source and small-container checks pass. The recovered one-camera run now proves the full logical thirty-minute window: 18,001 samples through 1800s, not a resource-limited prefix. Its raw video has a 100ms tail, so the honest result is partial/analysis_end_limit rather than decoder EOF. The two-camera sequential case is running as worker796 job43 from23:23 ET; no third one-camera model is needed. Cleanup bug wzi1e is verified fixed and closed. Coordinator43415 plans a23:45 ET DSH service restart: checkpoint or stop owned work by23:43, then send [ready]. Runtime6364 holds all AWS mutations until restart-complete release. No additional audit, emulator replacement or paid run belongs to this Lead.
+All source and small-container checks pass. The recovered one-camera run now proves the full logical thirty-minute window: 18,001 samples through 1800s, not a resource-limited prefix. Its raw video has a 100ms tail, so the honest result is partial/analysis_end_limit rather than decoder EOF. The two-camera sequential case is running as worker796 job43 from23:23 ET; no third one-camera model is needed. Cleanup bug wzi1e is verified fixed and closed. Coordinator43415 plans a23:45 ET DSH service restart. Actual final-camera container began23:35:50; measured506–531s jobs predict23:44:17–44:41. Checkpoint now, let it finish if before23:44:50, otherwise stop only owned work and send [ready]. This replaces the earlier conservative23:43 cutoff; Coordinator was informed. Runtime6364 holds all AWS mutations until restart-complete release. No additional audit, emulator replacement or paid run belongs to this Lead.
 
 ## Delivered milestones
 
