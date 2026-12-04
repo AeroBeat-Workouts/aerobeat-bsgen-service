@@ -158,6 +158,64 @@ class Sampling(unittest.TestCase):
             dto, _ = self.simulate([0, 0.5, 1])
         self.assertEqual((dto["status"], dto["reason"]), ("partial", "wall_time_limit"))
 
+    def test_camera_offset_crops_to_logical_session_end_not_video_hour(self):
+        # Trusted processor formula: camera starts1s after a60min session starts.
+        cutoff = max(0, min(3600000, 3600000 - 1000))
+        timestamps = [0, 3598.5, 3599, 3599.1, 3600, 3614]
+        dto, inferred = self.simulate(timestamps, [3598500], analysis_end_ms=cutoff)
+        self.assertEqual(inferred[-1], 3599)
+        self.assertEqual(dto["reason"], "analysis_end_limit")
+        self.assertEqual(dto["sampling"]["maxSourceSeconds"], 3599)
+        self.assertEqual(dto["sampling"]["lastDecodedTimestampSec"], 3599.1)
+        self.assertTrue(dto["sampling"]["truncated"])
+        self.assertFalse(dto["sampling"]["reachedDecoderEnd"])
+        self.assertEqual(timestamps[-1], 3614)  # Physical input timeline is not rewritten.
+
+    def test_lower_logical_cap_crops_baseline_and_bursts(self):
+        dto, inferred = self.simulate([i / 10 for i in range(20)], [1000], analysis_end_ms=750)
+        self.assertEqual(inferred, [0, 0.3, 0.4, 0.5, 0.6, 0.7])
+        self.assertEqual(dto["sampling"]["sampledBaselineFrames"], 2)
+        self.assertEqual(dto["sampling"]["sampledBurstFrames"], 5)
+        self.assertEqual(dto["sampling"]["lastDecodedTimestampSec"], 0.8)
+        self.assertEqual(dto["sampling"]["analysisEndMs"], 750)
+        self.assertEqual((dto["status"], dto["reason"]), ("partial", "analysis_end_limit"))
+
+    def test_zero_window_never_reads_media_or_model_and_never_infers_frame_zero(self):
+        with patch.object(worker.Path, "is_file", side_effect=AssertionError("zero window must not read assets")):
+            dto = worker.analyze("/not-read.mp4", "front", "/not-read.task", scored_hit_times_ms=[0], analysis_end_ms=0)
+        self.assertEqual((dto["status"], dto["reason"]), ("unavailable", "empty_analysis_window"))
+        self.assertIsNone(dto["modelVersion"])
+        self.assertEqual(dto["sampling"]["sampledFrames"], 0)
+        self.assertEqual(dto["sampling"]["decodedFrames"], 0)
+        self.assertEqual(dto["sampling"]["maxSourceTargetFrames"], 0)
+        self.assertIsNone(dto["sampling"]["firstTimestampSec"])
+        self.assertIsNone(dto["sampling"]["lastDecodedTimestampSec"])
+        self.assertEqual(dto["sampling"]["stopReason"], "analysis_end_limit")
+        self.assertTrue(dto["sampling"]["truncated"])
+        self.assertFalse(dto["sampling"]["reachedDecoderEnd"])
+
+    def test_invalid_cutoffs_fail_before_any_asset_access(self):
+        for value in (-1, 3600000.1, float("inf"), float("nan"), "1000", False, {}, []):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                worker.analyze("/not-read.mp4", "front", "/not-read.task", analysis_end_ms=value)
+
+    def test_positive_window_with_no_native_frame_keeps_honest_decode_metadata(self):
+        dto, inferred = self.simulate([0.2, 0.4], [0], analysis_end_ms=100)
+        self.assertEqual(inferred, [])
+        self.assertEqual((dto["status"], dto["reason"]), ("unavailable", "analysis_end_limit"))
+        self.assertEqual(dto["sampling"]["decodedFrames"], 1)
+        self.assertEqual(dto["sampling"]["lastDecodedTimestampSec"], 0.2)
+        self.assertIsNone(dto["sampling"]["lastTimestampSec"])
+        self.assertTrue(dto["sampling"]["truncated"])
+
+    def test_absent_and_explicit_hard_cap_never_extend_into_capture_grace(self):
+        for cutoff, reason in ((None, "duration_limit"), (3600000, "analysis_end_limit")):
+            dto, inferred = self.simulate([0, 3599, 3600, 3600.1, 3615], analysis_end_ms=cutoff)
+            self.assertLessEqual(max(inferred), 3600)
+            self.assertEqual(dto["sampling"]["maxSourceSeconds"], 3600)
+            self.assertEqual(dto["reason"], reason)
+            self.assertTrue(dto["sampling"]["truncated"])
+
 
 if __name__ == "__main__":
     unittest.main()
