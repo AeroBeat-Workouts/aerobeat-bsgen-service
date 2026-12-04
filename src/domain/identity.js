@@ -28,7 +28,7 @@ import { normalizeMusicalVariants } from "./musical-variants.js";
  * @typedef {{provider: Provider, mapId: string}} MapRef
  */
 
-/** Existing recipe fields; musicalVariants is a conversion-only selector below. */
+/** Recipe fields; musicalVariants binds selection to the existing generation queue identity. */
 export const RECIPE_FIELDS = Object.freeze([
   "bsgenVersion",
   "weightsHash",
@@ -41,8 +41,8 @@ export const RECIPE_FIELDS = Object.freeze([
   "seed",
   "modes",
   "musicalAnalysisVersion",
+  "musicalVariants",
 ]);
-export const CONVERSION_RECIPE_FIELDS = Object.freeze(["musicalVariants"]);
 
 /**
  * @typedef {object} Recipe
@@ -155,6 +155,7 @@ export function normalizeRecipe(input) {
  * @param {Recipe} recipe
  */
 export function generatorFingerprint(recipe) {
+  const musicalVariants = normalizeMusicalVariants(recipe.musicalVariants);
   return hashValue({
     bsgenVersion: recipe.bsgenVersion,
     weightsHash: recipe.weightsHash,
@@ -168,6 +169,9 @@ export function generatorFingerprint(recipe) {
     // Historical recipes must hash exactly as before. New analysis needs a fresh
     // intermediate, not a conversion of cached raw charts lacking audio analysis.
     ...(recipe.musicalAnalysisVersion == null ? {} : { musicalAnalysisVersion: recipe.musicalAnalysisVersion }),
+    // Queue deduplication uses this intermediate: distinct selections must not
+    // join the first selection's job. Unselected historical hashes stay exact.
+    ...(musicalVariants ? { musicalVariants } : {}),
   });
 }
 
@@ -175,17 +179,15 @@ export function generatorFingerprint(recipe) {
  * Fingerprint the conversion half. Separate so a converter change does not need a
  * regeneration pass.
  *
- * `modes` retains the existing conversion identity. musicalVariants adds the
- * complete opt-in selection here only, leaving the analyzed intermediate reusable.
- * @param {{converterVersion: string, profileHash: string, modes?: string[], musicalVariants?: import("./musical-variants.js").MusicalVariants|null}} input
+ * `modes` retains the existing conversion identity. Selection belongs only to
+ * generation identity; converter-only upgrades can reuse that selected raw recipe.
+ * @param {{converterVersion: string, profileHash: string, modes?: string[]}} input
  */
 export function converterFingerprint(input) {
-  const musicalVariants = normalizeMusicalVariants(input.musicalVariants);
   return hashValue({
     converterVersion: input.converterVersion,
     profileHash: input.profileHash,
     modes: [...(input.modes ?? [])].sort(),
-    ...(musicalVariants ? { musicalVariants } : {}),
   });
 }
 
