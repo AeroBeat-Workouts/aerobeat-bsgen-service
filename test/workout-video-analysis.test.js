@@ -58,6 +58,42 @@ test("execFile preserves arguments literally and forwards optional flags", async
   });
 });
 
+test("optional trusted analysis cutoff forwards one scalar without changing the wall budget", async () => {
+  const source = `const args = process.argv.slice(2); console.log(JSON.stringify({ ...${JSON.stringify(ready())}, args }));`;
+  await withWorker(source, async (analyzer) => {
+    const baseArgs = ['--media-path', input.mediaPath, '--view', 'front', '--model-path', '/private/model path.task', '--max-wall-seconds', '7315'];
+    for (const payload of [input, { ...input, analysisEndMs: undefined }]) {
+      assert.deepEqual((await analyzer.analyze(payload)).args, baseArgs);
+    }
+    // Full session, camera starting one second late, lower cap, empty window, fractional milliseconds.
+    for (const analysisEndMs of [3600000, 3599000, 1500, 0, 1500.5]) {
+      assert.deepEqual((await analyzer.analyze({ ...input, analysisEndMs })).args,
+        [...baseArgs, '--analysis-end-ms', String(analysisEndMs)]);
+    }
+  });
+});
+
+test("invalid analysis cutoffs throw before configuration checks or spawning", async () => {
+  const badValues = [null, '1500', '', NaN, Infinity, -Infinity, -1, -0.1, 3600001, 3600000.1, true, false, {}, [], 1n, new Number(1500)];
+  await withWorker("require('node:fs').writeFileSync(require('node:path').join(__dirname, 'spawned'), 'yes');", async (analyzer, dir) => {
+    for (const analysisEndMs of badValues) {
+      for (const target of [analyzer, createWorkoutVideoAnalyzer()]) {
+        await assert.rejects(() => target.analyze({ ...input, analysisEndMs }), TypeError);
+      }
+    }
+    await assert.rejects(access(join(dir, 'spawned')), { code: 'ENOENT' });
+  });
+});
+
+test("zero cutoff preserves the worker empty-analysis-window DTO", async () => {
+  const dto = ready({ status: 'unavailable', reason: 'empty_analysis_window', sampling: {
+    sampledFrames: 0, decodedFrames: 0, truncated: true, stopReason: 'analysis_end_limit', reachedEof: false,
+  } });
+  await withWorker(`require('node:assert/strict').equal(process.argv.at(-1), '0'); console.log(${JSON.stringify(JSON.stringify(dto))});`, async (analyzer) => {
+    assert.deepEqual(await analyzer.analyze({ ...input, analysisEndMs: 0 }), dto);
+  });
+});
+
 test("valid ready, partial, unavailable and insufficient_visibility DTOs pass through unchanged", async () => {
   for (const status of ["ready", "partial", "unavailable", "insufficient_visibility"]) {
     const dto = ready({ status, reason: "fixture_reason" });
@@ -99,7 +135,7 @@ const eventWorker = `
   assert.equal(path.dirname(path.dirname(eventPath)), os.tmpdir());
   assert.equal(fs.statSync(eventPath).mode & 0o777, 0o600);
   assert.equal(fs.statSync(path.dirname(eventPath)).mode & 0o777, 0o700);
-  assert.equal(args.length, 10); // No individual hit times in argv.
+  assert.equal(args.length, args.includes('--analysis-end-ms') ? 12 : 10); // No individual hit times in argv.
   const times = JSON.parse(fs.readFileSync(eventPath, 'utf8'));
   fs.writeFileSync(path.join(__dirname, 'event-path'), eventPath);
 `;
@@ -119,6 +155,22 @@ test("scored-hit arrays retain order and finite out-of-range values in a private
     assert.deepEqual(await analyzer.analyze({ ...input, scoredHitTimesMs: times }), ready());
     await assertEventsRemoved(dir);
     assert.deepEqual(times, [3600001, -125, 12.5, 12.5, Number.MAX_VALUE, -Number.MAX_VALUE]);
+  });
+});
+
+test("analysis cutoff coexists with private event-file transport and cleanup", async () => {
+  const times = [0, 1000, 2000, 3599000];
+  await withWorker(eventWorker + `
+    assert.deepEqual(times, ${JSON.stringify(times)});
+    assert.equal(args.filter(arg => arg === '--analysis-end-ms').length, 1);
+    console.log(JSON.stringify({ ...${JSON.stringify(ready())}, cutoff: args[args.indexOf('--analysis-end-ms') + 1] }));
+  `, async (analyzer, dir) => {
+    for (const analysisEndMs of [1500, 0]) {
+      const result = await analyzer.analyze({ ...input, analysisEndMs, scoredHitTimesMs: times });
+      assert.equal(result.status, 'ready');
+      assert.equal(result.cutoff, String(analysisEndMs));
+      await assertEventsRemoved(dir);
+    }
   });
 });
 
