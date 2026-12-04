@@ -1,6 +1,10 @@
 # Long private recording storage-pipeline benchmark
 
-Status: running actual sequential storage benchmark; parent freeze released22:58 ET.
+Status: complete,2026-12-04. Actual paired job43 exited0 before restart; parent independently read its result after restart. Bead7qhs6.4 completion evidence delivered by Lead2; actual-identity closure was refused by its Derrick Barra claim, so Coordinator43415 owns administrative closure. No force/reclaim/impersonation. Product/image stayed frozen.
+
+Final paired result:1227.976s complete storage pipeline, two sequential models530.741/495.211s, finalizers12.875/57.866s. Each view18001 unique samples/54002 decoded/endpoint1800.000s. Pre/post-model byte-identical playback, deletion/revoked GET404 and cleanup passed. Honest100ms raw-tail analysis_end_limit; no resource-prefix cap. Actual one-view model506.081s/finalize18.870s and full logical DTO retained; post-model playback assertion was not reached, so no complete one-view pipeline elapsed is claimed. Full table, measured RSS/cgroup distinction, strict contracts and Runtime6364 handoff are in `.backend2-integration/docs/recording-runtime-handoff-2026-12-03.md`, pushed92bea26. Actual private result `.tmp/long-storage-two-view/2-view.json` retained; all owned containers/emulator stopped. No AWS invoice or physical-scoring claim.
+
+The remainder records execution history through23:23 ET, not pending work.
 Owner: Backend2 pose-fixture worker. Assembly Bead: aerobeat-web-assembly-7qhs6.4.
 Parent: .backend2-integration/.plans/2026-12-03-recording-processor.md.
 
