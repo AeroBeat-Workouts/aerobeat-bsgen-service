@@ -29,7 +29,7 @@ Runtime owner6364 requested representative CPU cold/warm timing, peak memory and
 
 ## Active QA host
 
-Ghost workerfd9 retains managed jobbash-15 at127.0.0.1:19455 forac7 client5285. Launcherdd4b597 uses actual87ddd handler/local private stores. Each Bearer is verified through live normal GETme, whitelisted to the two approved fixtures with real tiers. Actual profiles copied read-only; normal LOCAL Friends request+accept established the pair. No live age/tier/profile/Friends mutation. Real fixture HTTP create/upload/publish/paid read/Free denial/withdraw passed. Keep server untilac7 finishes; then ask its owner to stop it. Temporary LOCAL unlink/restore and paid-owned Free-consumer denial are approved QA steps, never live tier changes.
+The earlier workerfd9 jobbash-15 no longer listens (ac7 observed ECONNREFUSED). ac7 now owns restarting the same reviewed launcher at127.0.0.1:19455 and stopping his managed instance after client5285 QA; do not start a competing server. Launcherdd4b597 uses actual87ddd handler/local private stores. Each Bearer is verified through live normal GETme, whitelisted to the two approved fixtures with real tiers. Actual profiles copied read-only; normal LOCAL Friends request+accept established the pair. No live age/tier/profile/Friends mutation. Real fixture HTTP create/upload/publish/paid read/Free denial/withdraw passed. Keep server untilac7 finishes; then ask its owner to stop it. Temporary LOCAL unlink/restore and paid-owned Free-consumer denial are approved QA steps, never live tier changes.
 
 ## Evidence and resume point
 
