@@ -1,0 +1,35 @@
+# Wire configured knee planner v2 into the existing generator hook
+
+Status: QUEUED, not implemented or deployed.
+Bead: aerobeat-web-assembly-aqda6.
+Owner: API Lead6364, under Coordinator43415.
+Order: execute AFTER the recording cost-test milestone in9bpmg. That milestone currently waits on human IAM decision9i5rc. Do not start this implementation ahead of it.
+
+## Current decision and dependencies
+
+Coordinator assigned this slice December4,01:31 ET. Reuse the generator hook already delivered by BackendLead2 in service61a4dc6/62e9561. Do not create a second planner, endpoint, cache or sidecar. Phase durations come from trusted configuration, not request input or guessed defaults. VR LeadC19 supplies initial prepareMs/holdMs/descentMs/recoveryMs and owns tuning; values have been requested and are pending.
+
+No new recipe deployment or default activation until the paired client is ready. C19 owns resolved_content_event v3 composition, selected package/chart binding, calibrated upper-body reach and distinct knee score identity. Modifier owner06f3 owns Seated/One-handed/mirror consumption. Runtime integration4672642 follows0.1.3. Source transport tests are not installed gameplay or tuning acceptance.
+
+## Source and pick order
+
+Authoritative contract and ordered history: `/home/derrick/.dsh/projects/aerobeat/.mixed-sidecar-authoring/.plans/2026-12-04-musical-knee-phases.md`.
+
+- Existing annotation pin52ec2fec, then authoring transport261303a and content6a33554.
+- Authoring knee planner8919a38a40227df573649605552d26002ece2953; content v2 boundary regression5c5a7c3727c643f2c7dc780d0ba7784cc4b4d8ff.
+- Prefer coherent frozen branch history. Selective authoring picks require0f5a5a0+d8fa227 before8919a38; keep the source owner's documented transport history intact.
+- At execution, compose with the then-current service without dropping accepted DMCA/Friends/Ghosts/achievements/recording behavior. Do not deploy standalone61a4dc6 over the coherent service.
+
+## Small implementation slice
+
+1. Claim aqda6 after the cost test. Read the existing generator composition, configuration and paired authoring/content contract. Record C19's actual initial durations before baking.
+2. Call the existing public bakeMusicalKneePlan export with analysis, durationMs, exact hand profile, configured durations and REAL complete occupied-hand intervals. Global transitions occupy both hands. Existing chartSeconds includes lead once: never offset, beat-snap or move drop contact again. No analyzed evidence yields no cues; unsafe/out-of-song candidates are omitted.
+3. Return explicit annotation schemaVersion2/plannerVersion2.0.0 through the existing transport. Preserve v1 exactly, strict song-package v6 and normal package/audio identity. Keep the existing policy/fingerprint separation; configuration changes must be observed through the normal hook, not a second cache.
+4. Run focused service-hook regressions and the affected real producer/consumer roundtrip: all requested hand profiles, four configured phases/contact timing, full prepare-through-recovery reservations, actual occupied windows, no-drop/unsafe omission, and tuning changes. Functional/backend scope has screenshot N/A. Source checks do not prove physical reach, acoustic quality or installed play.
+5. Update the service README and source-owner handoff with configuration, pins and verified boundaries. Commit/push explicit owned changes; close only the completed source slice. Keep recipe deployment gated on paired-client readiness.
+
+## Fixed behavior boundaries
+
+Actions remain knee_drop_left/right at calibrated_upper_reach. Singleton endpoints follow that hand; both-hand plans alternate accepted cues starting left. Seated uses the SAME normal calibrated upper reach. One-handed behavior retains deliberate hold/path. DROP/IGNORE old leg-knee/9–10 charts; no compatibility or leg fallback. No new runtime cue UI, authoredBeat field, old-release pin changes, new media/model generation or public/paid deployment is authorized by this queued source task.
+
+Next executable step now: finish the earlier recording cost test after its human permission decision. Only planning/input collection for this queue item has happened.
