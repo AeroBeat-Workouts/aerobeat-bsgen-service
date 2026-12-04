@@ -2,7 +2,7 @@
 import math
 import statistics
 
-METRIC_VERSION = "modest2d-v1"
+METRIC_VERSION = "modest2d-v2"
 JOINTS = {"leftShoulder": 11, "rightShoulder": 12, "leftElbow": 13,
           "rightElbow": 14, "leftWrist": 15, "rightWrist": 16,
           "leftHip": 23, "rightHip": 24, "leftKnee": 25,
