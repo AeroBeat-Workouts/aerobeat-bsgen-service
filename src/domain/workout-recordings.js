@@ -36,12 +36,24 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
     ...(s.startAtMs ? { startAtMs: s.startAtMs } : {}), ...(s.endAtMs ? { stopAtMs: s.endAtMs, reason: s.reason } : {}),
     replacesId: s.replacesId ?? null, reservedSlot: s.reservedSlot ?? null,
     cameras: Object.values(s.devices).filter((d) => d.role !== "player" && !d.removed).map((d) => ({ deviceId: d.id, role: d.role, ready: d.ready && now() - d.seenAt <= s.limits.heartbeatMs })), ...extra });
-  const allKeys = (s) => Object.values(s.devices).flatMap((d) => [...Object.values(d.chunks ?? {}).map((c) => c.key), ...(d.videoKey ? [d.videoKey] : [])]);
+  function queueCleanup(state, s, includeVideo = false) {
+    for (const d of Object.values(s.devices)) {
+      for (const c of Object.values(d.chunks ?? {})) {
+        state.cleanup.push(c.key);
+        if (c.putExpiresAt > now()) {
+          state.cleanupTiming ??= {};
+          const timing = state.cleanupTiming[c.key] ??= { putExpiresAt: 0, retryAfter: 0 };
+          timing.putExpiresAt = Math.max(timing.putExpiresAt, c.putExpiresAt + 1000);
+        }
+      }
+      if (includeVideo && d.videoKey) state.cleanup.push(d.videoKey);
+    }
+  }
   const discard = (state, s) => {
-    const keys = allKeys(s); const id = s.id, version = s.version + 1;
+    queueCleanup(state, s, true); const id = s.id, version = s.version + 1;
     for (const field of Object.keys(s)) delete s[field];
     Object.assign(s, { id, version, deleted: true, state: "ended", devices: {} });
-    state.slots = state.slots.filter((slot) => slot !== id); state.cleanup.push(...keys);
+    state.slots = state.slots.filter((slot) => slot !== id);
   };
   const commitIfComplete = (state, s) => {
     if (s.committed || s.state !== "ended" || !s.expectedDevices?.every((id) => s.devices[id].finalized || s.devices[id].removed) || !s.expectedDevices.some((id) => s.devices[id].finalized)) return;
@@ -49,7 +61,7 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
     if (old && !old.deleted && !old.replaced) { discard(state, old); old.replaced = true; }
     state.slots = state.slots.filter((id) => id !== s.replacesId); state.slots.push(s.id);
     s.committed = true; s.feedbackState = "partial"; // Saved media; no analysis worker configured.
-    state.cleanup.push(...Object.values(s.devices).flatMap((d) => Object.values(d.chunks).map((c) => c.key)));
+    queueCleanup(state, s);
   };
   async function clean(a) {
     await store.transact(a, async (state) => {
@@ -64,7 +76,7 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
         }
         if (!s.committed && now() > s.expiresAt) discard(state, s);
       }
-      return [...new Set(state.cleanup)];
+      return [...new Set(state.cleanup)].filter(key => !(state.cleanupTiming?.[key]?.retryAfter > now()));
     }).then(async (keys) => {
       // Remote side effects must not run inside a retried S3 CAS callback.
       const removed = new Set(); let revocationFailed = false;
@@ -73,7 +85,15 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
         catch { revocationFailed = true; continue; }
         try { await media.delete(key); removed.add(key); } catch { /* Retain cleanup intent. */ }
       }
-      if (removed.size) await store.transact(a, async (state) => { state.cleanup = state.cleanup.filter(key => !removed.has(key)); });
+      if (removed.size) await store.transact(a, async (state) => {
+        state.cleanup = state.cleanup.filter(key => {
+          if (!removed.has(key)) return true;
+          const timing = state.cleanupTiming?.[key];
+          if (timing?.putExpiresAt > now()) { timing.retryAfter = timing.putExpiresAt; return true; }
+          if (state.cleanupTiming) delete state.cleanupTiming[key];
+          return false;
+        });
+      });
       if (revocationFailed) throw new ServiceError("compute_unavailable", "Private recording access revocation needs retry");
     });
   }
@@ -117,7 +137,7 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
     durationSec: Math.max(0, ...Object.values(s.devices).map((d) => (d.durationMs ?? 0) / 1000)),
     cameraCount: Object.values(s.devices).filter((d) => d.finalized && d.videoKey).length,
     views: Object.values(s.devices).filter((d) => d.role !== "player").map((d) => ({ view: d.role, state: d.finalized ? (d.partial ? "partial" : "complete") : d.removed ? "missing" : "uploading", offsetMs: d.offsetMs ?? null, alignment: d.alignment ?? "unknown" })),
-    analysis: combinedAnalysis(s), comparisons: s.comparisons ?? [],
+    analysis: combinedAnalysis(s), comparisons: s.comparisons ?? [], comparisonContext: s.comparisonContext ?? null,
     retryable: !s.committed && now() < s.expiresAt });
 
   return {
@@ -225,6 +245,7 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
         }
         d.lastUploadAt = now();
         const signed = await media.presignPut(c.key, c.byteSize, c.mimeType);
+        if (media.revokesOutstandingPuts !== true) c.putExpiresAt = Math.max(c.putExpiresAt ?? 0, signed.expiresAt);
         return { ...signed, objectRef: c.objectRef, index: c.index, limits: s.limits };
       });
     },

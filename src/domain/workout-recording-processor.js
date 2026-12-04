@@ -10,17 +10,23 @@ export function createWorkoutRecordingProcessor({ store, media, analyzer, withLo
     throw new TypeError("Video analyzer requires a local private-media reader");
   }
   const recordings = createWorkoutRecordings({ store, media, now });
+  async function cleanupSchedule(athleteId, result) {
+    const state = await store.read(athleteId);
+    const times = state.cleanup.map(key => state.cleanupTiming?.[key]?.retryAfter).filter(time => Number.isFinite(time) && time > now());
+    return times.length ? { ...result, nextCleanupAtMs: Math.min(...times) } : result;
+  }
   return {
     async process({ athleteId, sessionId, deviceId, kind = "finalize" } = {}) {
       if (typeof athleteId !== "string" || !athleteId.length || athleteId.length > 256) throw new TypeError("Invalid recording job");
-      if (kind === "cleanup") { await recordings.sweep(athleteId); return { cleaned: true }; }
+      if (kind === "cleanup") { await recordings.sweep(athleteId); return cleanupSchedule(athleteId, { cleaned: true }); }
       if (kind !== "finalize") throw new TypeError("Invalid recording job");
       for (const value of [sessionId, deviceId]) {
         if (typeof value !== "string" || !value.length || value.length > 256) throw new TypeError("Invalid recording job");
       }
-      return recordings.processFinalization(athleteId, sessionId, deviceId, analyzer
+      const result = await recordings.processFinalization(athleteId, sessionId, deviceId, analyzer
         ? ({ key, view, maxBytes }) => withLocalVideo(key, (mediaPath) => analyzer.analyze({ mediaPath, view }), { maxBytes })
         : undefined);
+      return cleanupSchedule(athleteId, result);
     },
   };
 }

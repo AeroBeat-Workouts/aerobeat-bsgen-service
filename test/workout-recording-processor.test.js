@@ -97,6 +97,28 @@ test("worker failure keeps original chunks for retry but not an unretained final
   }, {}, pendingRuntime(jobs));
 });
 
+test("non-revocable PUT cleanup survives a late write until signed expiry and retries once due", async () => {
+  await fixture(async h => {
+    // Model S3's observed non-revocable grant semantics; local physical I/O is real.
+    h.media.revokesOutstandingPuts = false;
+    const r = await h.save(await h.video());
+    const state = await h.store.read(h.identities.paid.subject);
+    assert.equal(state.cleanup.length, 3);
+    const key = state.cleanup[0];
+    assert.ok(state.cleanupTiming[key].retryAfter > h.now());
+    await h.blobs.put(key, new Uint8Array([42])); // Remote in-flight PUT completes after first deletion.
+    const deferred = await processor(h).process({ kind: "cleanup", athleteId: h.identities.paid.subject });
+    assert.ok(deferred.nextCleanupAtMs > h.now());
+    assert.ok(await h.blobs.get(key), "deferred sweep waits rather than repeatedly deleting every poll");
+    h.advance(301001);
+    assert.deepEqual(await processor(h).process({ kind: "cleanup", athleteId: h.identities.paid.subject }), { cleaned: true });
+    assert.equal(await h.blobs.get(key), null);
+    assert.deepEqual((await h.store.read(h.identities.paid.subject)).cleanup, []);
+    assert.equal((await h.ok("GET", BASE)).slots[0].id, r.id, "cleanup never removes finalized video");
+    assert.equal((await h.ok("GET", BASE)).slots[0].comparisonContext, null, "unknown setup is not invented");
+  });
+});
+
 // An explicitly configured real runtime adds actual model acceptance to the
 // normal runner. Without it these source lifecycle cases make no model claim.
 if (process.env.AEROBEAT_RECORDING_PYTHON && process.env.AEROBEAT_RECORDING_MODEL_PATH && process.env.AEROBEAT_RECORDING_TEST_VIDEO) {
@@ -114,6 +136,8 @@ if (process.env.AEROBEAT_RECORDING_PYTHON && process.env.AEROBEAT_RECORDING_MODE
         assert.equal((await processor(h, { analyzer, withLocalVideo: localVideoReader(h) }).process(jobs.at(-1))).processed, true);
         latest = await h.ok("GET", `${BASE}/${r.id}`);
         assert.equal(latest.analysis.status, "partial");
+        assert.deepEqual(latest.comparisonContext, context);
+        assert.deepEqual((await h.ok("GET", BASE)).slots.at(-1).comparisonContext, context);
         assert.ok(latest.analysis.observations.length > 0, "actual model yielded visible measurements");
         assert.equal(latest.analysis.views[0].sampling.truncated, false);
         assert.equal(latest.analysis.views[0].metrics.hipDrop.value, null, "no invented standing baseline");
