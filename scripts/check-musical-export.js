@@ -1,7 +1,8 @@
 // CPU-only replay of an existing generated archive through the actual service.
 // This runs the real original-PCM analyzer, gate, converter, strip/store/cache path.
 // It does NOT invoke model inference or assert that replay charts match the source.
-// Usage: node scripts/check-musical-export.js AUDIO ZIP BSGEN_ROOT PYTHON VENDOR_ROOT OUT [LEAD] [HISTORICAL_MANIFEST]
+// Usage: node scripts/check-musical-export.js AUDIO ZIP BSGEN_ROOT PYTHON VENDOR_ROOT OUT [LEAD] [HISTORICAL_MANIFEST] [MUSICAL_VARIANTS_JSON]
+// MUSICAL_VARIANTS_JSON is an explicit recipe selection, never a product default.
 // A retained manifest supplies the historical source identity/lead. The caller
 // must pair it with its matching original and charts; this never runs inference.
 import assert from "node:assert/strict";
@@ -16,7 +17,10 @@ import { createLocalQueueStore } from "../src/local/queue-store.js";
 import { createAeroBeatGate } from "../src/pipeline/beatsaver-gate.js";
 import { sha256 } from "../src/pipeline/manifest.js";
 import { MANIFEST_ENTRY } from "../src/client/assemble.js";
-const [audio, zip, bsgenRoot, python, vendorRoot, output, leadInput = "1.75", historicalManifestPath] = process.argv.slice(2);
+import { collectMusicalVariantReservations } from "../src/pipeline/musical-variants.js";
+import { validateMusicalVariantAnnotations } from "@aerobeat/web-content-authoring";
+const [audio, zip, bsgenRoot, python, vendorRoot, output, leadInput = "1.75", historicalManifestPath, musicalVariantsPath] = process.argv.slice(2);
+const musicalVariants = musicalVariantsPath ? JSON.parse(await readFile(musicalVariantsPath, "utf8")) : undefined;
 const historical = historicalManifestPath ? JSON.parse(await readFile(historicalManifestPath, "utf8")) : null;
 if (![audio, zip, bsgenRoot, python, vendorRoot, output].every(Boolean)) throw new Error("required: AUDIO ZIP BSGEN_ROOT PYTHON VENDOR_ROOT OUT [LEAD]");
 const lead = historical?.edits?.leadSeconds ?? Number(leadInput);
@@ -50,7 +54,7 @@ const pipeline = createPipeline({
   workDir: join(out, "work"), converter: { converterVersion: "musical-cpu-replay-v1", profileHash: "default" },
 });
 const ref = { provider: "beatsaver", mapId: historical?.source?.mapId ?? "musical-cpu-replay" };
-const recipe = { bsgenVersion: "archive-replay", weightsHash: "not-inference", stars: [3] };
+const recipe = { bsgenVersion: "archive-replay", weightsHash: "not-inference", stars: [3], ...(musicalVariants ? { musicalVariants } : {}) };
 const result = await pipeline.generate(ref, recipe);
 const bundleBytes = await pipeline.fetchPackage(result.record);
 const bundle = JSON.parse(new TextDecoder().decode(bundleBytes));
@@ -77,7 +81,18 @@ assert.deepEqual(await pipeline.fetchPackage(cached.record), bundleBytes);
 assert.deepEqual(events, ["actual-original-PCM-analysis", "existing-archive-replay-NOT-model-inference"]);
 await writeFile(join(out, "converted.json"), bundleBytes);
 await writeFile(join(out, "audio-manifest.json"), JSON.stringify(manifest, null, 2));
-const summary = { evidence: `actual CPU analyzer and service export; existing archive replay, ${historical ? "matching retained source identity and historical manifest lead" : "controlled lead"}; NOT model inference or installed acceptance`,
+let variantSummary;
+if (musicalVariants) {
+  validateMusicalVariantAnnotations(bundle.musicalVariants);
+  const reservations = collectMusicalVariantReservations(bundle, musicalVariants);
+  variantSummary = { schema: bundle.musicalVariants.schema, plannerVersion: bundle.musicalVariants.plannerVersion,
+    policy: musicalVariants.policy, lateJudgementMs: musicalVariants.lateJudgementMs,
+    reservationCount: reservations.occupiedIntervalsMs.length, chartBindings: bundle.musicalVariants.chartBindings.length,
+    plans: bundle.musicalVariants.plans.map((plan) => ({ variant: plan.variant, safeCuts: plan.transitions.length })),
+    note: "Explicit replay TEST policy, not approved gameplay defaults; zero safe cuts is honest omission" };
+  await writeFile(join(out, "musical-variants.json"), JSON.stringify(bundle.musicalVariants, null, 2));
+}
+const summary = { ...(variantSummary ? { musicalVariants: variantSummary } : {}), evidence: `actual CPU analyzer and service export; existing archive replay, ${historical ? "matching retained source identity and historical manifest lead" : "controlled lead"}; NOT model inference or installed acceptance`,
   events, alignedPoints, timing: analysis.timing, sections: analysis.sections.length, drops: analysis.drops.length,
   firstDrop: analysis.drops[0] ?? null, record: result.record, cacheHit: cached.skipped,
   noSongInRaw: true, manifestPath: join(out, "audio-manifest.json") };

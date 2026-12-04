@@ -10,6 +10,8 @@ import { suite, test, expectCode } from "../scripts/run-tests.js";
 import { writeFakePackage } from "./helpers/fake-package.js";
 import { createPipeline } from "../src/pipeline/generate.js";
 import { alignMusicalAnalysis } from "../src/pipeline/musical-analysis.js";
+import { collectMusicalVariantReservations } from "../src/pipeline/musical-variants.js";
+import { bakeMusicalVariantPlan, validateMusicalVariantAnnotations, deriveBeatSaberSpawnTiming, validateAuthoredPackage } from "@aerobeat/web-content-authoring";
 import { createLocalBlobStore } from "../src/local/blob-store.js";
 import { createLocalCatalogStore } from "../src/local/catalog-store.js";
 import { createLocalQueueStore } from "../src/local/queue-store.js";
@@ -23,6 +25,11 @@ const original = () => ({ schema: "bsgen.musical-analysis", schemaVersion: 1,
   energy: { bins: [{ start: point(0), end: point(8), rmsRelative: 0.5 }] } });
 const recipe = { bsgenVersion: "1.5.3", weightsHash: "a".repeat(64), stars: [3] };
 const ref = { provider: "beatsaver", mapId: "musical-fixture" };
+// Explicit TEST policy only, not product defaults or physical-play acceptance.
+const selected = () => ({ version: "1.0.0", variants: ["mixed", "ninety", "full-circle"],
+  policy: { cueLeadMs: 500, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 },
+  lateJudgementMs: 1000, activityIntervalsMs: [] });
+const emptyEvidence = () => ({ ...original(), sections: [], drops: [] });
 
 async function harness(gate = createPermissiveGate()) {
   const root = await mkdtemp(join(tmpdir(), "aerobeat-musical-"));
@@ -128,4 +135,112 @@ test("alignment does not mutate source and refuses already shifted analysis", as
   const shifted = alignMusicalAnalysis(source, { leadSeconds: 1.75 });
   assert.equal(source.drops[0].chartSeconds, 4);
   assert.throws(() => alignMusicalAnalysis(shifted, { leadSeconds: 1.75 }), /unshifted/);
+});
+
+suite("opt-in strict musical variant export");
+test("selected plans use existing storage/cache, preserve chart hashes and survive converter-only replay", async () => {
+  const h = await harness();
+  h.deps.compute.analyzeAudio = async () => { h.events.push("analyze-original"); return emptyEvidence(); };
+  try {
+    const unselected = await h.pipeline.generate(ref, recipe);
+    const oldBytes = await h.pipeline.fetchPackage(unselected.record);
+    const old = JSON.parse(new TextDecoder().decode(oldBytes));
+    assert.equal(old.musicalVariants, undefined);
+    const request = { ...recipe, musicalVariants: selected() };
+    const first = await h.pipeline.generate(ref, request);
+    assert.notEqual(first.record.intermediateKey, unselected.record.intermediateKey);
+    assert.deepEqual(first.record.recipe.musicalVariants, request.musicalVariants);
+    const bytes = await h.pipeline.fetchPackage(first.record);
+    const bundle = JSON.parse(new TextDecoder().decode(bytes));
+    assert.deepEqual(bundle.packages, old.packages, "opt-in annotation must not rewrite any chart or strict package");
+    assert.equal(validateMusicalVariantAnnotations(bundle.musicalVariants), bundle.musicalVariants);
+    assert.deepEqual(bundle.musicalVariants.plans.map((p) => [p.variant, p.transitions.length]), [["mixed", 0], ["ninety", 0], ["full-circle", 0]]);
+    for (const entry of bundle.packages) {
+      const validation = await validateAuthoredPackage(entry.package);
+      assert.equal(validation.valid, true); assert.equal(validation.packageHash, entry.packageHash);
+      const binding = bundle.musicalVariants.chartBindings.find((b) => b.packageId === entry.packageId);
+      assert.equal(binding.packageHash, entry.packageHash);
+      assert.deepEqual(binding.chartIds, entry.package.charts.map((c) => c.chartId).sort());
+    }
+    const raw = unzipSync(await h.deps.blobs.get(first.record.rawChartsKey));
+    assert.ok(!raw[bundle.songFilename]);
+    assert.equal((await h.pipeline.lookup(ref, request)).record.chartKey, first.record.chartKey);
+    assert.equal((await h.pipeline.generate(ref, request)).skipped, true);
+    assert.deepEqual(await h.pipeline.fetchPackage(first.record), bytes);
+    assert.deepEqual(await h.pipeline.fetchPackage(unselected.record), oldBytes, "unselected historical bytes stay unchanged");
+    const eventCount = h.events.length;
+    const upgraded = createPipeline({ ...h.deps, converter: { converterVersion: "fixture-v2", profileHash: "p" } });
+    const again = await upgraded.generate(ref, request);
+    assert.equal(again.reconverted, true);
+    const rebaked = JSON.parse(new TextDecoder().decode(await upgraded.fetchPackage(again.record)));
+    assert.deepEqual(rebaked.musicalVariants, bundle.musicalVariants);
+    assert.equal(h.events.length, eventCount, "converter-only replay must not reanalyze or run models");
+    assert.deepEqual(again.record.recipe.musicalVariants, request.musicalVariants);
+  } finally { await rm(h.root, { recursive: true, force: true }); }
+});
+
+test("different cold selections cannot join another selection's queue result", async () => {
+  const h = await harness();
+  h.deps.compute.analyzeAudio = async () => emptyEvidence();
+  try {
+    const a = { ...recipe, musicalVariants: { ...selected(), variants: ["mixed"] } };
+    const b = { ...recipe, musicalVariants: { ...selected(), variants: ["ninety"] } };
+    const qa = await h.pipeline.submit(ref, a), qb = await h.pipeline.submit(ref, b);
+    assert.notEqual(qa.jobId, qb.jobId); assert.notEqual(qa.chartKey, qb.chartKey);
+    assert.equal((await h.pipeline.processNext()).ok, true);
+    assert.equal((await h.pipeline.processNext()).ok, true);
+    for (const [job, variant] of [[qa, "mixed"], [qb, "ninety"]]) {
+      const status = await h.pipeline.jobStatus(job.jobId);
+      assert.equal(status.state, "done"); assert.equal(status.record.chartKey, job.chartKey);
+      const bundle = JSON.parse(new TextDecoder().decode(await h.pipeline.fetchPackage(status.record)));
+      assert.deepEqual(bundle.musicalVariants.plans.map((p) => p.variant), [variant]);
+    }
+  } finally { await rm(h.root, { recursive: true, force: true }); }
+});
+
+test("canonical reservations include every chart, long activity, approach, late judgement and caller activity", async () => {
+  const timing = { anchorMs: 0, tempoSegments: [{ startBeat: 0, bpm: 120 }, { startBeat: 4, bpm: 60 }],
+    stopSegments: [{ startBeat: 6, durationMs: 500 }], timeSignatureSegments: [{ startBeat: 0, numerator: 4, denominator: 4 }] };
+  const spawnTiming = deriveBeatSaberSpawnTiming(120, 10, 0);
+  const pkg = { packageId: "test-package", source: { spawnTiming }, song: { durationSec: 30, timing }, charts: [
+    { chartId: "flow", beats: [{ start: 2 }] },
+    { chartId: "boxing", beats: [{ start: 4, end: 8 }] },
+    { chartId: "knee", beats: [{ start: 10, end: 11 }] },
+  ] };
+  const bundle = { audioManifest: { sourceDurationSeconds: 30, edits: { leadSeconds: 0 } }, packages: [{ package: pkg, packageHash: `sha256:${"a".repeat(64)}` }] };
+  const selection = { ...selected(), activityIntervalsMs: [{ startMs: 20_000, endMs: 21_000 }] };
+  const input = structuredClone(bundle);
+  const result = collectMusicalVariantReservations(bundle, selection);
+  assert.deepEqual(result.occupiedIntervalsMs, [
+    { startMs: 20_000, endMs: 21_000 }, { startMs: 0, endMs: 2000 },
+    { startMs: 1000, endMs: 7500 }, { startMs: 7500, endMs: 10500 },
+  ]);
+  assert.deepEqual(bundle, input, "reservation collection must not rewrite charts");
+  const analysis = { schema: "bsgen.musical-analysis", schemaVersion: 1, sections: [], drops: [
+    { id: "toy-safe", chartSeconds: 15, strength: 1, confidence: 1, reasons: [] },
+    { id: "toy-unsafe", chartSeconds: 20, strength: 1, confidence: 1, reasons: [] },
+  ] };
+  const plan = bakeMusicalVariantPlan({ ...result, analysis, policy: { ...selection.policy, maximumShiftMs: 0 }, variant: "mixed" });
+  assert.deepEqual(plan.transitions.map((t) => [t.sourceCandidateId, t.cutTimeMs]), [["toy-safe", 15_000]]);
+  assert.deepEqual(plan.transitions[0].state, { mode: "boxing" });
+  const mismatched = structuredClone(bundle); mismatched.packages.push(structuredClone(mismatched.packages[0]));
+  mismatched.packages[1].package.packageId = "another"; mismatched.packages[1].package.song.timing.anchorMs = 1;
+  assert.throws(() => collectMusicalVariantReservations(mismatched, selection), /identical canonical timing/);
+  const missing = structuredClone(bundle); delete missing.packages[0].package.source.spawnTiming;
+  assert.throws(() => collectMusicalVariantReservations(missing, selection), /Spawn timing/);
+  const unknownDuration = structuredClone(bundle); unknownDuration.audioManifest.sourceDurationSeconds = null;
+  unknownDuration.audioManifest.edits.leadSeconds = 1;
+  assert.throws(() => collectMusicalVariantReservations(unknownDuration, selection), /known audio endpoint/);
+});
+
+test("invalid selected evidence and missing explicit policy never publish a selected cache result", async () => {
+  const h = await harness();
+  try {
+    const request = { ...recipe, musicalVariants: selected() };
+    await expectCode(() => h.pipeline.generate(ref, request), "generation_failed"); // intentionally incomplete candidate fixture
+    assert.equal((await h.pipeline.lookup(ref, request)).hit, false);
+    const absent = selected(); delete absent.lateJudgementMs;
+    await expectCode(() => h.pipeline.generate(ref, { ...recipe, musicalVariants: absent }), "invalid_request");
+    await expectCode(() => h.pipeline.generate(ref, { ...request, musicalAnalysisVersion: null }), "invalid_request");
+  } finally { await rm(h.root, { recursive: true, force: true }); }
 });

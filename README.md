@@ -255,6 +255,58 @@ The supplied nonzero lead is a controlled alignment input, not a claimed model l
 Archive replay is not new model inference, a claim that those charts match that
 original, or deployed/installed acceptance. Run only on approved CPU hardware.
 
+## Opt-in Mixed and heading annotations
+
+A recipe may explicitly select `musicalVariants`; omission/null changes no existing
+recipe hash, chart bytes or output fields. Selection requires current baked analysis
+and the following **complete** object (there are no safety-policy defaults):
+
+- `version: "1.0.0"` and nonempty unique `variants`: `mixed`, `ninety`, `full-circle`.
+- `policy`: explicit `cueLeadMs`, `recoveryMs`, `maximumShiftMs`,
+  `minimumSpacingMs`, and positive `beatStep`.
+- `lateJudgementMs`: the complete late judgement/deadline allowance for these charts.
+- `activityIntervalsMs`: all other scheduled activity/preparation/recovery intervals
+  as `{startMs,endMs}` records. Explicit `[]` means there are none.
+
+The full selection uses the existing **generation recipe fingerprint**, so different
+cold selections cannot join the same generation job and receive the wrong plan.
+Changing selection/policy can require regeneration. Converter-only upgrades reuse
+that selected recipe's raw analyzed charts and rebuild its annotations. No second
+cache or default recipe is introduced; legacy stored packages are never relabeled.
+
+The exported converted bundle gains only `musicalVariants`, a closed versioned
+`aerobeat.musical-variants` schemaVersion1 / plannerVersion1.0.0 sidecar annotation.
+It binds every original package hash/chart ID and contains named plans with initial
+state and transitions (source candidate ID/kind, cue/cut milliseconds, canonical
+beat, and Mixed mode or clock heading state). Existing strict v6 song-package fields,
+validators, charts and chart hashes are not extended or loosened. The existing
+converted blob digest includes the annotation. The schema/validator and pure planner
+come from authoring review `review/backend2-mixed-annotations`, based on planner
+`bfb6fef18d6efdbdf33980ba4bacb8b418421805`; see the owning Mixed integration plan
+for exact tested pins.
+
+Generation unions **every** converted chart/difficulty/mode's full visible approach
+(source half-jump reaction time), active start→end and explicit late judgement span,
+including obstacles and knees, plus the supplied activity intervals. Canonical
+piecewise timing maps beats across tempo changes and stops; all difficulties must
+share that timing. No audio lead is added again. Unsafe candidates are omitted, and
+an empty plan is valid. The common endpoint is the earliest authored/audio endpoint.
+Selected output is refused if its original authored package/hash is invalid.
+
+The actual matched304ea CPU/export replay produced five strictly validated package
+bindings and12,585 reservations, with **zero safe cuts in all three plans** under an
+explicit TEST policy (500ms cue/recovery,2000ms shift,8000ms spacing,0.25beat grid,
+1000ms late judgement, no extra activities). These values are not approved gameplay
+defaults. To repeat, supply that explicit selection JSON as the final optional
+argument to `scripts/check-musical-export.js` after the historical manifest argument;
+use a fresh output directory. It additionally writes `musical-variants.json`.
+
+This is generation/export/cache source integration, not new model inference,
+installed gameplay or a runtime consumer. Clients must deliberately consume this
+sidecar; the existing audio-attachment/AEROPKG1 path does not silently add it to strict
+song packages. Production safety policy, runtime selection/cue handling and actual
+Mixed/turning play remain separate owning integration work. No UI was changed.
+
 ## Status
 
 Pre-AWS. Product logic, seams, local implementations, API handler, dev server, and
