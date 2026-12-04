@@ -17,10 +17,15 @@ No new recipe deployment or default activation until the paired client is ready.
 
 Authoritative contract and ordered history: `/home/derrick/.dsh/projects/aerobeat/.mixed-sidecar-authoring/.plans/2026-12-04-musical-knee-phases.md`.
 
+- Latest QUEUED authoring intake: dcdc47089975be97e7f0fbe65c512bb9a171bbf2, pushed review/musical-sidecar-real-store; descendant of4bade49 retaining knee/store source. Directional code df569f5ecb17935d5845b0fd56dda211d1c2b494 implements Derrick/C4's06:53 finish-forward decision. This is pin/contract intake only, not generation/runtime consumption or store/deployment authority.
 - Existing annotation pin52ec2fec, then authoring transport261303a and content6a33554.
 - Authoring knee planner8919a38a40227df573649605552d26002ece2953; content v2 boundary regression5c5a7c3727c643f2c7dc780d0ba7784cc4b4d8ff.
 - Prefer coherent frozen branch history. Selective authoring picks require0f5a5a0+d8fa227 before8919a38; keep the source owner's documented transport history intact.
 - At execution, compose with the then-current service without dropping accepted DMCA/Friends/Ghosts/achievements/recording behavior. Do not deploy standalone61a4dc6 over the coherent service.
+
+Latest directional contract: bakeMusicalVariantPlan retains only complete canonical four-cue ninety-degree excursions or twelve-cue full rotations, ending at12 o'clock. Every directional cut stays STRICTLY before durationMs, even with zero recovery. Omit an unfinished tail; never invent cues, retime contact, force a final reset or cull ordinary notes. Mixed and knee behavior/schema remain unchanged. Source owner reports its job299 relevant planner/annotation/knee/export/check QA and public bake→closed annotations→two-difficulty AEROPKG1 export passed; thirteen synthetic opportunities yield twelve directional cuts ending12 and thirteen Mixed. These are attributed synthetic source results, not fresh music/runtime/device acceptance.
+
+When execution reaches fresh generation, consume the new coherent pin and exercise this finish-forward rule through the existing generator hook/closed export. Cached pre-change outputs do NOT satisfy it. Source plan: `/home/derrick/.dsh/projects/aerobeat/.mixed-real-store-authoring/.plans/2026-12-04-forward-finish.md`. Existing cost-test-first/IAM and paired-client deployment holds are unchanged; no shared-store or artwork publication is enabled by intake.
 
 ## Small implementation slice
 
