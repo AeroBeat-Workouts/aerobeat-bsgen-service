@@ -212,6 +212,139 @@ node scripts/stress.js --corpus /mnt/bsarchive/aerobeat-beatsaver-20261016 \
   --bsgen-root ~/bsgen-gpu/src --vendor-repo ~/aerobeat-web-vendor-beatsaver --count 200
 ```
 
+## Baked musical analysis
+
+Trusted musical recipes explicitly set `musicalAnalysisVersion: "1.0.0"`.
+Ordinary recipes retain the current-main null/unannotated default and exact cache
+identity; source intake does not activate a new default recipe. Opted-in workers require
+`gambit-bsgen` source `261aef3ba8d1fe95ded771258b006e6e90090dcf`
+(`review/shared-musical-analysis`) and its existing Python environment with NumPy
+and SoundFile. The service invokes the pure `bsgen/musical_analysis.py` module
+without importing generator models. No generator source changes are needed.
+
+`compute.analyzeAudio({audioPath, outDir})` reads the original, native-rate float32
+PCM and averages channels before `compute.run`. It does not pad, resample or change
+gain. After generation, the service parses the same lead used by the audio manifest
+and exports `audioManifest.musicalAnalysis` in both stored raw and converted output.
+Its schema is `bsgen.musical-analysis`, `schemaVersion: 1`, algorithm `1.0.0`.
+Every event/section/energy boundary has `chartSeconds = sourceSeconds +
+audioManifest.edits.leadSeconds`, applied once. Beats remain null: the service has
+no explicit full chart-time beat map and does not guess one from BPM or offsets.
+Consumers use these baked annotations, not runtime audio re-detection. Acoustic
+sections are not semantic verse/chorus labels; heuristic limitations remain in the
+analyzer record.
+
+The analysis version participates in the **generation** fingerprint. Existing raw
+charts without analysis cannot be reconverted and relabeled as new analysis.
+Explicit `musicalAnalysisVersion: null` retains the exact historical identity;
+old queued payloads without the field remain unannotated. Existing package-by-key
+reads remain byte-for-byte unchanged. Explicit musical lookup targets the selected
+recipe; ordinary default lookup is unchanged. Converter-only changes preserve baked annotations
+without analyzing again. No migration or fabricated annotation is performed.
+The genuine pre-storage intake gate and charts-only storage remain unchanged.
+
+`npm run check` includes focused nonzero-lead generate/export/cache regressions with
+explicit analyzer/model fixtures. For the actual CPU analyzer and export boundary,
+replay an existing generated archive using:
+
+```sh
+node scripts/check-musical-export.js ORIGINAL_AUDIO GENERATED_ZIP BSGEN_ROOT PYTHON VENDOR_ROOT OUTPUT_DIR 1.75
+```
+
+This uses the real analyzer, intake gate, converter, stripped storage and cached
+response, and writes `audio-manifest.json`, `converted.json` and `summary.json`.
+The supplied nonzero lead is a controlled alignment input, not a claimed model log.
+Archive replay is not new model inference, a claim that those charts match that
+original, or deployed/installed acceptance. Run only on approved CPU hardware.
+
+## Opt-in Mixed and heading annotations
+
+A recipe may explicitly select `musicalVariants`; omission/null changes no existing
+recipe hash, chart bytes or output fields. Selection requires current baked analysis
+and the following **complete** object (there are no safety-policy defaults):
+
+- `version: "1.0.0"` and nonempty unique `variants`: `mixed`, `ninety`, `full-circle`.
+- `policy`: explicit `cueLeadMs`, `recoveryMs`, `maximumShiftMs`,
+  `minimumSpacingMs`, and positive `beatStep`.
+- `lateJudgementMs`: the complete late judgement/deadline allowance for these charts.
+- `activityIntervalsMs`: all other scheduled activity/preparation/recovery intervals
+  as `{startMs,endMs}` records. Explicit `[]` means there are none.
+
+The full selection uses the existing **generation recipe fingerprint**, so different
+cold selections cannot join the same generation job and receive the wrong plan.
+Changing selection/policy can require regeneration. Converter-only upgrades reuse
+that selected recipe's raw analyzed charts and rebuild its annotations. No second
+cache or default recipe is introduced; legacy stored packages are never relabeled.
+
+The exported converted bundle gains only `musicalVariants`, a closed versioned
+`aerobeat.musical-variants` schemaVersion1 / plannerVersion1.0.0 sidecar annotation.
+It binds every original package hash/chart ID and contains named plans with initial
+state and transitions (source candidate ID/kind, cue/cut milliseconds, canonical
+beat, and Mixed mode or clock heading state). Existing strict v6 song-package fields,
+validators, charts and chart hashes are not extended or loosened. The existing
+converted blob digest includes the annotation. The coherent producer pin is
+`dcdc47089975be97e7f0fbe65c512bb9a171bbf2` (directional code
+`df569f5ecb17935d5845b0fd56dda211d1c2b494`). Ninety/full-circle retain only complete
+four/twelve-cue cycles ending at12, strictly before the song end even with zero
+recovery. Unfinished tails are omitted; Mixed and ordinary notes are unchanged.
+
+Generation unions **every** converted chart/difficulty/mode's full visible approach
+(source half-jump reaction time), active start→end and explicit late judgement span,
+including obstacles and knees, plus the supplied activity intervals. Canonical
+piecewise timing maps beats across tempo changes and stops; all difficulties must
+share that timing. No audio lead is added again. Unsafe candidates are omitted, and
+an empty plan is valid. The common endpoint is the earliest authored/audio endpoint.
+Selected output is refused if its original authored package/hash is invalid.
+
+The actual matched304ea CPU/export replay produced five strictly validated package
+bindings and12,585 reservations, with **zero safe cuts in all three plans** under an
+explicit TEST policy (500ms cue/recovery,2000ms shift,8000ms spacing,0.25beat grid,
+1000ms late judgement, no extra activities). These values are not approved gameplay
+defaults. To repeat, supply that explicit selection JSON as the final optional
+argument to `scripts/check-musical-export.js` after the historical manifest argument;
+use a fresh output directory. It additionally writes `musical-variants.json`.
+
+### Explicit knee configuration (annotation v2)
+
+Trusted internal callers select `version: "2.0.0"` with the same fields above plus:
+
+```json
+"knees": {
+  "profiles": [["left"], ["left", "right"], ["right"]],
+  "durations": {"prepareMs":2000,"holdMs":600,"descentMs":600,"recoveryMs":800}
+}
+```
+
+These are VR owner C19's provisional DEVICE-TEST values, not measured physical
+acceptance. All profiles and Seated use the same explicit durations and calibrated
+upper reach. There is no Seated timing variant, fallback or HTTP configuration knob.
+Omission keeps v1 exact; v2 without complete explicit configuration is rejected.
+Tuning uses this same hook and existing recipe fingerprint; no second cache exists.
+
+The public `bakeMusicalKneePlan` receives the analyzed contact with lead already
+applied once. It reserves involved hands for the full prepare→hold→descent→recovery
+window. Activity is unioned across every root-bound package/chart/variant/difficulty;
+whole-body activity, caller global intervals and all selected global transitions
+occupy both hands. The planner omits unsafe knees without moving contact or deleting
+ordinary notes. No drop evidence means no knees. Old leg-knee charts are not a source
+of new knee actions.
+
+Output is the existing closed `musicalVariants` schemaVersion2/plannerVersion2.0.0.
+The existing public audio-attachment exporter rebinds final package hashes and writes
+AEROPKG1 metadata v2; strict song-package v6 and ordinary charts stay unchanged.
+Consumer pin `5c5a7c3727c643f2c7dc780d0ba7784cc4b4d8ff` verifies that transport.
+The replay checker now loads/reloads every fresh export through this closed consumer,
+using the matching archive's existing rendered audio (no new audio/model generation).
+
+Fresh approved304ea replay: five packages,12,585 activity spans,284 aligned points,
+0.3s lead once; **zero safe directional cuts and zero knees for all three profiles**.
+This proves fresh music-based bake/export/consumer safe omission, not positive knee
+play or finish-forward motion. Positive cycles/phases/conflicts/tuning are synthetic
+regressions. Frozen dependency pins, commands and retained output boundary are in
+`.plans/2026-12-04-knee-planner-generator-integration.md`. Screenshot N/A (backend).
+No deployment/default recipe activation occurred. Paired-client release hold remains;
+physical tuning and installed gameplay acceptance belong to their existing owners.
+
 ## Status
 
 Pre-AWS. Product logic, seams, local implementations, API handler, dev server, and
