@@ -3,7 +3,7 @@
 Status: QUEUED, not implemented or deployed.
 Bead: aerobeat-web-assembly-aqda6.
 Owner: API Lead6364, under Coordinator43415.
-Order: execute AFTER the recording cost-test milestone in9bpmg. That milestone currently waits on human IAM decision9i5rc. Do not start this implementation ahead of it.
+Order: execute AFTER the recording cost-test milestone in9bpmg. Human IAM dependency9i5rc is resolved. The actual recording cost run continues in its durable user unit from11:11 ET; full results are not yet accepted. Do not start this implementation ahead of that milestone.
 
 ## Current decision and dependencies
 
@@ -25,7 +25,7 @@ Authoritative contract and ordered history: `/home/derrick/.dsh/projects/aerobea
 
 Latest directional contract: bakeMusicalVariantPlan retains only complete canonical four-cue ninety-degree excursions or twelve-cue full rotations, ending at12 o'clock. Every directional cut stays STRICTLY before durationMs, even with zero recovery. Omit an unfinished tail; never invent cues, retime contact, force a final reset or cull ordinary notes. Mixed and knee behavior/schema remain unchanged. Source owner reports its job299 relevant planner/annotation/knee/export/check QA and public bake→closed annotations→two-difficulty AEROPKG1 export passed; thirteen synthetic opportunities yield twelve directional cuts ending12 and thirteen Mixed. These are attributed synthetic source results, not fresh music/runtime/device acceptance.
 
-When execution reaches fresh generation, consume the new coherent pin and exercise this finish-forward rule through the existing generator hook/closed export. Cached pre-change outputs do NOT satisfy it. Source plan: `/home/derrick/.dsh/projects/aerobeat/.mixed-real-store-authoring/.plans/2026-12-04-forward-finish.md`. Existing cost-test-first/IAM and paired-client deployment holds are unchanged; no shared-store or artwork publication is enabled by intake.
+When execution reaches fresh generation, consume the new coherent pin and exercise this finish-forward rule through the existing generator hook/closed export. Cached pre-change outputs do NOT satisfy it. Source plan: `/home/derrick/.dsh/projects/aerobeat/.mixed-real-store-authoring/.plans/2026-12-04-forward-finish.md`. The cost-test-first ordering and paired-client deployment hold remain. Human IAM is resolved, not a current blocker. No shared-store or artwork publication is enabled by intake.
 
 ## Small implementation slice
 
@@ -39,4 +39,4 @@ When execution reaches fresh generation, consume the new coherent pin and exerci
 
 Actions remain knee_drop_left/right at calibrated_upper_reach. Singleton endpoints follow that hand; both-hand plans alternate accepted cues starting left. Seated uses the SAME normal calibrated upper reach. One-handed behavior retains deliberate hold/path. DROP/IGNORE old leg-knee/9–10 charts; no compatibility or leg fallback. No new runtime cue UI, authoredBeat field, old-release pin changes, new media/model generation or public/paid deployment is authorized by this queued source task.
 
-Next executable step now: finish the earlier recording cost test after its human permission decision. Only planning/input collection for this queue item has happened.
+Next executable step: collect the real recording cost result, then claim this queued source slice. Only planning/input collection has happened here: no fresh musical v2/finish-forward generation, new producer/output pin or audio-quality/negative/export handback exists. Cached output and synthetic fixtures do not fill that gap.
