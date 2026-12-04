@@ -1,8 +1,11 @@
 # Close the approved DMCA procedure gaps
 
-Status: executing Derrick's December3 14:25 objective and15:07/15:26 A+C coverage
-choices, relayed by Coordinator43415b9f. Bounded addendum to assembly
-safe-harbor-execution §4; no approval of unrelated Home/pricing or legal eligibility.
+Status: all five installed setup outcomes verified December3 19:06 ET. The
+15-minute read-only watchdog remains an ongoing duty; this is not a shutdown.
+Derrick's14:25 objective and15:07/15:26 A+C choices were relayed by Coordinator43415b9f.
+Bounded addendum to assembly safe-harbor-execution §4; no unrelated Home/pricing
+approval or certification of legal eligibility. Setup Beads kk1j/cp6i are closed;
+ongoing watch Bead aerobeat-web-assembly-6z14i is assigned and in progress.
 Owner: DMCA Lead session-8f8f563e-547b-49b1-ab48-49ff357f5109.
 Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8.
 Parent Bead: aerobeat-web-assembly-kk1j.
@@ -46,7 +49,7 @@ Existing outbound legal emails get stable subject tag [AeroBeat-DMCA]. The form
 currently returns an on-page ID/status receipt, not an outbound email confirmation;
 do not claim an email acknowledgment exists or silently add public email sending.
 
-## Checkpoint — original four verified December3 16:33 ET; C pending
+## Delivery checkpoint — original four16:33 ET; C completed19:06 ET
 - Frozen APIa157c3d/vendor96172dc deployed Active/Successful, template60 and ZIP
   verified by owner; installed guard248/248. Source normal319/319 and HTTP22/22
   passed. Core3014e28 exact protected restore shares due/full-counter/court guards
@@ -68,7 +71,7 @@ do not claim an email acknowledgment exists or silently add public email sending
   ce08e10a00cd2aed1181cf8b290d211b44f6ad945703879b964424c4c8c95b4e;
   all8 policy/privacy assertions true on each. Source11/11 passed. This removes
   the earlier161 deletion-vs-retention contradiction. The original four required
-  installed outcomes are complete; the added C watchdog remains open. Native
+  installed outcomes passed16:33; the added C watchdog passed19:06. The native
   tracker is authoritative. Handler/music ownership remains ForYouc726 and all
   credentialed deployments remain bsgen-owned; no API change needed for C.
 - Actual SES GetAccount readback confirms ProductionAccessEnabled and
@@ -94,10 +97,25 @@ do not claim an email acknowledgment exists or silently add public email sending
   ONLY after Coordinator explicitly confirms that alert was relayed to Derrick;
   use that exact snapshot, never a later poll. Query/alert failure never advances
   state. No email bodies, senders, subjects, mailbox access or legal action.
-- Reader operation is now verified; receiving deployment and human Gmail setup
-  still need their own owner's readiness/owned test. Do not infer receiving success
-  from an empty inbound query. No privilege edits or receiving retries in this
-  read-only monitoring lane. Installer first-start parsing fix4ffc297 is separate.
+- C installed proof is complete: parent read vendor
+  ops/evidence/dmca-inbound-installed-20261203.json. Actual receiving/private Lambda
+  and subdomain MX passed; root MX unchanged. Human-applied IAM authv2/adminv8
+  readback passed. The observed Raw-send permission failure was corrected only on
+  the owned relay role; exact-recipient/sender guards and boundary were retained.
+  Actual Google original.eml worked; Derrick manually confirmed18:48, setup flag
+  OFF read back18:49 and18:57. Published Gambit Gmail filter created18:52; optional
+  AeroBeat Gmail was NOT used for the owned test. One tagged mail accepted18:55:40
+  reached metadata18:55:43.869, ID80419d728d0b4f0daeac3e69b568809d71250be2ddae11c90ff8bd520c62d423.
+  Full stored d has ONLY incomingId/receivedAt, no bodies/attachments.
+- Lead's actual timed poll19:06:02.745 ET independently detected that exact ID.
+  Snapshot .tmp/dmca-watchdog-alert-20261204T000602745Z.json is private0600 in
+  vendor repo. [DMCA-ALERT]008a70a4 reached Coordinator; he explicitly confirmed
+  Derrick knew/pre-cleared this exact fixture. Exact local ack succeeded0web/1mail;
+  state readback contains all3 relayed IDs. Prior2 Google arrivals were also
+  independently alerted, relay-confirmed and acked. Form/protected queue proof is
+  the original143; current live dual Query returns web0, not a separate live
+  nonempty-web-alert claim. Source105 tests cover query/ack branches. Native177510
+  records all required installed outcomes PASS. No extra mainAPI test was run.
 - Coordinator15:53 accepts actual HTTP GET/content assertions for the public
   legal copy; no screenshot strictly required for this non-redesign. No Chip
   claim or browser environment changes are authorized/needed in this lane.
@@ -109,13 +127,15 @@ timely-human-review, copyright-watchdog. Beads/plan link these keys rather than
 copying a live matrix. Capture actual public policy/protected queue when a browser
 slot is available; no redesign/mockup/new dashboard scope exists.
 
-The original four installed outcomes are complete. The reader now works and
-this Lead's15-minute watchdog is armed. Continue silent polling and route only
-new IDs to the Coordinator; wait for confirmed Derrick relay before local ack.
-bsgen must separately provide actual receiving/owned incoming proof before human
-Google/Gmail setup. Keep the same goal open for ongoing monitoring, including
-once setup passes; Coordinator was asked to native-unblock its old permission
-wait. Backend143 and public copy passed; do not repeat those checks.
+All required installed setup outcomes are complete. Setup Beads kk1j/cp6i are
+closed; ongoing Bead6z14i stays in progress in this same Lead and active goal.
+The900-second native timer remains armed. Next operation is the next timer poll,
+not more implementation, proof layers or a repeat of backend143/public copy.
+Empty successful polls are silent. For new IDs, save the exact private snapshot,
+alert Coordinator and wait for explicit confirmed Derrick relay before local ack.
+An explicit exact-owned-fixture preclear also authorizes that fixture's ack only.
+No AWS writes, mailbox bodies/credentials, privilege changes or legal decisions.
+Do not complete the ongoing goal or disarm the timer merely because setup passed.
 
 Use the published registered-agent Gambit Gmail first, optional existing AeroBeat
 Gmail second (vendor docs73b40a3 corrected earlier AeroBeat-only instructions).
