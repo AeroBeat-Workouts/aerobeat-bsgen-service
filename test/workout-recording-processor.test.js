@@ -275,6 +275,23 @@ test("legacy and explicitly empty end events both send baseline [] but preserve 
   }, {}, pendingRuntime(jobs));
 });
 
+test("published busy/configuration/overrun refusals never fake queued or monthly pause", async () => {
+  for (const reason of ["analysis_busy", "analysis_configuration", "analysis_cost_overrun"]) {
+    await fixture(async h => {
+      const saved = await h.save(await h.video());
+      for (const feedback of [saved.feedback, await h.ok("GET", `${BASE}/${saved.id}`)]) {
+        assert.equal(feedback.analysis.status, "unavailable");
+        assert.equal(feedback.analysis.reason, reason);
+        assert.equal(feedback.analysis.message, undefined);
+        assert.equal(feedback.analysis.nextMonthAtMs, undefined);
+        assert.equal(feedback.retryable, true);
+        assert.equal(feedback.cameraCount, 0, "refusal did not assemble a playable camera");
+      }
+      assert.equal((await h.ok("GET", BASE)).slots.length, 0);
+    }, {}, { enqueueFinalization: async () => ({ reason, nextMonthAtMs: Date.parse("2027-01-01T00:00:00Z"), message: "Analysis is paused this month." }) });
+  }
+});
+
 // An explicitly configured real runtime adds actual model acceptance to the
 // normal runner. Without it these source lifecycle cases make no model claim.
 if (process.env.AEROBEAT_RECORDING_PYTHON && process.env.AEROBEAT_RECORDING_MODEL_PATH && process.env.AEROBEAT_RECORDING_TEST_VIDEO) {
