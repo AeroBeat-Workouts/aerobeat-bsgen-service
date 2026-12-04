@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
+import { annotateMusicalVariants } from "./musical-variants.js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { trimPastAudio } from "../domain/chart-sanity.js";
 import { unzipSync, zipSync } from "fflate";
@@ -149,6 +150,7 @@ export function createPipeline(deps) {
           // (the song could never finish, or a difficulty would be empty).
           const sane = trimPastAudio(bundle);
           if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
+          await annotateMusicalVariants(bundle, recipe.musicalVariants);
           const packageKey = `converted/${key}.json.gz`;
           const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
 
@@ -180,7 +182,7 @@ export function createPipeline(deps) {
             createdAt: new Date().toISOString(),
             bsgenVersion: recipe.bsgenVersion,
             // Full recipe, so a stored chart says exactly how it was made.
-            recipe: { bsgenVersion: recipe.bsgenVersion, weightsHash: recipe.weightsHash, stars: recipe.stars, seed: recipe.seed, format: recipe.format, modes: recipe.modes, bpmOverride: recipe.bpmOverride, offsetMs: recipe.offsetMs, musicalAnalysisVersion: recipe.musicalAnalysisVersion ?? null },
+            recipe: { bsgenVersion: recipe.bsgenVersion, weightsHash: recipe.weightsHash, stars: recipe.stars, seed: recipe.seed, format: recipe.format, modes: recipe.modes, bpmOverride: recipe.bpmOverride, offsetMs: recipe.offsetMs, musicalAnalysisVersion: recipe.musicalAnalysisVersion ?? null, ...(recipe.musicalVariants ? { musicalVariants: recipe.musicalVariants } : {}) },
             converterVersion: converter.converterVersion,
             modes: recipe.modes,
             stars: recipe.stars,
@@ -272,6 +274,7 @@ export function createPipeline(deps) {
     // (the song could never finish, or a difficulty would be empty).
     const sane = trimPastAudio(bundle);
     if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
+    await annotateMusicalVariants(bundle, sibling.recipe?.musicalVariants);
     const packageKey = `converted/${key}.json.gz`;
     const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
     const record = {
