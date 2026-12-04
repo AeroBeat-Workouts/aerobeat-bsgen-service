@@ -29,6 +29,20 @@ export function createRecordingAnalysisAdmission({ store, settings, now = Date.n
   const budgetPause = (at) => ({ status: "refused", reason: "monthly_compute_budget", nextMonthAtMs: nextMonth(at), message: "Analysis is paused this month." });
 
   return {
+    /** Read-only start warning, NOT a reservation. Storage errors propagate so
+     * callers can mark analysis unavailable without blocking record capture.
+     * Only CPU analysis jobs belong here; video finalization stays outside. */
+    async preview() {
+      if (!configured) return { status: "refused", reason: "analysis_configuration" };
+      const at = now();
+      const state = (await store.read(PROJECT)).analysisAdmission;
+      if (state?.overrun) return { status: "refused", reason: "analysis_cost_overrun" };
+      if (state?.active) return { status: "refused", reason: "analysis_busy" };
+      const account = state?.months[month(at)];
+      if ((account?.charged ?? 0) + (account?.reserved ?? 0) + reserve > limit) return budgetPause(at);
+      return { status: "available" };
+    },
+
     async admit(ids, submit) {
       const jobKey = recordingAnalysisJobKey(ids);
       if (typeof submit !== "function") throw new Error("Analysis requires one submit callback");
@@ -61,8 +75,9 @@ export function createRecordingAnalysisAdmission({ store, settings, now = Date.n
       return { ...decision, status };
     },
 
-    /** Trusted worker/reconciliation only: billed WALL time includes startup and
-     * assembly. An unknown provider submission must not be settled as zero merely
+    /** Trusted worker/reconciliation only: billed CPU-analysis job WALL time
+     * includes startup/preparation, not separate video finalization.
+     * An unknown provider submission must not be settled as zero merely
      * because its response was lost. Never expose this method as a public knob. */
     async finish(ids, { billedWallSeconds }) {
       const jobKey = recordingAnalysisJobKey(ids);

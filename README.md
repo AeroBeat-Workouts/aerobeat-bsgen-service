@@ -5,18 +5,27 @@
 `createRecordingAnalysisAdmission` in `src/domain/recording-analysis-admission.js`
 reuses the recording store's `read`/`transact` seam under a private project key.
 It adds only `analysisAdmission` to the existing mandatory snapshot collections.
-Worker3 must call it **before** submitting analysis, across every analysis entry
+Worker3 must call it **before** submitting CPU analysis, across every analysis entry
 point, using the same shared project store. This module does not launch workers.
+Root20:47 clarification: **video assembly/finalization is always outside this
+analysis budget**. Capture must still publish, play and replace the oldest recording
+normally when analysis is paused, busy or unavailable.
 
 Trusted factory settings are required: `rateMicrousdPerBilledSecond` (positive
 integer micro-US dollars, conservatively rounded UP for the full configured CPU
 and memory price per billed wall second), `worstCaseBilledSeconds` (positive integer
-maximum including startup, assembly and runtime), and `monthlyLimitMicrousd`
+maximum billed CPU-analysis job wall time, including its startup and preparation), and `monthlyLimitMicrousd`
 (positive integer at most10000000 = $10). There is no default AWS price. Missing or
 invalid settings refuse analysis. Storage and playback are not this compute budget.
 Runtime6364 owns actual pricing, resource limits, enforced wall deadline, global
 configuration, no-idle lifecycle, alarms, deployment and controlled-cost testing.
 
+- Read-only `preview()` supports create/start warnings. It uses only
+  `store.read(PROJECT)`, never reserves, transacts, submits or creates ledger state.
+  It returns `{status:"available"}` or the refusal reasons below, with no rates,
+  spend or ledger fields. Missing settings refuse without reading; storage failure
+  propagates so the caller can mark **analysis only** unavailable, never block
+  recording capture. Availability is not a reservation or future-admission guarantee.
 - `admit({athleteId,sessionId,deviceId}, submit)` derives a canonical job key,
   atomically reserves worst-case cost and the one global slot, then invokes
   `submit({jobKey,deadlineAtMs})` once outside the transaction. The provider must
@@ -33,7 +42,8 @@ configuration, no-idle lifecycle, alarms, deployment and controlled-cost testing
   settings use `analysis_configuration`; a recorded overrun uses
   `analysis_cost_overrun`. No new public settings or endpoint are introduced.
 - Trusted-only `finish(ids,{billedWallSeconds})` charges rounded-up actual billed
-  **wall time**, including startup and assembly, using the reservation's stored
+  **CPU-analysis job wall time**, including its startup/preparation but excluding
+  separate video finalization, using the reservation's stored
   rate. It releases unused reservation and the slot atomically. Repeat completion
   returns the original charge. Actual cost above reservation is retained and
   latches future admission closed for operator review; no automatic reset exists.
@@ -46,7 +56,7 @@ configuration, no-idle lifecycle, alarms, deployment and controlled-cost testing
   clean UTC month rollover restores the budget, unless an overrun is latched.
 
 Focused source check: `node --test test/recording-analysis-admission.test.mjs`.
-These eight cases use the real atomic local file store, including concurrent store
+These eleven cases use the real atomic local file store, including concurrent store
 instances, and a discarded-CAS-attempt wrapper. Run this explicit command alongside
 `npm run check`; the legacy `.test.js` discovery does not select `.test.mjs`.
 No installed, globally deployed cost-cap or actual AWS pricing claim is made.
