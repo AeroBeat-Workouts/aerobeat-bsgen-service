@@ -35,9 +35,10 @@ Evidence and exact commands: service `.tmp/ops6z14i-qa-20261204T1814/REPORT.md`,
 probe.json/navigation.json/legal.json and integration.png/webcam-menu.png/copyright.png.
 Final navigation JSON has a stale click action label; report explicitly records
 that final run used native dwell. No source fix or extra audit is authorized here.
-Next: Coordinator/publisher decide how to reach the rendered app legal location;
-standing watchdog continues. Documentation is this addendum; original five setup
-acceptance rows are unchanged.
+Coordinator14:35 ET accepted closure as PARTIAL and assigned the remaining in-app
+legal-location journey to Integration4672642e. No further QA action remains in this
+Lead. Standing watchdog continues; original five setup acceptance rows are unchanged.
+Results/commands/screenshots reported to Coordinator45555869 and publisher137964c8.
 
 Operations checkpoint: two incoming IDs received17:46:04.901Z and17:49:45.191Z
 were alerted and explicitly confirmed relayed by Coordinator at13:09 ET. Exact
