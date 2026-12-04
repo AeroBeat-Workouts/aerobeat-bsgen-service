@@ -1,10 +1,12 @@
 import { execFile } from "node:child_process";
-import { isAbsolute } from "node:path";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
-const METRIC_VERSION = "modest2d-v1";
+const METRIC_VERSION = "modest2d-v2";
 const defaultScript = fileURLToPath(new URL("../../scripts/analyze-workout-video.py", import.meta.url));
 const validView = (view) => view === "front" || view === "side";
 const localString = (value) => typeof value === "string" && value.trim().length > 0 && !value.includes("\0");
@@ -13,34 +15,56 @@ const unavailable = (view, reason) => ({
 });
 
 /** Runs only an explicitly configured local worker; never installs or downloads one. */
-export function createWorkoutVideoAnalyzer({ python, modelPath, timeoutMs = 120000, scriptPath = defaultScript } = {}) {
+export function createWorkoutVideoAnalyzer({ python, modelPath, timeoutMs = 7320000, scriptPath = defaultScript } = {}) {
   for (const value of [python, modelPath]) {
     if (value !== undefined && value !== null && !localString(value)) throw new TypeError("Invalid worker configuration");
   }
-  if (!localString(scriptPath) || !Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
+  if (!localString(scriptPath) || !Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > 2147483647) {
     throw new TypeError("Invalid worker configuration");
   }
   return {
-    async analyze({ mediaPath, view, mirrored = false, standingBaselineSec } = {}) {
+    async analyze({ mediaPath, view, scoredHitTimesMs, mirrored = false, standingBaselineSec } = {}) {
       if (!localString(mediaPath) || !isAbsolute(mediaPath) || !validView(view) || typeof mirrored !== "boolean" ||
           (standingBaselineSec !== undefined && (typeof standingBaselineSec !== "number" || !Number.isFinite(standingBaselineSec) || standingBaselineSec <= 0))) {
         throw new TypeError("Invalid video analysis arguments");
       }
+      if (scoredHitTimesMs !== undefined) {
+        if (!Array.isArray(scoredHitTimesMs) || scoredHitTimesMs.length > 1000000) {
+          throw new TypeError("Invalid scored-hit times");
+        }
+        // Iterate rather than every(): holes must not silently become JSON nulls.
+        for (const time of scoredHitTimesMs) {
+          if (typeof time !== "number" || !Number.isFinite(time)) throw new TypeError("Invalid scored-hit times");
+        }
+      }
       if (!python || !modelPath) return unavailable(view, "analysis_worker_not_configured");
-      const args = [scriptPath, "--media-path", mediaPath, "--view", view, "--model-path", modelPath];
+      const eventJson = scoredHitTimesMs === undefined ? undefined : JSON.stringify(scoredHitTimesMs);
+      const maxWallSeconds = (timeoutMs - Math.min(5000, timeoutMs / 10)) / 1000;
+      const args = [scriptPath, "--media-path", mediaPath, "--view", view, "--model-path", modelPath,
+        "--max-wall-seconds", String(maxWallSeconds)];
       if (mirrored) args.push("--mirrored");
       if (standingBaselineSec !== undefined) args.push("--standing-baseline-sec", String(standingBaselineSec));
+      let eventDir;
       try {
+        if (eventJson !== undefined) {
+          eventDir = await mkdtemp(join(tmpdir(), "workout-video-events-"));
+          const eventPath = join(eventDir, "scored-hit-times.json");
+          await writeFile(eventPath, eventJson, { mode: 0o600 });
+          args.push("--scored-hit-times-path", eventPath);
+        }
         const { stdout } = await run(python, args, { timeout: timeoutMs, maxBuffer: 1024 * 1024, encoding: "utf8" });
         const result = JSON.parse(stdout);
         if (!result || result.schemaVersion !== 1 || result.metricVersion !== METRIC_VERSION ||
-            !["ready", "partial", "unavailable", "insufficient_visibility"].includes(result.status) || result.view !== view || !Array.isArray(result.observations)) {
+            !["ready", "partial", "unavailable", "insufficient_visibility"].includes(result.status) || result.view !== view || !Array.isArray(result.observations) ||
+            (eventDir && JSON.stringify(result).includes(eventDir))) {
           return unavailable(view, "analysis_worker_failed");
         }
         return result;
       } catch {
-        // Process diagnostics can contain private media paths; never expose them.
+        // Process diagnostics can contain private media/event paths; never expose them.
         return unavailable(view, "analysis_worker_failed");
+      } finally {
+        if (eventDir) await rm(eventDir, { recursive: true, force: true }).catch(() => {});
       }
     },
   };

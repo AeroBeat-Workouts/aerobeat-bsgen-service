@@ -18,40 +18,61 @@ DEFAULT_MODEL = ROOT.parent / ".form-recording-host/dist-integration/assets/medi
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg required to generate silent video")
 class VideoRuntime(unittest.TestCase):
-    def check_video(self, video):
+    def check_video(self, video, decoded_frames=10, sampled_frames=2, scored_hit_times_ms=None):
         model = Path(os.environ.get("AEROBEAT_POSE_MODEL", str(DEFAULT_MODEL)))
         if not model.is_file():
             self.skipTest("existing compiled project task asset not found; set AEROBEAT_POSE_MODEL")
         self.assertGreater(video.stat().st_size, 0)
-        process = subprocess.run([sys.executable, str(ROOT / "scripts/analyze-workout-video.py"),
-                                  "--media-path", str(video), "--view", "front", "--model-path", str(model)],
-                                 check=True, timeout=120, capture_output=True, text=True)
+        args = [sys.executable, str(ROOT / "scripts/analyze-workout-video.py"),
+                "--media-path", str(video), "--view", "front", "--model-path", str(model),
+                "--max-wall-seconds", "3595"]
+        if scored_hit_times_ms is not None:
+            event_path = video.parent / "events.json"
+            event_path.write_text(json.dumps(scored_hit_times_ms))
+            event_path.chmod(0o600)
+            args.extend(["--scored-hit-times-path", str(event_path)])
+        process = subprocess.run(args, check=True, timeout=120, capture_output=True, text=True)
+        self.assertNotIn(str(video), process.stdout)
         dto = json.loads(process.stdout)
         self.assertEqual(dto["schemaVersion"], 1)
-        self.assertEqual(dto["metricVersion"], "modest2d-v1")
+        self.assertEqual(dto["metricVersion"], "modest2d-v2")
         self.assertEqual(dto["view"], "front")
         self.assertEqual(dto["observations"], [])
         if shutil.which("node"):
             # Exercise the actual Node → Python product seam with the same file/runtime.
             module = (ROOT / "src/domain/workout-video-analysis.js").as_uri()
+            analysis_input = {"mediaPath": str(video), "view": "front"}
+            if scored_hit_times_ms is not None:
+                analysis_input["scoredHitTimesMs"] = scored_hit_times_ms
             source = ("import {createWorkoutVideoAnalyzer} from " + json.dumps(module) + ";"
-                      "const worker=createWorkoutVideoAnalyzer(" + json.dumps({"python": sys.executable, "modelPath": str(model)}) + ");"
-                      "console.log(JSON.stringify(await worker.analyze(" + json.dumps({"mediaPath": str(video), "view": "front"}) + ")));" )
+                      "const worker=createWorkoutVideoAnalyzer(" + json.dumps({"python": sys.executable, "modelPath": str(model), "timeoutMs": 3600000}) + ");"
+                      "console.log(JSON.stringify(await worker.analyze(" + json.dumps(analysis_input) + ")));" )
             wrapped = subprocess.run(["node", "--input-type=module", "-e", source], check=True,
                                      timeout=125, capture_output=True, text=True)
             wrapped_dto = json.loads(wrapped.stdout)
             self.assertEqual(wrapped_dto["status"], dto["status"])
             self.assertEqual(wrapped_dto["reason"], dto["reason"])
             self.assertEqual(wrapped_dto["observations"], [])
+            if "sampling" in dto:
+                self.assertEqual(wrapped_dto["sampling"]["sampledFrames"], sampled_frames)
+                self.assertEqual(wrapped_dto["sampling"]["maxWallSeconds"], 3595)
+                self.assertEqual(wrapped_dto["sampling"]["scoredHitEvents"], dto["sampling"]["scoredHitEvents"])
+            self.assertNotIn(str(video), wrapped.stdout)
         if dto["status"] == "unavailable":
             self.assertIn(dto["reason"], ("opencv_unavailable", "mediapipe_unavailable", "mediapipe_initialization_failed"))
             print("Actual video CLI missing-runtime response verified:", dto["reason"])
             self.skipTest("real-model acceptance unavailable: " + dto["reason"])
         self.assertEqual(dto["status"], "insufficient_visibility")
         self.assertEqual(dto["reason"], "no_usable_pose_measurements")
-        self.assertTrue(dto["modelVersion"].startswith("mediapipe-pose-task-sha256:"))
-        self.assertEqual(dto["sampling"]["decodedFrames"], 10)
-        self.assertGreaterEqual(dto["sampling"]["sampledFrames"], 3)
+        self.assertEqual(dto["modelVersion"], "mediapipe-pose-task-sha256:59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a")
+        self.assertEqual(dto["sampling"]["decodedFrames"], decoded_frames)
+        self.assertEqual(dto["sampling"]["sampledFrames"], sampled_frames)
+        self.assertEqual(dto["sampling"]["baselineFps"], 2)
+        self.assertEqual(dto["sampling"]["burstFps"], 10)
+        availability = "unavailable" if scored_hit_times_ms is None else ("provided" if scored_hit_times_ms else "provided_empty")
+        self.assertEqual(dto["sampling"]["scoredHitEvents"], availability)
+        self.assertEqual(dto["sampling"]["maxWallSeconds"], 3595)
+        self.assertTrue(dto["sampling"]["reachedDecoderEnd"])
         self.assertFalse(dto["sampling"]["truncated"])
         self.assertTrue(all(metric["value"] is None for metric in dto["metrics"].values()))
         print("Actual generated", video.suffix, "decode + real model no-pose result; not positive-person/installed acceptance")
@@ -87,6 +108,20 @@ class VideoRuntime(unittest.TestCase):
             self.assertEqual(video.read_bytes(), stream)
             self.check_video(video)
             print("Streaming WebM:", len(fragments), "ordered byte fragments; generated fixture, NOT browser MediaRecorder proof")
+
+    def test_actual_generated_nonblank_baseline_and_scored_hit_burst(self):
+        with tempfile.TemporaryDirectory(prefix="aerobeat-video-analysis-") as directory:
+            video = Path(directory) / "silent-nonblank-pattern.mp4"
+            subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i",
+                            "testsrc2=size=160x120:rate=10:duration=2", "-an", "-c:v", "mpeg4", str(video)],
+                           check=True, timeout=20, capture_output=True)
+            pixels = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(video),
+                                     "-frames:v", "1", "-pix_fmt", "gray", "-f", "rawvideo", "pipe:1"],
+                                    check=True, timeout=20, capture_output=True).stdout
+            self.assertGreater(max(pixels), min(pixels))
+            self.check_video(video, decoded_frames=20, sampled_frames=4, scored_hit_times_ms=[])
+            self.check_video(video, decoded_frames=20, sampled_frames=16, scored_hit_times_ms=[1000])
+            print("Nonblank generated pattern: actual CPU baseline4 vs scored-hit16 inferences; NOT positive-person proof")
 
 
 if __name__ == "__main__":
