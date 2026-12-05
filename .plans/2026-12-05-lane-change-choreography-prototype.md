@@ -1,27 +1,31 @@
 # Local lane-change choreography prototype
 
-Status: APPROVED prototype intent from Derrick08:53, REFINED08:59 through C4. Owner6364; Bead qp96j; consumer71 plays the private result. No default activation/public release/new analysis or spend. Ordinary-note replacement supersedes the earlier empty-gap limitation; knees-first protection remains.
+Status: IMPLEMENTING REAL30° FIRST. Bead qp96j/owner6364, coder f1b; consumer71 owns real in-engine review. Derrick's08:53 intent and08:59 refinement are approved. C4 narrowed the first deliverable09:12 after an actual codec constraint was found. No default activation, new analysis/spend or public song/chart/package hosting.
 
-## Current behavior and timing proposal
+## Current executable slice
 
-- ADJACENT30° steps are normal transitions: no special swings/hooks or forced breath/pivot break. Aim for a complete circuit near halfway, complete the last circuit by about85%, then hold12 for the final15%. End12 strictly before the authored end, never a partial tail.
-- ONLY moves of≥60° get special choreography, warning and pivot grace. Proposed grace:60°1500ms;90°2500ms. New-lane notes must not become visible until grace ends; delaying only hit time is insufficient.
-- FLOW big move: four paired left+right full-body swings, all directed toward the new lane. Current strict grid is4×3; proposed trial rows middle→upper→lower→middle, with the two adjacent turn-side edge cells. Derrick confirmed this mapping09:04 through C4; do not invent finer-grid fields. Put sign display duration, gesture cadence, breath, pivot grace and burst/hold values in one easy-to-change LOCAL prototype config; all timings await Quest tuning.
-- BOXING big move:600ms note-free breath, then the existing hook geometry that rotates toward the new lane. No special choreography for30°.
-- Before EVERY change, inspect the preceding full-body sweep/hook. Never follow an opposite-direction body motion with the turn. Replace/move those offending notes, or move the change. For30° this repairs existing notes, not an added gesture block.
-- A cached pre-drop section gets rapid adjacent changes with2–4ordinary notes per lane, followed by at least8s holding the strong-energy lane. Use actual cached drops/beat timing, not a hand-authored showcase timeline.
-- Replace ordinary notes only in declared choreography/approach/pivot or opposite-motion correction windows. Keep notes elsewhere exact and original audio unchanged. Preserve knees first with every full preparation/contact/recovery window; preserve obstacle/other required body reservations rather than deleting them to force a turn.
+- One private prototype on approved cached6b55: adjacent30° turns with NO special swings/hooks, forced breath or pivot grace. Aim for a complete circuit near halfway, complete the last cycle by about85%, then hold12 for the final15%. End12 strictly before the authored bound.
+- Use actual cached sections/drops/beat timing. Before a suitable drop, cluster adjacent lane changes with2–4ordinary notes per lane, then hold the strong-energy lane at least8s. No hand-authored showcase timeline.
+- NEVER transition immediately after a full-body sweep/hook in the opposite direction. Repair/move the offending existing notes or move the cut. For30° this is a correction to existing notes, not an added special gesture.
+- Ordinary-note REPLACEMENT is explicitly authorized around changes, including visible-approach timing. Preserve original audio and exact notes outside declared replacement windows. Bake knees first; never remove/retime a knee or overlap its full preparation/contact/recovery window. Preserve obstacle/other required whole-body reservations.
+- Keep announcing-sign duration and all applicable cadence/burst/hold values in one simple editable LOCAL prototype config. All timings need actual Quest tuning, not a producer-data comfort claim.
 
-## Approved first step and explicit follow-up
+## Observed format constraint and next slice
 
-C4 approved09:03 TWO private exports on ONE cached6b55 song—30°full-circle/rapid-change variant and90°big-gesture/grace variant. Use the existing closed sequences and formats without default/schema changes. Do not disguise a90°turn as microsteps, relax validators or export an invalid mixed plan.
+The old assumption that the named `ninety` profile emits90°jumps was wrong. Frozen7bf/contentf52 detected sequence is12→1→2→1→12→11→10→11→12; every change is30°. Authored ninety also alternates adjacent11/12. Existing strict state validation rejects a genuine single jump toclock3. Do NOT label either output as90°, use microsteps to fake one, or relax validators.
 
-Derrick ultimately intends ONE timeline mixing30°steps and bigger turns. Current fixed30°cycle/fixedninety formats cannot express that. Follow-up samd3 tracks coordinated producer/consumer contract work after the trial/full-rule review; it does not block this approved first step or authorize that follow-up's implementation. Keep this limitation visible when handing the two exports to71.
+C4 agreed09:12: deliver real30°first. Follow-up samd3 must plan actual≥60°/90° and ONE mixed-angle timeline with71 before its coordinated producer/consumer implementation. Big moves alone get four paired Flow swings or Boxing600ms breath+directional hook, warning and proposed grace60°1500ms/90°2500ms before first visible approach. These big-turn behaviors are NOT demonstrated by the first artifact. No contract work is authorized merely by this prototype plan.
 
-## Execution and acceptance
+## Flow layout candidate — confirmation gate
 
-1. Checkpoint plan; original producer worker f1b implements an isolated LOCAL prototype entry with existing grid/timing/knee/export helpers. Parent owns ledger; child does not use default human CLI identity. No production API/cache/default/shared-link changes or schema expansion.
-2. Use existing approved6b55 cache/input in a new private directory, not old9586/negative outputs. Bake knees first, then music-led turns and mode-specific replacement notes. Recompute normal chart/package hashes and source traces truthfully.
-3. Focused checks: adjacent no-choreography,≥60°gestures/grace, no opposite final motion, exact untouched notes/audio, complete knee/body reservations, pre-drop hold and strict end12. Strict export/load/reload of the ACTUAL prototype must pass. No unrelated403suite or simulated substitute.
-4. Parent reviews data/timing safety and hands71 exact private path/SHA/source pins/turn/drop/replacement counts for real in-engine sign/FOV/play feedback. Data checks are not physical comfort or installed acceptance.
-5. Record results/limitations, commit/push owned source/tests/docs, close this bounded task and archive after delivery. Further design changes remain with C4/Derrick. Old goal717's human hold stays untouched; use Beads/plan/taskwatch.
+Derrick supplied exact1-based4×3cells09:09. Candidate diagram: `design/prototypes/lane-change/flow-swings-grid-v1.png`, SHAa0bf059b2fee6cd2ebe459659b205d1b4f7ccb1d93b3c8dd4c41d9b496b2d558; reproducible draw-flow-swings.py beside it. Left arrows use cells4/5 L-red above8/9 R-blue (vertical pairs4–8,5–9). Right arrows use7/8 R-blue above11/12 L-red (pairs7–11,8–12). Sent toC4 for Derrick confirmation BEFORE coding this new big-Flow mapping. Approval pending; old middle-upper-lower-middle proposal is superseded as a candidate, not silently implemented as the new layout. Diagram is a positional-rule design aid, not a production-screen fidelity or gameplay PASS.
+
+## Delivery and checks
+
+1. Reuse existing authoring/timing/knee/export helpers in an isolated local producer entry. Parent owns plan/ledger; no default API/cache/schema/shared-link changes or edits to frozen dependencies.
+2. Recompute truthful changed-chart/package hashes and source traces. Generate an ACTUAL private AEROPKG, strict inspect/load/reload, and focused tests for adjacent-no-choreography, opposite-motion repair, untouched-note/audio identity, knee/body reservations, pre-drop hold and complete-cycle/end12. No unrelated403suite or synthetic substitute.
+3. Parent reviews actual data/timing and hands71 path/SHA/pins/selection IDs, serialized cue units, config and replacement/turn/drop counts.71 must import the FULL changed package, not reimport originals and attach annotations only. Actual engine sign/FOV/play feedback remains unproven until that run.
+4. C4 separately approved import-only review/lane-change-prototype/ and index button **Play lane-change prototype**09:10. After71's actual review and frozen consumer build, use the sole website publisher; do not host local audio/charts/AEROPKGs. This is not a default release.
+5. Commit/push owned source/tests/docs and safe metadata, close this first slice when delivered, record samd3 as remaining work. Preserve old9586/negative/cache files. Old goal717's human hold remains untouched; use Beads/plan/taskwatch.
+
+Implementation checkpoint: direct coder f1b8ba13-e3f8-4458-b166-d09b117f102c was launch-verified running. Its374c381 checkpoint precedes code. It reports one bounded package-edit/hash/trace helper ef3305f3 (verified by that worker, completed), four focused tests and an actual cached tiny-window validator PASS; this is not the final30°export or installed acceptance. Main coder continues the actual music-led30°planner/CLI/export. No big-turn/schema/frozen-source or71 edits are authorized by that helper.
