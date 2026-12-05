@@ -39,11 +39,14 @@ test('genuine90 reuses canonical candidate timing, preserves closed full excursi
   assert.equal(conflict.transitions[0].cutTimeMs, 20000, 'natural4500 warning conflict omits the10s candidate; never shortens to600');
   assert.ok(conflict.transitions.every((cut) => cut.cutTimeMs - cut.cueTimeMs === 4500));
 });
-test('requested90 and360 require actual complete routes, never empty or partial positive', async () => {
+test('no90 pair or no360 circuit is a valid closed NEGATIVE result, never fatal or partial positive', async () => {
   for (const [lane, count] of [['90', 1], ['360', 11]]) {
-    const b = await bundle(); b.audioManifest.musicalAnalysis = { ...analysis(count), drops: [] };
-    await assert.rejects(() => annotateMusicalVariants(b, selection(lane)), { code: 'generation_failed', message: 'no lane changes available for this song' });
-    assert.equal(b.musicalVariants, undefined);
+    const b = await bundle(), ordinary = structuredClone(b.packages); b.audioManifest.musicalAnalysis = { ...analysis(count), drops: [] };
+    await annotateMusicalVariants(b, selection(lane));
+    assert.equal(b.musicalVariants.schemaVersion, lane === '90' ? 4 : 3);
+    assert.equal(b.musicalVariants.plans[0].variant, lane === '90' ? 'lane-turns' : 'full-circle');
+    assert.deepEqual(b.musicalVariants.plans[0].transitions, []);
+    assert.deepEqual(b.packages, ordinary);
   }
 });
 test('normal full-circle stays v3 twelve30/end12,90 uses v4 actual90; raw ordinary/audio remain exact', async () => {
@@ -102,8 +105,9 @@ test('selected collection includes actual normal sky prelude and native/body spa
   assert.deepEqual(b, before);
 });
 test('actual public export/service storage/content closed load/reload preserve selected90,normal360,joint knees and knee-only carrier', async () => {
-  for (const profile of [selection('90', 'mixed', true), selection('360', 'mixed', true), selection('off', 'flow', true), selection('off', 'boxing', true)]) {
-    const b = await bundle(); await annotateMusicalVariants(b, profile);
+  for (const [profile, count] of [[selection('90', 'mixed', true), 20], [selection('360', 'mixed', true), 20], [selection('off', 'flow', true), 20], [selection('off', 'boxing', true), 20], [selection('360', 'mixed', true), 5]]) {
+    const b = await bundle(); b.audioManifest.musicalAnalysis = analysis(count); await annotateMusicalVariants(b, profile);
+    if (count === 5) { assert.deepEqual(b.musicalVariants.plans.at(-1).transitions, []); assert.ok(b.musicalVariants.plans[0].transitions.length > 0); }
     const song = new TextEncoder().encode('Synthetic local transport bytes, not music');
     const [exported] = await exportConvertedPackages({ bundle: b, song });
     const authoring = createAeroWebContentAuthoringService(), content = createAeroContentRuntime({ persistenceResolver: authoring });

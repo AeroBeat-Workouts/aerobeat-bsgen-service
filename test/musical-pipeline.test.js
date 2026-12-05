@@ -323,7 +323,7 @@ test('actual selected handler/pipeline uses REAL natural baker, then toggles90/3
   h.deps.compute.analyzeAudio = async () => {
     h.events.push('analyze-original');
     const point = chartSeconds => ({ sourceSeconds: chartSeconds, chartSeconds, beat: null });
-    return { ...emptyEvidence(), sections: Array.from({ length: 17 }, (_, index) => ({ id: `selected-${index}`, start: point(10 + index * 10), end: point(11 + index * 10), strength: 1, confidence: 1, reasons: ['energy_change'] })), drops: [{ id: 'selected-knee', ...point(180), strength: 1, confidence: 1, reasons: ['sustained_energy_release'] }] };
+    return { ...emptyEvidence(), sections: Array.from({ length: 16 }, (_, index) => ({ id: `selected-${index}`, start: point(10 + index * 10), end: point(11 + index * 10), strength: 1, confidence: 1, reasons: ['energy_change'] })), drops: [{ id: 'selected-knee', ...point(180), strength: 1, confidence: 1, reasons: ['sustained_energy_release'] }] };
   };
   h.deps.compute.run = async request => {
     h.events.push('generate');
@@ -345,18 +345,27 @@ test('actual selected handler/pipeline uses REAL natural baker, then toggles90/3
     return { packagePath, log: '', elapsedMs: 1, bsgenVersion: '1.5.3' };
   };
   const api = createApi({ pipeline: h.pipeline, options: { inline: false }, resolveIdentity: async token => token === 'local-paid' ? { subject: 'selected-natural-test', tier: 'paid', verified: true } : null });
-  const profiles = [{ profile: 'selected-v1', mode: 'mixed', lane: '90', knees: true }, { profile: 'selected-v1', mode: 'boxing', lane: '360', knees: false }, { profile: 'selected-v1', mode: 'flow', lane: 'off', knees: true }];
+  // First requested selection lacks12 concurrent lane opportunities. Its valid
+  // negative availability must not poison the shared base or the usable profiles.
+  const profiles = [{ profile: 'selected-v1', mode: 'mixed', lane: '360', knees: true }, { profile: 'selected-v1', mode: 'mixed', lane: '90', knees: true }, { profile: 'selected-v1', mode: 'boxing', lane: '360', knees: false }, { profile: 'selected-v1', mode: 'flow', lane: 'off', knees: true }];
   const query = profile => ({ bsgenVersion: recipe.bsgenVersion, weightsHash: recipe.weightsHash, stars: '3', musicalVariants: JSON.stringify(profile) });
   try {
-    const queued = await api.handle({ method: 'POST', path: '/v1/requests', headers: { authorization: 'Bearer local-paid' }, body: { ...ref, recipe: { ...recipe, musicalVariants: profiles[0] } } });
-    assert.equal(queued.status, 202, JSON.stringify(queued));
+    const [queued, joined] = await Promise.all([profiles[0], profiles[2]].map(profile => api.handle({ method: 'POST', path: '/v1/requests', headers: { authorization: 'Bearer local-paid' }, body: { ...ref, recipe: { ...recipe, musicalVariants: profile } } })));
+    assert.equal(queued.status, 202, JSON.stringify(queued)); assert.equal(joined.status, 202, JSON.stringify(joined));
+    assert.equal(queued.body.jobId, joined.body.jobId, 'unavailableA and usableB join ONE analyzed base job');
+    assert.notEqual(queued.body.chartKey, joined.body.chartKey, 'requesting profiles retain own final identities');
     const baseResult = await h.pipeline.processNext(); assert.equal(baseResult.ok, true, JSON.stringify(await h.pipeline.jobStatus(queued.body.jobId)));
     const rawBefore = await h.deps.blobs.get(baseResult.record.rawChartsKey), baseBefore = await h.pipeline.fetchPackage(baseResult.record);
     const packets = [];
     for (const profile of profiles) {
       const status = await api.handle({ method: 'GET', path: `/v1/requests/${queued.body.jobId}`, query: { musicalVariants: JSON.stringify(profile) } });
       assert.equal(status.status, 200, JSON.stringify({ status, profile })); assert.equal(status.body.state, 'done', JSON.stringify(status));
-      if (profile.lane !== 'off') assert.equal(status.body.laneChangesAvailable, true, JSON.stringify(status));
+      assert.deepEqual(status.body.selectedMusicalProfile, profile);
+      if (profile === profiles[0]) assert.equal(status.body.chartKey, queued.body.chartKey);
+      if (profile === profiles[2]) assert.equal(status.body.chartKey, joined.body.chartKey);
+      const unavailable = profile.lane === '360' && profile.mode === 'mixed';
+      if (profile.lane !== 'off') assert.equal(status.body.laneChangesAvailable, !unavailable, JSON.stringify(status));
+      if (unavailable) assert.equal(status.body.message, 'no lane changes available for this song');
       const reply = await api.handle({ method: 'GET', path: `/v1/maps/beatsaver/${ref.mapId}/package`, query: query(profile) });
       assert.equal(reply.status, 200, JSON.stringify(reply));
       const packet = JSON.parse(new TextDecoder().decode(reply.body)); packets.push(packet);
@@ -365,7 +374,13 @@ test('actual selected handler/pipeline uses REAL natural baker, then toggles90/3
       assert.equal(Object.hasOwn(a, 'kneePlans'), profile.knees);
       if (profile.knees) assert.deepEqual(a.kneePlans.map(plan => plan.cues.length), [1, 1, 1], 'real selected handler retains positive full knee profiles');
       if (profile.lane === '90') assert.ok(a.plans.at(-1).transitions.every(cut => cut.cutTimeMs - cut.cueTimeMs === 4500));
-      if (profile.lane === '360') assert.equal(a.plans[0].transitions.length % 12, 0);
+      if (unavailable) {
+        assert.deepEqual(a.plans.at(-1).transitions, []);
+        assert.ok(a.plans[0].transitions.length > 0, 'negative lane preserves real accepted Mixed transitions');
+      } else if (profile.lane === '360') {
+        assert.ok(a.plans[0].transitions.length >= 12);
+        assert.equal(a.plans[0].transitions.length % 12, 0);
+      }
       if (profile.lane === 'off') assert.deepEqual(a.plans[0].transitions, [], 'unselected knee carrier is NOT a360 success');
     }
     assert.deepEqual(h.events, ['analyze-original', 'generate'], 'all selected toggles reuse one analyzed model base');

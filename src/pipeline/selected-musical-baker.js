@@ -16,10 +16,6 @@ export function selectedMusicalConfiguration(selection) {
   };
 }
 
-function unavailable() {
-  throw Object.assign(new Error('no lane changes available for this song'), { code: 'generation_failed' });
-}
-
 /** Use the EXISTING musical candidate/grid/safety planner, then assign genuine
  * 90degree out/return states. No new timing search or mislabeled old ninety.
  * An unmatched trailing opportunity is omitted; no return is manufactured.
@@ -68,7 +64,10 @@ export function bakeSelectedMusicalAnnotations(bundle, selection, configuration,
     const policy = { ...configuration.policy, cueLeadMs: selection.lane === '90' ? 4500 : musicalTransitionCueDurationsMs.turn };
     const input = { analysis: laneAnalysis, timing, durationMs, occupiedIntervalsMs: globalReservations, policy };
     const plan = selection.lane === '90' ? bakeSelectedNinetyPlan(input) : bakeMusicalVariantPlan({ ...input, variant: 'full-circle' });
-    if (!plan.transitions.length) unavailable();
+    // Expected musical no-gap is a VALID negative result, not a failed base job.
+    // Keep a closed empty route and all accepted Mixed/knees. Existing pipeline
+    // selectedMetadata reports false + the exact unavailable message; hosts must
+    // not activate/count this empty route as positive or silently change intent.
     add(plan, selection.lane === '90' ? undefined : policy.cueLeadMs);
   }
   if (!plans.length) {
