@@ -1,5 +1,15 @@
 {
-  "status": "ACTUAL_PAIRED_V4_CLOSED_EXPORT_AND_FOUR_NATIVE_BINDINGS_PASS_SOURCE_LOCAL_BUILT_ONLY",
+  "status": "03C_RENDERED_VISIBLE_GRACE_FAILED_ACTUAL_FLOW1107;HISTORICAL_STRUCTURAL_AND_NOMINAL_SOURCE_CHECKS_ONLY",
+  "renderedGraceFailure": {
+    "bug": "1ggl0",
+    "result": "/home/derrick/.dsh/projects/aerobeat/.mixed-angle-prototype-review-71/qa/20261205T180523Z-3682847/native/result.json",
+    "observedCameraAdmissionMs": 125250.33333333334,
+    "requiredGraceEndMs": 125424.41860465116,
+    "diagnosisCheckpoint": "f93b09f2fefbbb601f9410c757cb6120822397ce",
+    "cause": "Numerical first-visible check omitted actual sky prelude. Current-camera mesh admission disproves it; do not count03c grace/native/public as PASS.",
+    "replacementCandidateSha256": "840b4b1423953dec0261706ae00c5c11615726d500ae6457293a9642bd42e075",
+    "replacementNativeVisibility": "PENDING71 same frozen observer Flow+Boxing; source checks are not native PASS"
+  },
   "bead": "i5uq6 parent6364-owned/ledger READONLY; samd3 approved11:47",
   "pins": {
     "service": "e693482075d3d4f9fb678889625189ae690de567",
@@ -271,7 +281,8 @@
     "canonicalInwardBoxingHooks": true,
     "boxingBreathActuallyNoteFree": true,
     "prepNativeEndStrictlyBeforeCut": true,
-    "bigGraceBeforeFirstVisible": true,
+    "bigGraceBeforeFirstVisible": false,
+    "priorNominalNormalSpawnCheckPassedButWasInsufficient": true,
     "allFourNativeBindings": true,
     "defaultOffV3PackageAnnotationsExactlyR2InMemory": true
   },

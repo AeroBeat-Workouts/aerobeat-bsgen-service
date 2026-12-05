@@ -21,6 +21,9 @@ export const prototypeConfig = {
 export const mixedAnglePrototypeConfig = {
   ...prototypeConfig, bigSignDurationMs: 4500, pairCadenceBeats: 2,
   boxingBreathMs: 600, nativeFinishPaddingMs: 100,
+  // Frozen native presentation's actual unresolved-target hard gate includes
+  // its1000ms sky prelude; normalSpawn C-reaction is NOT first appearance.
+  incomingSkyPreludeLeadMs: 1000,
   graceMs: {30:0,60:1500,90:2500}, clockwiseGroups: [1,2,3], counterclockwiseGroups: [3,2,1],
 };
 const signedStep = (from,to) => ((to-from+540)%360)-180;
@@ -163,6 +166,13 @@ export async function buildLaneChangePrototype(bundle,{config,variant='full-circ
       const cue=cut.timeMs-turnLead(cut,c),graceEnd=cut.timeMs+turnGrace(cut,c),direction=cut.signedAngle>0?'right':'left';
       const reserved={startMs:cue,endMs:graceEnd};if(protectedSpans.some(r=>intersects(r,reserved)))throw new Error('Big-turn preparation/grace overlaps full protected knee/body interval');
       windows.push({chartId:chart.chartId,...reserved,reason:'big-turn-preparation-and-visible-grace'});
+      // Additional incoming-only eligibility conflicts; do NOT extend the whole
+      // warning window or touch preparation/previous contacts/innocent neighbors.
+      for(const [targetIndex,beat] of chart.beats.entries())if(ordinary(beat)&&map(beat.start)>=cut.timeMs){
+        const normal=noteSpan(beat,map,reaction,c.lateJudgementMs).startMs;
+        const earliest=Math.max(0,normal-c.incomingSkyPreludeLeadMs);
+        if(normal>graceEnd&&earliest<graceEnd)windows.push({chartId:chart.chartId,startMs:normal,endMs:normal,targetIndex,turnMs:cut.timeMs,reason:'incoming-sky-prelude-grace-clearance'});
+      }
       const deadline=cut.timeMs-adjacentNativeTiming.minimumNoteLateMs-c.nativeFinishPaddingMs;
       let last=grid(deadline);if(last.timeMs>deadline)last={beat:last.beat-c.beatStep,timeMs:map(last.beat-c.beatStep)};
       let notes,breath=null;

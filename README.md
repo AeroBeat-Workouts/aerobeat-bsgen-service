@@ -456,10 +456,12 @@ The legacy root dependencies cannot supply the newer authored baker and are not 
 v4 test closure. Actual paired snapshots are authoring562bb3d/content2d8f7f5 with
 unchanged contracts/hash/vendor closure, and the SAME562 instance for both readers.
 New private source/dependency snapshots are under `.tmp/lane-turns-v4-*`; no old
-shared link is rewired. The actual6b55 Hard package03c584bb passes strict export,
-inspect, load/reload/audio, nine focused checks and all four source-level native
-bindings on new v4 gameplay7f12630 (product370e4b4). DefaultOFF v3 package+annotations
-are canonically identical to frozen R2 in memory. No old package is regenerated.
+shared link is rewired. The actual6b55 Hard package03c584bb passed strict export,
+inspect, load/reload/audio, nine numerical checks and four source-level native bindings,
+but its rendered-grace claim FAILED actual Flow1107: a current-camera mesh appeared
+174ms before grace ended. The old numerical boundary omitted sky prelude. Do NOT count
+03c grace/native/public as accepted; its packet/evidence stay immutable. DefaultOFF
+v3 package+annotations remain canonically identical to frozen R2 in memory.
 
 The existing music-led anchors are grouped into genuine30/60/90 steps, preserving
 three pre-drop small steps, a complete clockwise circuit and counterclockwise return.
@@ -467,7 +469,9 @@ Big steps alone use configured four Flow pairs (approved inner→outer hand/cell
 or600ms note-free Boxing breath then a hook from the public canonical factory.
 Right turns use hook_left/inward-right; left uses hook_right/inward-left. Warning,
 two-beat pair cadence, native finish margin and1500/2500ms grace are local config.
-Grace is baked before the first incoming visible approach, not scoring immunity.
+Grace targets actual incoming visibility, not scoring immunity. NormalSpawn C-reaction
+alone is NOT first appearance: the frozen renderer can stage an incoming GLB during
+its1000ms sky prelude, and actual camera/mesh bounds decide admission.
 All prep notes must finish their native spans before the cut; full knee/body windows
 remain reserved. Actual native1180ms dense-note limits remain disclosed.
 
@@ -484,8 +488,8 @@ this is not a12-cut requirement or microstep imitation. First return123.924s and
 214.535s are47.8%/82.8% of authored259s, versus45.8%/79.2% of previously decoded
 270.759s; the axes are distinct. Final authored forward hold is44.465s. Seven big
 turns produce28per-chart blocks:56Flow prep notes and21canonical Boxing hooks;
-all last-prep native ends precede cuts and first incoming visible approaches respect
-1500/2500ms grace. Thirty-degree steps have no special block/breath/grace. The real
+all last-prep native ends precede cuts. The original1500/2500ms first-visible assertion
+was disproved by actual camera admission; those requested grace values stay unchanged. Thirty-degree steps have no special block/breath/grace. The real
 101.5s drop retains three ordinary-note small lanes and≥8s energy hold.436notes
 removed/114added/853untouched exact gives967events; audio and all three complete
 68s knee profiles stay exact. Actual obstacle/body count is0. Source/data acceptance
@@ -493,6 +497,31 @@ has screenshot N/A, not physical comfort or assembled/native VR Start acceptance
 Private handoff/result metadata records full selection IDs, pins, config units and
 measured prep/breath/grace/cadence. Legacy zero-breath/grace summary counters apply
 only to adjacent turns; per-big-turn timing is in gestures/config/gestureChecks.
+
+### Visible-grace correction1ggl0
+
+Causal RCA/checkpointf93b09f preceded the patch; see
+`.plans/2026-12-05-mixed-angle-visible-grace-debug.md`. For actual event118,
+normalSpawn125494.186ms passed grace125424.419ms, yet sky prelude began124494.186ms
+and the VALID native camera admitted its real GLB at125250.333ms. The recordedY/Z
+match the frozen sky-offset math. No flat/raw-alpha/culling simulator is acceptance.
+
+The minimal correction adds LOCAL generation-only `incomingSkyPreludeLeadMs:1000`
+from that actual frozen prelude configuration. It selects only incoming ordinary
+notes after big turns whose model hard gate could precede requested grace. It does
+not extend whole warning windows or alter turns/preparation/native judging/knees.
+Before that existing hard gate no unresolved icon is emitted; this is a conservative
+source availability fence independent of guessed camera thresholds, NOT a native PASS.
+
+One same-cache replacement840b4b14 changes ONLY34additional incoming ordinary
+removals:933events/470removed/114unchanged added/819original untouched. Exact14turns,
+angles,cues,all preparation/breath records,knees and audio remain unchanged. Ten
+focused source checks pass (the affected9 plus the actual03c counterexample/existing
+FROZEN assembly target index regression), including all four unchanged SDK bindings.
+Old03c and all old stages remain immutable; the replacement has a NEW private stage
+and package binding.71 must rerun the SAME actual current-camera Flow+Boxing observer
+on the FULL replacement. Rendered visibility/physical comfort remain unproven; no
+observer/camera/threshold/default/schema/audio/model/cache change is made.
 
 ## Status
 
