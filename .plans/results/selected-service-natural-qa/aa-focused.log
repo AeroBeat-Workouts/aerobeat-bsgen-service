@@ -1,0 +1,5 @@
+selected-v1 normal codec: closed v4, canonical binding, 26 negatives, legacy90 rejection and inert v3 knee carrier passed (source-only)
+musical variant annotations: all focused assertions passed
+musical knee annotations: planner outputs, v1/v2 closure, same-reference binding and 163 malformed cases passed
+musical variant export: v1 byte identity, strict v2, binding and two-difficulty rebinding assertions passed
+Content-authoring implemented package surface validation passed.
