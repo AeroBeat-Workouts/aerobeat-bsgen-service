@@ -28,6 +28,10 @@ export function createLocalUsageStore({ root, now = Date.now }) {
   const fresh = (row, t) => ({ day: utcDay(t), cold: row?.day === utcDay(t) ? row.cold : 0, youtube: (row?.youtube ?? []).filter((x) => t - x < 3_600_000) });
 
   return {
+    /** Raw owned usage, including previous-day data. @param {string} subject */
+    async export(subject) { return (await load())[subject] ?? null; },
+    /** @param {string} subject */
+    async remove(subject) { const d = await load(); delete d[subject]; await save(d); },
     /** @param {string} subject */
     async read(subject) {
       const t = now();

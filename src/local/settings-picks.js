@@ -65,6 +65,8 @@ export function createLocalPickStore({ root, now = Date.now }) {
     async list(athleteId) {
       return Object.entries(await f.load()).filter(([k]) => k.startsWith(`${athleteId}|`)).map(([k, v]) => ({ song: k.slice(athleteId.length + 1), addedAt: new Date(v.at).toISOString(), via: v.via }));
     },
+    /** Account removal, including its historical pick counters. @param {string} athleteId */
+    async remove(athleteId) { const d = await f.load(); for (const k of Object.keys(d)) if (k.startsWith(`${athleteId}|`)) delete d[k]; await f.save(d); },
     /** Counted (non-free) picks today. @param {string} athleteId */
     async countedToday(athleteId) {
       const today = day(now());
@@ -114,6 +116,8 @@ export function createLocalActivityStore({ root }) {
     async add(e) { const d = await f.load(); (d.events ??= []).push(e); await f.save(d); },
     /** @param {string} a @param {string} since */
     async recent(a, since) { return ((await f.load()).events ?? []).filter((/** @type {any} */ e) => e.athleteId === a && e.at >= since); },
+    /** @param {string} a */
+    async remove(a) { const d = await f.load(); d.events = (d.events ?? []).filter((e) => e.athleteId !== a); await f.save(d); },
     /** @param {string} since */
     async since(since) { return ((await f.load()).events ?? []).filter((/** @type {any} */ e) => e.at >= since); },
     /** @param {string} w @param {any[]} rows */
@@ -135,6 +139,8 @@ export function createLocalRatingStore({ root }) {
     async get(a) { return (await f.load())[a] ?? null; },
     /** @param {string} a @param {any} rec */
     async put(a, rec) { const d = await f.load(); d[a] = rec; await f.save(d); },
+    /** @param {string} a */
+    async remove(a) { const d = await f.load(); delete d[a]; await f.save(d); },
   };
 }
 
@@ -148,6 +154,8 @@ export function createLocalKv({ root, now = Date.now }) {
     async put(k, v, ttl) { const d = await f.load(); d[k] = { v, exp: now() + ttl * 1000 }; await f.save(d); },
     /** @param {string} k */
     async del(k) { const d = await f.load(); delete d[k]; await f.save(d); },
+    /** Approved device grants only; never export their codes/tokens. @param {string} a */
+    async removeAccount(a) { const d = await f.load(); for (const [k, e] of Object.entries(d)) if (k.startsWith("device#") && e.v?.athleteId === a) { if (e.v.userCode) delete d[`usercode#${e.v.userCode}`]; delete d[k]; } await f.save(d); },
   };
 }
 
@@ -177,7 +185,11 @@ export function createLocalSocialStore({ root }) {
     /** @param {string} pk @param {string} sk */
     async del(pk, sk) { const x = await f.load(); delete x.items?.[pk]?.[sk]; await f.save(x); },
     /** @param {string} pk @param {string} prefix */
-    async query(pk, prefix) { return Object.entries((await f.load()).items?.[pk] ?? {}).filter(([k, v]) => k.startsWith(prefix) && (!v.exp || v.exp * 1000 > Date.now())).map(([sk, v]) => ({ sk, ...v.d, ...(v.exp ? { exp: v.exp } : {}) })); },
+    async query(pk, prefix, { includeExpired = false } = {}) { return Object.entries((await f.load()).items?.[pk] ?? {}).filter(([k, v]) => k.startsWith(prefix) && (includeExpired || !v.exp || v.exp * 1000 > Date.now())).map(([sk, v]) => ({ sk, ...v.d, ...(v.exp ? { exp: v.exp } : {}) })); },
+    /** Include historical reset handles, not only the current profile's keys. @param {string} a */
+    async keysFor(a) { return Object.entries((await f.load()).keys ?? {}).filter(([key, owner]) => { if (owner === a || key.startsWith(`moderation-strike#${a}#`)) return true; if (!key.startsWith("moderation-report#")) return false; const decision = JSON.parse(owner); return decision.target === a || decision.reporter === a; }).map(([key]) => key); },
+    /** @param {string} a */
+    async clearCounters(a) { const d = await f.load(); for (const key of Object.keys(d.counters ?? {})) if (["report", "reacts", "smsstart", "smsday", "look", "req"].some(p => key.startsWith(`${p}#${a}#`))) delete d.counters[key]; await f.save(d); },
     /** All items whose pk starts with prefix (admin lists). @param {string} prefix */
     async scan(prefix) { return Object.entries((await f.load()).items ?? {}).filter(([k]) => k.startsWith(prefix)).flatMap(([pk, m]) => Object.entries(m).map(([sk, v]) => ({ pk, sk, ...v.d }))); },
     /** Count within a window (rate limits). @param {string} k @param {number} ttlSec */
@@ -187,7 +199,7 @@ export function createLocalSocialStore({ root }) {
   // HTTP decisions have the same conditional-claim behavior as the Dynamo store,
   // without losing items or racing the temporary-file rename.
   let tail = Promise.resolve();
-  for (const name of ["putProfile", "deleteProfile", "claim", "release", "put", "putIfAbsent", "del", "bump"]) {
+  for (const name of ["putProfile", "deleteProfile", "claim", "release", "put", "putIfAbsent", "del", "bump", "clearCounters"]) {
     const operation = store[name];
     store[name] = (...args) => {
       const result = tail.then(() => operation(...args));
