@@ -34,6 +34,22 @@ export function createLocalAthleteStore({ root, now = Date.now }) {
         d[a.athleteId] = a; return a;
       });
     },
+    // Called only after the consent domain verifies a current grant. The binding
+    // and privacy defaults are in the same serialized write as the new identity.
+    async createChildByIdentity(identity, { enrollmentId, parentAthleteId } = {}) {
+      if (![identity, enrollmentId, parentAthleteId].every(v => typeof v === "string" && v.trim())) throw Object.assign(new Error("identity, enrollment and parent are required"), { code: "invalid_request" });
+      return mutate(d => {
+        const hit = Object.values(d).find(a => a.identities.includes(identity));
+        if (hit) {
+          if (hit.deleting) throw Object.assign(new Error("account removal is pending"), { code: "unauthenticated" });
+          if (hit.prefs?.childEnrollmentId !== enrollmentId || hit.prefs?.managingParentId !== parentAthleteId) throw Object.assign(new Error("identity already has another account binding"), { code: "input_stale" });
+          return hit;
+        }
+        const t = iso();
+        const a = { athleteId: randomUUID(), tier: "free", identities: [identity], prefs: { childEnrollmentId: enrollmentId, managingParentId: parentAthleteId, captureOptOut: true }, createdAt: t, updatedAt: t };
+        d[a.athleteId] = a; return a;
+      });
+    },
     async get(id) { return (await load())[id] ?? null; },
     async setTier(id, tier) { await update(id, a => { a.tier = tier; }); },
     async setPrefs(id, prefs) { await update(id, a => { a.prefs = { ...(a.prefs ?? {}), ...prefs }; }); },

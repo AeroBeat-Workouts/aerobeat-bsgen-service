@@ -33,6 +33,7 @@
  * Canonical athlete records.
  * @typedef {object} AthleteStore
  * @property {(identity: string, email?: string) => Promise<Athlete>} findOrCreateByIdentity  New athletes start free.
+ * @property {(identity: string, binding: {enrollmentId: string, parentAthleteId: string}) => Promise<Athlete>} createChildByIdentity  After current consent only: atomically create a free private child with prefs.childEnrollmentId, prefs.managingParentId and captureOptOut:true. Exact-binding retries reuse it; ordinary/conflicting/deleting identities never convert.
  * @property {(athleteId: string) => Promise<Athlete | null>} get
  * @property {(athleteId: string, tier: AthleteTier) => Promise<void>} setTier
  * @property {(athleteId: string, prefs: Record<string, unknown>) => Promise<void>} setPrefs  Athlete-controlled settings (e.g. captureOptOut).
@@ -51,6 +52,6 @@
  */
 
 export const ACCOUNT_SEAM_METHODS = Object.freeze({
-  AthleteStore: ["findOrCreateByIdentity", "get", "setTier", "setRoles", "setPrefs", "setBillingRef", "findByEmail"],
+  AthleteStore: ["findOrCreateByIdentity", "createChildByIdentity", "get", "setTier", "setRoles", "setPrefs", "setBillingRef", "findByEmail"],
   BillingProvider: ["checkout", "portal", "interpret"],
 });
