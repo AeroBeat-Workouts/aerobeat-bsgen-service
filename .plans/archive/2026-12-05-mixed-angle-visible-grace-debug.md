@@ -1,6 +1,6 @@
 # Diagnosis: incoming sky-prelude mesh appears before big-turn grace ends
 
-Status: diagnosis complete BEFORE producer edits. Bug1ggl0 is parent6364-owned; worker ledger READ ONLY. Master checkpoint95fa28e and frozen consumer/observer are read-only.03c's rendered-grace claim FAILED; prior numerical PASS is not native acceptance.
+Status: COMPLETE — causal diagnosis was committed before code; corrected840b passed BOTH full actual native modes. Owner71 Flow1131 exit0/5m48.768s(case20261205T185757Z-3702045) and Boxing1134 exit0/5m44.037s(case20261205T190533Z-3710957) verify all14GPU/natural routes/end12/preparation judgments/real score/actual1500-2500msgraces/heldbody/audio/fulltransport/freshnormalrestart/cleanup on unchanged3899/370/562/2d/731/29. Driver-only ordinaryTpose65a53/Boxshadow726 corrections did not change product/data/observer/gates. Parent1ggl0 CLOSED normally; q3rtv/samd3 retain actual public verification. Not physical Quest/original-six approval; failed03c evidence remains failed. Bug1ggl0 is parent6364-owned; worker ledger READ ONLY. Master checkpoint95fa28e and frozen consumer/observer are read-only.03c's rendered-grace claim FAILED; prior numerical PASS is not native acceptance.
 
 ## Exact observed failure
 
