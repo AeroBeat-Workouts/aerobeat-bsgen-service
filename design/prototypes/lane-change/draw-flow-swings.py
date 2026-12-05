@@ -1,7 +1,8 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-OUT = Path(__file__).with_name('flow-swings-grid-v1.png')
+# Derrick corrected LEFT to the mirror of RIGHT at09:36 December5.
+OUT = Path(__file__).with_name('flow-swings-grid-v2.png')
 img = Image.new('RGB', (1360, 720), '#f8fafc')
 d = ImageDraw.Draw(img)
 
@@ -41,10 +42,10 @@ def panel(x, title, notes, pairs, direction):
         d.polygon(((end, cy), (end - direction * 13, cy - 13), (end - direction * 13, cy + 13)), fill='white')
         text(cx - 8, cy + 35, hand, 19, COLORS[hand])
 
-panel(45, 'LEFT SWING  ←', {4: 'L', 5: 'L', 8: 'R', 9: 'R'}, [(4, 8), (5, 9)], -1)
-panel(765, 'RIGHT SWING  →', {7: 'R', 8: 'R', 11: 'L', 12: 'L'}, [(7, 11), (8, 12)], 1)
-text(45, 619, 'Pairs: 4–8 and 5–9; LEFT hand above.', 20)
+panel(45, 'LEFT SWING  ←  (v2)', {5: 'L', 6: 'L', 9: 'R', 10: 'R'}, [(5, 9), (6, 10)], -1)
+panel(765, 'RIGHT SWING  →  (v2)', {7: 'R', 8: 'R', 11: 'L', 12: 'L'}, [(7, 11), (8, 12)], 1)
+text(45, 619, 'Pairs: 5–9 and 6–10; LEFT hand above.', 20)
 text(765, 619, 'Pairs: 7–11 and 8–12; RIGHT hand above.', 20)
-text(45, 665, 'Layout only — not timing, repetitions, gameplay evidence, or approval. Awaiting Derrick confirmation.', 20)
+text(45, 665, 'v2: confirmed mirrored cells, Derrick09:36. Layout only — not timing, repetitions or gameplay evidence.', 20)
 img.save(OUT)
 print(OUT)

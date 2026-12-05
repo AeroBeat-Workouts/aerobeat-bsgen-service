@@ -1,6 +1,10 @@
 # Local lane-change choreography prototype
 
-Status: IMPLEMENTING REAL30° FIRST. Bead qp96j/owner6364, coder f1b; consumer71 owns real in-engine review. Derrick's08:53 intent and08:59 refinement are approved. C4 narrowed the first deliverable09:12 after an actual codec constraint was found. No default activation, new analysis/spend or public song/chart/package hosting.
+Status: R1 exports/loads but FAILS adjacent-note continuity; hqvar correction/R2 is next, not a final playtest-ready delivery. At124273ms the real Flow contact gap grows349ms→2791ms because ordinary warning windows delete full-support notes. Diagnosis is `.plans/2026-12-05-adjacent-turn-pause-debug.md` (checkpoint13be92f). Retain normal30°notes; only explicit opposite-motion/pre-drop edits remain. R1/final-folder packet136515b9 is structurally valid but superseded for acceptance; preserve it unchanged. Bead qp96j/owner6364, correctivebug hqvar/coder f1b; consumer71 owns actual in-engine review after corrected data. Derrick's08:53 intent and08:59 refinement are approved. C4 narrowed the first deliverable09:12 after an actual codec constraint was found. No default activation, new analysis/spend or public song/chart/package hosting.
+
+## Exact native bounds for hqvar — read before R2 bake
+
+Pinned SDK source: `/home/derrick/.dsh/projects/aerobeat/.lane-change-prototype-review-71/build/aerobeat-web-gameplay/src/session-coordinator.js`, configureAuthoredHeadingPlan429–435/authoredEventSpan2605–2621; sibling equipment-pose-collision.js33–50. Consumer71 freshly read default Flow/Boxing/setup timingWindowMs180, speed1. For a resolved ordinary note at C, S=min(C-W,intervalStartTimestampMs??C), E=max(intervalEndTimestampMs??C,C+W,C+1000); equality rejects a cut. This1000ms is REAL native offscreen deadline, but visual approach and the entire warning are NOT required clear. Arc/burst/obstacle actual intervals, guard/bomb native W and full knee phases remain distinct. Keep this native gate; use the smallest native conflict edits or shift cuts, not blanket approach deletion or unsafe overlapping contacts. Report actual residual gaps; truly continuous dense contacts may need later consumer work, not a silent gate change.
 
 ## Current executable slice
 
@@ -16,9 +20,9 @@ The old assumption that the named `ninety` profile emits90°jumps was wrong. Fro
 
 C4 agreed09:12: deliver real30°first. Follow-up samd3 must plan actual≥60°/90° and ONE mixed-angle timeline with71 before its coordinated producer/consumer implementation. Big moves alone get four paired Flow swings or Boxing600ms breath+directional hook, warning and proposed grace60°1500ms/90°2500ms before first visible approach. These big-turn behaviors are NOT demonstrated by the first artifact. No contract work is authorized merely by this prototype plan.
 
-## Flow layout candidate — confirmation gate
+## Confirmed future big-Flow layout — v2
 
-Derrick supplied exact1-based4×3cells09:09. Candidate diagram: `design/prototypes/lane-change/flow-swings-grid-v1.png`, SHAa0bf059b2fee6cd2ebe459659b205d1b4f7ccb1d93b3c8dd4c41d9b496b2d558; reproducible draw-flow-swings.py beside it. Left arrows use cells4/5 L-red above8/9 R-blue (vertical pairs4–8,5–9). Right arrows use7/8 R-blue above11/12 L-red (pairs7–11,8–12). Sent toC4 for Derrick confirmation BEFORE coding this new big-Flow mapping. Approval pending; old middle-upper-lower-middle proposal is superseded as a candidate, not silently implemented as the new layout. Diagram is a positional-rule design aid, not a production-screen fidelity or gameplay PASS.
+Derrick corrected LEFT and confirmed the mirrored layout09:36. Verified diagram `design/prototypes/lane-change/flow-swings-grid-v2.png`, SHAd43db2db4b62f8034dcc20133bc3a3e17735c5395cfbd334b08c165797d83a7e, matches: LEFT cells5/6 L-red above9/10 R-blue, all arrowsLEFT (pairs5–9,6–10); RIGHT cells7/8 R-blue above11/12 L-red, arrowsRIGHT (pairs7–11,8–12). Parent generated and personally opened v2, then sentC4 and71. Treat confirmed per C4's instruction if v2 matches; no extra approval question is needed. v1 LEFT and the older row sequence are rejected/superseded, kept only as history. Apply v2 to the future≥60°contract slice, not ordinary30°notes. Diagram is a positional-rule design aid, not a production-screen fidelity or gameplay PASS.
 
 ## Delivery and checks
 

@@ -24,9 +24,13 @@ None. This is the first genuine prototype build and the first parent cadence com
 
 Load original .tmp/typed-knee-priority-6b55-Hard/converted.json and R1 .tmp/choreography-prototype-6b55-30-r1/converted.json. Compare sorted Flow note contact times around124273.2558ms using createAuthoredBeatToTimelineMs. Inspect other non-burst dense cuts. Add a focused regression ensuring a normal30°cue itself removes no ordinary notes; intentional pre-drop and opposite-motion edits remain explicit. Verify the ACTUAL corrected export, not only a synthetic count or nominal0ms grace.
 
+## Native consumer boundary — new source finding09:40
+
+Consumer71 reports session-coordinator.js authoredEventSpan2605–2621 uses the native active interval plus timingWindow/offscreen late deadline, NOT the full visual approach. configureAuthoredHeadingPlan432–434 rejects a cut inside selected spans. Preserve that existing gate. Parent requested the exact source path/current numeric inputs; do not guess those or claim that keeping every active note across a cut is safe. R2's normal imported Start will check the real binding.
+
 ## Recommended smallest fix
 
-Do not blanket-clear ordinary30°warning/cut windows. Retain the normal stream through adjacent changes. Limit opposite-motion correction to offending notes, or retain unchanged neighbors when using a windowed edit. Preserve pre-drop thinning, canonical timing, full knee/body reservations, audio and exact notes outside edits. Re-export to a NEW R2 directory; keep R1 unchanged. Repeat only affected prototype checks and hand71 the corrected packet for the genuine engine check.
+Remove the generic full-visual-approach/warning clearance. Retain ordinary notes wherever the actual native cut bounds allow; shift the cut or minimally replace actual native conflicts rather than blindly retaining unsafe active spans. Reuse existing timing/bounds, not a new parallel runtime policy. Limit opposite-motion correction to offending notes, or retain unchanged neighbors when using a windowed edit. Preserve pre-drop thinning, full knee/body reservations, audio and exact notes outside edits. Report actual residual contact gaps rather than a nominal zero-grace claim. Re-export to a NEW R2 directory; keep R1 unchanged. Repeat only affected prototype checks and hand71 the corrected packet for genuine normal Start. If the real native bounds prevent the intended little/no break, report that concrete design constraint without weakening the gate.
 
 ## Debugging record
 
