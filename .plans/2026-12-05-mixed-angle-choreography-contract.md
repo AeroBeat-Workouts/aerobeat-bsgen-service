@@ -1,6 +1,10 @@
 # One mixed-angle lane-change timeline
 
-Status: JOINT PRODUCER/CONSUMER PROPOSAL / PLANNING ONLY. samd3; producer6364 + consumer71; Coordinator43415 must give implementation disposition. No new schema, SDK, default, release or paid implementation is authorized yet. Current30°local tasks qp96j/hqvar are closed; import-only publication9hlzi is live, awaiting71's separate PUBLIC receipt.
+Status: APPROVED bounded OPT-IN/default-OFF implementation by Coordinator43415 at11:47. samd3; producer6364 owns authoring/content/producer;71 owns SDK/assembly. Old formats/defaults and the native1180ms floor remain exact. C4 approved the proposed Boxing mapping and is flagging it to Derrick; no extra hold was requested. Current30°local tasks qp96j/hqvar and PUBLIC publication9hlzi are CLOSED after71's actual PUBLIC1030pass; the existing page/package/frozen builds are immutable during v4 work.
+
+Exact coordinated writable sources: `.mixed-engine-authoring` HEAD7bf1625 and `.mixed-engine-content` HEADf52a674, both clean review/mixed-engine-cues branches and exclusive6364writes (71 confirmed no writer). Service canonical mainc3da71c. Authoring/content are REAL Git worktrees, not the non-Git tqu6z frozen exports.71 instead uses NEW `.mixed-angle-v4-gameplay-71` from97216575 and `.mixed-angle-v4-assembly-71` from7ff47f95; old SDK/assembly/R2build/source/dist/evidence stay read-only. Leave467's live canonical-knee donor worktrees untouched.
+
+Implementation subtasks: w9540 paired authoring/content closed codecs; i5uq6 positive music-led producer package. They can proceed in parallel in disjoint repos; actual export waits for paired readers. Parent retains integration/diff/data checks and owns all ledger updates. Every worker reads local README/instructions/status and checkpoints its owning source before code. No new analysis/model/cache writes or default/public update until the actual mixed package/native check.
 
 References: consumer proposal0df01075 at `/home/derrick/.dsh/projects/aerobeat/.mixed-engine-assembly/.plans/2026-12-05-mixed-angle-contract-proposal.md`; completed30°plan `.plans/archive/2026-12-05-lane-change-choreography-prototype.md`; confirmed Flow diagram `design/prototypes/lane-change/flow-swings-grid-v2.png` (d43db2db). Producer read and agrees to the exact shape below; this agreement is not implementation approval.
 
@@ -29,9 +33,15 @@ One actual song timeline mixes adjacent30°steps with real60°/90°turns, in bot
 - Complete a circuit roughly by halfway, face12 for the final stretch and strictly before the authored endpoint. Preserve music-led pre-drop few-note lane bursts followed by an energy-lane hold. Record authored259s versus decoded270.759s separately for this cached song.
 - PRESERVE the real native gate: fresh180ms early/+1000ms late yields at least1180ms point-note spacing. Codec expansion alone does not provide continuous dense30°judging. No gate waiver; any change to that behavior is a separate explicit design decision.
 
-## Executable slices AFTER C4 disposition
+## Fidelity and evidence ownership
 
-1. Assign exact owning writable authoring/content/SDK/producer worktrees and the paired-version checks. No frozen-tree edits or supplier overlays.
+The approved v2 PNG is a positional rule, not a production-screen mockup. Coverage inventory: Flow-big-left and Flow-big-right are rule-covered (exact native hand/cell/arrow pairs and actual rendered screenshots); whole-screen pixel anchors are not applicable because a flat grid diagram is not the unchanged3D renderer. No new art/style/UI is requested and no pixel-golden PASS is inferred from schema data.71 owns actual native/public acceptance rows and screenshot/context evidence; producer codec/data rows have screenshot N/A. Keep71's original-six/current/historical denominators separate and do not overwrite6364's historical API10/10 tracker.
+
+Confirmed seam: content.getMusicalVariants returns normalized annotations; assembly prepareAuthoredTransitionContent passes the SAME selected plan to SDK.71 owns assembly src/authored-transition-timeline.js (per-cut cue/cut and signed-angle compilation); suppliers add no duration translation, extra version parameter or second compiler.
+
+## Execution — C4 approved11:47
+
+1. COMPLETE: exact writable ownership is coordinated with71 and bases/clean branches verified. w9540 codec worker owns ONLY the two supplier worktrees; i5uq6 producer worker owns ONLY service source/CLI/tests. No frozen-tree edits or supplier overlays.
 2. Implement only the agreed opt-in closed shape/selection and existing compiler path. Regress old-version bytes/routes/rejections; check invalid120°/zero jumps, unknown fields, stale-version disguises, unsafe cuts and final12.
 3. Generate one private cached-song package with literal30/60/90 transitions, real replaced notes and native-safe preparation/approach-free grace. Verify actual angles, hands/cells/arrows, cadence, opposite-motion repair, knees, audio and untouched notes.
 4.71 imports the FULL changed package through normal controls and runs real VR Start, left/right big turns, adjacent transitions, real judgements, sign/new-lane visibility, pause/seek/restart/cleanup and final12hold. Capture actual screenshots/results; no schema-only or synthetic physical PASS.
