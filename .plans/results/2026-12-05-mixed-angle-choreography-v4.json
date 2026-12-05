@@ -1,0 +1,359 @@
+{
+  "status": "ACTUAL_PAIRED_V4_CLOSED_EXPORT_AND_FOUR_NATIVE_BINDINGS_PASS_SOURCE_LOCAL_BUILT_ONLY",
+  "bead": "i5uq6 parent6364-owned/ledger READONLY; samd3 approved11:47",
+  "pins": {
+    "service": "e693482075d3d4f9fb678889625189ae690de567",
+    "servicePlanCheckpoint": "479b05c",
+    "authoring": {
+      "commit": "562bb3d0eb90df0360566ea9ae8a07c3caa0fa57",
+      "tree": "4ec12fc13973867e86ac86fa7d91fc4be99c7851"
+    },
+    "content": {
+      "commit": "2d8f7f5b6d695c8f0fa895e8112b4250cd35280a",
+      "tree": "f479122754ce93ea143eafb20f4b346616922305"
+    },
+    "gameplay": {
+      "productCommit": "370e4b4020af102611aa69d8d202d414ce06d94c",
+      "productTree": "1199c00f3a338f3d787972c4e7b2704a1b347a8c",
+      "testedDocHead": "7f12630bc3cb4de1b7609463155fcbb5541fb0e3",
+      "testedTree": "6b0f24f742171423b3904ca9c04c4f63d82c55da",
+      "path": "/home/derrick/.dsh/projects/aerobeat/.mixed-angle-v4-gameplay-71"
+    },
+    "unchangedInputAndClosure": {
+      "service": "23912e058d94cfab169b31f2451b3d863de2d370",
+      "cutFirstReference": "2160a03561bc9f8e94d3d8ae05f5ad202f1c5e49",
+      "authoring": "7bf1625d65e0e8396894aacb64148f811228f94f",
+      "directional": "df569f5ecb17935d5845b0fd56dda211d1c2b494",
+      "content": "f52a6743c6717064afa7eacae32ce9cdf5ded55c",
+      "contracts": "5b6e536edc0a3502beeb77d0b5f6bcab66aa8f1f",
+      "hash": "60de87b9b1b54c852dae79feb1162a7bd8c04fe6",
+      "vendor": "4c5d08d71d261e1eff6d8e26dd8bd1785da603ae",
+      "analyzer": "261aef3ba8d1fe95ded771258b006e6e90090dcf"
+    }
+  },
+  "pairedSingleAuthoringInstance": {
+    "serviceAuthoring": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/lane-turns-v4-frozen/authoring/src/index.js",
+    "contentAuthoring": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/lane-turns-v4-frozen/authoring/src/index.js",
+    "same": true
+  },
+  "output": {
+    "path": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/lane-turns-v4-6b55-attempt1/lane-turns-v4-mixed-angle-6b55-hard.aeropkg",
+    "sha256": "03c584bb69559e1b10e045a0adc5d82954fae0e6ec166b5e91b597821f1add9e",
+    "bytes": 11656295,
+    "packageHash": "sha256:27551465a0d1cd6e65f459897969e6a54a928a6aecebf1c099d115b376a2035d",
+    "strictInspect": "PASS",
+    "closedLoadReload": "PASS"
+  },
+  "config": {
+    "signDurationMs": 600,
+    "turnRecoveryMs": 0,
+    "minimumStepMs": 3200,
+    "maximumCutShiftMs": 2000,
+    "beatStep": 0.25,
+    "firstCircuitFraction": 0.5,
+    "firstCircuitLatestFraction": 0.58,
+    "lastCircuitFraction": 0.85,
+    "sectionPositions": [
+      0,
+      0.5
+    ],
+    "burstSteps": 3,
+    "burstStepBeats": 10,
+    "ordinaryNotesPerLane": 3,
+    "ordinaryCadenceBeats": 1,
+    "ordinaryVisiblePaddingMs": 25,
+    "dropHoldMs": 8000,
+    "graceMs": {
+      "30": 0,
+      "60": 1500,
+      "90": 2500
+    },
+    "lateJudgementMs": 1000,
+    "kneeDurations": {
+      "prepareMs": 2000,
+      "holdMs": 600,
+      "descentMs": 600,
+      "recoveryMs": 800
+    },
+    "bigSignDurationMs": 4500,
+    "pairCadenceBeats": 2,
+    "boxingBreathMs": 600,
+    "nativeFinishPaddingMs": 100,
+    "clockwiseGroups": [
+      1,
+      2,
+      3
+    ],
+    "counterclockwiseGroups": [
+      3,
+      2,
+      1
+    ]
+  },
+  "counts": {
+    "originalEvents": 1289,
+    "prototypeEvents": 967,
+    "removed": 436,
+    "added": 114,
+    "untouchedExact": 853,
+    "protectedExact": 0,
+    "turns": 14,
+    "circuits": 2,
+    "specialGestureBlocks": 28,
+    "adjacentTurns": 7,
+    "bigTurns": 7,
+    "flowPrepNotes": 56,
+    "boxingCanonicalHooks": 21,
+    "oppositeMotionRepairs": 1,
+    "adjacentForcedBreathMs": 0,
+    "adjacentGraceMs": 0,
+    "bigBoxingNoteFreeBreathMs": 600
+  },
+  "signedAngles": [
+    30,
+    60,
+    90,
+    30,
+    30,
+    30,
+    30,
+    60,
+    -90,
+    -60,
+    -30,
+    -90,
+    -60,
+    -30
+  ],
+  "unwrappedRoute": [
+    {
+      "cutTimeMs": 10029.06976744186,
+      "signedAngle": 30,
+      "unwrappedHeading": 30,
+      "circuit": 1
+    },
+    {
+      "cutTimeMs": 30261.627906976744,
+      "signedAngle": 60,
+      "unwrappedHeading": 90,
+      "circuit": 1
+    },
+    {
+      "cutTimeMs": 62267.441860465115,
+      "signedAngle": 90,
+      "unwrappedHeading": 180,
+      "circuit": 1
+    },
+    {
+      "cutTimeMs": 73255.81395348837,
+      "signedAngle": 30,
+      "unwrappedHeading": 210,
+      "circuit": 1
+    },
+    {
+      "cutTimeMs": 91046.51162790698,
+      "signedAngle": 30,
+      "unwrappedHeading": 240,
+      "circuit": 1
+    },
+    {
+      "cutTimeMs": 94534.88372093023,
+      "signedAngle": 30,
+      "unwrappedHeading": 270,
+      "circuit": 1
+    },
+    {
+      "cutTimeMs": 98023.25581395348,
+      "signedAngle": 30,
+      "unwrappedHeading": 300,
+      "circuit": 1
+    },
+    {
+      "cutTimeMs": 123924.41860465116,
+      "signedAngle": 60,
+      "unwrappedHeading": 360,
+      "circuit": 1
+    },
+    {
+      "cutTimeMs": 146598.83720930232,
+      "signedAngle": -90,
+      "unwrappedHeading": 270,
+      "circuit": 2
+    },
+    {
+      "cutTimeMs": 163081.39534883722,
+      "signedAngle": -60,
+      "unwrappedHeading": 210,
+      "circuit": 2
+    },
+    {
+      "cutTimeMs": 172761.62790697673,
+      "signedAngle": -30,
+      "unwrappedHeading": 180,
+      "circuit": 2
+    },
+    {
+      "cutTimeMs": 197529.06976744186,
+      "signedAngle": -90,
+      "unwrappedHeading": 90,
+      "circuit": 2
+    },
+    {
+      "cutTimeMs": 210523.2558139535,
+      "signedAngle": -60,
+      "unwrappedHeading": 30,
+      "circuit": 2
+    },
+    {
+      "cutTimeMs": 214534.88372093023,
+      "signedAngle": -30,
+      "unwrappedHeading": 0,
+      "circuit": 2
+    }
+  ],
+  "timing": {
+    "firstCircuitEndMs": 123924.41860465116,
+    "lastCircuitEndMs": 214534.88372093023,
+    "finalForwardHoldMs": 44465.11627906977,
+    "burst": {
+      "dropId": "drop-0003",
+      "dropTimeMs": 101500,
+      "steps": [
+        {
+          "beat": 261,
+          "timeMs": 91046.51162790698,
+          "id": "prototype-drop-0003-pre-0",
+          "basis": "drop-0003:pre-drop-beat-offset",
+          "requiredBit": 1
+        },
+        {
+          "beat": 271,
+          "timeMs": 94534.88372093023,
+          "id": "prototype-drop-0003-pre-1",
+          "basis": "drop-0003:pre-drop-beat-offset",
+          "requiredBit": 2
+        },
+        {
+          "beat": 281,
+          "timeMs": 98023.25581395348,
+          "id": "prototype-drop-0003-pre-2",
+          "basis": "drop-0003:pre-drop-beat-offset",
+          "requiredBit": 4
+        }
+      ],
+      "holdEndMs": 109500
+    },
+    "authoredEndpointMs": 259000,
+    "decodedReferenceMs": 270759.4375,
+    "decodedReference": "prior71 measured; no newanalysis",
+    "firstCircuitAuthoredFraction": 0.4784726587052168,
+    "lastCircuitAuthoredFraction": 0.828320014366526,
+    "firstCircuitDecodedFraction": 0.45769196357061853,
+    "lastCircuitDecodedFraction": 0.7923449897140897
+  },
+  "nativeGate": {
+    "timingWindowMs": 180,
+    "minimumNoteLateMs": 1000
+  },
+  "nativeMinimumContactGapMs": 1180,
+  "checks": {
+    "outsideWindowsExact": true,
+    "audioExact": true,
+    "kneeProfilesExact": true,
+    "allFullKneeWindowsClear": true,
+    "noBlanketVisualWarningClearing": true,
+    "allNativeCutSpansClear": true,
+    "lastBodyMotionNotOpposite": true,
+    "end12": true,
+    "allSixSignedAngles": true,
+    "genuineUnwrappedTwoCircuits": true,
+    "exactApprovedFlowGeometry": true,
+    "canonicalInwardBoxingHooks": true,
+    "boxingBreathActuallyNoteFree": true,
+    "prepNativeEndStrictlyBeforeCut": true,
+    "bigGraceBeforeFirstVisible": true,
+    "allFourNativeBindings": true,
+    "defaultOffV3PackageAnnotationsExactlyR2InMemory": true
+  },
+  "selection": {
+    "packageId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-songpkg-the-wall-f3bb30361fa0-hard",
+    "songId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-song-the-wall",
+    "sets": [
+      {
+        "setId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-set-the-wall-boxing-collider-hard",
+        "chartId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-chart-the-wall-boxing-collider-hard"
+      },
+      {
+        "setId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-set-the-wall-boxing-collider-knee-hard",
+        "chartId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-chart-the-wall-boxing-collider-knee-hard"
+      },
+      {
+        "setId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-set-the-wall-boxing-collider-vr-hard",
+        "chartId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-chart-the-wall-boxing-collider-vr-hard"
+      },
+      {
+        "setId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-set-the-wall-flow-hard",
+        "chartId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-chart-the-wall-flow-hard"
+      }
+    ],
+    "nativeVariants": [
+      {
+        "variantId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-chart-the-wall-boxing-collider-hard",
+        "chartId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-chart-the-wall-boxing-collider-hard",
+        "rulesetId": "boxing_collider_v1",
+        "status": "pass"
+      },
+      {
+        "variantId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-chart-the-wall-boxing-collider-knee-hard",
+        "chartId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-chart-the-wall-boxing-collider-knee-hard",
+        "rulesetId": "boxing_collider_knee_v1",
+        "status": "pass"
+      },
+      {
+        "variantId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-chart-the-wall-boxing-collider-vr-hard",
+        "chartId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-chart-the-wall-boxing-collider-vr-hard",
+        "rulesetId": "boxing_collider_vr_v1",
+        "status": "pass"
+      },
+      {
+        "variantId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-chart-the-wall-flow-hard",
+        "chartId": "prototype-local-lane-turns-v4-3bb82a0683af-ab-chart-the-wall-flow-hard",
+        "rulesetId": "flow_colliders_v1",
+        "status": "pass"
+      }
+    ]
+  },
+  "units": {
+    "noteStartEnd": "canonical authored BEATS",
+    "beatStepAndPairCadence": "BEATS",
+    "cueTimeMsCutTimeMsWarningsBreathGrace": "SONG-CLOCK milliseconds at speed1; no other-speed physical duration guarantee",
+    "wirePolicy": "fourkeys recoveryMs maximumShiftMs minimumSpacingMs beatStep, NO globalcueLeadMs",
+    "wirePlan": "lane-turns threefields, NOcueDurationMs; sevenexistingcutfields positivepercutlead"
+  },
+  "audioSha256": "beb038528522b98dd48b8d8db456c5258093ac7047dec69590ed2010cf8835af",
+  "actualBodyObstacleCount": 0,
+  "cache": {
+    "path": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/typed-knee-priority-6b55-Hard",
+    "convertedSha256": "81bae03a8d7c6ede6c6ca1d50dae7596613d0ff1d63492b7011e5b5d6af3eb6c",
+    "newAnalysisCalls": 0,
+    "newModelCalls": 0,
+    "cacheWrites": 0
+  },
+  "tests": {
+    "pass": 9,
+    "fail": 0,
+    "skipped": 0,
+    "log": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/lane-turns-v4-focused-native-tests.log",
+    "logSha256": "e9478fd809d0cd421e2f0b812bbd6b390a8c901a94e6ce131bbc49db168d373f",
+    "command": "LANE_TURNS_V4_OUTPUT=/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/lane-turns-v4-6b55-attempt1 LANE_TURNS_V4_GAMEPLAY_SOURCE=/home/derrick/.dsh/projects/aerobeat/.mixed-angle-v4-gameplay-71 node --test .tmp/lane-turns-v4-source/test/turn-gestures.test.mjs .tmp/lane-turns-v4-source/test/mixed-angle-choreography.test.mjs"
+  },
+  "actualCommand": "node .tmp/lane-turns-v4-source/scripts/prototype-lane-change-choreography.mjs /home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/lane-turns-v4-6b55-attempt1 /home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/typed-knee-priority-6b55-Hard --lane-turns-v4",
+  "cwd": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service",
+  "importRequirement": "FULL changed v4AEROPKG/newpackage+variantIDs, not original reimport+annotations-only",
+  "evidenceLevel": "SOURCE/LOCAL-BUILT numerical; screenshot N/A for71 mixed-angle-source-package row. NOT assembledSDKnormalVRStart/renderedgrid/Questphysical/publicPASS.",
+  "scope": "Explicitlocal opt-in only; NO default/API/cache/sharedlink/SDK/source/frozen/R2/old1030/public/Cloud/paid/model changes. Parentmasterplan/design/ledger foreignunchanged.",
+  "privateHandoff": {
+    "path": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/lane-turns-v4-6b55-attempt1/local-v4-handoff.json",
+    "sha256": "e4dbddf33764834d807a78c0cdc9fd78d221fd21f8f224fffa0747a3eb99e53a"
+  }
+}
