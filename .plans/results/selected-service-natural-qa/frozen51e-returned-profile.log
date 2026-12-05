@@ -1,0 +1,17 @@
+QA returned-profile binding {"profile":{"profile":"selected-v1","mode":"mixed","lane":"360","knees":true},"chartKey":"b1e7260a88dbe6458e0abf9aaec39bfe7b59a3f747ce28794da6bcebefb43582","packageSha256":"1a4cdd4f5dc05bb78eb678f572a2b4f45fa5f0eef02f0a9521431dbba487d222","packageIds":["ab-songpkg-fixture-bbbbbbbbbbbb-easy","ab-songpkg-fixture-bbbbbbbbbbbb-normal"],"exported":2}
+QA returned-profile binding {"profile":{"profile":"selected-v1","mode":"mixed","lane":"90","knees":true},"chartKey":"945ffe7625b074b5b82493a80dc044788ecfa7fb36412aae23b07844afc3e222","packageSha256":"3c7c0f2a6644ffd84c021bb61273a05b2268d6ef370f4b1b838d22a11af8f088","packageIds":["ab-songpkg-fixture-bbbbbbbbbbbb-easy","ab-songpkg-fixture-bbbbbbbbbbbb-normal"],"exported":2}
+QA returned-profile binding {"profile":{"profile":"selected-v1","mode":"boxing","lane":"360","knees":false},"chartKey":"a0646df8b585ed0cd5ffa078c37e0a767fce6e9fdc09b355ce7cc338c25f7795","packageSha256":"1012a9f552d0deda2ab75b14a1621276f7e9755c45d0e4315edb744285f2b2c1","packageIds":["ab-songpkg-fixture-bbbbbbbbbbbb-easy","ab-songpkg-fixture-bbbbbbbbbbbb-normal"],"exported":2}
+QA returned-profile binding {"profile":{"profile":"selected-v1","mode":"flow","lane":"off","knees":true},"chartKey":"3a60ee5a487813c99681ba933d350eee7101f0f32b04374cf01f2aae549cf615","packageSha256":"61514f4ca48dab27fbac524cea8d2d03983f9605cc015ddbed6895b6191d0335","packageIds":["ab-songpkg-fixture-bbbbbbbbbbbb-easy","ab-songpkg-fixture-bbbbbbbbbbbb-normal"],"exported":2}
+  ok   musical generate/export :: bakes nonzero lead exactly once into raw manifest, converted and cached responses
+  ok   musical generate/export :: new version misses legacy raw cache without relabeling historical packages
+  ok   musical generate/export :: gate rejection and missing analysis never publish an annotated cache entry
+  ok   musical generate/export :: alignment does not mutate source and refuses already shifted analysis
+  ok   opt-in strict musical variant export :: selected plans use existing storage/cache, preserve chart hashes and survive converter-only replay
+  ok   opt-in strict musical variant export :: different cold selections cannot join another selection's queue result
+  ok   opt-in strict musical variant export :: canonical reservations include every chart, long activity, approach, late judgement and caller activity
+  ok   opt-in strict musical variant export :: invalid selected evidence and missing explicit policy never publish a selected cache result
+  ok   opt-in strict musical variant export :: v2 configured recipe uses the existing queue/cache/reconversion path and preserves v1 bytes
+  ok   opt-in strict musical variant export :: typed generation misses old cache identities while v1/v2 cached packets remain closed and unchanged
+  ok   opt-in strict musical variant export :: actual selected handler/pipeline uses REAL natural baker, then toggles90/360/knee-only over one immutable analyzed base
+
+11 passing, 0 failing (11 cases)
