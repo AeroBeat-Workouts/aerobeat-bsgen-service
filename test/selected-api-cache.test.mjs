@@ -65,6 +65,9 @@ test('selected picks preserve entitlement and reject bad JSON/DTO before pick ch
 test('missing/legacy unannotated raw is NOT a selected hit or secret analysis backfill',async()=>{
  const h=await harness();try{await h.pipeline.generate(ref,base);assert.deepEqual([h.calls.analyze,h.calls.model],[0,1]);const miss=await h.pipeline.lookup(ref,{...base,musicalVariants:A});assert.equal(miss.hit,false);assert.deepEqual([h.calls.analyze,h.calls.model],[0,1]);}finally{await h.close();}
 });
+test('base completing between selected cache lookup and enqueue is NOT requeued',async()=>{
+ const h=await harness();try{const first=await h.api.handle(h.request(A));assert.equal(first.status,202);const find=h.queue.findByKey;let trigger=true;h.queue.findByKey=async key=>{const item=await find(key);if(trigger&&item){trigger=false;assert.equal((await h.pipeline.processNext()).ok,true);}return item;};const second=await h.api.handle(h.request(B));assert.equal(second.status,200,JSON.stringify(second));assert.deepEqual(second.body.selectedMusicalProfile,B);assert.equal(await h.pipeline.processNext(),null);assert.deepEqual([h.calls.analyze,h.calls.model],[1,1]);}finally{await h.close();}
+});
 test('selected inline path still derives requested final profile after base generation',async()=>{
  const h=await harness();try{const result=await h.pipeline.generate(ref,{...base,musicalVariants:A});assert.deepEqual(result.record.selectedMusicalProfile,A);assert.deepEqual([h.calls.analyze,h.calls.model,h.calls.bake.length],[1,1,1]);assert.deepEqual(JSON.parse(new TextDecoder().decode(await h.pipeline.fetchPackage(result.record))).selectedApiFixtureProfile,A);}finally{await h.close();}
 });

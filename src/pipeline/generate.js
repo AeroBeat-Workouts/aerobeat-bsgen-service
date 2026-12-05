@@ -269,8 +269,13 @@ export function createPipeline(deps) {
     if (!isSelected(p.recipe)) return enqueue();
     const pending = selectedEnqueueTail.then(async () => {
       const before = await queue.findByKey(p.intermediate);
+      // A live base may complete immediately after this read: join it, never
+      // re-enqueue its now-finished work based on our earlier cache miss.
+      if (before && ["queued", "leased"].includes(before.state)) return { ...before, selectedFresh: false };
+      const ready = await cachedOrReconverted(p);
+      if (ready) return { state: "done", selectedFresh: false };
       const item = await enqueue();
-      return { ...item, selectedFresh: !before || !["queued", "leased"].includes(before.state) };
+      return { ...item, selectedFresh: true };
     });
     selectedEnqueueTail = pending.then(() => undefined, () => undefined);
     return pending;
