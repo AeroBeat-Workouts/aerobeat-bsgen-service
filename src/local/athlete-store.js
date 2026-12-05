@@ -1,38 +1,56 @@
 // @ts-check
 // Local athlete store (one JSON file). Same contract as the DynamoDB store.
 import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 
-/** @param {{root: string, now?: () => number}} o @returns {import("../seams/accounts.js").AthleteStore} */
+// Share the mutation lock across store instances for the same serving process.
+const writes = new Map();
+/** @param {{root: string, now?: () => number}} o */
 export function createLocalAthleteStore({ root, now = Date.now }) {
-  const file = join(root, "athletes.json");
-  /** @returns {Promise<Record<string, import("../seams/accounts.js").Athlete>>} */
-  const load = async () => { try { return JSON.parse(await readFile(file, "utf8")); } catch { return {}; } };
-  /** @param {object} d */
-  const save = async (d) => { await mkdir(dirname(file), { recursive: true }); await writeFile(`${file}.tmp`, JSON.stringify(d)); await rename(`${file}.tmp`, file); };
+  const file = resolve(join(root, "athletes.json"));
+  const load = async () => { try { return JSON.parse(await readFile(file, "utf8")); } catch (e) { if (e.code === "ENOENT") return {}; throw e; } };
+  const save = async d => { await mkdir(dirname(file), { recursive: true }); await writeFile(`${file}.tmp`, JSON.stringify(d)); await rename(`${file}.tmp`, file); };
   const iso = () => new Date(now()).toISOString();
-  /** @param {string} id @param {(a: any) => void} fn */
+  function mutate(fn) {
+    const result = (writes.get(file) ?? Promise.resolve()).then(async () => {
+      const d = await load(); const out = await fn(d); await save(d); return out;
+    });
+    writes.set(file, result.then(() => {}, () => {}));
+    return result;
+  }
   async function update(id, fn) {
-    const d = await load();
-    if (!d[id]) throw Object.assign(new Error("no such athlete"), { code: "provider_not_found" });
-    fn(d[id]); d[id].updatedAt = iso(); await save(d);
+    await mutate(d => {
+      if (!d[id] || d[id].deleting) throw Object.assign(new Error("no active athlete"), { code: "provider_not_found" });
+      fn(d[id]); d[id].updatedAt = iso();
+    });
   }
   return {
     async findOrCreateByIdentity(identity, email) {
-      const d = await load();
-      const hit = Object.values(d).find((a) => a.identities.includes(identity));
-      if (hit) return hit;
-      const a = { athleteId: randomUUID(), tier: /** @type {const} */ ("free"), identities: [identity], ...(email ? { email } : {}), createdAt: iso(), updatedAt: iso() };
-      d[a.athleteId] = a; await save(d); return a;
+      return mutate(d => {
+        const hit = Object.values(d).find(a => a.identities.includes(identity));
+        if (hit) return hit;
+        const a = { athleteId: randomUUID(), tier: "free", identities: [identity], ...(email ? { email } : {}), createdAt: iso(), updatedAt: iso() };
+        d[a.athleteId] = a; return a;
+      });
     },
     async get(id) { return (await load())[id] ?? null; },
-    async setTier(id, tier) { await update(id, (a) => { a.tier = tier; }); },
-    async setPrefs(id, prefs) { await update(id, (a) => { a.prefs = { ...(a.prefs ?? {}), ...prefs }; }); },
-    async setRoles(id, roles) { await update(id, (a) => { a.roles = roles; }); },
-    async setBillingRef(id, ref) { await update(id, (a) => { a.billingRef = ref; }); },
-    /** Remove an athlete (under-13 at the age step). @param {string} id */
-    async remove(id) { const d = await load(); delete d[id]; await save(d); },
-    async findByEmail(email) { return Object.values(await load()).find((a) => a.email?.toLowerCase() === email.toLowerCase()) ?? null; },
+    async setTier(id, tier) { await update(id, a => { a.tier = tier; }); },
+    async setPrefs(id, prefs) { await update(id, a => { a.prefs = { ...(a.prefs ?? {}), ...prefs }; }); },
+    async setRoles(id, roles) { await update(id, a => { a.roles = roles; }); },
+    async setBillingRef(id, ref) { await update(id, a => { a.billingRef = ref; }); },
+    async prepareRemoval(id) {
+      return mutate(d => {
+        const a = d[id]; if (!a) return null;
+        if (a.deleting) return a;
+        const t = iso();
+        return d[id] = { athleteId: id, tier: "free", identities: [...a.identities], deleting: true, deletionRequestedAt: t, updatedAt: t };
+      });
+    },
+    async pendingRemovals() { return Object.values(await load()).filter(a => a.deleting === true).map(a => a.athleteId); },
+    // Local identities/email lookups live in the account row, not separate aliases;
+    // removing this row cannot delete another account's identities or email.
+    async remove(id) { await mutate(d => { delete d[id]; }); },
+    async findByEmail(email) { return Object.values(await load()).find(a => a.email?.toLowerCase() === email.toLowerCase()) ?? null; },
   };
 }
