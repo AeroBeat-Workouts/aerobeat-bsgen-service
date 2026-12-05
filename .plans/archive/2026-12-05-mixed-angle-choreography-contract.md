@@ -10,6 +10,10 @@ Status: COMPLETE — approved mixed-angle prototype scope, source/native/public3
 - Existing cached music/analysis, audio, knees and defaults were preserved. Generation is opt-in only; the public page has no hosted song/chart/package/sidecar.
 - A real VR test caught notes appearing during a sky animation one second before our nominal start. The fix removed34 conflicting incoming ordinary notes only. All turn times, preparation, knees and audio stayed exact. We changed baked data, not runtime safety or test thresholds.
 
+## Playtest delivery update — December5,16:03
+
+Derrick now requires the normal0.1.4 BeatSaver Search→Select→Playlist Preview modifiers→Workout path, with the service producing the selected choreography. He does not want hand-copied package playtests. Retain840b only as the completed prototype's reproduction/evidence input; earlier file-on-headset instructions below are historical, not the current playtest workflow. The owning next slice is Integration's `.plans/2026-12-05-common-ui-kit-014.md` .69.8; the server design is recorded in this repo's `.plans/2026-12-05-selected-modifier-generation-014.md`. This does not change the completed prototype's3/3 result or authorize implementation/publication.
+
 ## Final proof and retained handoff
 
 Both independent PUBLIC cases passed through the real review index button, same HTTPS route, LOCALFULL840b chooser and normal VR Start. Flow1145(case20261205T192314Z-3717678) exited0/5m48.780 with7463naturalframes/56freshnativehits/score20300. Boxing1147(case20261205T193007Z-3719692) exited0/5m44.750 with8715frames/7freshnativehooks/score700. Both cover all14GPU angles/routes/end12,7renderedgraces, native180/+1000, body/audio/fulltransport/freshrestart and read cleanup proofs. IWER is emulated input, not physical Quest proof or a new golden.
