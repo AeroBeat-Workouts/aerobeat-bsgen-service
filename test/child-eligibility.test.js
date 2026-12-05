@@ -50,15 +50,25 @@ for (const country of ["AU", "BR", "NO", "ZZ"]) {
   }
 }
 for (const province of [undefined, "", "XX", "qc", "CA-QC"]) {
-  assert.equal(run(12, "CA", { applicableCanadianProvince: province }).reason, "applicable_canadian_province_required");
+  for (const age of [0, 12]) {
+    const result = run(age, "CA", { applicableCanadianProvince: province });
+    assert.equal(result.reason, "applicable_canadian_province_required");
+    assert.equal(result.accountRoute, "managed_child_enrollment");
+    assert.equal(result.canStartChildEnrollment, true);
+    assert.equal(result.managedChildModel, true);
+    assert.equal(result.consentRequirement, "unresolved");
+    assert.equal(result.independentConsentAge, null);
+  }
+  assert.equal(run(13, "CA", { applicableCanadianProvince: province }).accountRoute, "unresolved");
   assert.equal(run(18, "CA", { applicableCanadianProvince: province }).accountRoute, "existing_account_flow");
 }
 for (const province of ["AB", "BC"]) {
   for (const age of [0, 12, 13, 17]) {
     const result = run(age, "CA", { applicableCanadianProvince: province });
-    assert.equal(result.accountRoute, "unresolved");
+    assert.equal(result.accountRoute, age < 13 ? "managed_child_enrollment" : "unresolved");
     assert.equal(result.consentRequirement, "capacity_assessment");
-    assert.equal(result.canStartChildEnrollment, false);
+    assert.equal(result.canStartChildEnrollment, age < 13);
+    assert.equal(result.managedChildModel, age < 13);
     assert.equal(result.independentConsentAge, null);
     assert.ok(CANADIAN_ELIGIBILITY_SOURCES[result.sourceIds[1]]);
   }

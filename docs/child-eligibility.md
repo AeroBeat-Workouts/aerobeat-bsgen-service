@@ -1,6 +1,6 @@
 # Child enrollment eligibility (source-only)
 
-Version **2026-12-05.1**, source review **2026-12-05**, owner **AeroBeat backend2**.
+Version **2026-12-05.2**, source review **2026-12-05**, owner **AeroBeat backend2**.
 This small pure module routes the approved private-child-account consent purpose.
 It does not grant consent, create an account, call Kai, persist data, or change any
 existing API/authentication behavior. No deployment or provider-test lifecycle is
@@ -38,13 +38,13 @@ The result always has exactly these fields:
 | Field | Meaning |
 | --- | --- |
 | `accountRoute` | `managed_child_enrollment`, `teen_authorization`, `existing_account_flow`, `guest`, or `unresolved` |
-| `canStartChildEnrollment` | True only for a resolved selected-market under13 parental path; **not permission to collect data or bootstrap** |
-| `consentRequirement` | `parent`, `parent_and_child`, `independent`, `capacity_assessment`, or `unresolved`; identifies what is needed, not what has been obtained |
+| `canStartChildEnrollment` | True for confirmed selected-market under13 residence, including CA with unknown province/capacity; may seek required VPC through limited-purpose pending enrollment, **not bootstrap or unrestricted guardian rights** |
+| `consentRequirement` | `parent`, `parent_and_child`, `independent`, `capacity_assessment`, or `unresolved`; local legal metadata, not obtained consent. All under13 routes separately require this US operator's VPC even when local metadata is unresolved |
 | `independentConsentAge` | Purpose-specific national age; null when unknown or capacity-based. US13 denotes only the COPPA child boundary |
 | `under18PrivacyDefaults` | True below18, false18+, null for invalid age; independent of consent route and never an instruction to turn existing OFF choices ON |
-| `managedChildModel` | True only for the under13 enrollment route. Never grants parent monitoring/access rights over teens |
+| `managedChildModel` | True only for the under13 product enrollment route; not a grant of guardian access/monitoring rights at any age. Never applies this model to teens |
 | `reason` | Stable explanation code (listed below) |
-| `ruleVersion` | `2026-12-05.1` |
+| `ruleVersion` | `2026-12-05.2` |
 | `sourceIds` | Country key in the rules export plus applicable `CA-QC`, `CA-AB` or `CA-BC` source keys |
 
 Reason codes: `invalid_age`, `confirmed_residence_required`,
@@ -108,20 +108,27 @@ It does **not** establish statutory blanket independent consent at13.
 - **AB/BC:** [Alberta joint guidance2018](https://oipc.ab.ca/wp-content/uploads/2022/02/Meaningful-Consent-2018.pdf)
   and [BC notification/consent guidance](https://www.oipc.bc.ca/media/17215/privacyright-webinar-notes-notification-and-consent.pdf)
   use understanding/capacity rather than a fixed age. BC guardian substitution is
-  not automatic when the minor can exercise the right. All minors therefore return
-  unresolved `capacity_assessment`, including under13. This module has no capacity
-  assessment evidence input and must not pretend a parent result resolves it.
+  not automatic when the minor can exercise the right. Local legal metadata remains
+  `capacity_assessment`, including under13. Under13 may still START limited-purpose
+  pending VPC; ages13–17 retain the unresolved route. This module has no capacity
+  evidence input and must not pretend a parent result settles guardian/child rights.
 - **Other confirmed provinces/territories:** under13 uses the OPC parental path as
   product policy, not a declaration of provincial incapacity. Ages13–17 return
   unresolved capacity assessment, not invented13 self-consent. At18+ retain the
   existing flow (this is not a Canadian contractual-majority determination).
-- **Missing/unknown applicable province:** minors remain unresolved; adults retain
-  the existing flow without a guessed consent threshold. Cross-border/multiple-law
+- **Missing/unknown applicable province:** under13 may start the limited-purpose
+  pending VPC route with unresolved local legal metadata; ages13–17 remain unresolved.
+  Adults retain the existing flow without a guessed threshold. Cross-border/multiple-law
   applicability is not inferred from province alone.
 
-Resolving Canadian applicability/capacity and collecting any additional visible
-jurisdiction answer belong to the parent/Coordinator integration. No extra UI,
-legal-signoff gate or identity surveillance has been introduced here.
+CA is an approved under13 market. Unknown province/capacity is NOT a blanket
+prohibition on seeking the required Kai/guardian authorization. No reviewed source
+establishes such a prohibition. This US operator's under13 VPC requirement still
+applies regardless of independent local capacity. Starting pending enrollment is
+separate from deciding guardian access, monitoring, export or other child rights;
+those rights belong to follow-on4r10b. No new province UI or legal-signoff gate.
+Teen outputs are informational for parent integration, which is not wiring teen
+behavior changes from this helper in this slice.
 
 ## Integration limits and validation
 

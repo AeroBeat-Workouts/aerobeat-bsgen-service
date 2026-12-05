@@ -1,5 +1,5 @@
 // Pure enrollment routing, not a consent grant. See docs/child-eligibility.md.
-export const CHILD_ELIGIBILITY_VERSION = "2026-12-05.1";
+export const CHILD_ELIGIBILITY_VERSION = "2026-12-05.2";
 const REVIEWED = "2026-12-05";
 const PURPOSE = "private_child_account_consent";
 const GDPR = "https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng";
@@ -82,14 +82,21 @@ export function evaluateChildEligibility(input = {}) {
   result.independentConsentAge = rule.independentConsentAge;
   let threshold = rule.independentConsentAge;
   if (country === "CA") {
+    // Canadian legal metadata does not prohibit starting the selected under13 VPC
+    // request. This US operator still requires VPC; guardian/child rights are separate.
+    const unresolvedRoute = ageYears < 13 ? "managed_child_enrollment" : ageYears >= 18 ? "existing_account_flow" : "unresolved";
+    if (ageYears < 13) {
+      result.canStartChildEnrollment = true;
+      result.managedChildModel = true;
+    }
     if (!provinces.has(applicableCanadianProvince)) {
-      return { ...result, accountRoute: ageYears >= 18 ? "existing_account_flow" : "unresolved", reason: "applicable_canadian_province_required" };
+      return { ...result, accountRoute: unresolvedRoute, reason: "applicable_canadian_province_required" };
     }
     if (applicableCanadianProvince === "QC") {
       threshold = 14;
       result.sourceIds.push("CA-QC");
     } else if (["AB", "BC"].includes(applicableCanadianProvince)) {
-      return { ...result, accountRoute: ageYears >= 18 ? "existing_account_flow" : "unresolved", consentRequirement: ageYears >= 18 ? "independent" : "capacity_assessment", sourceIds: ["CA", `CA-${applicableCanadianProvince}`], reason: "provincial_capacity_not_age_threshold" };
+      return { ...result, accountRoute: unresolvedRoute, consentRequirement: ageYears >= 18 ? "independent" : "capacity_assessment", sourceIds: ["CA", `CA-${applicableCanadianProvince}`], reason: "provincial_capacity_not_age_threshold" };
     } else if (ageYears >= 13 && ageYears < 18) {
       return { ...result, accountRoute: "unresolved", consentRequirement: "capacity_assessment", reason: "meaningful_consent_capacity_required" };
     } else {
