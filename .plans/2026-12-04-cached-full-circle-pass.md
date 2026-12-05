@@ -8,6 +8,14 @@ Use an existing approved cached musical analysis and the normal trusted generato
 
 The next real check is the normal generation/export and strict closed readback. A positive needs a COMPLETE excursion of twelve adjacent30-degree headings, all twelve positions, returning to12 strictly before the authored end. Preserve ordinary notes, original audio and complete cross-chart hand/reservation safety. A safe zero result is valid evidence, not a positive.
 
+## Exact bounded invocation
+
+Worker read README/current main df321f6 and this already-pushed checkpoint; only foreign/private `.tmp` is untracked and will be preserved. Ledger is READ ONLY for the worker; parent6364 retains s1ebc. No claim/status/close command is used.
+
+Use original unannotated6b55Hard/root4charts from the completed typed handoff, and READ its existing `audio-manifest.json` plus `original-analysis.json` cache files. A missing cache file stops this pass; no analyzer module/function is imported or invoked, and no queue/cache record is fabricated. Existing selection1.0.0 supports full-circle ONLY with no knee configuration; v2/v3 REQUIRE nonempty knee profiles, so they cannot express this no-knees request without a forbidden source change. The existing v1 contract can represent the one approved600ms turn kind exactly. Options: variants `["full-circle"]`, cue600/recovery500/maxShift2000/minSpacing8000ms/beatStep0.25, lateJudgement1000ms, activities[]. No Mixed/ninety/generated knees or stance actions. No safety/policy/window limit is changed apart from selecting the existing single kind and its approved cue duration.
+
+Reuse exact normal service23912e0 stage and frozen7bf1625/f52a674. Call the normal hook once, public export/strict inspector/closed runtime reload; store only a NEW private output under `.tmp/full-circle-only-6b55-20261204`. If output is zero, the public baker's existing finishPlan retains only complete12-cut groups; report fewer than12 selected safe cuts under this exact input/policy, without guessing the unexposed pre-trim count or generalizing to other music. No second diagnostic generation, search or threshold change.
+
 ## Boundaries
 
 - Existing cache only; no new analysis, model call, paid compute, download or hardware claim.
