@@ -23,7 +23,7 @@ history, picks, raw retained usage, achievements, ghost metadata, own reactions 
 other workouts, reports authored by this account, referral records involving it,
 queued notifications and its phone consent/opt-out proof. Other users' profiles,
 private activity, audio and incoming reaction bodies are not exported. Expired but
-still physically stored owned social items are included. Device sign-in grants,
+still physically stored owned social items are included. Device sign-in grants, invitation bearer tokens,
 verification codes, provider identity bindings, passwords, tokens, internal file
 pointers and stored signed URL fields are omitted. Copyright notices may contain
 other people's protected information and are not dumped into this self-export.
@@ -95,7 +95,9 @@ reset as account removal.
 The AWS blob adapter supplies key-only, paginated `listKeys(prefix)` without loading
 private audio into memory. The API role needs `s3:ListBucket` for `captures/`,
 `library-audio/` and `upload-meta/` on the existing project bucket, along with the
-existing required object Get/Put/Delete permissions. Dynamo cleanup uses existing
+existing required object Get/Put/Delete permissions. The current vendor
+`ops/deploy.sh` role template already includes these bucket-wide permissions; the
+installed role has not been inspected or changed here. Dynamo cleanup uses existing
 Get/Query/Scan/Put/Delete operations on the existing tables; no new table or job
 system is introduced. No IAM policy is applied by this change.
 

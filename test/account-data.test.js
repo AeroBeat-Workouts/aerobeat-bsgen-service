@@ -87,6 +87,7 @@ async function fixture(run) {
 
 test("exports owned persisted prefs/history/metadata and every real file, not another account or secrets", async () => fixture(async ({ deps, a, b, blobs, social, root }) => {
   await social.put(`ath#${a}`, "inbox#one", { body: "Own message", token: "must-not-export", uploadUrl: "must-not-export" });
+  await social.put(`ath#${a}`, "invite#synthetic-bearer-invite", { at: "2026-01-01" });
   const data = await createAccountData(deps).export(a);
   assert.equal(data.account.prefs.bodyMetrics.height, 175);
   assert.equal(data.activity.length, 1); assert.equal(data.rating.history.length, 1);
@@ -96,7 +97,7 @@ test("exports owned persisted prefs/history/metadata and every real file, not an
   for (const f of data.files) { assert.ok(await blobs.has(f.key)); assert.match(f.downloadUrl, /synthetic-response-only/); assert.ok(!f.key.includes(b)); }
   assert.ok(data.social.some(r => r.sk === "audit#expired"), "export includes still-stored expired rows");
   const text = JSON.stringify({ ...data, files: [] });
-  for (const secret of ["must-not-export", "synthetic-code", "USER-", "cognito:", "b@example.test"]) assert.ok(!text.includes(secret), secret);
+  for (const secret of ["must-not-export", "synthetic-code", "synthetic-bearer-invite", "USER-", "cognito:", "b@example.test"]) assert.ok(!text.includes(secret), secret);
   assert.ok(!(await readFile(join(root, "social.json"), "utf8")).includes("synthetic-response-only"), "download URLs are response-only");
   await expectCode(() => createAccountData(deps).export("admin-token"), "unauthenticated");
   await expectCode(() => createAccountData(deps).export("missing"), "unauthenticated");
