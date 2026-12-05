@@ -392,9 +392,9 @@ BeatSaver import. No public build, deployment, UI work or default activation her
 The Dec5 qp96j trial is a separate local module/CLI, not a production route or flag.
 It may replace ordinary notes only in declared turn/approach/correction windows;
 notes elsewhere, audio, full knee windows and obstacle/body reservations stay exact.
-Adjacent30° turns have no special gestures/breath/grace. Only this30° slice is
-implemented; big-angle layouts/gestures/grace belong to the separate samd3 contract
-and design work. Announcing sign, step cadence, note cadence, burst/hold and phase
+Adjacent30° turns have no special gestures/breath/grace. The legacy v3 path stays
+30°-only. The separately approved, explicit opt-in v4 samd3 path is documented below;
+no legacy decoder or default is relaxed. Announcing sign, step cadence, note cadence, burst/hold and phase
 goals are a small editable prototype config, not gameplay defaults. Outputs use
 normal closed package/annotation codecs and truthful replacement traces/hashes. The active
 scope is `.plans/2026-12-05-lane-change-choreography-prototype.md`; parent owns its
@@ -433,17 +433,66 @@ hold. Three pre-drop steps/three ordinary notes per lane and≥8s drop hold stay
 seams still need1.4–2.0s contact gaps under the existing native gate; nominal zero
 breath/grace is NOT a claim of zero actual pause or comfort.
 
-Read-only public native coordinator probe atbcae33c passes Flow, Boxing and VR
-bindings but its legacy Boxing-knee binding throws `isKneeAction is not defined`.
-That consumer error is recorded, not patched or hidden here.71 owns authoritative
-SDK normalStart, renderer/FOV and Quest review; these remain unproven. Use the FULL
-private R2/final package, not R1/earlier R2 candidate. No installed/physical PASS.
+Historicalbcae33c probe exposed a consumer legacy-knee helper error;71 fixed it at972
+without weakening the gate, then all four R2 bindings passed.71 subsequently passed
+the existing public1030 R2 review; qp96j/hqvar/publication tasks are closed. Those old
+artifacts/builds/evidence remain immutable during v4 work. Their acceptance does not
+establish v4 VR/rendered or physical comfort acceptance.
 
 **Import the FULL changed prototype package.** Reimporting the original chart and
 attaching only its annotations would discard replacements and fail the new binding.
 Note starts remain canonical beats; cue/cut times and configuration durations are
 song-clock milliseconds. All window/replacement details are private; safe source/pins,
 counts and artifact hashes are in the owned result metadata under `.plans/results/`.
+
+### Explicit opt-in mixed-angle v4 (i5uq6 / samd3)
+
+C4 approved the bounded v4 slice Dec5 at11:47. The same local producer/CLI accepts
+`--lane-turns-v4`; absent that flag or `variant:'lane-turns'`, the v3 default path and
+identities are retained. No production API/cache/default flag is added. Use a NEW
+isolated dependency/source stage with the paired authoring/content v4 commits; never
+rewrite the old R2/tqu6z stages, frozen sources, shared links or published1030 build.
+The legacy root dependencies cannot supply the newer authored baker and are not the
+v4 test closure. Actual paired snapshots are authoring562bb3d/content2d8f7f5 with
+unchanged contracts/hash/vendor closure, and the SAME562 instance for both readers.
+New private source/dependency snapshots are under `.tmp/lane-turns-v4-*`; no old
+shared link is rewired. The actual6b55 Hard package03c584bb passes strict export,
+inspect, load/reload/audio, nine focused checks and all four source-level native
+bindings on new v4 gameplay7f12630 (product370e4b4). DefaultOFF v3 package+annotations
+are canonically identical to frozen R2 in memory. No old package is regenerated.
+
+The existing music-led anchors are grouped into genuine30/60/90 steps, preserving
+three pre-drop small steps, a complete clockwise circuit and counterclockwise return.
+Big steps alone use configured four Flow pairs (approved inner→outer hand/cell v2),
+or600ms note-free Boxing breath then a hook from the public canonical factory.
+Right turns use hook_left/inward-right; left uses hook_right/inward-left. Warning,
+two-beat pair cadence, native finish margin and1500/2500ms grace are local config.
+Grace is baked before the first incoming visible approach, not scoring immunity.
+All prep notes must finish their native spans before the cut; full knee/body windows
+remain reserved. Actual native1180ms dense-note limits remain disclosed.
+
+The closed v4 wire uses planner4.0.0, a four-key policy without global cueLeadMs,
+and one three-key lane-turns plan without cueDurationMs. Only existing seven cut
+fields are serialized; variable warning is cutTimeMs-minus-cueTimeMs. No gesture,
+grace, angle or reporting-only field is added to that wire. Genuine unwrapped turns,
+geometry, cadence and approach checks are producer-data checks;71 owns real native
+VR Start/rendered hand/cell evidence and Derrick owns physical timing/comfort.
+
+The actual route has14cuts:30,60,90,30,30,30,30,60,-90,-60,-30,-90,-60,-30degrees.
+Unwrapped heading reaches+360 then returns0 through a full counterclockwise circuit;
+this is not a12-cut requirement or microstep imitation. First return123.924s and last
+214.535s are47.8%/82.8% of authored259s, versus45.8%/79.2% of previously decoded
+270.759s; the axes are distinct. Final authored forward hold is44.465s. Seven big
+turns produce28per-chart blocks:56Flow prep notes and21canonical Boxing hooks;
+all last-prep native ends precede cuts and first incoming visible approaches respect
+1500/2500ms grace. Thirty-degree steps have no special block/breath/grace. The real
+101.5s drop retains three ordinary-note small lanes and≥8s energy hold.436notes
+removed/114added/853untouched exact gives967events; audio and all three complete
+68s knee profiles stay exact. Actual obstacle/body count is0. Source/data acceptance
+has screenshot N/A, not physical comfort or assembled/native VR Start acceptance.
+Private handoff/result metadata records full selection IDs, pins, config units and
+measured prep/breath/grace/cadence. Legacy zero-breath/grace summary counters apply
+only to adjacent turns; per-big-turn timing is in gestures/config/gestureChecks.
 
 ## Status
 
