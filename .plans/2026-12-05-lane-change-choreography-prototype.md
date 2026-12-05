@@ -1,22 +1,27 @@
 # Local lane-change choreography prototype
 
-Status: APPROVED prototype intent from Derrick08:53 through C4. Owner6364, Bead qp96j; consumer71 plays the resulting private package. No default activation or public release. This supersedes the earlier requirement to find empty ordinary-note gaps, not knee protection.
+Status: APPROVED prototype intent from Derrick08:53, REFINED08:59 through C4. Owner6364; Bead qp96j; consumer71 plays the private result. No default activation/public release/new analysis or spend. Ordinary-note replacement supersedes the earlier empty-gap limitation; knees-first protection remains.
 
-## Proposed behavior
+## Current behavior and timing proposal
 
-- Use the existing approved6b55 cache/audio and normal content/export helpers. Generate30° steps, aiming for a complete circuit near halfway, another complete circuit by about85%, then hold12 for the final15%. Always finish a complete circuit at12 strictly before the authored end; no partial tail.
-- Each turn REPLACES ordinary notes in its declared preparation/gesture/pivot window. Notes outside those windows stay exact. Bake knees first; never remove/retime a knee or overlap any full knee preparation-to-recovery window. Move a turn block instead.
-- FLOW: four simultaneous left+right swing pairs directed toward the next lane. The current strict package grid is4columns×3rows, not four separate centre rows. Proposed trial mapping: turn-side two adjacent edge cells, row sequence middle→upper→lower→middle. This mapping is explicit for C4 feedback; do not expand the schema silently.
-- BOXING:600ms note-free breath, then one existing left/right hook that turns the body toward the next lane. Reuse canonical hook geometry/hand rules.
-- Pivot grace proposal:1000ms for30°,2500ms for90°. Grace starts after the outgoing gesture/turn; the new lane's first visible approach must start after grace, not merely its hit time. Keep the supported30° announcing cue initially;90° is a timing proposal, not required in the first package.
-- Before one suitable cached musical drop, cluster a few30° lane changes with only2–4 ordinary notes per lane between turn blocks; hold the drop lane for at least8s. Derive the drop and beat alignment from the actual cached analysis. Keep the same complete-circuit/end12 and knees-first rules.
+- ADJACENT30° steps are normal transitions: no special swings/hooks or forced breath/pivot break. Aim for a complete circuit near halfway, complete the last circuit by about85%, then hold12 for the final15%. End12 strictly before the authored end, never a partial tail.
+- ONLY moves of≥60° get special choreography, warning and pivot grace. Proposed grace:60°1500ms;90°2500ms. New-lane notes must not become visible until grace ends; delaying only hit time is insufficient.
+- FLOW big move: four paired left+right full-body swings, all directed toward the new lane. Current strict grid is4×3; proposed trial rows middle→upper→lower→middle, with the two adjacent turn-side edge cells. C4 approved this temporary mapping09:03 while Derrick reviews the exact layout; do not invent finer-grid fields.
+- BOXING big move:600ms note-free breath, then the existing hook geometry that rotates toward the new lane. No special choreography for30°.
+- Before EVERY change, inspect the preceding full-body sweep/hook. Never follow an opposite-direction body motion with the turn. Replace/move those offending notes, or move the change. For30° this repairs existing notes, not an added gesture block.
+- A cached pre-drop section gets rapid adjacent changes with2–4ordinary notes per lane, followed by at least8s holding the strong-energy lane. Use actual cached drops/beat timing, not a hand-authored showcase timeline.
+- Replace ordinary notes only in declared choreography/approach/pivot or opposite-motion correction windows. Keep notes elsewhere exact and original audio unchanged. Preserve knees first with every full preparation/contact/recovery window; preserve obstacle/other required body reservations rather than deleting them to force a turn.
 
-## Smallest implementation and checks
+## Approved first step and explicit follow-up
 
-1. Checkpoint this plan. Original producer worker f1b implements one isolated LOCAL prototype entry using existing authoring/grid/timing/knee/export helpers and the existing runtime package format. No production default/API/cache setting, shared link or validator relaxation; no new analysis/model/download/spend.
-2. Generate one private prototype package on6b55, with Flow/Boxing choreography and actual turn/replacement-window metadata. Preserve original audio. Recompute normal changed chart/package identities and source trace truthfully; do not pretend replaced notes are original.
-3. Run focused tests for gestures, pivot approach timing, protected knee windows, exact notes outside replacement windows, pre-drop hold, complete12-step circuits and strict end12. Strict export/load/reload must pass. No unrelated403suite or synthetic substitute for the actual package.
-4. Parent reviews the changed data/safety boundary and hands71 the exact package path/SHA/pins, selected drop/turn times and replacement counts.71 owns in-engine play/FOV/sign visibility and physical feedback; do not claim those from data tests.
-5. Record outcomes/limitations, commit and push owned source/tests/docs only, close the bounded task and archive when delivered. Keep copyrighted audio/package private and the old9586/negative artifacts unchanged. Further design changes remain with C4/Derrick.
+C4 approved09:03 TWO private exports on ONE cached6b55 song—30°full-circle/rapid-change variant and90°big-gesture/grace variant. Use the existing closed sequences and formats without default/schema changes. Do not disguise a90°turn as microsteps, relax validators or export an invalid mixed plan.
 
-Screenshot N/A for producer data; the genuine consumer check is71's real in-engine run. Old goal717's human hold remains untouched; execution uses this plan, Beads and taskwatch.
+Derrick ultimately intends ONE timeline mixing30°steps and bigger turns. Current fixed30°cycle/fixedninety formats cannot express that. Follow-up samd3 tracks coordinated producer/consumer contract work after the trial/full-rule review; it does not block this approved first step or authorize that follow-up's implementation. Keep this limitation visible when handing the two exports to71.
+
+## Execution and acceptance
+
+1. Checkpoint plan; original producer worker f1b implements an isolated LOCAL prototype entry with existing grid/timing/knee/export helpers. Parent owns ledger; child does not use default human CLI identity. No production API/cache/default/shared-link changes or schema expansion.
+2. Use existing approved6b55 cache/input in a new private directory, not old9586/negative outputs. Bake knees first, then music-led turns and mode-specific replacement notes. Recompute normal chart/package hashes and source traces truthfully.
+3. Focused checks: adjacent no-choreography,≥60°gestures/grace, no opposite final motion, exact untouched notes/audio, complete knee/body reservations, pre-drop hold and strict end12. Strict export/load/reload of the ACTUAL prototype must pass. No unrelated403suite or simulated substitute.
+4. Parent reviews data/timing safety and hands71 exact private path/SHA/source pins/turn/drop/replacement counts for real in-engine sign/FOV/play feedback. Data checks are not physical comfort or installed acceptance.
+5. Record results/limitations, commit/push owned source/tests/docs, close this bounded task and archive after delivery. Further design changes remain with C4/Derrick. Old goal717's human hold stays untouched; use Beads/plan/taskwatch.
