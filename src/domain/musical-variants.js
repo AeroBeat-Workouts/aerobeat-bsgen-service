@@ -1,6 +1,7 @@
 // @ts-check
 // Opt-in generation-recipe annotation selection, bound to existing queue identity.
 // No policy or production defaults.
+import { normalizeSelectedMusicalProfile } from "./selected-musical-profile.js";
 
 /**
  * @typedef {"mixed"|"ninety"|"full-circle"} MusicalVariant
@@ -46,10 +47,11 @@ function number(value, name, positive = false) {
  * Return a detached, deterministic selection, or undefined when not selected.
  * Every selected field is explicit; unknown keys and coercion are rejected.
  * @param {unknown} input
- * @returns {MusicalVariants|undefined}
+ * @returns {MusicalVariants|import('./selected-musical-profile.js').SelectedMusicalProfile|undefined}
  */
 export function normalizeMusicalVariants(input) {
   if (input == null) return undefined;
+  if (typeof input === "object" && Object.hasOwn(input, "profile")) return normalizeSelectedMusicalProfile(input);
   const v2 = input?.version === "2.0.0", v3 = input?.version === "3.0.0";
   const value = exactObject(input, ["version", "variants", "policy", "lateJudgementMs", "activityIntervalsMs", ...(v2 || v3 ? ["knees"] : [])], "selection");
   if (value.version !== "1.0.0" && !v2 && !v3) invalid('version must be "1.0.0", "2.0.0" or "3.0.0"');

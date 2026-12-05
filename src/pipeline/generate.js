@@ -32,6 +32,7 @@ import {
   bsIntermediateKey,
   chartKey,
   converterFingerprint,
+  recipeConverterFingerprint,
   generatorFingerprint,
   normalizeRecipe,
   checkFreshness,
@@ -56,6 +57,7 @@ import {
  * @property {AcceptanceGate} gate
  * @property {string} workDir
  * @property {{converterVersion: string, profileHash: string}} converter
+ * @property {(bundle:any, selection:any)=>Promise<void>} [annotateMusicalVariants] Defaults to the real normal baker; injected for focused pipeline tests.
  * @property {ReturnType<typeof import("../local/takedown-store.js").createLocalTakedownStore>} [takedowns]
  * @property {import("../domain/versions.js").VersionTable} [versions]
  *   When set, recipes name a version tier (or exact version) instead of pinning
@@ -67,6 +69,19 @@ import {
  */
 export function createPipeline(deps) {
   const { blobs, catalog, queue, compute, providers, gate, workDir, converter, takedowns, versions } = deps;
+  const annotate = deps.annotateMusicalVariants ?? annotateMusicalVariants;
+  const isSelected = recipe => recipe?.musicalVariants?.profile === "selected-v1";
+  let selectedConversionTail = Promise.resolve();
+  let selectedEnqueueTail = Promise.resolve();
+  function selectedMetadata(bundle, recipe) {
+    if (!isSelected(recipe)) return {};
+    const selection = recipe.musicalVariants;
+    if (selection.lane === "off") return { selectedMusicalProfile: selection };
+    const variant = selection.lane === "90" ? "lane-turns" : "full-circle";
+    const available = Boolean(bundle.musicalVariants?.plans?.find(p => p.variant === variant)?.transitions?.length);
+    return { selectedMusicalProfile: selection, laneChangesAvailable: available,
+      ...(!available ? { message: "no lane changes available for this song" } : {}) };
+  }
 
   /**
    * Run one claimed item to completion: audio, bsgen, gate, convert, store.
@@ -150,7 +165,7 @@ export function createPipeline(deps) {
           // (the song could never finish, or a difficulty would be empty).
           const sane = trimPastAudio(bundle);
           if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
-          await annotateMusicalVariants(bundle, recipe.musicalVariants);
+          await annotate(bundle, recipe.musicalVariants);
           const packageKey = `converted/${key}.json.gz`;
           const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
 
@@ -225,9 +240,11 @@ export function createPipeline(deps) {
     const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
     await assertNotTakenDown(ref);
     const intermediate = bsIntermediateKey(recipe, ref, meta.archiveDigest);
-    const cfp = converterFingerprint(converter);
+    const cfp = recipeConverterFingerprint(converter, recipe);
     const key = chartKey(intermediate, cfp);
-    return { recipe, provider, meta, ref, intermediate, cfp, key };
+    const baseRecipe = isSelected(recipe) ? normalizeRecipe({ ...recipe, musicalVariants: undefined }) : recipe;
+    const baseCfp = converterFingerprint(converter), baseKey = chartKey(intermediate, baseCfp);
+    return { recipe, provider, meta, ref, intermediate, cfp, key, baseRecipe, baseCfp, baseKey };
   }
 
   /** @param {Awaited<ReturnType<typeof prepare>>} p */
@@ -237,16 +254,26 @@ export function createPipeline(deps) {
     // Same generation, different converter: re-run conversion on the stored raw bsgen
     // charts. CPU only, about a second; never touches the GPU or the song.
     const sibling = (await catalog.listByIntermediate(p.intermediate)).find((r) => r.rawChartsKey);
-    if (sibling) return { skipped: false, reconverted: true, record: await reconvert(sibling, p.key, p.cfp) };
+    if (sibling) return { skipped: false, reconverted: true, record: isSelected(p.recipe)
+      ? await deriveSelected(sibling, p.key, p.cfp, p.recipe)
+      : await reconvert(sibling, p.key, p.cfp, p.recipe) };
     return null;
   }
 
   /** @param {Awaited<ReturnType<typeof prepare>>} p @param {number} priority @param {string} purpose */
   function enqueueFor(p, priority, purpose) {
-    return queue.enqueue({
+    const enqueue = () => queue.enqueue({
       intermediateKey: p.intermediate, provider: p.ref.provider, mapId: p.ref.mapId, inputDigest: p.meta.archiveDigest, priority,
-      payload: { recipe: p.recipe, chartKey: p.key, purpose },
+      payload: { recipe: p.baseRecipe, chartKey: isSelected(p.recipe) ? p.baseKey : p.key, purpose },
     });
+    if (!isSelected(p.recipe)) return enqueue();
+    const pending = selectedEnqueueTail.then(async () => {
+      const before = await queue.findByKey(p.intermediate);
+      const item = await enqueue();
+      return { ...item, selectedFresh: !before || !["queued", "leased"].includes(before.state) };
+    });
+    selectedEnqueueTail = pending.then(() => undefined, () => undefined);
+    return pending;
   }
 
   /**
@@ -254,7 +281,17 @@ export function createPipeline(deps) {
    * @param {string} key
    * @param {string} cfp
    */
-  async function reconvert(sibling, key, cfp) {
+  // Reuse existing CPU conversion; serialize local catalog writes and recheck hits.
+  function deriveSelected(sibling, key, cfp, recipe) {
+    const pending = selectedConversionTail.then(async () => {
+      const cached = await catalog.getChart(key);
+      return cached ?? reconvert(sibling, key, cfp, recipe);
+    });
+    selectedConversionTail = pending.then(() => undefined, () => undefined);
+    return pending;
+  }
+
+  async function reconvert(sibling, key, cfp, requestedRecipe = sibling.recipe) {
     const raw = await blobs.get(/** @type {string} */ (sibling.rawChartsKey));
     if (!raw) throw new ServiceError("internal", "raw charts are missing for a stored generation");
     const prior = await fetchBundle(sibling);
@@ -274,12 +311,18 @@ export function createPipeline(deps) {
     // (the song could never finish, or a difficulty would be empty).
     const sane = trimPastAudio(bundle);
     if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
-    await annotateMusicalVariants(bundle, sibling.recipe?.musicalVariants);
+    if (isSelected(requestedRecipe) && prior.audioManifest?.musicalAnalysis?.algorithmVersion !== "1.0.0") throw new ServiceError("generation_failed", "selected-v1 requires an analyzed raw base; no automatic backfill");
+    await annotate(bundle, requestedRecipe?.musicalVariants);
     const packageKey = `converted/${key}.json.gz`;
     const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
+    const inherited = { ...sibling };
+    delete inherited.selectedMusicalProfile;
+    delete inherited.laneChangesAvailable;
+    delete inherited.message;
     const record = {
-      ...sibling, chartKey: key, converterFingerprint: cfp, converterVersion: converter.converterVersion, packageBlobKey: packageKey, manifestBlobKey: packageKey,
+      ...inherited, chartKey: key, converterFingerprint: cfp, converterVersion: converter.converterVersion, packageBlobKey: packageKey, manifestBlobKey: packageKey,
       packageSha256: stored.sha256, difficulties: converted.packages.map((p) => p.difficulty), createdAt: new Date().toISOString(),
+      ...(isSelected(requestedRecipe) || isSelected(sibling.recipe) ? { recipe: requestedRecipe, ...selectedMetadata(bundle, requestedRecipe) } : {}),
     };
     await catalog.putChart(record);
     return record;
@@ -346,9 +389,9 @@ export function createPipeline(deps) {
       await assertNotTakenDown(ref);
 
       const intermediate = bsIntermediateKey(recipe, ref, meta.archiveDigest);
-      const cfp = converterFingerprint(converter);
+      const cfp = recipeConverterFingerprint(converter, recipe);
       const key = chartKey(intermediate, cfp);
-      const record = await catalog.getChart(key);
+      const record = await catalog.getChart(key); // GET remains read-only; submit/poll derives selected results.
       if (!record) return { hit: false, reason: "miss" };
 
       // A stored artifact whose recorded input digest no longer matches the
@@ -392,7 +435,9 @@ export function createPipeline(deps) {
         await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), "unexpected claim in single-request path").catch(() => {});
         throw new ServiceError("compute_unavailable", "queue busy; the request is queued");
       }
-      return runClaimed(claimed, { ...p, leaseMs });
+      if (!isSelected(p.recipe)) return runClaimed(claimed, { ...p, leaseMs });
+      const base = await runClaimed(claimed, { ...p, recipe: p.baseRecipe, key: p.baseKey, cfp: p.baseCfp, leaseMs });
+      return { skipped: false, record: await deriveSelected(base.record, p.key, p.cfp, p.recipe) };
     },
 
     /**
@@ -414,7 +459,7 @@ export function createPipeline(deps) {
         if (done) return { state: "done", record: done };
       }
       // fresh: this call created or re-queued the work, rather than joining live work.
-      const fresh = !before || (before.state !== "queued" && before.state !== "leased");
+      const fresh = isSelected(p.recipe) ? item.selectedFresh : !before || (before.state !== "queued" && before.state !== "leased");
       return { state: /** @type {any} */ (item.state), jobId: item.id, chartKey: p.key, fresh };
     },
 
@@ -454,11 +499,22 @@ export function createPipeline(deps) {
      * @param {string} jobId
      * @returns {Promise<null | {jobId: string, state: string, attempts: number, error: string | null, chartKey: string | null, record: any}>}
      */
-    async jobStatus(jobId) {
+    async jobStatus(jobId, recipeInput = {}) {
       const item = await queue.get(jobId);
       if (!item) return null;
-      const chartKeyValue = /** @type {any} */ (item).payload?.chartKey ?? null;
-      const record = item.state === "done" && chartKeyValue ? await catalog.getChart(chartKeyValue) : null;
+      const payload = /** @type {any} */ (item).payload;
+      let chartKeyValue = payload?.chartKey ?? null;
+      let record = item.state === "done" && chartKeyValue ? await catalog.getChart(chartKeyValue) : null;
+      if (recipeInput.musicalVariants !== undefined) {
+        const requested = normalizeRecipe({ ...payload?.recipe, ...recipeInput });
+        if (!isSelected(requested) || generatorFingerprint(requested) !== generatorFingerprint(payload.recipe)) throw new ServiceError("invalid_request", "poll selection does not match this analyzed base job");
+        const cfp = recipeConverterFingerprint(converter, requested);
+        chartKeyValue = chartKey(item.intermediateKey, cfp);
+        if (record) {
+          await assertNotTakenDown(record);
+          record = await deriveSelected(record, chartKeyValue, cfp, requested);
+        }
+      }
       return { jobId: item.id, state: item.state, attempts: item.attempts, error: item.lastError, chartKey: chartKeyValue, record };
     },
 

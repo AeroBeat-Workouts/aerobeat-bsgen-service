@@ -257,6 +257,54 @@ The supplied nonzero lead is a controlled alignment input, not a claimed model l
 Archive replay is not new model inference, a claim that those charts match that
 original, or deployed/installed acceptance. Run only on approved CPU hardware.
 
+## Selected workout profiles (0.1.4 source candidate)
+
+The existing pick/request route now accepts `recipe.musicalVariants` as exactly:
+
+```json
+{"profile":"selected-v1","mode":"flow","lane":"90","knees":true}
+```
+
+`mode` is `flow|boxing|mixed`; `lane` is `off|90|360`; `knees` is a boolean.
+Unknown/missing fields, coercion and client timing/policy knobs are rejected with
+existing `400 invalid_request`. Omission/null and full v1–v3 objects keep their
+historical behavior and identities. Selected-v1 requires analyzed1.0.0; omission
+of `musicalAnalysisVersion` selects that version, while explicit null is refused.
+
+Use the SAME JSON DTO in the `musicalVariants` GET query for map lookup, package,
+audio and **job polling**. For example, set it with
+`url.searchParams.set('musicalVariants', JSON.stringify(selection))`. Normal
+recipe query fields (version/stars/seed/etc.) still identify the same base.
+Selected202 `Location` already contains the normalized encoded query; follow it.
+A bare poll describes the shared base job, not a requested selected final result.
+GET lookup/package stays read-only: derive via admitted POST or the selected poll.
+
+200done/cache metadata and completed selected polls include `selectedMusicalProfile`.
+Requested lanes additionally report `laneChangesAvailable`; false includes exactly
+`message: "no lane changes available for this song"`. Lane off does not invent a
+lane-availability claim. These are response/catalog metadata, NOT annotation wire
+fields. The package endpoint remains normal converted JSON plus audioManifest;
+the client attaches verified original audio and exports/imports the FULL family.
+No full-song hosting, hand-copied package or silent ordinary fallback is added.
+
+Only selected-v1 shares the expensive analyzed base across profile choices. Existing
+rawChartsKey/catalog/queue and conversion.profileHash/chartKey bind each requested
+DTO, versioned server preset and converter identity to its own final result. One
+base job can serve concurrent profile polls; each derives its REQUESTED profile,
+not the first caller's profile. Matching analyzed-base hits/toggles never call
+analyzeAudio or compute.run again. Unannotated legacy raw is not a selected hit and
+is not silently backfilled. Raw/base bundle bytes stay immutable. Private baker
+policy changes must bump the internal preset revision (or converter profile
+identity); callers never supply that policy.
+
+Focused source/cache command: `node --test test/selected-api-cache.test.mjs`.
+It exercises the real handler/pipeline/converter/local stores with existing
+synthetic audio/archive and counted compute plus an injected annotation seam;
+it is NOT positive choreography/native/installed acceptance. The disjoint normal
+baker supplies genuine90/full-circle/knee output and closed-loader proof. Auth,
+entitlement, quotas, queue leases/fencing and unselected defaults remain unchanged.
+No production API/environment/deployment or paid generation was performed here.
+
 ## Opt-in Mixed and heading annotations
 
 A recipe may explicitly select `musicalVariants`; omission/null changes no existing

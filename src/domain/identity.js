@@ -22,6 +22,7 @@
 
 import { createHash } from "node:crypto";
 import { normalizeMusicalVariants } from "./musical-variants.js";
+import { selectedMusicalProfilePresetVersion } from "./selected-musical-profile.js";
 
 /**
  * @typedef {"beatsaver" | "youtube" | "upload"} Provider
@@ -114,14 +115,14 @@ export function normalizeRecipe(input) {
 
   // Source intake must not activate a new default generation recipe. Trusted
   // musical callers explicitly opt in; ordinary current-main keys stay exact.
+  const musicalVariants = normalizeMusicalVariants(input.musicalVariants);
   const musicalAnalysisVersion = input.musicalAnalysisVersion === undefined
-    ? null
+    ? (musicalVariants?.profile === "selected-v1" ? "1.0.0" : null)
     : input.musicalAnalysisVersion;
   if (musicalAnalysisVersion !== null && musicalAnalysisVersion !== "1.0.0") {
     throw Object.assign(new Error('recipe.musicalAnalysisVersion must be null or "1.0.0"'), { code: "invalid_request" });
   }
 
-  const musicalVariants = normalizeMusicalVariants(input.musicalVariants);
   if (musicalVariants && musicalAnalysisVersion !== "1.0.0") {
     throw Object.assign(new Error('recipe.musicalVariants requires musicalAnalysisVersion "1.0.0"'), { code: "invalid_request" });
   }
@@ -173,8 +174,17 @@ export function generatorFingerprint(recipe) {
     ...(recipe.musicalAnalysisVersion == null ? {} : { musicalAnalysisVersion: recipe.musicalAnalysisVersion }),
     // Queue deduplication uses this intermediate: distinct selections must not
     // join the first selection's job. Unselected historical hashes stay exact.
-    ...(musicalVariants ? { musicalVariants } : {}),
+    ...(musicalVariants && musicalVariants.profile !== "selected-v1" ? { musicalVariants } : {}),
   });
+}
+
+/** New selected presets share expensive analyzed raw charts, not final outputs. */
+export function recipeConverterFingerprint(converter, recipe) {
+  const selection = recipe.musicalVariants;
+  if (selection?.profile !== "selected-v1") return converterFingerprint(converter);
+  return converterFingerprint({ ...converter, profileHash: hashValue({
+    baseProfileHash: converter.profileHash, selectedMusicalProfilePresetVersion, selection,
+  }) });
 }
 
 /**
