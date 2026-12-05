@@ -1,5 +1,30 @@
 # One mixed-angle lane-change timeline
 
+Status: COMPLETE — approved mixed-angle prototype scope, source/native/public3/3 accepted by owner71 tracker502633. q3rtv/samd3 and producer subtasks are CLOSED normally. This does not accept the original-six integration or physical Quest comfort; those remain C4-owned and separate.
+
+## What shipped and why
+
+- One genuine music-led route mixes signed30°/60°/90° turns, completes a full circle by roughly halfway, and returns to12 for the final stretch.
+- Normal30° flow stays ordinary. Bigger turns use the approved four paired Flow swings or short Boxing rest+canonical hook, with warnings and baked1500/2500ms incoming-note clearance.
+- Existing cached music/analysis, audio, knees and defaults were preserved. Generation is opt-in only; the public page has no hosted song/chart/package/sidecar.
+- A real VR test caught notes appearing during a sky animation one second before our nominal start. The fix removed34 conflicting incoming ordinary notes only. All turn times, preparation, knees and audio stayed exact. We changed baked data, not runtime safety or test thresholds.
+
+## Final proof and retained handoff
+
+Both independent PUBLIC cases passed through the real review index button, same HTTPS route, LOCALFULL840b chooser and normal VR Start. Flow1145(case20261205T192314Z-3717678) exited0/5m48.780 with7463naturalframes/56freshnativehits/score20300. Boxing1147(case20261205T193007Z-3719692) exited0/5m44.750 with8715frames/7freshnativehooks/score700. Both cover all14GPU angles/routes/end12,7renderedgraces, native180/+1000, body/audio/fulltransport/freshrestart and read cleanup proofs. IWER is emulated input, not physical Quest proof or a new golden.
+
+Public static proof9073950 and frozen3899/370/562/2d/731/29/FPfbee remain unchanged. All42files and348OTHERprotectedpaths/index18/currentHome at that publication window were verified; later authorized Home8h1ol is a separate scope. Native tracker belongs to71/session-71ffe928-8498-46be-9215-f39fd4eb9f07: `mixed-angle-source-package`, `mixed-angle-native-package`, `mixed-angle-published-import`; current scope3/3. Wholecurrent3/17/ever11/17 and originalsix0/6 are separate owner-tool counts, not inflated acceptance.
+
+RETAIN for Derrick's file-on-headset transfer: `/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/lane-turns-v4-6b55-visible-fix1/lane-turns-v4-mixed-angle-6b55-hard.aeropkg` (SHA840b4b1423953dec0261706ae00c5c11615726d500ae6457293a9642bd42e075/11,650,204B). Complete IDs/config/units/pins are in adjacent local-visible-grace-fix-handoff.json SHAd104ab70. Keep frozen product/native evidence and failed03c diagnostic history. Do not regenerate, republish, clear cache, delete this private input or repeat the agreed checks.
+
+## Follow-up in simple terms
+
+- miwyx: an old broad authoring test expects a missing local ZIP. Fix its test setup later; focused/new-code and real product checks passed. Do not silently skip tests or download music for this scope.
+- Physical Quest playtest and original/global integration are C4-owned follow-ups, not completed here.
+- Recording0okon still needs the human IAM grant; Home8h1ol is an independent current publication. Neither changes this completed prototype outcome.
+
+## Historical execution record — completion above is authoritative
+
 Status: APPROVED bounded OPT-IN/default-OFF implementation by Coordinator43415 at11:47. samd3; producer6364 owns authoring/content/producer;71 owns SDK/assembly. Old formats/defaults and the native1180ms floor remain exact. C4 approved the proposed Boxing mapping and is flagging it to Derrick; no extra hold was requested. Current30°local tasks qp96j/hqvar and PUBLIC publication9hlzi are CLOSED after71's actual PUBLIC1030pass; the old R2 private package/source/frozen evidence remain immutable. Only the public prototype page may now receive q3rtv's exact approved frozen update after both full native passes.
 
 CURRENT STEP — q3rtv PUBLIC verification: exact frozen mixed-angle runtime is LIVE at the existing prototype route. Static proof907395004c46e34979a568ec8388b1fa2f31320e is pushed/remote-exact. All42files20,595,051B+alias match actualHTTP200/SHA/MIME/no-cache;3uploadsHTML/main/genericbootstrap and39identicalretained. Main e04c0930/bootstrap2d9330f5/FPfbee/all10pins match; privacy forbids and excludes local840b/music/chart/package/sidecar/rawQA/capture. Index18EXACT/currentHome135d110/all348OTHERprotectedpaths/default/FULLcapture/CSP unchanged; prototype-only CF ID2VPRBFITFH38CN15BZ1SWUJD Completed.71+C4 received EARLY actualserved handback before proof commit; now await BOTH actual PUBLICFlow→Boxing withLOCAL840b. Publisher stopped/snapshotremoved/jobscollected. No public/physical/originalsix PASS inferred; q3rtv/samd3 remain open.
