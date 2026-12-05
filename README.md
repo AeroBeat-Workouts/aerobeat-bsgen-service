@@ -380,7 +380,7 @@ The new `.tmp/tqu6z-frozen` closure and `.tmp/tqu6z-service-source` Git-archive 
 use separate pinned dependencies. Old `.tmp/aqda6-frozen` and root dependency links
 remain intact. Run the normal check from the new source stage, not against stale v2
 package links. Exact pin/setup commands and actual output evidence are in
-`.plans/2026-12-04-positive-generated-mixed-package.md`.
+`.plans/archive/2026-12-04-positive-generated-mixed-package.md`.
 
 C4 authorizes curated6b55 LOCAL/internal testing and private handoff to71, excluding
 1059c. This is NOT public/commercial redistribution permission. No published build

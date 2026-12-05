@@ -1,6 +1,6 @@
 # Typed knee-priority source QA — GO
 
-QA task: aerobeat-web-assembly-r8ob6 (discovered from tqu6z). Parent owns acceptance and task closure. Scope: Derrick/C4's18:25 approved knee priority and MODE2400/TURN600/STANCE1000, opt-in/defaultOFF, end12 HARD. Owning plan: `.plans/2026-12-04-positive-generated-mixed-package.md`.
+QA task: aerobeat-web-assembly-r8ob6 (discovered from tqu6z). Parent owns acceptance and task closure. Scope: Derrick/C4's18:25 approved knee priority and MODE2400/TURN600/STANCE1000, opt-in/defaultOFF, end12 HARD. Owning plan: `.plans/archive/2026-12-04-positive-generated-mixed-package.md`. Parent accepted and closed r8ob6/tqu6z/tc8x4 after verified push and private71 handoff.
 
 ## Exact boundary checked
 
