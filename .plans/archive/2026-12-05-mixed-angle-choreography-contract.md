@@ -6,6 +6,7 @@ Status: COMPLETE — approved mixed-angle prototype scope, source/native/public3
 
 - One genuine music-led route mixes signed30°/60°/90° turns, completes a full circle by roughly halfway, and returns to12 for the final stretch.
 - Normal30° flow stays ordinary. Bigger turns use the approved four paired Flow swings or short Boxing rest+canonical hook, with warnings and baked1500/2500ms incoming-note clearance.
+- Derrick explicitly confirmed the Boxing mapping on December5 at15:31 America/New_York, conveyed by Coordinator43415: a LEFT hook leads into a RIGHT turn; a RIGHT hook leads into a LEFT turn. The hook's follow-through carries toward the new lane. This approves the already-shipped mapping; no code, package, configuration, publication or test change is needed. It is not additional physical-comfort acceptance.
 - Existing cached music/analysis, audio, knees and defaults were preserved. Generation is opt-in only; the public page has no hosted song/chart/package/sidecar.
 - A real VR test caught notes appearing during a sky animation one second before our nominal start. The fix removed34 conflicting incoming ordinary notes only. All turn times, preparation, knees and audio stayed exact. We changed baked data, not runtime safety or test thresholds.
 
