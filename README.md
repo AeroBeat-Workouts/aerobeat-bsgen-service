@@ -490,8 +490,8 @@ this is not a12-cut requirement or microstep imitation. First return123.924s and
 turns produce28per-chart blocks:56Flow prep notes and21canonical Boxing hooks;
 all last-prep native ends precede cuts. The original1500/2500ms first-visible assertion
 was disproved by actual camera admission; those requested grace values stay unchanged. Thirty-degree steps have no special block/breath/grace. The real
-101.5s drop retains three ordinary-note small lanes and≥8s energy hold.436notes
-removed/114added/853untouched exact gives967events; audio and all three complete
+101.5s drop retains three ordinary-note small lanes and≥8s energy hold. The initial03c attempt had436notes
+removed/114added/853untouched exact (967events); current840b figures are below. Audio and all three complete
 68s knee profiles stay exact. Actual obstacle/body count is0. Source/data acceptance
 has screenshot N/A, not physical comfort or assembled/native VR Start acceptance.
 Private handoff/result metadata records full selection IDs, pins, config units and
@@ -501,7 +501,7 @@ only to adjacent turns; per-big-turn timing is in gestures/config/gestureChecks.
 ### Visible-grace correction1ggl0
 
 Causal RCA/checkpointf93b09f preceded the patch; see
-`.plans/2026-12-05-mixed-angle-visible-grace-debug.md`. For actual event118,
+`.plans/archive/2026-12-05-mixed-angle-visible-grace-debug.md`. For actual event118,
 normalSpawn125494.186ms passed grace125424.419ms, yet sky prelude began124494.186ms
 and the VALID native camera admitted its real GLB at125250.333ms. The recordedY/Z
 match the frozen sky-offset math. No flat/raw-alpha/culling simulator is acceptance.
@@ -519,12 +519,18 @@ angles,cues,all preparation/breath records,knees and audio remain unchanged. Ten
 focused source checks pass (the affected9 plus the actual03c counterexample/existing
 FROZEN assembly target index regression), including all four unchanged SDK bindings.
 Old03c and all old stages remain immutable; the replacement has a NEW private stage
-and package binding.71 must rerun the SAME actual current-camera Flow+Boxing observer
-on the FULL replacement. Rendered visibility/physical comfort remain unproven; no
-observer/camera/threshold/default/schema/audio/model/cache change is made.
+and package binding.71 ran the SAME actual current-camera Flow+Boxing observer
+on the FULL replacement: both local and actual PUBLIC cases passed, including all14
+turns, preparation hits/real score,7rendered graces, transport, fresh restart and cleanup.
+Owner tracker502633 accepts the scoped source/native/public3/3; public cases are
+Flow1145 and Boxing1147. See `.plans/archive/2026-12-05-mixed-angle-choreography-contract.md`
+for the retained private package and full evidence. Physical Quest comfort, original-six
+and global integration remain separate, not accepted by these checks. No observer,
+camera, threshold, default, schema, audio, model or cache change was made.
 
-## Status
+## Initial implementation snapshot (historical)
 
+This is the old pre-AWS baseline, not the current deployment status.
 Pre-AWS. Product logic, seams, local implementations, API handler, dev server, and
 tests are in place and verified against real hardware: five real maps generated a full
 star ladder and passed AeroBeat's own intake gate.
