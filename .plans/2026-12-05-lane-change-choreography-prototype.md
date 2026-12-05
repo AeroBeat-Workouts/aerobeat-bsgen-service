@@ -24,6 +24,10 @@ C4 agreed09:12: deliver real30°first. Follow-up samd3 must plan actual≥60°/9
 
 Derrick corrected LEFT and confirmed the mirrored layout09:36. Verified diagram `design/prototypes/lane-change/flow-swings-grid-v2.png`, SHAd43db2db4b62f8034dcc20133bc3a3e17735c5395cfbd334b08c165797d83a7e, matches: LEFT cells5/6 L-red above9/10 R-blue, all arrowsLEFT (pairs5–9,6–10); RIGHT cells7/8 R-blue above11/12 L-red, arrowsRIGHT (pairs7–11,8–12). Parent generated and personally opened v2, then sentC4 and71. Treat confirmed per C4's instruction if v2 matches; no extra approval question is needed. v1 LEFT and the older row sequence are rejected/superseded, kept only as history. Apply v2 to the future≥60°contract slice, not ordinary30°notes. Diagram is a positional-rule design aid, not a production-screen fidelity or gameplay PASS.
 
+## Bounded disk cleanup —7c7ok
+
+C4 requested09:50: remove owned superseded lane-change/tc8x4 packages and temporary prototype intermediates; retain the latest per variant and EVERYTHING referenced by plans. Use managed stale-work dry-run, inspect its exact targets, then apply only reviewed eligible owned paths. Do not bypass age/session/live-use guards. Current coder f1b is active: retain source staging, frozen dependencies/node links, typed6b55 base/cache/audio/inputs, R1 diagnosis records and latest actual packages. Preserve source/Beads/plans, sole evidence, other owners and system caches. Report measured bytes/free-space delta and removal log; zero eligible reclaim must be reported honestly, not worked around. Parent owns ledger; cleanup is independent of the R2 code/data correction.
+
 ## Delivery and checks
 
 1. Reuse existing authoring/timing/knee/export helpers in an isolated local producer entry. Parent owns plan/ledger; no default API/cache/schema/shared-link changes or edits to frozen dependencies.
