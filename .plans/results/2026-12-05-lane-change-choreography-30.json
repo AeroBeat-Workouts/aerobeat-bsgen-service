@@ -1,0 +1,193 @@
+{
+  "status": "ACTUAL_LOCAL_30_DEGREE_PROTOTYPE_PASS",
+  "bead": "qp96j parent-owned; worker ledger READ ONLY",
+  "prototypeSource": "bc00c20a09e1e9a611751e75f585896e9e179b7a",
+  "basePins": {
+    "service": "23912e058d94cfab169b31f2451b3d863de2d370",
+    "cutFirstReference": "2160a03561bc9f8e94d3d8ae05f5ad202f1c5e49",
+    "authoring": "7bf1625d65e0e8396894aacb64148f811228f94f",
+    "directional": "df569f5ecb17935d5845b0fd56dda211d1c2b494",
+    "content": "f52a6743c6717064afa7eacae32ce9cdf5ded55c",
+    "contracts": "5b6e536edc0a3502beeb77d0b5f6bcab66aa8f1f",
+    "hash": "60de87b9b1b54c852dae79feb1162a7bd8c04fe6",
+    "vendor": "4c5d08d71d261e1eff6d8e26dd8bd1785da603ae",
+    "analyzer": "261aef3ba8d1fe95ded771258b006e6e90090dcf"
+  },
+  "config": {
+    "signDurationMs": 600,
+    "turnRecoveryMs": 0,
+    "minimumStepMs": 3200,
+    "maximumCutShiftMs": 2000,
+    "beatStep": 0.25,
+    "firstCircuitFraction": 0.5,
+    "firstCircuitLatestFraction": 0.58,
+    "lastCircuitFraction": 0.85,
+    "sectionPositions": [
+      0,
+      0.5
+    ],
+    "burstSteps": 3,
+    "burstStepBeats": 10,
+    "ordinaryNotesPerLane": 3,
+    "ordinaryCadenceBeats": 1,
+    "ordinaryVisiblePaddingMs": 25,
+    "dropHoldMs": 8000,
+    "graceMs": {
+      "30": 0
+    },
+    "lateJudgementMs": 1000,
+    "kneeDurations": {
+      "prepareMs": 2000,
+      "holdMs": 600,
+      "descentMs": 600,
+      "recoveryMs": 800
+    }
+  },
+  "output": {
+    "path": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/choreography-prototype-6b55-30-final/lane-change-choreography-30-6b55-hard.aeropkg",
+    "sha256": "136515b99e17ee0e57edb29498486f2ea6a32445e7bf03e06381896d206ef797",
+    "bytes": 11647419,
+    "packageHash": "sha256:5f5571eeb43f579d5cbdd17197c51ea60448af91b97e77895e0322387f64f952",
+    "strictInspect": "PASS",
+    "closedLoadReload": "PASS"
+  },
+  "counts": {
+    "originalEvents": 1289,
+    "prototypeEvents": 981,
+    "removed": 352,
+    "added": 44,
+    "untouchedExact": 937,
+    "protectedExact": 0,
+    "turns": 24,
+    "circuits": 2,
+    "specialGestureBlocks": 0,
+    "forcedBreathMs": 0,
+    "graceMs": 0
+  },
+  "timing": {
+    "firstCircuitEndMs": 124273.25581395348,
+    "lastCircuitEndMs": 214534.88372093023,
+    "finalForwardHoldMs": 44465.11627906977,
+    "burst": {
+      "dropId": "drop-0003",
+      "dropTimeMs": 101500,
+      "steps": [
+        {
+          "beat": 261,
+          "timeMs": 91046.51162790698,
+          "id": "prototype-drop-0003-pre-0",
+          "basis": "drop-0003:pre-drop-beat-offset",
+          "requiredBit": 1
+        },
+        {
+          "beat": 271,
+          "timeMs": 94534.88372093023,
+          "id": "prototype-drop-0003-pre-1",
+          "basis": "drop-0003:pre-drop-beat-offset",
+          "requiredBit": 2
+        },
+        {
+          "beat": 281,
+          "timeMs": 98023.25581395348,
+          "id": "prototype-drop-0003-pre-2",
+          "basis": "drop-0003:pre-drop-beat-offset",
+          "requiredBit": 4
+        }
+      ],
+      "holdEndMs": 109500
+    }
+  },
+  "checks": {
+    "outsideWindowsExact": true,
+    "audioExact": true,
+    "kneeProfilesExact": true,
+    "allFullKneeWindowsClear": true,
+    "allTurnPreparationsClear": true,
+    "lastBodyMotionNotOpposite": true,
+    "end12": true
+  },
+  "selection": {
+    "packageId": "prototype-local-choreo30-b315db689daa-ab-songpkg-the-wall-f3bb30361fa0-hard",
+    "songId": "prototype-local-choreo30-b315db689daa-ab-song-the-wall",
+    "sets": [
+      {
+        "setId": "prototype-local-choreo30-b315db689daa-ab-set-the-wall-boxing-collider-hard",
+        "chartId": "prototype-local-choreo30-b315db689daa-ab-chart-the-wall-boxing-collider-hard",
+        "name": "The Wall Hard Boxing"
+      },
+      {
+        "setId": "prototype-local-choreo30-b315db689daa-ab-set-the-wall-boxing-collider-knee-hard",
+        "chartId": "prototype-local-choreo30-b315db689daa-ab-chart-the-wall-boxing-collider-knee-hard",
+        "name": "The Wall Hard Boxing"
+      },
+      {
+        "setId": "prototype-local-choreo30-b315db689daa-ab-set-the-wall-boxing-collider-vr-hard",
+        "chartId": "prototype-local-choreo30-b315db689daa-ab-chart-the-wall-boxing-collider-vr-hard",
+        "name": "The Wall Hard Boxing"
+      },
+      {
+        "setId": "prototype-local-choreo30-b315db689daa-ab-set-the-wall-flow-hard",
+        "chartId": "prototype-local-choreo30-b315db689daa-ab-chart-the-wall-flow-hard",
+        "name": "The Wall Hard Flow"
+      }
+    ],
+    "charts": [
+      {
+        "chartId": "prototype-local-choreo30-b315db689daa-ab-chart-the-wall-boxing-collider-hard",
+        "mode": "boxing",
+        "difficulty": "Hard",
+        "events": 223
+      },
+      {
+        "chartId": "prototype-local-choreo30-b315db689daa-ab-chart-the-wall-boxing-collider-knee-hard",
+        "mode": "boxing",
+        "difficulty": "Hard",
+        "events": 223
+      },
+      {
+        "chartId": "prototype-local-choreo30-b315db689daa-ab-chart-the-wall-boxing-collider-vr-hard",
+        "mode": "boxing",
+        "difficulty": "Hard",
+        "events": 223
+      },
+      {
+        "chartId": "prototype-local-choreo30-b315db689daa-ab-chart-the-wall-flow-hard",
+        "mode": "flow",
+        "difficulty": "Hard",
+        "events": 312
+      }
+    ]
+  },
+  "serializedUnits": {
+    "ordinaryStartAndEnd": "canonical authored beats",
+    "cueAndCut": "song-clock milliseconds",
+    "signDuration": "milliseconds",
+    "audioLeadSeconds": 0,
+    "annotationVersion": 3,
+    "sourceCandidateKind": "existing authored-beat transport; algorithm derives all cuts from cached sections/drop-relative offsets, not hand-timed showcase points"
+  },
+  "audioSha256": "beb038528522b98dd48b8d8db456c5258093ac7047dec69590ed2010cf8835af",
+  "cache": {
+    "path": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/typed-knee-priority-6b55-Hard",
+    "convertedSha256": "81bae03a8d7c6ede6c6ca1d50dae7596613d0ff1d63492b7011e5b5d6af3eb6c",
+    "newAnalysisInvocations": 0,
+    "newModelInvocations": 0,
+    "cacheWrites": 0
+  },
+  "focusedTests": {
+    "pass": 10,
+    "fail": 0,
+    "skipped": 0,
+    "log": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/choreography-focused-final-tests.log",
+    "command": "CHOREOGRAPHY_OUTPUT=/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/choreography-prototype-6b55-30-final node --test .tmp/choreography-prototype-source/test/choreography-package.test.mjs .tmp/choreography-prototype-source/test/lane-change-choreography.test.mjs"
+  },
+  "actualCommand": "node .tmp/choreography-prototype-source/scripts/prototype-lane-change-choreography.mjs /home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/choreography-prototype-6b55-30-final",
+  "actualCwd": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service",
+  "importRequirement": "Import FULL changed AEROPKG. Original map reimport + annotations-only is NOT equivalent and fails new chart/package binding.",
+  "scope": "LOCAL/data only; no UI/physical/installed/Quest comfort/sign-FOV acceptance, no public media/default/API/cache/schema/sharedlink changes; no ledger writes.",
+  "followup": "C4 narrowed09:12 to real30first. Genuine>=60/90/mixed-angle and proposed big-Flow mapping belong to samd3 with71; not implemented by fake ninety microsteps. Parent owns plan/closure/private71handoff.",
+  "privateHandoff": {
+    "path": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/choreography-prototype-6b55-30-final/local-prototype-handoff.json",
+    "sha256": "8c3d6618c711c3d2cca3626cc4c687d2cda6fdfa0d38af919da6611b7be706af"
+  }
+}
