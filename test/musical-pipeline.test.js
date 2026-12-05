@@ -2,10 +2,11 @@
 // Real service generate/export/converter/store boundary with explicitly injected
 // analyzer and model fixtures. This is NOT an installed model-generation claim.
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { unzipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
+import { createApi } from "../src/api/handler.js";
 import { suite, test, expectCode } from "../scripts/run-tests.js";
 import { writeFakePackage } from "./helpers/fake-package.js";
 import { createPipeline } from "../src/pipeline/generate.js";
@@ -311,5 +312,66 @@ test("typed generation misses old cache identities while v1/v2 cached packets re
     assert.deepEqual(JSON.parse(new TextDecoder().decode(await upgraded.fetchPackage(replay.record))).musicalVariants, packet.musicalVariants);
     assert.equal(h.events.length, events);
     for (const c of cached) assert.deepEqual(await h.pipeline.fetchPackage(c.record), c.bytes, 'old500 cache bytes never relabeled as fixed');
+  } finally { await rm(h.root, { recursive: true, force: true }); }
+});
+
+test('actual selected handler/pipeline uses REAL natural baker, then toggles90/360/knee-only over one immutable analyzed base', async () => {
+  const h = await harness();
+  // Synthesize sparse model output IN the existing real archive fixture. Normal
+  // converter, sanity, pipeline, storage and handler remain production paths.
+  // These are not real-song music/installed or model-quality assertions.
+  h.deps.compute.analyzeAudio = async () => {
+    h.events.push('analyze-original');
+    const point = chartSeconds => ({ sourceSeconds: chartSeconds, chartSeconds, beat: null });
+    return { ...emptyEvidence(), sections: Array.from({ length: 17 }, (_, index) => ({ id: `selected-${index}`, start: point(10 + index * 10), end: point(11 + index * 10), strength: 1, confidence: 1, reasons: ['energy_change'] })), drops: [{ id: 'selected-knee', ...point(180), strength: 1, confidence: 1, reasons: ['sustained_energy_release'] }] };
+  };
+  h.deps.compute.run = async request => {
+    h.events.push('generate');
+    const packagePath = await writeFakePackage(request.outDir, 'selected-natural-source');
+    const entries = unzipSync(await readFile(packagePath));
+    for (const [name, bytes] of Object.entries(entries)) {
+      if (!name.toLowerCase().endsWith('.dat') || name.toLowerCase() === 'info.dat') continue;
+      const map = JSON.parse(new TextDecoder().decode(bytes));
+      if (Array.isArray(map._notes)) {
+        const first = map._notes.find(note => note._type === 0 || note._type === 1);
+        map._notes = [2, 350].map(_time => ({ ...first, _time })); map._obstacles = []; map._sliders = []; map.sliders = [];
+      } else if (Array.isArray(map.colorNotes)) {
+        map.colorNotes = [2, 350].map(b => ({ ...map.colorNotes[0], b }));
+        for (const key of ['bombNotes', 'obstacles', 'sliders', 'burstSliders']) map[key] = [];
+      } else continue;
+      entries[name] = new TextEncoder().encode(JSON.stringify(map));
+    }
+    await writeFile(packagePath, zipSync(entries));
+    return { packagePath, log: '', elapsedMs: 1, bsgenVersion: '1.5.3' };
+  };
+  const api = createApi({ pipeline: h.pipeline, options: { inline: false }, resolveIdentity: async token => token === 'local-paid' ? { subject: 'selected-natural-test', tier: 'paid', verified: true } : null });
+  const profiles = [{ profile: 'selected-v1', mode: 'mixed', lane: '90', knees: true }, { profile: 'selected-v1', mode: 'boxing', lane: '360', knees: false }, { profile: 'selected-v1', mode: 'flow', lane: 'off', knees: true }];
+  const query = profile => ({ bsgenVersion: recipe.bsgenVersion, weightsHash: recipe.weightsHash, stars: '3', musicalVariants: JSON.stringify(profile) });
+  try {
+    const queued = await api.handle({ method: 'POST', path: '/v1/requests', headers: { authorization: 'Bearer local-paid' }, body: { ...ref, recipe: { ...recipe, musicalVariants: profiles[0] } } });
+    assert.equal(queued.status, 202, JSON.stringify(queued));
+    const baseResult = await h.pipeline.processNext(); assert.equal(baseResult.ok, true, JSON.stringify(await h.pipeline.jobStatus(queued.body.jobId)));
+    const rawBefore = await h.deps.blobs.get(baseResult.record.rawChartsKey), baseBefore = await h.pipeline.fetchPackage(baseResult.record);
+    const packets = [];
+    for (const profile of profiles) {
+      const status = await api.handle({ method: 'GET', path: `/v1/requests/${queued.body.jobId}`, query: { musicalVariants: JSON.stringify(profile) } });
+      assert.equal(status.status, 200, JSON.stringify({ status, profile })); assert.equal(status.body.state, 'done', JSON.stringify(status));
+      if (profile.lane !== 'off') assert.equal(status.body.laneChangesAvailable, true, JSON.stringify(status));
+      const reply = await api.handle({ method: 'GET', path: `/v1/maps/beatsaver/${ref.mapId}/package`, query: query(profile) });
+      assert.equal(reply.status, 200, JSON.stringify(reply));
+      const packet = JSON.parse(new TextDecoder().decode(reply.body)); packets.push(packet);
+      const a = packet.musicalVariants;
+      assert.equal(a.schemaVersion, profile.lane === '90' ? 4 : 3);
+      assert.equal(Object.hasOwn(a, 'kneePlans'), profile.knees);
+      if (profile.knees) assert.deepEqual(a.kneePlans.map(plan => plan.cues.length), [1, 1, 1], 'real selected handler retains positive full knee profiles');
+      if (profile.lane === '90') assert.ok(a.plans.at(-1).transitions.every(cut => cut.cutTimeMs - cut.cueTimeMs === 4500));
+      if (profile.lane === '360') assert.equal(a.plans[0].transitions.length % 12, 0);
+      if (profile.lane === 'off') assert.deepEqual(a.plans[0].transitions, [], 'unselected knee carrier is NOT a360 success');
+    }
+    assert.deepEqual(h.events, ['analyze-original', 'generate'], 'all selected toggles reuse one analyzed model base');
+    assert.deepEqual(await h.deps.blobs.get(baseResult.record.rawChartsKey), rawBefore);
+    assert.deepEqual(await h.pipeline.fetchPackage(baseResult.record), baseBefore);
+    assert.deepEqual(packets[0].packages, packets[1].packages);
+    assert.deepEqual(packets[0].audioManifest, packets[1].audioManifest);
   } finally { await rm(h.root, { recursive: true, force: true }); }
 });

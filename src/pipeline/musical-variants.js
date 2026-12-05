@@ -5,6 +5,8 @@ import { validateMusicalVariantAnnotations, validateAuthoredPackage, verifyBeatS
 import { bakeMusicalVariantPlan, bakeMusicalKneePlan } from "@aerobeat/web-content-authoring/musical-variant-planner";
 import { canonicalJson } from "../domain/identity.js";
 import { normalizeMusicalVariants, musicalTransitionCueDurationsMs } from "../domain/musical-variants.js";
+import { normalizeSelectedMusicalProfile } from "../domain/selected-musical-profile.js";
+import { bakeSelectedMusicalAnnotations, selectedMusicalConfiguration, selectedMusicalReservationPolicy } from "./selected-musical-baker.js";
 
 /** @param {string} a @param {string} b */
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -15,9 +17,10 @@ const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
  * full active span, including tempo changes/stops and long obstacles/knees.
  * The caller explicitly supplies late judgement and all other scheduled activity.
  * @param {any} bundle
- * @param {import("../domain/musical-variants.js").MusicalVariants} selection
+ * @param {{activityIntervalsMs: {startMs:number,endMs:number}[],lateJudgementMs:number}} selection
+ * @param {{presentationPreludeMs?:number,nativeEarlyMs?:number}} [presentation]
  */
-export function collectMusicalVariantReservations(bundle, selection) {
+export function collectMusicalVariantReservations(bundle, selection, presentation = {}) {
   if (!Array.isArray(bundle.packages) || !bundle.packages.length) throw new TypeError("Musical variants require authored packages");
   const timing = bundle.packages[0].package.song.timing;
   const mapBeat = createAuthoredBeatToTimelineMs(timing);
@@ -49,7 +52,7 @@ export function collectMusicalVariantReservations(bundle, selection) {
       // ALL chart activities, not only notes or the selected mode/difficulty.
       for (const beat of chart.beats) {
         if (typeof beat.start !== "number" || (beat.end !== undefined && (typeof beat.end !== "number" || beat.end < beat.start))) throw new TypeError("Invalid musical activity span");
-        const startMs = Math.max(0, mapBeat(beat.start) - reactionTimeMs);
+        const startMs = Math.max(0, mapBeat(beat.start) - Math.max(reactionTimeMs, presentation.nativeEarlyMs ?? 0) - (presentation.presentationPreludeMs ?? 0));
         const endMs = mapBeat(beat.end ?? beat.start) + selection.lateJudgementMs;
         if (endMs > maximumAuthoredTimelineMs) throw new RangeError("Activity recovery exceeds supported timeline");
         occupiedIntervalsMs.push({ startMs, endMs });
@@ -74,7 +77,8 @@ export function collectMusicalVariantReservations(bundle, selection) {
  */
 export async function annotateMusicalVariants(bundle, input) {
   if (input == null) return;
-  const selection = normalizeMusicalVariants(input);
+  const selected = input?.profile === 'selected-v1' ? normalizeSelectedMusicalProfile(input) : undefined;
+  const selection = selected ? selectedMusicalConfiguration(selected) : normalizeMusicalVariants(input);
   if (!selection) throw new TypeError("Explicit musical selection required");
   const analysis = bundle.audioManifest?.musicalAnalysis;
   if (analysis?.schema !== "bsgen.musical-analysis" || analysis.schemaVersion !== 1 || analysis.algorithmVersion !== "1.0.0" || analysis.timing?.audioLeadInSeconds !== bundle.audioManifest.edits.leadSeconds) {
@@ -84,7 +88,14 @@ export async function annotateMusicalVariants(bundle, input) {
     const validated = await validateAuthoredPackage(entry.package);
     if (!validated.valid || validated.packageHash !== entry.packageHash || entry.packageId !== entry.package.packageId) throw new TypeError("Musical variants require valid unchanged authored package hashes");
   }
-  const { timing, durationMs, occupiedIntervalsMs, handActivityIntervalsMs, chartBindings } = collectMusicalVariantReservations(bundle, selection);
+  const reservations = collectMusicalVariantReservations(bundle, selection, selected ? selectedMusicalReservationPolicy : {});
+  if (selected) {
+    const annotation = bakeSelectedMusicalAnnotations(bundle, selected, selection, reservations);
+    if (annotation) bundle.musicalVariants = annotation;
+    else delete bundle.musicalVariants;
+    return;
+  }
+  const { timing, durationMs, occupiedIntervalsMs, handActivityIntervalsMs, chartBindings } = reservations;
   // Approved knee priority: ordinary and supplied global activity remain
   // authoritative. Generated globals yield to every full knee window across
   // ALL requested profiles sharing the root chart bindings; finish12 stays hard.
