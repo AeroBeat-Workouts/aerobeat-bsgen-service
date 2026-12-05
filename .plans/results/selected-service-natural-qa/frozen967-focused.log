@@ -1,0 +1,148 @@
+  ok   admission :: guests cannot start a cold generation
+  ok   admission :: every signed-in tier can request at least one cold generation
+  ok   admission :: free and paid are bounded, admin is not
+  ok   admission :: a playlist is charged per song, so one click can exhaust a day
+  ok   admission :: playlists and batch are paid-only
+  ok   admission :: identity claims map onto tiers, and unknown tiers are rejected
+  ok   queue leases :: enqueue is idempotent on the cache key
+  ok   queue leases :: claim hands out the highest priority item first
+  ok   queue leases :: equal priority serves the oldest request first
+  ok   queue leases :: a leased item is not handed to a second worker
+  ok   queue leases :: an expired lease makes the work recoverable
+  ok   queue leases :: a stale lease cannot complete the item (the fence)
+  ok   queue leases :: a stale lease cannot record a failure either
+  ok   queue leases :: heartbeat extends a live lease but cannot resurrect a lapsed one
+  ok   queue leases :: a completed item is not re-claimable
+  ok   queue leases :: minPriority lets paid GPUs skip backfill items
+  ok   api: cached reads :: a cache miss returns 404 with cache:miss and no error code
+  ok   api: cached reads :: a cache hit returns metadata, not the package
+  ok   api: authorization and quota :: anonymous cold generation is 401 with unauthenticated
+  ok   api: authorization and quota :: exhausted quota is 429 with quota_exhausted and marked not retryable
+  ok   api: authorization and quota :: a malformed body is 400 with invalid_request
+  ok   api: authorization and quota :: a missing mapId is 400
+  ok   api: authorization and quota :: an unknown route is a 400 invalid_request and does not leak internals
+  ok   api: package delivery :: the package endpoint returns bytes with a digest header
+  ok   api: package delivery :: fetching a package that is not cached is a clear error, not an empty body
+  ok   api: every error carries the published shape :: all error responses have code, message and retryable
+  ok   converter identity :: any converter source change changes the identity; a version bump alone is not needed
+  ok   converter identity :: the installed converter has a stable identity
+  ok   recipe normalization :: canonical JSON is key-order independent
+  ok   recipe normalization :: stars are sorted so ladder order does not change identity
+  ok   recipe normalization :: a recipe without a pinned version is rejected
+  ok   recipe normalization :: invalid star values and formats are rejected
+  ok   recipe normalization :: musical analysis requires explicit opt-in; current-main default stays historical
+  ok   recipe normalization :: unsupported musical analysis versions and coercible values are rejected
+  ok   cache key composition :: new analysis cannot reuse a historical raw intermediate or its converted chart
+  ok   cache key composition :: null and absent analysis versions preserve the exact legacy hash object
+  ok   cache key composition :: the same inputs produce the same key
+  ok   cache key composition :: a changed archive digest is a different key
+  ok   cache key composition :: a changed weights hash is a different key
+  ok   cache key composition :: a changed seed is a different key
+  ok   cache key composition :: two maps of the same song do not collapse
+  ok   cache key composition :: the same map id on two providers does not collapse
+  ok   cache key composition :: converter and generator are separate keys
+  ok   cache key composition :: converter fingerprint ignores mode order
+  ok   opt-in musical variant identity :: selection normalizes order without mutating or retaining input objects
+  ok   opt-in musical variant identity :: absent and null selection preserve exact old recipe output and conversion hash
+  ok   opt-in musical variant identity :: selection changes generation identity while converter identity stays unchanged
+  ok   opt-in musical variant identity :: each policy, variant, late judgement and activity change changes generation identity
+  ok   opt-in musical variant identity :: selection rejects missing and unknown fields at every object level
+  ok   opt-in musical variant identity :: selection rejects unsupported versions, bad variants, invalid numbers and intervals
+  ok   freshness :: a matching digest is valid
+  ok   freshness :: a changed digest reports input_stale rather than a silent miss
+  ok   configured v2 knee hook :: all profiles share explicit phases and calibrated reach; contact lead is applied once; ordinary packages unchanged
+  ok   configured v2 knee hook :: union includes other bound package/chart full approach and end; only involved hands conflict
+  ok   configured v2 knee hook :: supplied global activity blocks both hands; approved knee priority makes generated globals yield
+  ok   configured v2 knee hook :: no drops and unsafe/out-of-song drops omit knees without dropping ordinary notes
+  ok   configured v2 knee hook :: trusted phase tuning changes normal hook output and existing generation identity, not converter identity
+  ok   configured v2 knee hook :: v1 finish-forward stays exact through normal hook: complete four/twelve cycles only and cuts strictly preduration with zero recovery
+  ok   configured v2 knee hook :: approved v2 knee priority: preserve 68s contact and every profile window before retiming or omitting globals
+  ok   configured v2 knee hook :: typed generation reads approved mode2400/turn600, preserves knees first and reserves all selected global windows
+  ok   configured v2 knee hook :: typed finish12 remains hard after omission, including endpoint cuts with zero recovery
+  ok   musical generate/export :: bakes nonzero lead exactly once into raw manifest, converted and cached responses
+  ok   musical generate/export :: new version misses legacy raw cache without relabeling historical packages
+  ok   musical generate/export :: gate rejection and missing analysis never publish an annotated cache entry
+  ok   musical generate/export :: alignment does not mutate source and refuses already shifted analysis
+  ok   opt-in strict musical variant export :: selected plans use existing storage/cache, preserve chart hashes and survive converter-only replay
+  ok   opt-in strict musical variant export :: different cold selections cannot join another selection's queue result
+  ok   opt-in strict musical variant export :: canonical reservations include every chart, long activity, approach, late judgement and caller activity
+  ok   opt-in strict musical variant export :: invalid selected evidence and missing explicit policy never publish a selected cache result
+  ok   opt-in strict musical variant export :: v2 configured recipe uses the existing queue/cache/reconversion path and preserves v1 bytes
+  ok   opt-in strict musical variant export :: typed generation misses old cache identities while v1/v2 cached packets remain closed and unchanged
+  ok   opt-in strict musical variant export :: actual selected handler/pipeline uses REAL natural baker, then toggles90/360/knee-only over one immutable analyzed base
+  ok   picks :: paid: cached first picks count; replays are free; the cap is a setting
+  ok   picks :: daily playlist songs are free for everyone; free tier cannot pick outside it
+  ok   picks :: package download needs a pick or a served playlist song
+  ok   picks :: admin can read and change settings with a reason
+  ok   picks :: a YouTube URL pick and the bare video id are the same song
+  ok   pipeline :: a cold request generates, gates, stores, and then hits cache
+  ok   pipeline :: lookup reports a hit only for a stored artifact
+  ok   pipeline :: a package that fails acceptance is never stored
+  ok   pipeline :: a failed generation releases its lease so the work is retryable
+  ok   pipeline :: a changed archive digest triggers input_stale, not a silent regenerate
+  ok   pipeline :: an unknown provider is an invalid_request, not a crash
+  ok   pipeline :: an invalid recipe is rejected before any compute runs
+  ok   pipeline :: a converter change re-runs conversion only, never generation
+  ok   pipeline :: the catalog row records the full recipe and converter version
+  ok   normal selected musical baker :: genuine90 reuses canonical candidate timing, preserves closed full excursions and omits unmatched tail
+  ok   normal selected musical baker :: requested90 and360 require actual complete routes, never empty or partial positive
+  ok   normal selected musical baker :: normal full-circle stays v3 twelve30/end12,90 uses v4 actual90; raw ordinary/audio remain exact
+  ok   normal selected musical baker :: Mixed and all knee profiles coexist with both lane routes; full phases win and KneeOFF omits them
+  ok   normal selected musical baker :: lane off remains off and absent choreography retains ordinary transport
+  ok   normal selected musical baker :: selected collection includes actual normal sky prelude and native/body spans without changing legacy collection
+  ok   normal selected musical baker :: actual public export/service storage/content closed load/reload preserve selected90,normal360,joint knees and knee-only carrier
+  ok   queued generation :: a cold request returns 202 and a job; the worker finishes it; status reports done
+  ok   queued generation :: a failed job reports failed with the error; a new request re-queues it
+  ok   queued generation :: an unknown job id is a 404
+  ok   usage accounting :: the free daily quota is enforced across requests
+  ok   usage accounting :: joining work someone else queued is free
+  ok   usage accounting :: YouTube is paid-only and capped per athlete per hour
+  ok   usage accounting :: usage resets on a new UTC day
+
+100 passing, 0 failing (100 cases)
+TAP version 13
+# Subtest: selected-v1 exact detached DTO; no unknown fields/coercion/accessors
+ok 1 - selected-v1 exact detached DTO; no unknown fields/coercion/accessors
+  ---
+  duration_ms: 1.582565
+  type: 'test'
+  ...
+# Subtest: only new selected profiles share analyzed base fingerprint; final identities differ
+ok 2 - only new selected profiles share analyzed base fingerprint; final identities differ
+  ---
+  duration_ms: 0.779145
+  type: 'test'
+  ...
+# Subtest: ACTUAL handler cold profiles share ONE base job, poll own final records, toggle without compute
+ok 3 - ACTUAL handler cold profiles share ONE base job, poll own final records, toggle without compute
+  ---
+  duration_ms: 2177.275847
+  type: 'test'
+  ...
+# Subtest: selected picks preserve entitlement and reject bad JSON/DTO before pick charge
+ok 4 - selected picks preserve entitlement and reject bad JSON/DTO before pick charge
+  ---
+  duration_ms: 1011.402072
+  type: 'test'
+  ...
+# Subtest: missing/legacy unannotated raw is NOT a selected hit or secret analysis backfill
+ok 5 - missing/legacy unannotated raw is NOT a selected hit or secret analysis backfill
+  ---
+  duration_ms: 562.551656
+  type: 'test'
+  ...
+# Subtest: selected inline path still derives requested final profile after base generation
+ok 6 - selected inline path still derives requested final profile after base generation
+  ---
+  duration_ms: 1031.558596
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4902.253144

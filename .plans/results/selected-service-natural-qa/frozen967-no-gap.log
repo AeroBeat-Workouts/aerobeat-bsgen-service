@@ -1,0 +1,18 @@
+  ok   musical generate/export :: bakes nonzero lead exactly once into raw manifest, converted and cached responses
+  ok   musical generate/export :: new version misses legacy raw cache without relabeling historical packages
+  ok   musical generate/export :: gate rejection and missing analysis never publish an annotated cache entry
+  ok   musical generate/export :: alignment does not mutate source and refuses already shifted analysis
+  ok   opt-in strict musical variant export :: selected plans use existing storage/cache, preserve chart hashes and survive converter-only replay
+  ok   opt-in strict musical variant export :: different cold selections cannot join another selection's queue result
+  ok   opt-in strict musical variant export :: canonical reservations include every chart, long activity, approach, late judgement and caller activity
+  ok   opt-in strict musical variant export :: invalid selected evidence and missing explicit policy never publish a selected cache result
+  ok   opt-in strict musical variant export :: v2 configured recipe uses the existing queue/cache/reconversion path and preserves v1 bytes
+  ok   opt-in strict musical variant export :: typed generation misses old cache identities while v1/v2 cached packets remain closed and unchanged
+  FAIL opt-in strict musical variant export :: actual selected handler/pipeline uses REAL natural baker, then toggles90/360/knee-only over one immutable analyzed base
+       {"status":{"status":500,"body":{"code":"generation_failed","message":"no lane changes available for this song","retryable":true}},"profile":{"profile":"selected-v1","mode":"mixed","lane":"90","knees":true}}
+
+500 !== 200
+
+       at at Object.fn (file:///home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/selected-service-natural-qa/frozen967/service/test/musical-pipeline.test.js:358:14)
+
+10 passing, 1 failing (11 cases)
