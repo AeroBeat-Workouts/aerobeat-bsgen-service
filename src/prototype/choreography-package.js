@@ -23,7 +23,7 @@ async function validate(pkg, phase) {
  * No input record is mutated. Unchanged beats retain even their object identity.
  *
  * @param {any} originalPackage
- * @param {{token:string,windows:{chartId:string,startMs:number,endMs:number,reason:string}[],additions?:{chartId:string,beat:any}[]}} options
+ * @param {{token:string,windows:{chartId:string,startMs:number,endMs:number,reason:string,targetIndex?:number}[],additions?:{chartId:string,beat:any}[]}} options
  * @returns {Promise<{package:any,packageHash:string,replacements:any[]}>}
  */
 export async function applyPrototypeEdits(originalPackage, { token, windows, additions = [] }) {
@@ -54,9 +54,12 @@ export async function applyPrototypeEdits(originalPackage, { token, windows, add
   for (const original of originalPackage.charts) {
     const declared = windows.filter((window) => window.chartId === original.chartId);
     const removed = [], constraints = [], retained = [];
-    for (const beat of original.beats) {
+    for (let beatIndex = 0; beatIndex < original.beats.length; beatIndex++) {
+      const beat = original.beats[beatIndex];
       const interval = span(beat);
-      const overlaps = declared.filter((window) => intersects(interval, window));
+      // A point repair selects only its offending original note, never neighbors
+      // whose approach/late support merely overlaps the repair's declared span.
+      const overlaps = declared.filter((window) => (window.targetIndex === undefined || window.targetIndex === beatIndex) && intersects(interval, window));
       if (overlaps.length && ordinary(beat)) removed.push(beat);
       else {
         retained.push(beat);

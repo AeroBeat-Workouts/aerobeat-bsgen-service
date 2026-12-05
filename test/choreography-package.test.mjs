@@ -4,10 +4,10 @@ import { convertDifficulty, deriveBeatSaberSpawnTiming, validateAuthoredPackage,
 import { createAuthoredBeatToTimelineMs } from "@aerobeat/web-contracts/authored-timing";
 import { applyPrototypeEdits } from "../src/prototype/choreography-package.js";
 
-async function fixture() {
+async function fixture(starts = [4, 12, 24]) {
   const digest = `sha256:${"1".repeat(64)}`;
   const result = await convertDifficulty({
-    colorNotes: [4, 12, 24].map((start, sourceIndex) => ({ start, sourceIndex, cell: 5, direction: 2, hand: "left", color: 0 })),
+    colorNotes: starts.map((start, sourceIndex) => ({ start, sourceIndex, cell: 5, direction: 2, hand: "left", color: 0 })),
     bombNotes: [{ start: 12, cell: 6 }], obstacles: [], sliders: [], burstSliders: [],
   }, {
     difficulty: "Hard", songToken: "synthetic", songName: "Synthetic", bpm: 120,
@@ -53,6 +53,14 @@ test("Flow replacement preserves protected bombs, exact untouched objects/audio/
   assert.ok(events.some((event) => event.result.action === "emit" && event.result.reason?.includes("prototype_flow") && event.result.beat.direction === 3));
   assert.equal((await validateAuthoredPackage(result.package)).valid, true);
   assert.equal(result.packageHash, await prefixedSha256(canonicalJson(result.package)));
+  // hqvar: a repair's full support overlaps close neighbors; select ONLY its note.
+  const dense = await fixture([4,12,12.25,12.5,24]);
+  const df = dense.charts.find(c=>c.mode==='flow'), target=df.beats.find(b=>b.type==='note'&&b.start===12), index=df.beats.indexOf(target);
+  const hit=createAuthoredBeatToTimelineMs(dense.song.timing)(12);
+  const fixed=await applyPrototypeEdits(dense,{token:'point-repair',windows:[{chartId:df.chartId,startMs:hit-dense.source.spawnTiming.reactionTimeMs,endMs:hit+1000,targetIndex:index,reason:'existing-opposite-motion-repair30'}],additions:[{chartId:df.chartId,beat:{...target,direction:3}}]});
+  const row2=fixed.replacements.find(r=>r.chartId===df.chartId), cf=fixed.package.charts.find(c=>c.chartId===row2.prototypeChartId);
+  assert.deepEqual(row2.removed,[target]);for(const neighbor of df.beats.filter(b=>b!==target))assert.ok(cf.beats.includes(neighbor),'nonoffending repair neighbor exact');
+  assert.deepEqual(cf.beats.filter(b=>b.type==='note').map(b=>b.start),df.beats.filter(b=>b.type==='note').map(b=>b.start),'repair does not create a contact gap');
 });
 
 test("Boxing repair updates exact prototype/trace hashes and retains required suffixes", async () => {

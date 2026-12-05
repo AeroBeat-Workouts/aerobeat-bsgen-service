@@ -414,12 +414,30 @@ existing public authored-grid baker. They are program-derived prototype choreogr
 not hand-timed showcase points or new detector findings. Existing closed v3 expresses
 that authored-beat binding plus unchanged knee profiles; no codec is relaxed.
 
-Actual local6b55 export and ten focused checks pass:24adjacent30°turns/two circuits,
-first12at124.273s (48%),final12at214.535s (82.8%),44.465s forward hold; a real101.5s
-cached drop has three pre-drop steps/three ordinary notes per lane and≥8s held lane.
-352notes are replaced,44added,937untouched notes exact; original audio and complete
-68s knee profiles/windows remain exact. No special30°gesture/breath/grace. This is
-source/local-built data, not installed/Quest comfort/sign-FOV acceptance.
+R1 passed structural checks but is NOT the final playtest candidate: its warning
+clearing turned an actual349ms contact gap into2791ms. hqvar/R2 removes that blanket
+visual-approach/warning clearing. A repair targets only its offending original note;
+unchanged neighbors are not culled. Upcoming visible notes may cross the warning.
+The existing SDK active/judgement cut gate is NOT weakened: default180ms before and
+1000ms offscreen deadline remain. A conflicting cut first moves into a nearby
+already-existing safe gap within the existing±2000ms beat-grid tolerance; otherwise
+only its genuinely native-conflicting notes are removed. Protected knee/body windows
+still use their full phases. Warning duration itself does not clear ordinary notes.
+
+Actual R2/final restores124186.047→124534.884ms (349ms) contacts around the diagnosed
+old cut, moving that cut349ms earlier into an already-existing1395ms gap.24adjacent
+turns/two circuits remain; first12at123.924s (47.8%),last214.535s (82.8%),44.465s forward
+hold. Three pre-drop steps/three ordinary notes per lane and≥8s drop hold stay exact.
+183notes removed,43added,1106untouched exact (1149events total). Audio and complete
+68s knee profiles/windows stay exact. Eleven focused data tests pass. Some dense
+seams still need1.4–2.0s contact gaps under the existing native gate; nominal zero
+breath/grace is NOT a claim of zero actual pause or comfort.
+
+Read-only public native coordinator probe atbcae33c passes Flow, Boxing and VR
+bindings but its legacy Boxing-knee binding throws `isKneeAction is not defined`.
+That consumer error is recorded, not patched or hidden here.71 owns authoritative
+SDK normalStart, renderer/FOV and Quest review; these remain unproven. Use the FULL
+private R2/final package, not R1/earlier R2 candidate. No installed/physical PASS.
 
 **Import the FULL changed prototype package.** Reimporting the original chart and
 attaching only its annotations would discard replacements and fail the new binding.

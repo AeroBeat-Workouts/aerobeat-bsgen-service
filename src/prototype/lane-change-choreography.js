@@ -25,6 +25,15 @@ export function timelineTools(timing, step = 0.25) {
   return { map, grid };
 }
 export function noteSpan(beat,map,reaction,late) { return {startMs:Math.max(0,map(beat.start)-reaction),endMs:map(beat.end??beat.start)+late}; }
+// Existing native cut gate (not approach): session-coordinator.js2604–2621
+// in71's .mixed-engine-gameplay. Both default collider windows are180ms;
+// effectivePlayNoteAfterWindowMs retains a1000ms offscreen note deadline.
+export const adjacentNativeTiming = { timingWindowMs: 180, minimumNoteLateMs: 1000 };
+export function nativeCutSpan(beat,mode,map) {
+  const center=map(beat.start),end=map(beat.end??beat.start);
+  if(mode==='flow'&&['arc','burst'].includes(beat.type))return {startMs:center,endMs:end};
+  return {startMs:center-adjacentNativeTiming.timingWindowMs,endMs:Math.max(end,center+Math.max(adjacentNativeTiming.timingWindowMs,adjacentNativeTiming.minimumNoteLateMs))};
+}
 export function bodyDirection(beat) {
   if(beat.type==='hook_left')return 1;if(beat.type==='hook_right')return -1;
   const d=beat.type==='arc'?beat.endDirection:beat.direction;
@@ -83,6 +92,26 @@ export function musicLedTurns(analysis,timing,durationMs,protectedSpans,config) 
   return {cuts:[...first,...second],burst,candidateCount:unique.length,firstCircuitEndMs:first.at(-1).timeMs,lastCircuitEndMs:second.at(-1).timeMs};
 }
 
+// Prefer a nearby ALREADY-empty native interval to deleting phrase onsets.
+// Bounded by the existing musical cut tolerance; mandatory burst steps stay exact.
+function alignNativeCuts(schedule,charts,timing,durationMs,protectedSpans,c) {
+  const {map,grid}=timelineTools(timing,c.beatStep),spans=charts.flatMap(ch=>ch.beats.filter(ordinary).map(b=>nativeCutSpan(b,ch.mode,map)));
+  const cuts=[],adjustments=[];
+  for(let i=0;i<schedule.cuts.length;i++){
+    const cut=schedule.cuts[i],lower=Math.max(c.minimumStepMs,cut.timeMs-c.maximumCutShiftMs,(cuts.at(-1)?.timeMs??0)+c.minimumStepMs),upper=Math.min(durationMs*c.lastCircuitFraction,cut.timeMs+c.maximumCutShiftMs,(schedule.cuts[i+1]?.timeMs??Infinity)-c.minimumStepMs);
+    const candidates=[];
+    if(!cut.requiredBit)for(let g=grid(lower);g.timeMs<=upper;g={beat:g.beat+c.beatStep,timeMs:map(g.beat+c.beatStep)}){
+      if(g.timeMs>=schedule.burst.steps[0].timeMs-c.signDurationMs&&g.timeMs<schedule.burst.holdEndMs)continue;
+      if(protectedSpans.some(r=>intersects(r,{startMs:g.timeMs-c.signDurationMs,endMs:g.timeMs+c.turnRecoveryMs}))||spans.some(r=>g.timeMs>=r.startMs&&g.timeMs<=r.endMs))continue;
+      candidates.push(g);
+    }
+    candidates.sort((a,b)=>Math.abs(a.timeMs-cut.timeMs)-Math.abs(b.timeMs-cut.timeMs)||a.timeMs-b.timeMs);
+    const chosen=candidates[0]??cut;cuts.push({...cut,...chosen});
+    if(chosen.timeMs!==cut.timeMs)adjustments.push({id:cut.id,originalTimeMs:cut.timeMs,cutTimeMs:chosen.timeMs,shiftMs:chosen.timeMs-cut.timeMs,reason:'nearby-existing-native-gap-no-contact-retime'});
+  }
+  return {...schedule,cuts,nativeCutAdjustments:adjustments,firstCircuitEndMs:cuts[11].timeMs,lastCircuitEndMs:cuts[23].timeMs};
+}
+
 export async function buildLaneChangePrototype(bundle,{config=prototypeConfig,variant='full-circle',token='lane30'}={}) {
   if(variant!=='full-circle')throw new Error('Existing closed frozen ninety format is30-degree bounces, not genuine90-degree jumps; samd3 contract decision required. No microstep90 or special choreography on30 is exported.');
   const c=structuredClone(config),original=bundle.packages[0].package;
@@ -91,12 +120,14 @@ export async function buildLaneChangePrototype(bundle,{config=prototypeConfig,va
   const kneePlans=selection.knees.profiles.map(hands=>bakeMusicalKneePlan({analysis:bundle.audioManifest.musicalAnalysis,durationMs:base.durationMs,hands,durations:c.kneeDurations,handActivityIntervalsMs:base.handActivityIntervalsMs}));
   const bodies=original.charts.flatMap(chart=>chart.beats.filter(b=>!ordinary(b)).map(b=>({...noteSpan(b,map,reaction,c.lateJudgementMs),chartId:chart.chartId,type:b.type})));
   const protectedSpans=[...bodies,...kneePlans.flatMap(p=>p.reservations)];
-  const schedule=musicLedTurns(bundle.audioManifest.musicalAnalysis,base.timing,base.durationMs,protectedSpans,c);
+  const schedule=alignNativeCuts(musicLedTurns(bundle.audioManifest.musicalAnalysis,base.timing,base.durationMs,protectedSpans,c),original.charts,base.timing,base.durationMs,protectedSpans,c);
   const plan=bakeAuthoredVariantPlan({actions:schedule.cuts.map(t=>({id:t.id,authoredBeat:t.beat})),timing:base.timing,durationMs:base.durationMs,occupiedIntervalsMs:protectedSpans.map(({startMs,endMs})=>({startMs,endMs})),policy:selection.policy,variant});
   if(plan.transitions.length!==24)throw new Error(`Prototype constraint: existing public baker retained${plan.transitions.length}/24 cuts; no partial success claimed`);
   const windows=[],additions=[];
   for(const chart of original.charts){
-    for(const t of plan.transitions)windows.push({chartId:chart.chartId,startMs:t.cueTimeMs,endMs:t.cutTimeMs+c.turnRecoveryMs,reason:'ordinary30-turn-visible-approach'});
+    // Upcoming visible notes may overlap30 warnings. Remove ONLY point/active
+    // events whose existing SDK native judging span actually contains the CUT.
+    for(const [targetIndex,beat] of chart.beats.entries())if(ordinary(beat))for(const t of plan.transitions){const span=nativeCutSpan(beat,chart.mode,map);if(span.startMs<=t.cutTimeMs&&span.endMs>=t.cutTimeMs)windows.push({chartId:chart.chartId,startMs:t.cutTimeMs,endMs:t.cutTimeMs,targetIndex,turnMs:t.cutTimeMs,reason:'native-active-cut-conflict'});}
     for(let lane=0;lane<schedule.burst.steps.length;lane++){
       const step=schedule.burst.steps[lane],endMs=lane+1<schedule.burst.steps.length?schedule.burst.steps[lane+1].timeMs-c.signDurationMs-1:schedule.burst.dropTimeMs;
       windows.push({chartId:chart.chartId,startMs:step.timeMs,endMs,reason:'pre-drop-three-ordinary-notes-per-lane'});
@@ -118,8 +149,8 @@ export async function buildLaneChangePrototype(bundle,{config=prototypeConfig,va
   const repairs=[];
   for(const chart of original.charts)for(const t of plan.transitions){
     const chartWindows=windows.filter(w=>w.chartId===chart.chartId);
-    const surviving=chart.beats.filter(b=>ordinary(b)&&map(b.end??b.start)<t.cueTimeMs&&!chartWindows.some(w=>intersects(w,noteSpan(b,map,reaction,c.lateJudgementMs))));
-    surviving.push(...additions.filter(a=>a.chartId===chart.chartId&&map(a.beat.end??a.beat.start)<t.cueTimeMs).map(a=>a.beat));
+    const surviving=chart.beats.filter((b,index)=>ordinary(b)&&map(b.end??b.start)<t.cutTimeMs&&!chartWindows.some(w=>(w.targetIndex===undefined||w.targetIndex===index)&&intersects(w,noteSpan(b,map,reaction,c.lateJudgementMs))));
+    surviving.push(...additions.filter(a=>a.chartId===chart.chartId&&map(a.beat.end??a.beat.start)<t.cutTimeMs).map(a=>a.beat));
     const last=surviving.filter(b=>bodyDirection(b)!==0).sort((a,b)=>(b.end??b.start)-(a.end??a.start))[0];
     if(!last||bodyDirection(last)>0)continue;
     const span=noteSpan(last,map,reaction,c.lateJudgementMs);
@@ -127,7 +158,7 @@ export async function buildLaneChangePrototype(bundle,{config=prototypeConfig,va
     const fixed=structuredClone(last);
     if(chart.mode==='flow'){if(fixed.type==='arc'){fixed.startDirection=3;fixed.endDirection=3;}else{fixed.direction=3;fixed.requiresDirection=true;}}
     else throw new Error('Prototype constraint: canonical opposite Boxing hook template required for repair (not fabricated)');
-    windows.push({chartId:chart.chartId,...span,reason:'existing-opposite-motion-repair30'});additions.push({chartId:chart.chartId,beat:fixed,reason:'existing-opposite-motion-repair30'});repairs.push({chartId:chart.chartId,turnMs:t.cutTimeMs,original:last,replacement:fixed,window:span});
+    windows.push({chartId:chart.chartId,...span,targetIndex:chart.beats.indexOf(last),reason:'existing-opposite-motion-repair30'});additions.push({chartId:chart.chartId,beat:fixed,reason:'existing-opposite-motion-repair30'});repairs.push({chartId:chart.chartId,turnMs:t.cutTimeMs,original:last,replacement:fixed,window:span});
   }
   const edited=await applyPrototypeEdits(original,{token,windows,additions});
   if(edited.replacements.some(r=>r.constraints.length))throw new Error('Prototype constraint: replacement window touches a protected nonordinary body event');
