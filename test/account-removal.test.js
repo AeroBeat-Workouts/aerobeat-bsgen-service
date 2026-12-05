@@ -32,7 +32,11 @@ for (const failure of ["prepare", "provider", "row"]) test(`${failure} failure i
     if (failure === "provider" && fail) { fail = false; throw new Error("synthetic provider failure"); }
     live.delete(identity); // already-gone providers succeed on resume
   } });
-  await assert.rejects(() => domain.finish(a), new RegExp(`synthetic ${failure} failure`));
+  await assert.rejects(() => domain.finish(a), error => {
+    if (failure === "prepare") return error.message === "synthetic prepare failure" && !error.details?.deletionPending;
+    assert.equal(error.code, "internal"); assert.equal(error.details.deletionPending, true);
+    assert.equal(error.cause.message, `synthetic ${failure} failure`); return true;
+  });
   let stored = await athletes.get(a);
   if (failure === "prepare") {
     assert.equal(stored.deleting, undefined); assert.equal(stored.email, "a@example.test");
@@ -64,7 +68,7 @@ test("billing cancellation failure prevents marker/provider calls; successful ca
   await assert.rejects(() => domain.finish(a), /synthetic billing failure/);
   assert.equal((await athletes.get(a)).deleting, undefined); assert.equal(identityCalls, 0);
   cancelFails = false;
-  await assert.rejects(() => domain.finish(a), /synthetic identity failure/);
+  await assert.rejects(() => domain.finish(a), error => error.details?.deletionPending === true && error.cause?.message === "synthetic identity failure");
   assert.equal(cancelCalls, 2); assert.equal((await athletes.get(a)).billingRef, undefined);
   identityFails = false;
   assert.deepEqual(await domain.resume(), { completed: 1, failed: 0 });

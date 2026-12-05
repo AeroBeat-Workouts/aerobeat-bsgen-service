@@ -100,6 +100,9 @@ for (const path of [...positivePaths, ...paddingPaths]) {
   else for (const zero of [0, -0]) invalid(changed(path, zero));
 }
 
+// Match the final native XR validator: the combined head dimension must stay finite.
+invalid({ schemaVersion: 1, profiles: { xr: { ...xr, shoulderHeightM: Number.MAX_VALUE, eyeToShoulderM: Number.MAX_VALUE } } }, /finite sum/);
+
 // The compact numeric whitelist cannot itself approach 8KiB. Oversized attempts
 // still hit the UTF-8 serialized-byte budget before unknown-field rejection.
 const oversized = { ...valid, extra: "a".repeat(8192) };

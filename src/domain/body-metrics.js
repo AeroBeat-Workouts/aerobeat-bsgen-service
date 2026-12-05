@@ -68,6 +68,7 @@ export function normalizeBodyMetrics(value) {
       version: 1, units: "metres", armSpanM: number(x.armSpanM),
       shoulderHeightM: number(x.shoulderHeightM), eyeToShoulderM: number(x.eyeToShoulderM), spanMeasurement: x.spanMeasurement,
     };
+    if (!Number.isFinite(profiles.xr.shoulderHeightM + profiles.xr.eyeToShoulderM)) invalid("xr shoulder and eye dimensions must have a finite sum");
   }
   return { schemaVersion: 1, profiles };
 }

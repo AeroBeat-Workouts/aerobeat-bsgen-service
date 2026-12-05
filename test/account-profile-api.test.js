@@ -6,6 +6,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createAccounts } from "../src/domain/accounts.js";
+import { createSessionTokens } from "../src/domain/device-auth.js";
+import { ServiceError } from "../src/domain/errors.js";
 import { createLocalAthleteStore } from "../src/local/athlete-store.js";
 import { createApi } from "../src/api/handler.js";
 
@@ -14,13 +16,14 @@ const xr = { version: 1, units: "metres", armSpanM: 1.8, shoulderHeightM: 1.4, e
 const root = await mkdtemp(join(tmpdir(), "account-profile-api-"));
 const athletes = createLocalAthleteStore({ root });
 const disabled = new Set(), bands = new Map();
-const tokens = new Map([["fixture-a-one", "a"], ["fixture-a-two", "a"], ["fixture-b", "b"]]);
-const accounts = createAccounts({ athletes, adminToken: "fixture-admin", identity: async token => {
+const tokens = new Map([["fixture-a-one", "a"], ["fixture-a-two", "a"], ["fixture-b", "b"], ["fixture-c", "c"]]);
+const sessionTokens = createSessionTokens("synthetic-local-only-not-a-real-secret");
+const accounts = createAccounts({ athletes, sessionTokens, adminToken: "fixture-admin", identity: async token => {
   const actor = tokens.get(token);
   return actor && !disabled.has(actor) ? { identity: `cognito:fixture-${actor}`, email: `${actor}@example.invalid`, emailVerified: true } : null;
 } });
 const calls = [];
-let terminated = false, failRemove = false;
+let terminated = false, failRemove = false, pendingRemove = false;
 const api = createApi({ pipeline: {}, ...accounts,
   friends: { get: async id => bands.has(id) ? (bands.get(id) === null ? null : { ageBand: bands.get(id) }) : { ageBand: "adult" }, view: p => p },
   dmca: { accountStatus: async () => ({ terminated }) },
@@ -29,6 +32,10 @@ const api = createApi({ pipeline: {}, ...accounts,
     remove: async id => {
       calls.push(["remove", id]);
       if (failRemove) throw new Error("synthetic recoverable store failure");
+      if (pendingRemove) {
+        await athletes.prepareRemoval(id);
+        throw new ServiceError("internal", "synthetic final identity failure", { deletionPending: true });
+      }
       const a = await athletes.get(id);
       for (const identity of a.identities) disabled.add(identity.split("fixture-")[1]);
       await athletes.remove(id);
@@ -60,6 +67,24 @@ try {
   const a = (await request("GET", "/v1/me", "fixture-a-one")).body.athleteId;
   const b = (await request("GET", "/v1/me", "fixture-b")).body.athleteId;
   assert.notEqual(a, b);
+  const c = (await request("GET", "/v1/me", "fixture-c")).body.athleteId;
+  const localToken = sessionTokens.issue(c, "id", Date.now());
+  assert.equal((await request("GET", "/v1/me", localToken)).status, 200);
+  pendingRemove = true;
+  const pending = await request("DELETE", "/v1/me", "fixture-c");
+  assert.equal(pending.status, 202);
+  assert.deepEqual(pending.body, { deleted: false, deletionPending: true });
+  pendingRemove = false;
+  const callCount = calls.length;
+  for (const token of ["fixture-c", localToken]) {
+    for (const [method, path, body] of [["GET", "/v1/me"], ["GET", "/v1/me/data"], ["DELETE", "/v1/me"], ["PUT", "/v1/me/prefs", { bodyMetrics: null }]]) {
+      assert.equal((await request(method, path, token, body)).status, 401);
+    }
+  }
+  assert.equal(calls.length, callCount, "marked credentials never reach the data delegate");
+  assert.deepEqual(await athletes.pendingRemovals(), [c]);
+  assert.equal(await athletes.findByEmail("c@example.invalid"), null);
+  assert.equal((await athletes.get(c)).prefs, undefined);
   let result = await request("PUT", "/v1/me/prefs", "fixture-a-one", { bodyMetrics: { schemaVersion: 1, profiles: { webcam } }, inputMode: "webcam" });
   assert.equal(result.status, 200);
   assert.equal(result.headers.get("cache-control"), "private, no-store");

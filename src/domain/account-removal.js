@@ -14,8 +14,14 @@ export function createAccountRemoval({ athletes, removeIdentity, cancelBilling }
     }
     const marker = await athletes.prepareRemoval(athleteId);
     if (!marker) return { deleted: true };
-    for (const identity of marker.identities) await removeIdentity(identity);
-    await athletes.remove(athleteId);
+    try {
+      for (const identity of marker.identities) await removeIdentity(identity);
+      await athletes.remove(athleteId);
+    } catch (cause) {
+      const error = new ServiceError("internal", "Application data was removed; final account removal is pending automatic retry.", { deletionPending: true });
+      error.cause = cause;
+      throw error;
+    }
     return { deleted: true };
   }
   return {

@@ -158,8 +158,15 @@ function normalizeMapId(r) {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "sign in to manage your account data");
         if (!accountData) throw new ServiceError("provider_unavailable", "Account data service is unavailable");
-        const body = request.method === "GET" ? await accountData.export(principal.subject) : await accountData.remove(principal.subject);
-        return { status: 200, headers: { "cache-control": "private, no-store" }, body };
+        try {
+          const body = request.method === "GET" ? await accountData.export(principal.subject) : await accountData.remove(principal.subject);
+          return { status: 200, headers: { "cache-control": "private, no-store" }, body };
+        } catch (error) {
+          if (request.method === "DELETE" && error?.details?.deletionPending === true) {
+            return { status: 202, headers: { "cache-control": "private, no-store" }, body: { deleted: false, deletionPending: true } };
+          }
+          throw error;
+        }
       }
 
       // GET /v1/me  — the signed-in athlete (id, email, tier)

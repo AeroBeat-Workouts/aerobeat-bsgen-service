@@ -24,7 +24,7 @@ async function fixture(run) {
     const aa = await athletes.findOrCreateByIdentity("cognito:synthetic-a", "a@example.test");
     const bb = await athletes.findOrCreateByIdentity("cognito:synthetic-b", "b@example.test");
     const a = aa.athleteId, b = bb.athleteId;
-    await athletes.setPrefs(a, { captureOptOut: true, bodyMetrics: { version: 1, unit: "cm", height: 175, reach: 170, shoulderWidth: 42 } });
+    await athletes.setPrefs(a, { captureOptOut: true, bodyMetrics: { schemaVersion: 1, profiles: { xr: { version: 1, units: "metres", armSpanM: 1.8, shoulderHeightM: 1.4, eyeToShoulderM: 0.2, spanMeasurement: "both" } } } });
     const social = createLocalSocialStore({ root });
     const blobs = createLocalBlobStore({ root: join(root, "blobs") });
     const activity = createLocalActivityStore({ root });
@@ -89,7 +89,7 @@ test("exports owned persisted prefs/history/metadata and every real file, not an
   await social.put(`ath#${a}`, "inbox#one", { body: "Own message", token: "must-not-export", uploadUrl: "must-not-export" });
   await social.put(`ath#${a}`, "invite#synthetic-bearer-invite", { at: "2026-01-01" });
   const data = await createAccountData(deps).export(a);
-  assert.equal(data.account.prefs.bodyMetrics.height, 175);
+  assert.equal(data.account.prefs.bodyMetrics.profiles.xr.armSpanM, 1.8);
   assert.equal(data.activity.length, 1); assert.equal(data.rating.history.length, 1);
   assert.equal(data.picks.length, 1); assert.equal(data.usage.cold, 2);
   assert.equal(data.achievements.length, 1); assert.equal(data.ghosts.length, 1);
@@ -139,7 +139,8 @@ test("ordinary deletion reports narrow legal retention rather than erasing copyr
   await social.put(`ref#${a}`, "ref", { invitee: a, inviter: b, state: "credited", creditedAt: "2026-01-01" });
   await social.put("ref#unpaid", "ref", { invitee: "unpaid", inviter: a, state: "joined" });
   const result = await createAccountData(deps).remove(a);
-  assert.match(result.retention.billing, /not subscription cancellation/);
+  assert.match(result.retention.billing, /Provider payment records and financially applied referral audit remain/);
+  assert.match(result.retention.billing, /other products are not canceled/);
   assert.ok(await social.get("dmca", "notice#notice")); assert.ok(await social.get(`ath#${a}`, "strike#notice"));
   assert.ok(await blobs.has(`dmca-retained/${a}/held.wav`));
   assert.equal((await social.get(`ath#${a}`, "music#held")).title, undefined);

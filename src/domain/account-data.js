@@ -5,7 +5,7 @@ import { stopSms } from "./notify.js";
 export const ACCOUNT_DATA_RETENTION = Object.freeze({
   copyright: "Protected copyright notices, account decisions/strikes, delivery evidence and already-quarantined copyright files remain for legal handling; they are not restored to a deleted library.",
   sms: "Existing phone consent/opt-out proof keeps its existing five-year expiry; active phone ownership and pending verification are removed.",
-  billing: "Provider billing/payment records and financially applied referral audit remain. Account deletion is not subscription cancellation; use billing management before deletion.",
+  billing: "Owned AeroBeat subscriptions matching the configured plan are canceled before identity removal, without refunds, proration or a new invoice. Provider payment records and financially applied referral audit remain; other products are not canceled.",
   shared: "Shared chart caches, project compute/accounting records and other users' content are not account-owned files and are not deleted.",
 });
 

@@ -23,6 +23,8 @@
  * @property {string[]} identities   Linked sign-in identities
  * @property {string} [email]
  * @property {string} [billingRef]   Payment provider's customer reference
+ * @property {boolean} [deleting]    Minimal pending-removal row; cannot authenticate or accept updates.
+ * @property {string} [deletionRequestedAt]  Retry metadata only; erased with the final identity row.
  * @property {string} createdAt
  * @property {string} updatedAt
  */
