@@ -73,3 +73,33 @@ Corrective action: generation-only actual-prelude availability fence, exact inco
 Verification test: actual03c counterexample/existing frozen target index; replacement availability+affected9/native bindings; final SAME observer Flow+Boxing by71.
 Related files/components: service prototype pipeline/CLI/tests; frozen assembly target index and renderer gate (READ ONLY).
 Remaining uncertainty: actual replacement current-camera visibility and physical timing/comfort until71/Derrick review; source checks do not earn native PASS.
+
+## Independent Boxing1115 reconciliation (arrived after generic correction)
+
+No new producer patch or bake is needed. The SAME03c cut0014 failed the SAME valid
+camera-layer metric for `boxing-uppercut-right-21c7a8ee668b:0` at125239.66666666667ms,
+184.75193798449ms before125424.41860465116ms. Actual result is
+`.mixed-angle-prototype-review-71/qa/20261205T181538Z-3687943/native/result.json:8036`.
+World AABB center(.4999999851,8.3414659500,-5.7131628990), half extents
+(.3900000006,.3900000155,.0900000036); actual model positionY8.34146623188143.
+
+This is an ordinary uppercut_right at beat361.75/center126191.86046511628ms,
+targetCell6 (middle row), not a preparation hook. Thus the SAME normalSpawn
+125494.18604651162 and skyPreludeStart124494.18604651162 apply. At observedBoxing
+125239.66666666667ms, q=.74548062015505; actual50WU/in_out_sine sky offset is
+7.5750922262843465WU and Z=-5.713162790697621WU, matching the record. The modelY
+implies a calibrated baseY.76637400559708, not Flow's fixed base2. Frozen
+boxing-collider-collision.js155–158 uses shoulderWorldY+family offset for targetCell6
+row1; assembly index.js3618 passes that live calibrated height into the renderer.
+This explains why copying a Flow row/camera174ms padding would be unjustified.
+No frustum threshold is inferred from the highY alone; actual draw-list membership
+and finite mesh extent establish the observed visibility.
+
+The already-built840b generic correction applied to ALL four chart bindings and
+selected this exact original uppercut as an incoming prelude conflict. Its new
+Boxing first-model eligibility at this seam is125627.90697674418ms, AFTER grace;
+Flow is125540.69767441861ms. The original34 extra removals already include both
+observed cases. Add both actual counterexamples to the focused source regression
+and rerun only that affected regression on the UNCHANGED840b packet. Do not rebake,
+change any pin/config/producer/observer, or count this source reconciliation as
+native acceptance.71's same frozen Flow+Boxing reruns remain decisive.

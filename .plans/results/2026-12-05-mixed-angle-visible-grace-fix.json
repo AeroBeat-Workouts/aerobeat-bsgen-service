@@ -1,6 +1,23 @@
 {
   "status": "SOURCE_CORRECTION_CHECKS_PASS;ACTUAL_NATIVE_CAMERA_RENDERED_GRACE_PENDING71_NOTPASS",
   "bug": "1ggl0 parent6364 ledgerREADONLY",
+  "independentBoxing1115Reconciliation": {
+    "old03cResult": "/home/derrick/.dsh/projects/aerobeat/.mixed-angle-prototype-review-71/qa/20261205T181538Z-3687943/native/result.json:8036",
+    "eventId": "boxing-uppercut-right-21c7a8ee668b",
+    "centerMs": 126191.86046511628,
+    "actualCameraAdmissionMs": 125239.66666666667,
+    "graceEndMs": 125424.41860465116,
+    "earlyMs": 184.7519379844889,
+    "normalSpawnMs": 125494.18604651162,
+    "skyPreludeStartMs": 124494.18604651162,
+    "newBoxingFirstModelEligibleMs": 125627.90697674418,
+    "sourceResult": "Same generic all-four-chart840b correction already removes this exact ordinary incoming uppercut. Both actual Flow and Boxing counterexamples now explicitly reproduced by the existing frozen target index regression; no row-specific pad, producer change or new bake.",
+    "singleAffectedRegressionPass": true,
+    "log": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/lane-turns-v4-visible-fix-boxing-reconcile.log",
+    "logSha256": "2fc33a73a2130b444c841d88d976cd30b40d64ac7ad68497828d2eafddc18e26",
+    "packetSha256Still": "840b4b1423953dec0261706ae00c5c11615726d500ae6457293a9642bd42e075",
+    "nativeReplacementVisibility": "PENDING71 unchanged actual Flow+Boxing observer; NOT source/projection acceptance"
+  },
   "source": "7b4643d146e56dca89786d9cc0df9264dc8c4c39",
   "diagnosisCheckpoint": "f93b09f2fefbbb601f9410c757cb6120822397ce",
   "masterCheckpoint": "95fa28e",
