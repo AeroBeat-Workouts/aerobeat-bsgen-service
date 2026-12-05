@@ -19,6 +19,7 @@ import { normalizeEvent, popularity, forYou, communityTotals } from "../domain/a
 import { checkPlaylist } from "../domain/playlist-check.js";
 import { createForYouWorkouts } from "../domain/for-you-service.js";
 import { summarizeReviewQueue } from "../domain/dmca-review.js";
+import { normalizeBodyMetrics } from "../domain/body-metrics.js";
 import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
 import { randomUUID, createHash } from "node:crypto";
 
@@ -59,6 +60,7 @@ import { randomUUID, createHash } from "node:crypto";
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
  * @param {ReturnType<typeof import("../domain/achievements.js").createAchievements>} [deps.achievements] Account completion awards.
  * @param {ReturnType<typeof import("../domain/ghosts.js").createGhosts>} [deps.ghosts] Per-run opt-in numeric Friends ghosts.
+ * @param {{export:(athleteId:string)=>Promise<any>,remove:(athleteId:string)=>Promise<any>}} [deps.accountData] Authenticated self-service account export and deletion.
  * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string, title?: string, seconds?: number, available?: boolean, nsfw?: boolean, nps?: number | null, npsDifficulty?: string | null} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
  * @param {ReturnType<typeof import("../domain/friends.js").createFriends>} [deps.friends]  Friends profiles (age band, handle, code, share switches).
@@ -78,7 +80,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, accountData, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -134,18 +136,31 @@ function normalizeMapId(r) {
     try {
       const parts = request.path.split("/").filter(Boolean);
       const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
+      // Data rights remain available after copyright termination, like billing management.
+      // This exception never bypasses authentication or enables another athlete's data.
+      const accountDataRequest = parts[0] === "v1" && parts[1] === "me" &&
+        ((parts.length === 3 && parts[2] === "data" && request.method === "GET") ||
+         (parts.length === 2 && request.method === "DELETE"));
       // Consult current stored standing on every authenticated service path, including
       // stale bearer claims. Billing access remains available to manage/cancel payment.
       let identityRead;
       const checkedIdentity = async (/** @type {string | undefined} */ t) => {
         identityRead ??= resolveIdentity(t);
         const identity = await identityRead;
-        if (identity && parts[1] !== "billing" && dmca?.accountStatus && (await dmca.accountStatus(identity.subject)).terminated) throw new ServiceError("forbidden_tier", "This AeroBeat account and service access were terminated after human copyright review. Contact copyright support to dispute the decision.");
+        if (identity && parts[1] !== "billing" && !accountDataRequest && dmca?.accountStatus && (await dmca.accountStatus(identity.subject)).terminated) throw new ServiceError("forbidden_tier", "This AeroBeat account and service access were terminated after human copyright review. Contact copyright support to dispute the decision.");
         return identity;
       };
       // Even guest-readable service routes must not accept a terminated bearer.
       // Anonymous legal submission/locator and payment management stay available.
       if (token && parts[1] !== "dmca" && parts[1] !== "billing" && dmca?.accountStatus) await checkedIdentity(token);
+
+      if (accountDataRequest) {
+        const principal = principalFromClaims(await checkedIdentity(token));
+        if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "sign in to manage your account data");
+        if (!accountData) throw new ServiceError("provider_unavailable", "Account data service is unavailable");
+        const body = request.method === "GET" ? await accountData.export(principal.subject) : await accountData.remove(principal.subject);
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body };
+      }
 
       // GET /v1/me  — the signed-in athlete (id, email, tier)
       if (request.method === "GET" && parts[1] === "me" && !parts[2]) {
@@ -157,7 +172,7 @@ function normalizeMapId(r) {
         // capture: recording is on for every signed-in athlete unless they opted out (Derrick, 2026-12-01).
         // ageRequired: the game shows the birth month/year step before anything else.
         const social = friends && me.subject !== "admin-token" ? await friends.get(me.subject) : null;
-        return { status: 200, body: { athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
           ...(friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
       }
 
@@ -766,13 +781,26 @@ function normalizeMapId(r) {
 
       // PUT /v1/me/prefs  {captureOptOut?: boolean}  — athlete-controlled settings
       if (request.method === "PUT" && parts[1] === "me" && parts[2] === "prefs" && tiers?.setPrefs) {
-        const principal = principalFromClaims(await checkedIdentity(token));
+        const me = /** @type {any} */ (await checkedIdentity(token));
+        const principal = principalFromClaims(me);
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const b = /** @type {any} */ (request.body) ?? {};
         const prefs = {}; if (typeof b.captureOptOut === "boolean") prefs.captureOptOut = b.captureOptOut; if (typeof b.regionOptOut === "boolean") prefs.regionOptOut = b.regionOptOut;
-        if (Object.keys(prefs).length === 0) throw new ServiceError("invalid_request", "known prefs: captureOptOut, regionOptOut (booleans)");
+        if (Object.hasOwn(b, "bodyMetrics")) {
+          prefs.bodyMetrics = normalizeBodyMetrics(b.bodyMetrics);
+          if (prefs.bodyMetrics !== null && me.prefs?.bodyMetrics) {
+            const current = normalizeBodyMetrics(me.prefs.bodyMetrics);
+            prefs.bodyMetrics = normalizeBodyMetrics({ schemaVersion: 1, profiles: { ...current?.profiles, ...prefs.bodyMetrics.profiles } });
+          }
+          if (prefs.bodyMetrics !== null && friends) {
+            const profile = await friends.get(principal.subject);
+            if (!profile?.ageBand) throw new ServiceError("age_required", "age is required before saving body measurements");
+            if (!["teen", "adult"].includes(friends.view(profile).ageBand)) throw new ServiceError("forbidden_tier", "Account is not eligible to save body measurements");
+          }
+        }
+        if (Object.keys(prefs).length === 0) throw new ServiceError("invalid_request", "known prefs: captureOptOut, regionOptOut (booleans), bodyMetrics");
         await tiers.setPrefs(principal.subject, prefs);
-        return { status: 200, body: { prefs } };
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { prefs } };
       }
 
       // Captures: POST /v1/captures (presigned upload), POST /v1/captures/:id/complete (idempotent),
