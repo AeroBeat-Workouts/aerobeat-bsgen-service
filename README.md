@@ -392,12 +392,40 @@ BeatSaver import. No public build, deployment, UI work or default activation her
 The Dec5 qp96j trial is a separate local module/CLI, not a production route or flag.
 It may replace ordinary notes only in declared turn/approach/correction windows;
 notes elsewhere, audio, full knee windows and obstacle/body reservations stay exact.
-Adjacent30° turns have no special gestures/breath/grace. Big-turn gesture/grace
-settings are prototype configuration, not gameplay defaults. Outputs must use normal
-closed package/annotation codecs and truthful replacement traces/hashes. The active
+Adjacent30° turns have no special gestures/breath/grace. Only this30° slice is
+implemented; big-angle layouts/gestures/grace belong to the separate samd3 contract
+and design work. Announcing sign, step cadence, note cadence, burst/hold and phase
+goals are a small editable prototype config, not gameplay defaults. Outputs use
+normal closed package/annotation codecs and truthful replacement traces/hashes. The active
 scope is `.plans/2026-12-05-lane-change-choreography-prototype.md`; parent owns its
 edits/ledger and installed/physical feedback stays with71. Existing frozen `ninety`
 states are30° bounces, so a genuine90° export cannot be claimed from that label.
+C4 narrowed the first deliverable to30° on Dec5 at09:12; no big-turn geometry is
+implemented in this slice. Follow-up samd3 owns the later mixed-angle contract.
+
+Implementation: `src/prototype/lane-change-choreography.js`, package edit/hash/trace
+helper `src/prototype/choreography-package.js`, local CLI
+`scripts/prototype-lane-change-choreography.mjs`. Use an isolated Git-archive source
+stage with the existing7bf1625/f52a674 frozen dependencies; do not change shared links.
+The CLI accepts a NEW private output directory, existing typed6b55 cache directory,
+and optional local configuration JSON. It imports no analyzer/model/cache writer.
+Music-led steps use cached section fractions/drop-relative beat offsets and the
+existing public authored-grid baker. They are program-derived prototype choreography,
+not hand-timed showcase points or new detector findings. Existing closed v3 expresses
+that authored-beat binding plus unchanged knee profiles; no codec is relaxed.
+
+Actual local6b55 export and ten focused checks pass:24adjacent30°turns/two circuits,
+first12at124.273s (48%),final12at214.535s (82.8%),44.465s forward hold; a real101.5s
+cached drop has three pre-drop steps/three ordinary notes per lane and≥8s held lane.
+352notes are replaced,44added,937untouched notes exact; original audio and complete
+68s knee profiles/windows remain exact. No special30°gesture/breath/grace. This is
+source/local-built data, not installed/Quest comfort/sign-FOV acceptance.
+
+**Import the FULL changed prototype package.** Reimporting the original chart and
+attaching only its annotations would discard replacements and fail the new binding.
+Note starts remain canonical beats; cue/cut times and configuration durations are
+song-clock milliseconds. All window/replacement details are private; safe source/pins,
+counts and artifact hashes are in the owned result metadata under `.plans/results/`.
 
 ## Status
 
