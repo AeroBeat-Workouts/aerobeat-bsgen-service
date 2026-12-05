@@ -1,0 +1,344 @@
+{
+  "status": "R2_PRODUCER_DATA_PASS_NATIVE_CLEARANCE_PRESERVED;SDK_NORMALSTART_NOT_CLAIMED",
+  "beads": "hqvar and qp96j parent-owned/OPEN; worker ledger READ ONLY",
+  "source": "7aa764f734ca734d3eae64910cb3bc41f64618c0",
+  "diagnosisCheckpoint": "13be92f",
+  "basePins": {
+    "service": "23912e058d94cfab169b31f2451b3d863de2d370",
+    "cutFirstReference": "2160a03561bc9f8e94d3d8ae05f5ad202f1c5e49",
+    "authoring": "7bf1625d65e0e8396894aacb64148f811228f94f",
+    "directional": "df569f5ecb17935d5845b0fd56dda211d1c2b494",
+    "content": "f52a6743c6717064afa7eacae32ce9cdf5ded55c",
+    "contracts": "5b6e536edc0a3502beeb77d0b5f6bcab66aa8f1f",
+    "hash": "60de87b9b1b54c852dae79feb1162a7bd8c04fe6",
+    "vendor": "4c5d08d71d261e1eff6d8e26dd8bd1785da603ae",
+    "analyzer": "261aef3ba8d1fe95ded771258b006e6e90090dcf"
+  },
+  "config": {
+    "signDurationMs": 600,
+    "turnRecoveryMs": 0,
+    "minimumStepMs": 3200,
+    "maximumCutShiftMs": 2000,
+    "beatStep": 0.25,
+    "firstCircuitFraction": 0.5,
+    "firstCircuitLatestFraction": 0.58,
+    "lastCircuitFraction": 0.85,
+    "sectionPositions": [
+      0,
+      0.5
+    ],
+    "burstSteps": 3,
+    "burstStepBeats": 10,
+    "ordinaryNotesPerLane": 3,
+    "ordinaryCadenceBeats": 1,
+    "ordinaryVisiblePaddingMs": 25,
+    "dropHoldMs": 8000,
+    "graceMs": {
+      "30": 0
+    },
+    "lateJudgementMs": 1000,
+    "kneeDurations": {
+      "prepareMs": 2000,
+      "holdMs": 600,
+      "descentMs": 600,
+      "recoveryMs": 800
+    }
+  },
+  "output": {
+    "path": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/choreography-prototype-6b55-30-r2/final/lane-change-choreography-30-6b55-hard.aeropkg",
+    "sha256": "39474c59151bd44882d26032801dca158262917bd334d0bdd2bc9fccbb5c7c49",
+    "bytes": 11708041,
+    "packageHash": "sha256:df0aa09bf188642f862315fa1a668965b156f4b94e2ed73d78eae7c20eb01ab3",
+    "strictInspect": "PASS",
+    "closedLoadReload": "PASS"
+  },
+  "selection": {
+    "packageId": "prototype-local-choreo30-58cad46e99bc-ab-songpkg-the-wall-f3bb30361fa0-hard",
+    "songId": "prototype-local-choreo30-58cad46e99bc-ab-song-the-wall",
+    "sets": [
+      {
+        "setId": "prototype-local-choreo30-58cad46e99bc-ab-set-the-wall-boxing-collider-hard",
+        "chartId": "prototype-local-choreo30-58cad46e99bc-ab-chart-the-wall-boxing-collider-hard"
+      },
+      {
+        "setId": "prototype-local-choreo30-58cad46e99bc-ab-set-the-wall-boxing-collider-knee-hard",
+        "chartId": "prototype-local-choreo30-58cad46e99bc-ab-chart-the-wall-boxing-collider-knee-hard"
+      },
+      {
+        "setId": "prototype-local-choreo30-58cad46e99bc-ab-set-the-wall-boxing-collider-vr-hard",
+        "chartId": "prototype-local-choreo30-58cad46e99bc-ab-chart-the-wall-boxing-collider-vr-hard"
+      },
+      {
+        "setId": "prototype-local-choreo30-58cad46e99bc-ab-set-the-wall-flow-hard",
+        "chartId": "prototype-local-choreo30-58cad46e99bc-ab-chart-the-wall-flow-hard"
+      }
+    ],
+    "charts": [
+      {
+        "chartId": "prototype-local-choreo30-58cad46e99bc-ab-chart-the-wall-boxing-collider-hard",
+        "mode": "boxing",
+        "difficulty": "Hard",
+        "events": 251
+      },
+      {
+        "chartId": "prototype-local-choreo30-58cad46e99bc-ab-chart-the-wall-boxing-collider-knee-hard",
+        "mode": "boxing",
+        "difficulty": "Hard",
+        "events": 251
+      },
+      {
+        "chartId": "prototype-local-choreo30-58cad46e99bc-ab-chart-the-wall-boxing-collider-vr-hard",
+        "mode": "boxing",
+        "difficulty": "Hard",
+        "events": 251
+      },
+      {
+        "chartId": "prototype-local-choreo30-58cad46e99bc-ab-chart-the-wall-flow-hard",
+        "mode": "flow",
+        "difficulty": "Hard",
+        "events": 396
+      }
+    ]
+  },
+  "counts": {
+    "originalEvents": 1289,
+    "prototypeEvents": 1149,
+    "removed": 183,
+    "added": 43,
+    "untouchedExact": 1106,
+    "protectedExact": 0,
+    "turns": 24,
+    "circuits": 2,
+    "specialGestureBlocks": 0,
+    "forcedBreathMs": 0,
+    "graceMs": 0,
+    "oppositeMotionRepairs": 7,
+    "nativeGapCutAdjustments": 4,
+    "blanketWarningClearings": 0
+  },
+  "timing": {
+    "firstCircuitEndMs": 123924.41860465116,
+    "lastCircuitEndMs": 214534.88372093023,
+    "finalForwardHoldMs": 44465.11627906977,
+    "burst": {
+      "dropId": "drop-0003",
+      "dropTimeMs": 101500,
+      "steps": [
+        {
+          "beat": 261,
+          "timeMs": 91046.51162790698,
+          "id": "prototype-drop-0003-pre-0",
+          "basis": "drop-0003:pre-drop-beat-offset",
+          "requiredBit": 1
+        },
+        {
+          "beat": 271,
+          "timeMs": 94534.88372093023,
+          "id": "prototype-drop-0003-pre-1",
+          "basis": "drop-0003:pre-drop-beat-offset",
+          "requiredBit": 2
+        },
+        {
+          "beat": 281,
+          "timeMs": 98023.25581395348,
+          "id": "prototype-drop-0003-pre-2",
+          "basis": "drop-0003:pre-drop-beat-offset",
+          "requiredBit": 4
+        }
+      ],
+      "holdEndMs": 109500
+    }
+  },
+  "nativeCutAdjustments": [
+    {
+      "id": "prototype-section-0014-fraction-0.5",
+      "originalTimeMs": 124273.25581395348,
+      "cutTimeMs": 123924.41860465116,
+      "shiftMs": -348.83720930232084,
+      "reason": "nearby-existing-native-gap-no-contact-retime"
+    },
+    {
+      "id": "prototype-section-0015-fraction-0",
+      "originalTimeMs": 135523.2558139535,
+      "cutTimeMs": 135087.2093023256,
+      "shiftMs": -436.04651162790833,
+      "reason": "nearby-existing-native-gap-no-contact-retime"
+    },
+    {
+      "id": "prototype-drop-0004",
+      "originalTimeMs": 147034.88372093023,
+      "cutTimeMs": 146598.83720930232,
+      "shiftMs": -436.04651162790833,
+      "reason": "nearby-existing-native-gap-no-contact-retime"
+    },
+    {
+      "id": "prototype-drop-0008",
+      "originalTimeMs": 204069.76744186046,
+      "cutTimeMs": 203459.3023255814,
+      "shiftMs": -610.4651162790542,
+      "reason": "nearby-existing-native-gap-no-contact-retime"
+    }
+  ],
+  "cadenceRegression": {
+    "oldCutMs": 124273.25581395348,
+    "original": {
+      "before": 124186.04651162791,
+      "after": 124534.88372093023,
+      "gapMs": 348.83720930232084
+    },
+    "r1": {
+      "before": 122441.86046511628,
+      "after": 125232.55813953489,
+      "gapMs": 2790.6976744186104
+    },
+    "r2": {
+      "before": 124186.04651162791,
+      "after": 124534.88372093023,
+      "gapMs": 348.83720930232084
+    },
+    "adjustment": {
+      "id": "prototype-section-0014-fraction-0.5",
+      "originalTimeMs": 124273.25581395348,
+      "cutTimeMs": 123924.41860465116,
+      "shiftMs": -348.83720930232084,
+      "reason": "nearby-existing-native-gap-no-contact-retime"
+    }
+  },
+  "remainingNativeConstraint": {
+    "timing": {
+      "timingWindowMs": 180,
+      "minimumNoteLateMs": 1000
+    },
+    "theoreticalMinimumContactGapMs": 1180,
+    "denseSeams": [
+      {
+        "cutTimeMs": 113023.25581395348,
+        "original": {
+          "before": 113023.25581395348,
+          "after": 113633.72093023256,
+          "gapMs": 610.4651162790833
+        },
+        "actual": {
+          "before": 111976.74418604652,
+          "after": 113633.72093023256,
+          "gapMs": 1656.9767441860458
+        },
+        "nativeConflictingOriginalNotes": 2
+      },
+      {
+        "cutTimeMs": 141279.06976744186,
+        "original": {
+          "before": 141279.06976744186,
+          "after": 141540.6976744186,
+          "gapMs": 261.62790697673336
+        },
+        "actual": {
+          "before": 139883.72093023255,
+          "after": 141540.6976744186,
+          "gapMs": 1656.9767441860458
+        },
+        "nativeConflictingOriginalNotes": 3
+      },
+      {
+        "cutTimeMs": 156017.44186046513,
+        "original": {
+          "before": 155930.23255813954,
+          "after": 156627.90697674418,
+          "gapMs": 697.6744186046417
+        },
+        "actual": {
+          "before": 154883.72093023255,
+          "after": 156627.90697674418,
+          "gapMs": 1744.1860465116333
+        },
+        "nativeConflictingOriginalNotes": 2
+      },
+      {
+        "cutTimeMs": 163081.39534883722,
+        "original": {
+          "before": 162906.97674418605,
+          "after": 163255.81395348837,
+          "gapMs": 348.83720930232084
+        },
+        "actual": {
+          "before": 161860.46511627908,
+          "after": 163866.27906976745,
+          "gapMs": 2005.8139534883667
+        },
+        "nativeConflictingOriginalNotes": 4
+      },
+      {
+        "cutTimeMs": 210523.2558139535,
+        "original": {
+          "before": 210523.2558139535,
+          "after": 210697.67441860464,
+          "gapMs": 174.41860465114587
+        },
+        "actual": {
+          "before": 209476.7441860465,
+          "after": 210872.09302325582,
+          "gapMs": 1395.3488372093125
+        },
+        "nativeConflictingOriginalNotes": 7
+      }
+    ],
+    "statement": "No whole visual-approach/warning gap. Unavoidable selected native-active conflicts still require clearance; zero nominal grace does not mean zero actual pause/comfort."
+  },
+  "checks": {
+    "outsideWindowsExact": true,
+    "audioExact": true,
+    "kneeProfilesExact": true,
+    "allFullKneeWindowsClear": true,
+    "noBlanketVisualWarningClearing": true,
+    "allNativeCutSpansClear": true,
+    "lastBodyMotionNotOpposite": true,
+    "end12": true
+  },
+  "tests": {
+    "data": {
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "log": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/choreography-r2-data-tests.log"
+    },
+    "actualPublicNativeCoordinator": {
+      "sourcePath": "/home/derrick/.dsh/projects/aerobeat/.mixed-engine-gameplay",
+      "head": "bcae33cff748b36e6b25128337e486a0a6b4f5aa",
+      "results": [
+        {
+          "rulesetId": "boxing_collider_v1",
+          "status": "pass"
+        },
+        {
+          "rulesetId": "boxing_collider_knee_v1",
+          "status": "fail",
+          "error": "ReferenceError: isKneeAction is not defined"
+        },
+        {
+          "rulesetId": "boxing_collider_vr_v1",
+          "status": "pass"
+        },
+        {
+          "rulesetId": "flow_colliders_v1",
+          "status": "pass"
+        }
+      ],
+      "log": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/choreography-r2-native-bcae33c.log",
+      "status": "Flow/Boxing/VR PASS; legacy Boxing-knee ReferenceError isKneeAction undefined; no consumer patch/gate weakening. Authoritative SDK normalStart and physical run remain71-owned."
+    }
+  },
+  "audioSha256": "beb038528522b98dd48b8d8db456c5258093ac7047dec69590ed2010cf8835af",
+  "units": {
+    "ordinaryStartEnd": "canonical authored BEATS",
+    "cueCutAndConfigDurations": "song-clock milliseconds",
+    "nativeWindowBeforeMs": 180,
+    "nativeOffscreenAfterMs": 1000
+  },
+  "importRequirement": "FULL changed R2/final package and NEW package/set/chart IDs, not original reimport plus annotations-only",
+  "preserved": "R1/final1365 and first partialR2root7da unchanged; old9586/cache/audio unchanged; no parentplan/design/ledger/SDK edits",
+  "scope": "PRIVATE/local; no new analysis/model/spend/cache/default/API/schema/sharedlink/public/90mapping changes. Not installed/normalStart/Quest comfort/sign-FOV acceptance.",
+  "privateHandoff": {
+    "path": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/choreography-prototype-6b55-30-r2/final/local-prototype-handoff.json",
+    "sha256": "18ee4410c4c4742dba127c45db1a547510fd5aeb0282ddea7ea7f8d7e8c81fa3"
+  }
+}
