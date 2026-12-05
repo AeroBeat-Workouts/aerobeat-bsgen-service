@@ -303,7 +303,9 @@
     },
     "actualPublicNativeCoordinator": {
       "sourcePath": "/home/derrick/.dsh/projects/aerobeat/.mixed-engine-gameplay",
-      "head": "bcae33cff748b36e6b25128337e486a0a6b4f5aa",
+      "head": "97216575f86b0f04d277b341d5ea0ab50319682d",
+      "tree": "bc8c4df8c28e56980c4a3f05c00b10b6bf030c3e",
+      "cleanBeforeProbe": true,
       "results": [
         {
           "rulesetId": "boxing_collider_v1",
@@ -311,8 +313,7 @@
         },
         {
           "rulesetId": "boxing_collider_knee_v1",
-          "status": "fail",
-          "error": "ReferenceError: isKneeAction is not defined"
+          "status": "pass"
         },
         {
           "rulesetId": "boxing_collider_vr_v1",
@@ -323,8 +324,21 @@
           "status": "pass"
         }
       ],
-      "log": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/choreography-r2-native-bcae33c.log",
-      "status": "Flow/Boxing/VR PASS; legacy Boxing-knee ReferenceError isKneeAction undefined; no consumer patch/gate weakening. Authoritative SDK normalStart and physical run remain71-owned."
+      "log": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/choreography-r2-native-97216575.log",
+      "logSha256": "24c31111fc94dabb6bcf9a06f6aef31d86fdce1d19765bcddc2550cfbd295362",
+      "command": "CHOREOGRAPHY_OUTPUT=$PWD/.tmp/choreography-prototype-6b55-30-r2/final CHOREOGRAPHY_GAMEPLAY_SOURCE=/home/derrick/.dsh/projects/aerobeat/.mixed-engine-gameplay node --test --test-name-pattern='hqvar ACTUAL' .tmp/choreography-prototype-source/test/lane-change-choreography.test.mjs",
+      "cwd": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service",
+      "runs": 1,
+      "testPass": 1,
+      "testFail": 0,
+      "testSkipped": 0,
+      "packetSha256Unchanged": "39474c59151bd44882d26032801dca158262917bd334d0bdd2bc9fccbb5c7c49",
+      "previousProbe": {
+        "head": "bcae33cff748b36e6b25128337e486a0a6b4f5aa",
+        "log": "/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/choreography-r2-native-bcae33c.log",
+        "legacyKneeError": "ReferenceError: isKneeAction is not defined"
+      },
+      "status": "ALL FOUR actual exported native coordinator bindings PASS at clean972. This supersedes the earlier failed native probe in the unchanged private handoff. One affected source-level configureContent/configureAuthoredHeadingPlan rerun only; no packet bake, producer/SDK edits, gate weakening or unaffected test reruns. NOT71 normal VR Start, actual24cue playback or physical acceptance; those remain71-owned."
     }
   },
   "audioSha256": "beb038528522b98dd48b8d8db456c5258093ac7047dec69590ed2010cf8835af",
