@@ -4,7 +4,7 @@ Status: APPROVED bounded OPT-IN/default-OFF implementation by Coordinator43415 a
 
 Exact coordinated writable sources: `.mixed-engine-authoring` HEAD7bf1625 and `.mixed-engine-content` HEADf52a674, both clean review/mixed-engine-cues branches and exclusive6364writes (71 confirmed no writer). Service canonical mainc3da71c. Authoring/content are REAL Git worktrees, not the non-Git tqu6z frozen exports.71 instead uses NEW `.mixed-angle-v4-gameplay-71` from97216575 and `.mixed-angle-v4-assembly-71` from7ff47f95; old SDK/assembly/R2build/source/dist/evidence stay read-only. Leave467's live canonical-knee donor worktrees untouched.
 
-Implementation subtasks: w9540 paired authoring/content closed codecs; i5uq6 positive music-led producer package. They can proceed in parallel in disjoint repos; actual export waits for paired readers. Parent retains integration/diff/data checks and owns all ledger updates. Every worker reads local README/instructions/status and checkpoints its owning source before code. No new analysis/model/cache writes or default/public update until the actual mixed package/native check.
+Implementation subtasks: w9540 paired authoring/content closed codecs; i5uq6 positive music-led producer package. Direct coder children launch-verified RUNNING12:07: be1a6a08-4aef-4bc0-9d4f-1c18197fb68f owns only the two codec repos; f1b8ba13-e3f8-4458-b166-d09b117f102c owns only service producer source/CLI/tests. No extra audit chain: parent retains diff/actual-package/backward-load checks and71 owns real native/public proof. Existing API seam confirmed by codec worker: exportAuthoredPackage/exportConvertedPackages plus public validateMusicalVariantAnnotations/validateMusicalVariantPackageBinding; content already calls that validator, so no second schema/transport framework is needed. They can proceed in parallel in disjoint repos; actual export waits for paired readers. Parent retains integration/diff/data checks and owns all ledger updates. Every worker reads local README/instructions/status and checkpoints its owning source before code. No new analysis/model/cache writes or default/public update until the actual mixed package/native check.
 
 References: consumer proposal0df01075 at `/home/derrick/.dsh/projects/aerobeat/.mixed-engine-assembly/.plans/2026-12-05-mixed-angle-contract-proposal.md`; completed30°plan `.plans/archive/2026-12-05-lane-change-choreography-prototype.md`; confirmed Flow diagram `design/prototypes/lane-change/flow-swings-grid-v2.png` (d43db2db). Producer read and agrees to the exact shape below; this agreement is not implementation approval.
 
@@ -32,6 +32,18 @@ One actual song timeline mixes adjacent30°steps with real60°/90°turns, in bot
 - Never turn after the final opposite full-body motion. Keep knees first with full phases and required body intervals; retain exact original audio and unaffected notes. Replace notes truthfully around the choreography.
 - Complete a circuit roughly by halfway, face12 for the final stretch and strictly before the authored endpoint. Preserve music-led pre-drop few-note lane bursts followed by an energy-lane hold. Record authored259s versus decoded270.759s separately for this cached song.
 - PRESERVE the real native gate: fresh180ms early/+1000ms late yields at least1180ms point-note spacing. Codec expansion alone does not provide continuous dense30°judging. No gate waiver; any change to that behavior is a separate explicit design decision.
+
+## Current code and next real build
+
+Paired codecs READY/pushed/clean: authoring562bb3d0eb90df0360566ea9ae8a07c3caa0fa57/tree4ec12fc13973867e86ac86fa7d91fc4be99c7851 and content2d8f7f5b6d695c8f0fa895e8112b4250cd35280a/treef479122754ce93ea143eafb20f4b346616922305. w9540 is CLOSED for source work only. Public existing validation/export APIs support4; content needs no redundant runtime change. Bind the SAME exact authoring instance for content in a NEW isolated dependency stage, keeping other pins unchanged. Never infer pin identity from unchanged0.1.0 package semver.
+
+Focused old/new v4 schema/export/storage/reopen checks and full content unit/check passed. Parent reviewed closed validation and independently loaded/reloaded the UNCHANGED actual R2/V3 packet394 through the new readers:24cuts, annotations/package binding and original audio exact. Full authoring unit is NOT claimed green: it stopped on the pre-existing missing54510 ZIP; nonblocking fixture-setup follow-up miwyx is open. No media hunt or silent test skip was added.
+
+Producer i5uq6 remains active; FIRST actual cached-song mixed package/export is next now that paired readers are ready.71's new SDK product370e4b40/tree1199c00f is ready (doc HEAD7f12630); actual all-binding probe must use the NEW v4 SDK worktree, not old972. No v4 actual-package/native/public row has passed yet merely because source checks passed.
+
+## Acceptance record
+
+Native tracker OWNER: Lead71/session-71ffe928-8498-46be-9215-f39fd4eb9f07. Exact required v4 row keys: `mixed-angle-source-package` (actual generated package/paired closed load/native bindings; local-built numerical, screenshot N/A), `mixed-angle-native-package` (real new built engine/GPU/normal VR), `mixed-angle-published-import` (actual public import). Registered PENDING by71, v4 starts0/3. This plan references those rows and does not duplicate their live matrix. Preserve originalsix0/6 and old current/historical evidence labels; do not infer a v4 PASS from R2's accepted rows.
 
 ## Fidelity and evidence ownership
 
