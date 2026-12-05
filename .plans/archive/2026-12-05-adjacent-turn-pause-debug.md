@@ -1,5 +1,7 @@
 # Diagnosis: adjacent30° turns create unwanted note pauses
 
+Status: RESOLVED for the approved local30°prototype; hqvar closed. R2/final394 keeps the original349ms dense contacts by moving the cut into an existing safe gap, not clearing full visual/warning windows. All4native API bindings pass onSDK972 and71's actual compiled Flow24-cue/transport run passes1017. Remaining native-required1.4–2s spacing is disclosed; no physical/zero-pause/knee proof. Source7aa764f/results809a8f5 are pushed. The diagnosis below is historical, not a request to rerun or weaken native protection.
+
 ## Exact observed failure
 
 Parent compared the ACTUAL6b55 R1 converted charts with the original, using the existing canonical authored beat-to-timeline mapper. At the ordinary Flow cut124273.2558ms, original adjacent contacts are124186.0465→124534.8837ms (348.8372ms gap). R1 contacts are122441.8605→125232.5581ms (2790.6977ms gap). Several other dense cuts similarly grow from174–698ms to2.7–4.8s. Metadata says forcedBreathMs=0, but actual notes demonstrate a pause. This is source/data behavior, not a claimed engine observation.

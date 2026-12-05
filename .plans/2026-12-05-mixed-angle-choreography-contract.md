@@ -1,6 +1,6 @@
 # One mixed-angle lane-change timeline
 
-Status: DRAFT / PLANNING ONLY. Bead samd3; producer6364 + consumer71; Coordinator43415. C4 requested this next slice09:12. No schema, SDK, default, release or paid-work implementation is authorized by this draft. Current priority remains R2/final394 normal Start after71's missing-predicate fix.
+Status: DRAFT / PLANNING ONLY. Bead samd3; producer6364 + consumer71; Coordinator43415. C4 requested this next slice09:12. No schema, SDK, default, release or paid-work implementation is authorized by this draft. R2/final394 now passed71's actual local Flow24-cue/transport run; local tasks qp96j/hqvar are closed and import-only publication9hlzi is active. This draft still needs71/C4 review before any new contract implementation.
 
 ## Goal and observed need
 
