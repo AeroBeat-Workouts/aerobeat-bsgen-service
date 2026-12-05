@@ -1,8 +1,8 @@
 # Remove leftover under-13 account metadata
 
-Status: SOURCE READY — deployment on hold for Derrick. Do not deploy.
-Coordinator43415 approved this source-only follow-up at16:41ET December4,2026. The separately deployed old-token fix must stay live.
-Owner: Backend2/session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Bead aerobeat-web-assembly-daks5, discovered from completed djok2. Coordinator43415 owns the remaining release approval.
+Status: DEPLOYMENT APPROVED — narrow API code update in progress.
+Derrick approved production deployment at18:30ET December4,2026, relayed by Coordinator43415 on resumed goal at20:37ET. Coordinator explicitly directs Backend2 to deploy A itself, read-first current SHA cRTg and rollback current cRTg ZIP; bsgen has not changed Lambda. Preserve the deployed old-token check. Earlier source-only hold below is historical and is superseded by this approval.
+Owner: Backend2/session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Bead aerobeat-web-assembly-daks5, reclaimed for approved deployment. Next check: wait for successful m3yN update, then actual owned erasure with rights/multiple audits absent and both old-token401s; cleanup actors. No IAM or worker change.
 
 ## What changed
 
