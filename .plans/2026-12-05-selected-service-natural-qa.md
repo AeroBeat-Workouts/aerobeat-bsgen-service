@@ -1,6 +1,6 @@
 # Natural selected-service QA
 
-Status: AA source check passed; awaiting parent6364's actual final service commit handoff. Bead aerobeat-web-assembly-vwb68 under z1nd4; parent owns every ledger mutation. This QA lane edits only this plan and safe results below `.plans/results/selected-service-natural-qa/`.
+Status: AA source check passed; API commit a373533f4e2f603d79715ce2c4cd3f2a9133f875 handed off and independently checked below. Awaiting BE1's final corrected natural-baker commit before local-built acceptance. Bead aerobeat-web-assembly-vwb68 under z1nd4; parent owns every ledger mutation. This QA lane edits only this plan and safe results below `.plans/results/selected-service-natural-qa/`.
 
 ## Scope and next check
 
@@ -33,3 +33,13 @@ Actual exit0; all five existing scripts passed. Codec reports26 negatives, canon
 Service main now contains a373533 and967a155, but parent has not yet delivered final ready/frozen service handoff. Current selected API test uses an injected annotation seam and cannot itself satisfy real-baker profile flow. Existing selected-baker tests currently expect direct no-gap generation_failed; the required service boundary must instead demonstrate ready200 negative metadata without poisoning the base. Coder's announced genuine handler/cache test is the next appropriate boundary, not a parallel QA harness.
 
 No demonstrated product defect or avoidable-complexity blocker established in this AA check. No counterfactual planned or run. No ledger mutation or foreign product-file edit performed.
+
+## Independent ready API check — a373533
+
+Parent subsequently handed off actual pushed API a373533f4e2f603d79715ce2c4cd3f2a9133f875, with final corrected natural-baker commit still pending. Exact Git archive tested in owned `.tmp/selected-service-natural-qa/api`, using existing normal dependencies and the existing untracked `test/fixtures/bsgen-two-diff.zip` copied unchanged. The archive omits that fixture: initial runs failed setup (ENOENT); the corrected run supplied its directory and fixture, without product edits.
+
+Command: `node --test test/selected-api-cache.test.mjs`. Final actual result:6 passed,0 failed,0 skipped, exit0. Full TAP log `.plans/results/selected-service-natural-qa/api-a373533.log`.
+
+This independently confirms strict DTO rejection, selected-only shared fingerprint/distinct final identities, actual handler concurrent cold requests joining one base/one charge, own selected poll echoes/query-bearing Location, one analysis/one model call, warm three-profile derivation, immutable base bytes, pick entitlement/counting, malformed JSON400 on four GET routes, and no unannotated legacy backfill. The test annotation callback is injected and both lane results are unavailable; it does NOT prove cold unavailable A plus usable B or positive real choreography. Therefore neither local-built row is promoted yet. Final real-baker test remains necessary; do not create a parallel harness. Existing ignored fixture/data never enters committed evidence.
+
+Foreign concurrent edits observed and preserved: `.plans/2026-12-05-selected-baker-implementation-014.md`, `test/selected-api-cache.test.mjs`. Next resume point: parent sends BE1 correction/product/test commit, then freeze that service source and run existing real-baker boundary/cache plus relevant normal source checks. No production calls, installs or new compute.
