@@ -387,6 +387,18 @@ C4 authorizes curated6b55 LOCAL/internal testing and private handoff to71, exclu
 may host song audio/charts; a separately authorized review must use normal in-browser
 BeatSaver import. No public build, deployment, UI work or default activation here.
 
+### Local lane-change choreography prototype
+
+The Dec5 qp96j trial is a separate local module/CLI, not a production route or flag.
+It may replace ordinary notes only in declared turn/approach/correction windows;
+notes elsewhere, audio, full knee windows and obstacle/body reservations stay exact.
+Adjacent30° turns have no special gestures/breath/grace. Big-turn gesture/grace
+settings are prototype configuration, not gameplay defaults. Outputs must use normal
+closed package/annotation codecs and truthful replacement traces/hashes. The active
+scope is `.plans/2026-12-05-lane-change-choreography-prototype.md`; parent owns its
+edits/ledger and installed/physical feedback stays with71. Existing frozen `ninety`
+states are30° bounces, so a genuine90° export cannot be claimed from that label.
+
 ## Status
 
 Pre-AWS. Product logic, seams, local implementations, API handler, dev server, and
