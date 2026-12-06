@@ -21,7 +21,11 @@ injected raw server client, with no supplier import, browser globals or environm
 lookup. Composition caches one manager alongside the API instance. Its methods are:
 
 - `publicConfiguration`: secret-free SDK configuration with the client's fAPI base,
-  AeroBeat name/icon, support `aerobeat.workouts@gmail.com`, and four actual features.
+  AeroBeat name/icon, support `aerobeat.workouts@gmail.com`, four actual features,
+  and the C4-authorized AeroBeat TEST `publishableKey` required by KidCoreProvider.
+  That `kgp_test_` value is intentionally public client metadata, never the server
+  `KID_SECRET_KEY`. This configuration is TEST-only; allowed browser origins remain
+  a separate live SDK check, not a new source-side preflight gate.
 - `createConsentRequest({jurisdiction,age})`: returns local pending configuration;
   it creates no vendor challenge/session and calls no age-gate helper.
 - `claim(binding,claimToken,{parentAthleteId})`: exchanges the SDK's single-use,

@@ -82,9 +82,13 @@ child is not erased just for a birthday. Both child token paths recheck consent;
 social, rooms, recordings, uploads and paid features stay unavailable.
 
 `createKaiManager` is a pure injected-client factory, cached with each API instance.
-Public config uses the new fAPI base, support `aerobeat.workouts@gmail.com`, and the
-current public icon `https://www.aerobeat-workouts.com/favicon.ico`.
+Public TEST config includes AeroBeat's C4-authorized `publishableKey` for
+KidCoreProvider, the new fAPI base, support `aerobeat.workouts@gmail.com`, and the
+current public icon `https://www.aerobeat-workouts.com/favicon.ico`. This publishable
+client metadata is not the server `KID_SECRET_KEY`; never expose that server secret.
+Allowed origins remain a separate live SDK check, not a new source preflight gate.
 If the app icon changes, update it everywhere, including Kai.
+
 Owning parents can review/export/delete or withdraw without the child's bearer.
 Withdrawal stops access before full cleanup; the existing nightly retries failed
 account/provider finalization and authoritative orphan-child cleanup. Pending

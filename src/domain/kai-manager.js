@@ -16,6 +16,8 @@ export function createKaiManager({ client, appIconUrl = "https://www.aerobeat-wo
   }
   const publicConfiguration = Object.freeze({
     sdkBaseUrl: client.publicConfiguration.sdkBaseUrl,
+    // AeroBeat TEST-only publishable SDK key; intentionally public, never a server secret.
+    publishableKey: "kgp_test_cu6y6vglppaaafejiq4esxaf6cmzzjd2idaqgaci74gb4n2feg3ocbuidyaw77a",
     appName: "AeroBeat", appIconUrl, supportEmail: "aerobeat.workouts@gmail.com",
     permissions: KAI_FEATURES,
   });

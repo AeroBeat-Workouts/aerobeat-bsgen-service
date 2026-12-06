@@ -43,7 +43,8 @@ test("start is supplier-free and public configuration contains only safe fields"
   const result = await manager.createConsentRequest({ jurisdiction: "us", age: 10 });
   assert.deepEqual(result.binding, { jurisdiction: "us", ageYears: 10 });
   assert.equal(result.status, "pending");
-  assert.deepEqual(Object.keys(manager.publicConfiguration).sort(), ["appIconUrl", "appName", "permissions", "sdkBaseUrl", "supportEmail"]);
+  assert.deepEqual(Object.keys(manager.publicConfiguration).sort(), ["appIconUrl", "appName", "permissions", "publishableKey", "sdkBaseUrl", "supportEmail"]);
+  assert.equal(manager.publicConfiguration.publishableKey, "kgp_test_cu6y6vglppaaafejiq4esxaf6cmzzjd2idaqgaci74gb4n2feg3ocbuidyaw77a");
   assert.deepEqual(manager.publicConfiguration.permissions, KAI_FEATURES);
   assert.equal(manager.publicConfiguration.supportEmail, "aerobeat.workouts@gmail.com");
   assert.deepEqual(calls, []);
