@@ -201,6 +201,7 @@ export function createPipeline(deps) {
             converterVersion: converter.converterVersion,
             modes: recipe.modes,
             stars: recipe.stars,
+            ...selectedMetadata(bundle, recipe),
             ...delivered,
           };
           await catalog.putChart(record);
