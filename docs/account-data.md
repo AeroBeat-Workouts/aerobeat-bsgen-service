@@ -101,10 +101,13 @@ returns `export(id)` and `remove(id)`. Lambda injects `createAccountRemoval(...)
 as the final callback and runs its `resume()` from the existing nightly task. Required
 cleanup methods are checked at composition rather than silently skipped.
 
-AWS uses existing S3 Get/Put/Delete/ListBucket and Dynamo operations, including
-TransactWriteItems for atomic minimization/alias guards. Existing deployment role
-templates already grant the relevant operations. Installed permissions were not
-inspected or changed in this source slice; no IAM policy is applied here.
+AWS uses existing S3 Get/Put/Delete/ListBucket and Dynamo item operations. Atomic
+minimization/alias guards use the TransactWriteItems API, which authorizes each
+Put/Update/Delete through the existing PutItem/UpdateItem/DeleteItem IAM actions;
+there is no separate TransactWriteItems IAM action. The deployment role template
+already grants those item actions. See [AWS transaction authorization](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis-iam.html).
+Installed permissions were not inspected or changed in this source slice; no IAM
+policy is applied here.
 
 `test/account-data-http.test.js` drives actual loopback HTTP, durable stores, private
 file downloads and the real Stripe adapter with an injected offline transport. It
