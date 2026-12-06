@@ -51,6 +51,15 @@ exist only in the response. Download files before expiry. Bytes are not embedded
 JSON; this is a manifest with downloads, not a single offline audio archive.
 Quarantined copyright material is not served.
 
+When private recordings are configured, `recordings.sessions` additionally contains
+the account's recording metadata and derived personal analysis from its private
+snapshot. `files` also includes physically existing owned recording clips and
+uploaded source chunks, including unfinished uploads. These use `recording-video`
+and `recording-chunk` kinds, session/device IDs and the same private recording
+adapter's newly generated `downloadUrl`, `expiresAt` and `expiresIn:300` grants.
+Already-cleaned or never-uploaded chunks receive no dead download links. This
+export does not sweep or erase source media while producing the inventory.
+
 ## Cleanup, billing and recovery
 
 The helper removes ordinary owned metadata and actual private bytes, not merely a
@@ -60,7 +69,12 @@ achievements, Friends activity/graph/profile cleanup. It also removes orphan gho
 metadata, old handles, expired account items, music reverse indexes, invitations,
 outgoing shares/reactions, ordinary moderation and authored reports, uncredited
 referrals, ordinary alerts, activity/rating history, picks/counters, usage and approved
-device grants. Other users' profiles, workouts, music and playlists remain.
+device grants. Configured private recordings are forgotten before billing/identity
+finalization: owned source chunks/clips and participant/personal-analysis snapshot
+fields are removed through the existing recording cleanup. The shared analysis
+cost ledger and outstanding financial reservations remain, as does the original
+durable cleanup for an issued PUT that can still arrive before expiry. Other
+users' profiles, workouts, music, playlists and private recordings remain.
 
 The existing Stripe adapter then lists the account's subscriptions and cancels only
 unambiguously owned subscriptions whose complete items match the configured

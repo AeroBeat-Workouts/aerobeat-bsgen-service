@@ -201,6 +201,27 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
 
   return {
     limits,
+    // Account rights read the same owner-bound snapshot as private playback. Do not
+    // sweep first: that would delete still-owned source chunks during an export.
+    async export(a) {
+      const state = await store.read(a), sessions = [], files = [];
+      for (const s of Object.values(state.sessions)) {
+        if (s.deleted || s.replaced) continue;
+        sessions.push(structuredClone(s));
+        for (const [deviceId, d] of Object.entries(s.devices)) {
+          const prefix = `workout-recordings/${s.id}/${deviceId}/`;
+          const candidates = Object.entries(d.chunks ?? {}).map(([index, c]) => ({ key: c.key, expected: `${prefix}${index}`, mimeType: c.mimeType, kind: "recording-chunk" }));
+          if (d.videoKey) candidates.push({ key: d.videoKey, expected: `${prefix}video`, mimeType: d.mimeType, kind: "recording-video" });
+          for (const file of candidates) {
+            if (file.key !== file.expected) throw new Error("Invalid owned recording reference");
+            if (!await media.has(file.key)) continue;
+            const grant = await media.presignGet(file.key, file.mimeType);
+            files.push({ kind: file.kind, sessionId: s.id, deviceId, key: file.key, downloadUrl: grant.url, expiresAt: grant.expiresAt, expiresIn: 300 });
+          }
+        }
+      }
+      return { sessions, files };
+    },
     async list(a) {
       await clean(a); const state = await store.read(a);
       const active = Object.values(state.sessions).find((s) => !s.deleted && !s.replaced && !s.committed);

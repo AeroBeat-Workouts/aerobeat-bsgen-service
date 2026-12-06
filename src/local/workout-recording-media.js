@@ -52,6 +52,7 @@ export function createLocalWorkoutRecordingMedia({ blobs, origin, now = Date.now
   return {
     revokesOutstandingPuts: true,
     revoke,
+    has: key => blobs.has(key),
     async presignPut(key, bytes, mimeType) {
       if (!Number.isSafeInteger(bytes) || bytes <= 0) throw invalid();
       const { url, expiresAt } = issue(key, "PUT", mimeType, bytes);
