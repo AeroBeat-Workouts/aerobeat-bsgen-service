@@ -25,7 +25,7 @@ const original = () => ({ schema: "bsgen.musical-analysis", schemaVersion: 1,
   sections: [{ start: point(0), end: point(8) }], drops: [{ ...point(4) }],
   energy: { bins: [{ start: point(0), end: point(8), rmsRelative: 0.5 }] } });
 const recipe = { bsgenVersion: "1.5.3", weightsHash: "a".repeat(64), stars: [3], musicalAnalysisVersion: "1.0.0" };
-const ref = { provider: "beatsaver", mapId: "musical-fixture" };
+const ref = { provider: "beatsaver", mapId: "abc123" };
 // Explicit TEST policy only, not product defaults or physical-play acceptance.
 const selected = () => ({ version: "1.0.0", variants: ["mixed", "ninety", "full-circle"],
   policy: { cueLeadMs: 500, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 },
@@ -358,7 +358,7 @@ test('actual selected handler/pipeline uses REAL natural baker, then toggles90/3
     const rawBefore = await h.deps.blobs.get(baseResult.record.rawChartsKey), baseBefore = await h.pipeline.fetchPackage(baseResult.record);
     const packets = [];
     for (const profile of profiles) {
-      const status = await api.handle({ method: 'GET', path: `/v1/requests/${queued.body.jobId}`, query: { musicalVariants: JSON.stringify(profile) } });
+      const status = await api.handle({ method: 'GET', headers: { authorization: 'Bearer local-paid' }, path: `/v1/requests/${queued.body.jobId}`, query: { musicalVariants: JSON.stringify(profile) } });
       assert.equal(status.status, 200, JSON.stringify({ status, profile })); assert.equal(status.body.state, 'done', JSON.stringify(status));
       assert.deepEqual(status.body.selectedMusicalProfile, profile);
       if (profile === profiles[0]) assert.equal(status.body.chartKey, queued.body.chartKey);
@@ -366,7 +366,7 @@ test('actual selected handler/pipeline uses REAL natural baker, then toggles90/3
       const unavailable = profile.lane === '360' && profile.mode === 'mixed';
       if (profile.lane !== 'off') assert.equal(status.body.laneChangesAvailable, !unavailable, JSON.stringify(status));
       if (unavailable) assert.equal(status.body.message, 'no lane changes available for this song');
-      const reply = await api.handle({ method: 'GET', path: `/v1/maps/beatsaver/${ref.mapId}/package`, query: query(profile) });
+      const reply = await api.handle({ method: 'GET', headers: { authorization: 'Bearer local-paid' }, path: `/v1/maps/beatsaver/${ref.mapId}/package`, query: query(profile) });
       assert.equal(reply.status, 200, JSON.stringify(reply));
       const packet = JSON.parse(new TextDecoder().decode(reply.body)); packets.push(packet);
       const a = packet.musicalVariants;

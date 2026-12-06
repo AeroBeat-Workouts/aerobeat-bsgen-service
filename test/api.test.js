@@ -88,7 +88,7 @@ async function harness(options = {}) {
     usedToday: async () => options.used ?? 0,
   });
 
-  return { api, runs, root };
+  return { api, pipeline, runs, root };
 }
 
 suite("api: cached reads");
@@ -109,8 +109,7 @@ test("a cache hit returns metadata, not the package", async () => {
     headers: auth,
     body: { provider: "beatsaver", mapId: "5aa2", recipe: RECIPE },
   });
-  // No principal configured in this harness, so this is unauthenticated.
-  assert.equal(created.status, 401, "cold generation requires a principal");
+  assert.equal(created.status, 202, "public cold generation queues without a principal");
 
   const withPrincipal = await harness({ claims: { subject: "u1", tier: "free", verified: true } });
   const ok = await withPrincipal.api.handle({
@@ -119,7 +118,8 @@ test("a cache hit returns metadata, not the package", async () => {
     headers: auth,
     body: { provider: "beatsaver", mapId: "5aa2", recipe: RECIPE },
   });
-  assert.equal(ok.status, 200);
+  assert.equal(ok.status, 202);
+  assert.equal((await withPrincipal.pipeline.processNext())?.ok, true);
 
   const hit = await withPrincipal.api.handle({
     method: "GET",
@@ -133,19 +133,18 @@ test("a cache hit returns metadata, not the package", async () => {
 
 suite("api: authorization and quota");
 
-test("anonymous cold generation is 401 with unauthenticated", async () => {
+test("anonymous public cold generation queues without identity", async () => {
   const { api } = await harness();
   const res = await api.handle({ method: "POST", path: "/v1/requests", body: { mapId: "5aa2", recipe: RECIPE } });
-  assert.equal(res.status, 401);
-  assert.equal(/** @type {any} */ (res.body).code, "unauthenticated");
+  assert.equal(res.status, 202);
+  assert.equal(res.body.counted, false);
 });
 
-test("exhausted quota is 429 with quota_exhausted and marked not retryable", async () => {
+test("exhausted legacy cold quota does not cap public ordinary Flow", async () => {
   const { api } = await harness({ claims: { subject: "u", tier: "free", verified: true }, used: 99 });
   const res = await api.handle({ method: "POST", path: "/v1/requests", body: { mapId: "5aa2", recipe: RECIPE } });
-  assert.equal(res.status, 429);
-  assert.equal(/** @type {any} */ (res.body).code, "quota_exhausted");
-  assert.equal(/** @type {any} */ (res.body).retryable, false);
+  assert.equal(res.status, 202);
+  assert.equal(res.body.counted, false);
 });
 
 test("a malformed body is 400 with invalid_request", async () => {
@@ -176,8 +175,9 @@ test("an unknown route is a 400 invalid_request and does not leak internals", as
 suite("api: package delivery");
 
 test("the package endpoint returns bytes with a digest header", async () => {
-  const { api } = await harness({ claims: { subject: "u", tier: "paid", verified: true } });
+  const { api, pipeline } = await harness({ claims: { subject: "u", tier: "paid", verified: true } });
   await api.handle({ method: "POST", path: "/v1/requests", body: { mapId: "5aa2", recipe: RECIPE } });
+  assert.equal((await pipeline.processNext())?.ok, true);
   const res = await api.handle({
     method: "GET",
     path: "/v1/maps/beatsaver/5aa2/package",

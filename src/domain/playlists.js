@@ -132,13 +132,12 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
     async get(id) { return store.get(id); },
 
     /** Is this song served to this athlete through an AeroBeat playlist?
-     *  Daily: everyone. Archive: paid and admin only.
+     *  Daily and released archive: everyone.
      *  @param {string} song @param {string | null} _athlete @param {string} via @param {string} [tier] */
     async isServed(song, _athlete, via, tier) {
       const d = await daily();
       if (d && d.songs.some((s) => songKey(s) === song)) return true;
       if (via === "daily") return false;
-      if (tier !== "paid" && tier !== "admin") return false;
       return (await archive()).some((p) => p.songs.some((s) => songKey(s) === song));
     },
 

@@ -383,24 +383,26 @@ test("review states must follow the flow; scheduling needs a free date", async (
   assert.equal((await h.call("POST", "/v1/admin/playlists", "t-paid", { id: "y" })).status, 403);
 });
 
-test("daily is open to guests; archive is paid; released only after its date", async () => {
+test("daily and archive are open to guests; released only after its date", async () => {
   const h = await harness();
   await h.make("old", "2026-12-09", ["o1"]); await h.make("today", "2026-12-10", ["t1"]); await h.make("future", "2026-12-20", ["f1"]);
   assert.equal(/** @type {any} */ ((await h.call("GET", "/v1/playlists/daily")).body).id, "today");
-  assert.equal((await h.call("GET", "/v1/playlists", "t-free")).status, 403);
+  assert.equal((await h.call("GET", "/v1/playlists", "t-free")).status, 200);
+  assert.equal((await h.call("GET", "/v1/playlists")).status, 200);
   assert.deepEqual(/** @type {any} */ ((await h.call("GET", "/v1/playlists", "t-paid")).body).playlists.map((p) => p.id), ["today", "old"]);
   assert.equal((await h.call("GET", "/v1/playlists/future", "t-paid")).status, 404, "future playlists are hidden");
   assert.equal(await h.playlists.bufferDays(), 1, "the 11th is a gap");
 });
 
-test("playlist songs are free picks: daily for everyone, archive for paid", async () => {
+test("playlist and non-daily public songs are free without personal pick writes", async () => {
   const h = await harness();
-  await h.make("old", "2026-12-09", ["o1"]); await h.make("today", "2026-12-10", ["t1"]);
-  assert.equal(/** @type {any} */ ((await h.call("POST", "/v1/picks", "t-free", { provider: "beatsaver", mapId: "t1", via: "daily" })).body).counted, false);
-  assert.equal((await h.call("POST", "/v1/picks", "t-free", { provider: "beatsaver", mapId: "o1", via: "playlist" })).status, 403);
-  assert.equal(/** @type {any} */ ((await h.call("POST", "/v1/picks", "t-paid", { provider: "beatsaver", mapId: "o1", via: "playlist" })).body).counted, false);
-  assert.equal((await h.call("GET", "/v1/maps/beatsaver/t1/package")).status, 200, "guest gets today's daily package");
-  assert.deepEqual(/** @type {any} */ ((await h.call("GET", "/v1/library", "t-paid")).body).songs.map((s) => s.song), ["beatsaver:o1"]);
+  await h.make("old", "2026-12-09", ["a1"]); await h.make("today", "2026-12-10", ["b1"]);
+  for (const token of [undefined, "t-free", "t-paid"]) {
+    for (const mapId of ["a1", "b1", "c1"]) assert.equal((await h.call("POST", "/v1/picks", token, { provider: "beatsaver", mapId })).body.counted, false);
+    assert.equal(await h.playlists.isServed("beatsaver:a1", null, "any", token ? "free" : undefined), true);
+  }
+  assert.equal((await h.call("GET", "/v1/maps/beatsaver/a1/package")).status, 200);
+  assert.deepEqual((await h.call("GET", "/v1/library", "t-paid")).body.songs, []);
 });
 
 test("an empty daily slot falls back to the oldest archive playlist", async () => {

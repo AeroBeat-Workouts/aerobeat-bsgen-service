@@ -178,10 +178,20 @@ lease but will not resurrect a lapsed one.
 
 ## Tiers
 
-Tiers change queue priority and daily allowance, never the code path. No signed-in
-tier is excluded from cold generation. Guests read the cache but cannot trigger
-generation. Playlists and batch upload are paid-only because one request can consume a
-day's allowance.
+Public music, released playlists, the archive and ordinary Flow are free, including
+anonymous cached and uncached requests. Public picks/requests use the existing
+provider intake and deduplicated queue at normal priority, without account pick or
+usage reads/writes or daily song caps. Guests see eligible public BeatSaver catalog
+songs in Library; signed-in Library remains personal history. Private My Music,
+owner/current-Friend sharing, copyright removals and account safety stay protected.
+
+Premium applies to explicit recipe selections: Boxing/other modes, lane changes,
+knees and other musical variants. A selected-v1 Flow/off/no-knees request is free.
+Omitted/null selections retain the ordinary dual Flow+Boxing bundle and historical
+cache identity; bundle contents alone are not a paid selection. No request is silently
+coerced to Flow. BeatSaver audio remains provider-streamed; no shared-song audio
+store or cross-athlete private-audio deduplication is enabled. Existing private/legacy
+admission and provider resource safeguards remain in place.
 
 ## Running
 
@@ -318,8 +328,9 @@ Focused source/cache command: `node --test test/selected-api-cache.test.mjs`.
 It exercises the real handler/pipeline/converter/local stores with existing
 synthetic audio/archive and counted compute plus an injected annotation seam;
 it is NOT positive choreography/native/installed acceptance. The disjoint normal
-baker supplies genuine90/full-circle/knee output and closed-loader proof. Auth,
-entitlement, quotas, queue leases/fencing and unselected defaults remain unchanged.
+baker supplies genuine90/full-circle/knee output and closed-loader proof. Explicit
+Premium selections require paid/admin; ordinary public Flow has no account song caps.
+Queue leases/fencing and unselected recipe/cache defaults remain unchanged.
 No production API/environment/deployment or paid generation was performed here.
 
 ## Opt-in Mixed and heading annotations
