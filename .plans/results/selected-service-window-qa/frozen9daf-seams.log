@@ -1,0 +1,3 @@
+seams ok: BlobStore, CatalogStore, QueueStore, ComputeRunner
+no vendor imports in src/
+skipped cross-repo taxonomy check (e2e repo not adjacent): Cannot find module '/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/

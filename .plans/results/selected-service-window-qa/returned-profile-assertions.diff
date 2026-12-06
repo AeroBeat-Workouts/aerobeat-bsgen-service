@@ -1,0 +1,52 @@
+--- test-all/musical-pipeline.test.js	2026-12-05 19:17:30.000000000 -0500
++++ test/musical-pipeline.test.js	2026-12-05 19:29:38.329225388 -0500
+@@ -356,7 +356,9 @@
+     assert.notEqual(queued.body.chartKey, joined.body.chartKey, 'requesting profiles retain own final identities');
+     const baseResult = await h.pipeline.processNext(); assert.equal(baseResult.ok, true, JSON.stringify(await h.pipeline.jobStatus(queued.body.jobId)));
+     const rawBefore = await h.deps.blobs.get(baseResult.record.rawChartsKey), baseBefore = await h.pipeline.fetchPackage(baseResult.record);
+-    const packets = [];
++    const packets = [], finalKeys = new Set(), finalDigests = new Set();
++    const { exportConvertedPackages, createAeroWebContentAuthoringService } = await import('@aerobeat/web-content-authoring');
++    const { createAeroContentRuntime } = await import('@aerobeat/web-content');
+     for (const profile of profiles) {
+       const status = await api.handle({ method: 'GET', path: `/v1/requests/${queued.body.jobId}`, query: { musicalVariants: JSON.stringify(profile) } });
+       assert.equal(status.status, 200, JSON.stringify({ status, profile })); assert.equal(status.body.state, 'done', JSON.stringify(status));
+@@ -369,6 +371,30 @@
+       const reply = await api.handle({ method: 'GET', path: `/v1/maps/beatsaver/${ref.mapId}/package`, query: query(profile) });
+       assert.equal(reply.status, 200, JSON.stringify(reply));
+       const packet = JSON.parse(new TextDecoder().decode(reply.body)); packets.push(packet);
++      finalKeys.add(status.body.chartKey); finalDigests.add(status.body.packageSha256);
++      assert.equal(typeof status.body.packageSha256, 'string');
++      const metadata = await api.handle({ method: 'GET', path: `/v1/maps/beatsaver/${ref.mapId}`, query: query(profile) });
++      assert.equal(metadata.status, 200); assert.equal(metadata.body.chartKey, status.body.chartKey); assert.equal(metadata.body.packageSha256, status.body.packageSha256);
++      const exports = await exportConvertedPackages({ bundle: packet, song: new TextEncoder().encode('Existing synthetic public transport fixture') });
++      assert.equal(exports.length, packet.packages.length);
++      for (let index = 0; index < exports.length; index++) {
++        const exported = exports[index], entry = packet.packages[index];
++        const original = await validateAuthoredPackage(entry.package);
++        assert.equal(original.valid, true); assert.equal(original.packageHash, entry.packageHash); assert.equal(entry.packageId, entry.package.packageId);
++        const authoring = createAeroWebContentAuthoringService(), content = createAeroContentRuntime({ persistenceResolver: authoring });
++        try {
++          const imported = await authoring.importPackage(exported.bytes), handle = imported.defaultPackage.handle;
++          await content.loadPersistenceHandle(handle); assert.equal(content.getSnapshot().state, 'ready');
++          const loaded = content.getMusicalVariants();
++          assert.deepEqual(JSON.parse(JSON.stringify(loaded.plans)), packet.musicalVariants.plans);
++          assert.deepEqual(JSON.parse(JSON.stringify(loaded.kneePlans ?? null)), packet.musicalVariants.kneePlans ?? null);
++          const binding = loaded.chartBindings.find(binding => binding.packageId === entry.packageId);
++          assert.equal(binding.packageHash, exported.packageHash); assert.deepEqual([...binding.chartIds].sort(), entry.package.charts.map(chart => chart.chartId).sort());
++          await content.reload(); assert.deepEqual(JSON.parse(JSON.stringify(content.getMusicalVariants())), JSON.parse(JSON.stringify(loaded)));
++          assert.deepEqual((await authoring.exportPackage(handle)).bytes, exported.bytes);
++        } finally { content.destroy(); authoring.destroy(); }
++      }
++      console.log('QA returned-profile binding', JSON.stringify({ profile, chartKey: status.body.chartKey, packageSha256: status.body.packageSha256, packageIds: packet.packages.map(entry => entry.packageId), exported: exports.length }));
+       const a = packet.musicalVariants;
+       assert.equal(a.schemaVersion, profile.lane === '90' ? 4 : 3);
+       assert.equal(Object.hasOwn(a, 'kneePlans'), profile.knees);
+@@ -383,6 +409,7 @@
+       }
+       if (profile.lane === 'off') assert.deepEqual(a.plans[0].transitions, [], 'unselected knee carrier is NOT a360 success');
+     }
++    assert.equal(finalKeys.size, profiles.length); assert.equal(finalDigests.size, profiles.length);
+     assert.deepEqual(h.events, ['analyze-original', 'generate'], 'all selected toggles reuse one analyzed model base');
+     assert.deepEqual(await h.deps.blobs.get(baseResult.record.rawChartsKey), rawBefore);
+     assert.deepEqual(await h.pipeline.fetchPackage(baseResult.record), baseBefore);

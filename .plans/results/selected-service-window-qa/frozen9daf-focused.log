@@ -1,0 +1,85 @@
+  ok   configured v2 knee hook :: all profiles share explicit phases and calibrated reach; contact lead is applied once; ordinary packages unchanged
+  ok   configured v2 knee hook :: union includes other bound package/chart full approach and end; only involved hands conflict
+  ok   configured v2 knee hook :: supplied global activity blocks both hands; approved knee priority makes generated globals yield
+  ok   configured v2 knee hook :: no drops and unsafe/out-of-song drops omit knees without dropping ordinary notes
+  ok   configured v2 knee hook :: trusted phase tuning changes normal hook output and existing generation identity, not converter identity
+  ok   configured v2 knee hook :: v1 finish-forward stays exact through normal hook: complete four/twelve cycles only and cuts strictly preduration with zero recovery
+  ok   configured v2 knee hook :: approved v2 knee priority: preserve 68s contact and every profile window before retiming or omitting globals
+  ok   configured v2 knee hook :: typed generation reads approved mode2400/turn600, preserves knees first and reserves all selected global windows
+  ok   configured v2 knee hook :: typed finish12 remains hard after omission, including endpoint cuts with zero recovery
+  ok   musical generate/export :: bakes nonzero lead exactly once into raw manifest, converted and cached responses
+  ok   musical generate/export :: new version misses legacy raw cache without relabeling historical packages
+  ok   musical generate/export :: gate rejection and missing analysis never publish an annotated cache entry
+  ok   musical generate/export :: alignment does not mutate source and refuses already shifted analysis
+  ok   opt-in strict musical variant export :: selected plans use existing storage/cache, preserve chart hashes and survive converter-only replay
+  ok   opt-in strict musical variant export :: different cold selections cannot join another selection's queue result
+  ok   opt-in strict musical variant export :: canonical reservations include every chart, long activity, approach, late judgement and caller activity
+  ok   opt-in strict musical variant export :: invalid selected evidence and missing explicit policy never publish a selected cache result
+  ok   opt-in strict musical variant export :: v2 configured recipe uses the existing queue/cache/reconversion path and preserves v1 bytes
+  ok   opt-in strict musical variant export :: typed generation misses old cache identities while v1/v2 cached packets remain closed and unchanged
+  ok   opt-in strict musical variant export :: actual selected handler/pipeline uses REAL natural baker, then toggles90/360/knee-only over one immutable analyzed base
+  ok   normal selected musical baker :: window preset1.1 invalidates natural final families without changing analyzed raw generator identity
+  ok   normal selected musical baker :: genuine90 reuses canonical candidate timing, preserves closed full excursions and omits unmatched tail
+  ok   normal selected musical baker :: no90 pair or no360 circuit is a valid closed NEGATIVE result, never fatal or partial positive
+  ok   normal selected musical baker :: normal full-circle stays v3 twelve30/end12,90 uses v4 actual90; raw ordinary/audio remain exact
+  ok   normal selected musical baker :: Mixed and all knee profiles coexist with both lane routes; full phases win and KneeOFF omits them
+  ok   normal selected musical baker :: lane off remains off and absent choreography retains ordinary transport
+  ok   normal selected musical baker :: selected collection includes actual normal sky prelude and native/body spans without changing legacy collection
+  ok   normal selected musical baker :: actual public export/service storage/content closed load/reload preserve selected90,normal360,joint knees and knee-only carrier
+  ok   normal selected musical baker :: bounded Flow windows emit exact four-pair signs, preserve full knees/outside events and rehash real score identity
+  ok   normal selected musical baker :: bounded Boxing windows use600ms breath and canonical opposite hooks; no outside-window rewriting
+  ok   normal selected musical baker :: body, partial held activity and tempo-unfit preparation return valid negative availability without erasing protection
+
+31 passing, 0 failing (31 cases)
+TAP version 13
+# Subtest: selected-v1 exact detached DTO; no unknown fields/coercion/accessors
+ok 1 - selected-v1 exact detached DTO; no unknown fields/coercion/accessors
+  ---
+  duration_ms: 1.766906
+  type: 'test'
+  ...
+# Subtest: only new selected profiles share analyzed base fingerprint; final identities differ
+ok 2 - only new selected profiles share analyzed base fingerprint; final identities differ
+  ---
+  duration_ms: 0.918813
+  type: 'test'
+  ...
+# Subtest: ACTUAL handler cold profiles share ONE base job, poll own final records, toggle without compute
+ok 3 - ACTUAL handler cold profiles share ONE base job, poll own final records, toggle without compute
+  ---
+  duration_ms: 3462.464856
+  type: 'test'
+  ...
+# Subtest: selected picks preserve entitlement and reject bad JSON/DTO before pick charge
+ok 4 - selected picks preserve entitlement and reject bad JSON/DTO before pick charge
+  ---
+  duration_ms: 1597.25222
+  type: 'test'
+  ...
+# Subtest: missing/legacy unannotated raw is NOT a selected hit or secret analysis backfill
+ok 5 - missing/legacy unannotated raw is NOT a selected hit or secret analysis backfill
+  ---
+  duration_ms: 821.931161
+  type: 'test'
+  ...
+# Subtest: base completing between selected cache lookup and enqueue is NOT requeued
+ok 6 - base completing between selected cache lookup and enqueue is NOT requeued
+  ---
+  duration_ms: 1649.340467
+  type: 'test'
+  ...
+# Subtest: selected inline path still derives requested final profile after base generation
+ok 7 - selected inline path still derives requested final profile after base generation
+  ---
+  duration_ms: 1310.967448
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8966.070865
