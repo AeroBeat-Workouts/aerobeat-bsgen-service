@@ -8,6 +8,8 @@ import { suite, test } from "../scripts/run-tests.js";
 import { createApi } from "../src/api/handler.js";
 import { createMusic } from "../src/domain/music.js";
 import { ServiceError } from "../src/domain/errors.js";
+import { createPlaylists } from "../src/domain/playlists.js";
+import { createLocalPlaylistStore } from "../src/local/settings-picks.js";
 import { createLocalActivityStore, createLocalPickStore, createLocalSettingsStore, createLocalSocialStore } from "../src/local/settings-picks.js";
 
 suite("For You real local HTTP");
@@ -17,6 +19,12 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
   const activity = createLocalActivityStore({ root });
   const picks = createLocalPickStore({ root });
   const settings = createLocalSettingsStore({ root });
+  const store = createLocalPlaylistStore({ root });
+  const playlists = createPlaylists({ store, settings, now: () => Date.parse("2026-12-06T12:00:00Z") });
+  for (const [id, date, status] of [["released", "2026-12-01", "scheduled"], ["future", "2026-12-10", "scheduled"], ["draft", null, "draft"], ["removed", "2026-12-02", "removed"]]) {
+    await store.put({ id, title: id, date, status, songs: [{ provider: "beatsaver", mapId: "1", title: "Public song" }], log: [{ by: "private-reviewer" }], ...(status === "removed" ? { removed: { previousStatus: "scheduled", at: "2026-12-03" } } : {}) });
+    if (status === "scheduled") await store.setDay(date, id);
+  }
   const calls = [];
   const catalog = Array.from({ length: count }, (_, i) => ({ provider: "beatsaver", mapId: (i + 1).toString(16) }));
   const info = new Map(catalog.map((ref, i) => [`beatsaver:${ref.mapId}`, {
@@ -32,7 +40,7 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
       return { hit: true, record: { packageSha256: "synthetic-local-chart", chartKey: "synthetic-local-chart" } };
     },
     async fetchPackage() { return new TextEncoder().encode(JSON.stringify({ charts: true })); },
-    async submit() { throw new Error("For You Save must not generate charts"); },
+    async submit(ref) { if (blocked.has(ref.mapId)) throw new ServiceError("taken_down", "Removed map"); return { state: "queued", jobId: "synthetic-local-job", chartKey: "synthetic-local-chart" }; },
     async jobStatus() { throw new Error("unexpected job read"); },
   });
   const isKnownPublicSong = async (ref) => {
@@ -47,7 +55,7 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
     isKnownPublicSong,
   });
   const api = createApi({
-    pipeline, activity, picks, settings, music, isKnownPublicSong,
+    pipeline, activity, picks, settings, music, playlists, isKnownPublicSong,
     catalogMaps: async () => [...catalog, { provider: "upload", mapId: "private" }, { provider: "youtube", mapId: "private" }],
     fetchSongInfo: async (song) => { calls.push(song); return invalid.has(song.slice(10)) ? { ...info.get(song), nps: null } : info.get(song); },
     resolveIdentity: async (token) => identities[token] ?? null,
@@ -70,7 +78,7 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
       return { status: response.status, cache: response.headers.get("cache-control"), body: await response.json() };
     };
     const get = (token) => call("GET", "/v1/workouts/for-you", token);
-    await run({ get, call, activity, picks, info, calls });
+    await run({ get, call, activity, picks, info, calls, playlists });
   } finally {
     server.closeAllConnections();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
@@ -88,6 +96,34 @@ function valid(workout) {
   for (let i = 1; i < nps.length; i++) assert.ok(nps[i] <= nps[i - 1] + 1.6);
   assert.ok(workout.songs.every((song) => song.provider === "beatsaver"));
 }
+
+test("guest archive, released projection, legacy For You and public Library isolate private state", async () => {
+  await withServer(async ({ call, picks, playlists, activity }) => {
+    await picks.add("paid", "upload:private", "pick");
+    await activity.putSongInfo("beatsaver:1", { available: true, nsfw: false });
+    const originalList = picks.list, originalRecent = activity.recent;
+    picks.list = async () => { throw new Error("guest read private picks"); };
+    activity.recent = async () => { throw new Error("guest read private history"); };
+    const archive = await call("GET", "/v1/playlists");
+    assert.equal(archive.status, 200);
+    assert.deepEqual(archive.body.playlists.map(p => p.id), ["removed", "released"]);
+    assert.deepEqual(archive.body.playlists[0].songs, []);
+    const released = await call("GET", "/v1/playlists/released");
+    assert.equal(released.status, 200); assert.equal(released.body.log, undefined);
+    for (const id of ["future", "draft"]) assert.equal((await call("GET", `/v1/playlists/${id}`)).status, 404);
+    assert.equal(await playlists.isServed("beatsaver:1", null, "any"), true);
+    const mine = await call("GET", "/v1/playlists/mine");
+    assert.equal(mine.status, 200); assert.equal(mine.body.name, "For You");
+    const library = await call("GET", "/v1/library");
+    assert.equal(library.status, 200);
+    assert.deepEqual(library.body.songs, [{ song: "beatsaver:1", via: "catalog" }]);
+    assert.equal((await call("GET", "/v1/music")).status, 401);
+    assert.equal((await call("GET", "/v1/maps/upload/private/audio")).status, 401);
+    picks.list = originalList; activity.recent = originalRecent;
+    assert.deepEqual((await call("GET", "/v1/library", "paid")).body.songs.map(s => s.song), ["upload:private"]);
+    assert.equal((await call("GET", "/v1/library", "terminated")).status, 403);
+  });
+});
 
 test("guest, free and paid get a valid public workout; warm reads use provider cache", async () => {
   await withServer(async ({ get, calls }) => {
@@ -139,7 +175,7 @@ test("generated free workout saves a private ordered snapshot independent of lat
   });
 });
 
-test("public BeatSaver chart packages are guest/free; other delivery and quotas stay gated", async () => {
+test("public BeatSaver chart packages and picks are guest/free; private delivery stays gated", async () => {
   const blocked = new Set();
   await withServer(async ({ get, call, activity, picks }) => {
     const workout = (await get()).body.workout;
@@ -150,7 +186,7 @@ test("public BeatSaver chart packages are guest/free; other delivery and quotas 
       assert.deepEqual(chart.body, { charts: true });
     }
     assert.equal((await call("GET", `/v1/maps/beatsaver/${song.mapId}/package`, "terminated")).status, 403);
-    assert.equal((await call("GET", "/v1/maps/beatsaver/ffff/package")).status, 403, "not in known public catalog");
+    assert.equal((await call("GET", "/v1/maps/beatsaver/ffff/package")).status, 200, "a normally resolved public ref need not be in the recommendation catalog");
     await activity.putSongInfo(`beatsaver:${song.mapId}`, { available: false });
     assert.equal((await call("GET", `/v1/maps/beatsaver/${song.mapId}/package`)).status, 403);
     await activity.putSongInfo(`beatsaver:${song.mapId}`, { available: true, nsfw: true });
@@ -164,7 +200,7 @@ test("public BeatSaver chart packages are guest/free; other delivery and quotas 
     }
     assert.equal((await call("GET", "/v1/maps/youtube/private/audio")).status, 401);
     assert.equal((await call("GET", "/v1/maps/youtube/private/audio", "free")).status, 403);
-    assert.equal((await call("POST", "/v1/picks", "free", { provider: "beatsaver", mapId: "1" })).status, 403, "ordinary zero-allowance first-pick gate is unchanged");
+    assert.equal((await call("POST", "/v1/picks", "free", { provider: "beatsaver", mapId: "2" })).status, 202, "ordinary Flow ignores the obsolete zero-allowance pick gate");
     assert.deepEqual(await picks.list("free"), []);
     assert.equal(await picks.countedToday("free"), 0);
   }, { blocked });

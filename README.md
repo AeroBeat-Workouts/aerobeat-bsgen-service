@@ -239,10 +239,19 @@ lease but will not resurrect a lapsed one.
 
 ## Tiers
 
-Tiers change queue priority and daily allowance, never the code path. No signed-in
-tier is excluded from cold generation. Guests read the cache but cannot trigger
-generation. Playlists and batch upload are paid-only because one request can consume a
-day's allowance.
+Public music, released playlists, the archive and ordinary Flow are free, including
+anonymous cached and uncached requests. Public picks/requests use the existing
+provider intake and deduplicated queue at normal priority, without account pick or
+usage reads/writes or daily song caps. Guests see eligible public BeatSaver catalog
+songs in Library; signed-in Library remains personal history. Private My Music,
+owner/current-Friend sharing, copyright removals and account safety stay protected.
+
+Premium applies to explicit Boxing/other modes and musical variants. Omitted/null
+selections retain the ordinary dual Flow+Boxing bundle and historical cache identity;
+bundle contents alone are not a paid selection. No request is silently coerced to
+Flow. BeatSaver audio remains provider-streamed; no shared-song audio store or
+cross-athlete private-audio deduplication is enabled. Existing private/legacy
+admission and provider resource safeguards remain in place.
 
 ## Running
 

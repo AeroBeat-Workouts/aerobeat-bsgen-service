@@ -180,7 +180,7 @@ test("anonymous copyright locator projects released song metadata only", async (
   assert.equal((await h.call("GET", "/v1/dmca/playlists/draft-only", null)).status, 404);
   assert.equal((await h.call("GET", "/v1/dmca/playlists/missing", null)).status, 404);
   assert.equal((await h.call("POST", "/v1/dmca/playlists/released-old", null, {})).status, 404);
-  assert.equal((await h.call("GET", "/v1/playlists/released-old", null)).status, 403, "normal archive access gate is unchanged");
+  assert.equal((await h.call("GET", "/v1/playlists/released-old", null)).status, 200, "released archive is public");
   assert.equal(h.deletedCharts.length, 0);
 });
 

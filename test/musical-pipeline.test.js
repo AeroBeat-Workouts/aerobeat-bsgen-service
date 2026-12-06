@@ -24,7 +24,7 @@ const original = () => ({ schema: "bsgen.musical-analysis", schemaVersion: 1,
   sections: [{ start: point(0), end: point(8) }], drops: [{ ...point(4) }],
   energy: { bins: [{ start: point(0), end: point(8), rmsRelative: 0.5 }] } });
 const recipe = { bsgenVersion: "1.5.3", weightsHash: "a".repeat(64), stars: [3], musicalAnalysisVersion: "1.0.0" };
-const ref = { provider: "beatsaver", mapId: "musical-fixture" };
+const ref = { provider: "beatsaver", mapId: "abc123" };
 // Explicit TEST policy only, not product defaults or physical-play acceptance.
 const selected = () => ({ version: "1.0.0", variants: ["mixed", "ninety", "full-circle"],
   policy: { cueLeadMs: 500, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 },

@@ -1,6 +1,5 @@
 // @ts-check
-// Picks-based limits: first picks count (cached or not), replays and served playlist songs
-// are free, caps come from settings, package downloads need an entitlement.
+// Public ordinary Flow never consumes account picks; private delivery stays gated.
 import assert from "node:assert/strict";
 import { suite, test } from "../scripts/run-tests.js";
 import { mkdtemp } from "node:fs/promises";
@@ -12,65 +11,58 @@ import { createApi } from "../src/api/handler.js";
 async function harness() {
   const root = await mkdtemp(join(tmpdir(), "picks-"));
   const settings = createLocalSettingsStore({ root }), picks = createLocalPickStore({ root });
-  const daily = new Set(["beatsaver:d1"]);
-  const record = { chartKey: "k", packageSha256: "s", stars: [2] };
+  const record = { chartKey: "k", packageSha256: "s", stars: [2] }, submissions = [];
   const pipeline = /** @type {any} */ ({
-    async submit() { return { state: "done", record }; },
+    async submit(ref, recipe, options) { submissions.push({ ref, recipe, options }); return { state: "done", record }; },
     async lookup() { return { hit: true, record }; },
     async fetchPackage() { return new Uint8Array([1]); },
   });
   const who = { "t-paid": { subject: "p", tier: "paid", verified: true }, "t-free": { subject: "f", tier: "free", verified: true }, "t-admin": { subject: "a", tier: "admin", verified: true } };
-  const api = createApi({ pipeline, settings, picks, resolveIdentity: async (t) => /** @type {any} */ (who)[t ?? ""] ?? null,
-    playlists: { async isServed(song, _a, via) { return (via === "daily" || via === "any") && daily.has(song); } } });
-  const pick = (tok, mapId, via) => api.handle({ method: "POST", path: "/v1/picks", headers: { authorization: `Bearer ${tok}` }, body: { provider: "beatsaver", mapId, ...(via ? { via } : {}) } });
-  const pkg = (tok, mapId) => api.handle({ method: "GET", path: `/v1/maps/beatsaver/${mapId}/package`, headers: tok ? { authorization: `Bearer ${tok}` } : {} });
-  return { api, settings, pick, pkg };
+  const api = createApi({ pipeline, settings, picks, resolveIdentity: async (t) => who[t ?? ""] ?? null });
+  const pick = (tok, mapId, recipe) => api.handle({ method: "POST", path: "/v1/picks", headers: tok ? { authorization: `Bearer ${tok}` } : {}, body: { provider: "beatsaver", mapId, recipe } });
+  const pkg = (tok, provider, mapId) => api.handle({ method: "GET", path: `/v1/maps/${provider}/${mapId}/package`, headers: tok ? { authorization: `Bearer ${tok}` } : {} });
+  return { api, settings, picks, pick, pkg, submissions };
 }
 
 suite("picks");
-
-test("paid: cached first picks count; replays are free; the cap is a setting", async () => {
+test("public Flow ignores obsolete song caps for every tier and creates no personal picks", async () => {
   const h = await harness();
-  await h.settings.set({ "tiers.paid.dailyNewSongs": 2 });
-  assert.equal(/** @type {any} */ ((await h.pick("t-paid", "m1")).body).counted, true, "cached songs still count");
-  assert.equal(/** @type {any} */ ((await h.pick("t-paid", "m1")).body).counted, false, "replay is free");
-  assert.equal((await h.pick("t-paid", "m2")).status, 200);
-  assert.equal((await h.pick("t-paid", "m3")).status, 429);
-  await h.settings.set({ "tiers.paid.dailyNewSongs": 3 });
-  assert.equal((await h.pick("t-paid", "m3")).status, 200, "raising the setting applies at once");
-  const today = /** @type {any} */ ((await h.api.handle({ method: "GET", path: "/v1/picks/today", headers: { authorization: "Bearer t-paid" } })).body);
-  assert.deepEqual([today.cap, today.used, today.left], [3, 3, 0]);
+  await h.settings.set({ "tiers.paid.dailyNewSongs": 1, "tiers.free.dailyNewSongs": 0 });
+  for (const token of [undefined, "t-free", "t-paid", "t-admin"]) {
+    for (const id of ["a1", "a2", "a3"]) {
+      const result = await h.pick(token, id);
+      assert.equal(result.status, 200);
+      assert.equal(result.body.counted, false);
+    }
+  }
+  for (const id of ["p", "f", "a"]) assert.deepEqual(await h.picks.list(id), []);
+  assert.ok(h.submissions.every(s => s.options.priority === 1));
 });
-
-test("daily playlist songs are free for everyone; free tier cannot pick outside it", async () => {
+test("explicit Boxing, Mixed and modifiers require Premium; defaults do not", async () => {
   const h = await harness();
-  assert.equal(/** @type {any} */ ((await h.pick("t-free", "D1", "daily")).body).counted, false);
-  assert.equal((await h.pick("t-free", "m1")).status, 403);
-  assert.equal((await h.pick("t-free", "m1", "daily")).status, 403, "claiming daily for a non-daily song does not work");
-  assert.equal((await h.pick(undefined, "d1", "daily")).status, 401);
+  const selection = { profile: "selected-v1", mode: "flow", lane: "off", knees: false };
+  for (const recipe of [{ modes: ["boxing"] }, { modes: ["future"] }, ...[{ mode: "boxing" }, { mode: "mixed" }, { lane: "90" }, { knees: true }].map(delta => ({ musicalVariants: { ...selection, ...delta } }))]) {
+    for (const token of [undefined, "t-free"]) assert.equal((await h.pick(token, "abc", recipe)).status, 403);
+    assert.equal((await h.pick("t-paid", "abc", recipe)).status, 200);
+    assert.deepEqual(h.submissions.at(-1).recipe, recipe, "never coerce premium into Flow");
+  }
+  for (const recipe of [undefined, {}, { modes: ["flow"] }, { modes: ["boxing", "flow"] }, { musicalVariants: null }, { musicalVariants: selection }]) assert.equal((await h.pick(undefined, "abc", recipe)).status, 200);
+  assert.equal((await h.pick(undefined, "abc", { musicalVariants: { ...selection, knees: "false" } })).status, 400);
 });
-
-test("package download needs a pick or a served playlist song", async () => {
+test("public packages do not need a pick; private uploads still do", async () => {
   const h = await harness();
-  assert.equal((await h.pkg("t-paid", "m9")).status, 403);
-  await h.pick("t-paid", "m9");
-  assert.equal((await h.pkg("t-paid", "m9")).status, 200);
-  assert.equal((await h.pkg(undefined, "d1")).status, 200, "guests get the daily");
-  assert.equal((await h.pkg("t-admin", "anything")).status, 200);
+  assert.equal((await h.pkg(undefined, "beatsaver", "abc")).status, 200);
+  assert.equal((await h.pkg("t-free", "upload", "private")).status, 403);
+  assert.equal((await h.pkg(undefined, "upload", "private")).status, 403);
 });
-
-test("admin can read and change settings with a reason", async () => {
+test("admin settings authorization remains unchanged", async () => {
   const h = await harness();
-  const put = (body) => h.api.handle({ method: "PUT", path: "/v1/admin/settings", headers: { authorization: "Bearer t-admin" }, body });
+  const put = body => h.api.handle({ method: "PUT", path: "/v1/admin/settings", headers: { authorization: "Bearer t-admin" }, body });
   assert.equal((await put({ changes: { "daily.size": 6 } })).status, 400);
-  assert.equal(/** @type {any} */ ((await put({ changes: { "daily.size": 6 }, reason: "test" })).body)["daily.size"], 6);
+  assert.equal((await put({ changes: { "daily.size": 6 }, reason: "test" })).body["daily.size"], 6);
   assert.equal((await h.api.handle({ method: "GET", path: "/v1/admin/settings", headers: { authorization: "Bearer t-paid" } })).status, 403);
 });
-
-test("a YouTube URL pick and the bare video id are the same song", async () => {
+test("public YouTube URL and bare reference both use normal intake without identity usage", async () => {
   const h = await harness();
-  await h.settings.set({ "tiers.paid.dailyNewSongs": 5 });
-  const r = await h.api.handle({ method: "POST", path: "/v1/picks", headers: { authorization: "Bearer t-paid" }, body: { provider: "youtube", mapId: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } });
-  assert.equal(r.status, 200);
-  assert.equal((await h.api.handle({ method: "GET", path: "/v1/maps/youtube/dQw4w9WgXcQ/package", headers: { authorization: "Bearer t-paid" } })).status, 200);
+  for (const mapId of ["https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ"]) assert.equal((await h.api.handle({ method: "POST", path: "/v1/picks", body: { provider: "youtube", mapId } })).status, 200);
 });

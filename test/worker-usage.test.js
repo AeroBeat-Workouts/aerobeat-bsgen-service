@@ -1,6 +1,7 @@
 // @ts-check
 // Queued path, worker, job status, and usage accounting through the real API.
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { suite, test } from "../scripts/run-tests.js";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -41,14 +42,14 @@ async function harness({ failCompute = false } = {}) {
   const api = createApi({ pipeline, usage, resolveIdentity: async (t) => (t ? { subject: `u-${t.split(":")[1] ?? t}`, tier: t.split(":")[0], verified: true } : null) });
   const post = (/** @type {string} */ who, /** @type {string} */ mapId, provider = "beatsaver") =>
     api.handle({ method: "POST", path: "/v1/requests", headers: { authorization: `Bearer ${who}` }, body: { provider, mapId, recipe: RECIPE } });
-  return { api, pipeline, usage, runs, post };
+  return { api, pipeline, usage, runs, post, root };
 }
 
 suite("queued generation");
 
 test("a cold request returns 202 and a job; the worker finishes it; status reports done", async () => {
   const { api, pipeline, runs, post } = await harness();
-  const res = await post("free:a", "m1");
+  const res = await post("free:a", "a1");
   assert.equal(res.status, 202);
   const jobId = /** @type {any} */ (res.body).jobId;
   assert.equal(runs.count, 0, "nothing runs inside the request");
@@ -58,20 +59,20 @@ test("a cold request returns 202 and a job; the worker finishes it; status repor
   const status = /** @type {any} */ ((await api.handle({ method: "GET", path: `/v1/requests/${jobId}` })).body);
   assert.equal(status.state, "done");
   assert.ok(status.chartKey);
-  const again = await post("free:a", "m1");
+  const again = await post("free:a", "a1");
   assert.equal(again.status, 200, "once done, the same request is a cache hit");
   assert.equal(await pipeline.processNext(), null, "queue is empty");
 });
 
 test("a failed job reports failed with the error; a new request re-queues it", async () => {
   const { api, pipeline, post } = await harness({ failCompute: true });
-  const jobId = /** @type {any} */ ((await post("paid:a", "m1")).body).jobId;
+  const jobId = /** @type {any} */ ((await post("paid:a", "a1")).body).jobId;
   const out = await pipeline.processNext({ leaseMs: 60_000 });
   assert.equal(out?.ok, false);
   const status = /** @type {any} */ ((await api.handle({ method: "GET", path: `/v1/requests/${jobId}` })).body);
   assert.equal(status.state, "failed");
   assert.match(status.error, /gpu fell over/);
-  assert.equal(/** @type {any} */ ((await post("paid:a", "m1")).body).state, "queued");
+  assert.equal(/** @type {any} */ ((await post("paid:a", "a1")).body).state, "queued");
 });
 
 test("an unknown job id is a 404", async () => {
@@ -81,32 +82,82 @@ test("an unknown job id is a 404", async () => {
 
 suite("usage accounting");
 
-test("the free daily quota is enforced across requests", async () => {
-  const { post } = await harness();
-  for (const m of ["m1", "m2", "m3"]) assert.equal((await post("free:a", m)).status, 202);
-  const fourth = await post("free:a", "m4");
-  assert.equal(fourth.status, 429);
-  assert.equal(/** @type {any} */ (fourth.body).code, "quota_exhausted");
-  assert.equal((await post("free:b", "m4")).status, 202, "another athlete has their own quota");
+test("public Flow does not enforce cold daily subscription quotas", async () => {
+  const { post, usage } = await harness();
+  await usage.charge("u-a", { cold: 99, youtube: 99 });
+  for (const m of ["a1", "a2", "a3", "a4"]) assert.equal((await post("free:a", m)).status, 202);
+  assert.equal((await usage.read("u-a")).coldToday, 99);
 });
 
 test("joining work someone else queued is free", async () => {
   const { post, usage } = await harness();
-  await post("free:a", "m1");
-  await post("free:b", "m1");
-  assert.equal((await usage.read("u-a")).coldToday, 1);
+  await post("free:a", "a1");
+  await post("free:b", "a1");
+  assert.equal((await usage.read("u-a")).coldToday, 0);
   assert.equal((await usage.read("u-b")).coldToday, 0, "the second athlete joined queued work");
 });
 
-test("YouTube is paid-only and capped per athlete per hour", async () => {
-  const { post } = await harness();
-  const free = await post("free:a", "dQw4w9WgXcQ", "youtube");
-  assert.equal(free.status, 403);
-  assert.equal(/** @type {any} */ (free.body).code, "forbidden_tier");
-  for (let i = 0; i < 10; i += 1) assert.equal((await post("paid:a", `vid${String(i).padStart(8, "0")}`, "youtube")).status, 202);
-  const eleventh = await post("paid:a", "vidXXXXXXXX", "youtube");
-  assert.equal(eleventh.status, 429);
-  assert.equal(/** @type {any} */ (eleventh.body).code, "rate_limited");
+test("public YouTube Flow is not monetized by provider or identity counters", async () => {
+  const { post, usage } = await harness();
+  assert.equal((await post("free:a", "dQw4w9WgXcQ", "youtube")).status, 202);
+  for (let i = 0; i < 11; i += 1) assert.equal((await post("paid:a", `vid${String(i).padStart(8, "0")}`, "youtube")).status, 202);
+  assert.equal((await usage.read("u-a")).youtubeThisHour, 0);
+});
+
+test("real HTTP guest uncached pick/request/poll/package and legacy admission have no pick/usage identity access", async () => {
+  const { pipeline, runs } = await harness();
+  const forbidden = async () => { throw new Error("public Flow touched private identity state"); };
+  const identities = { free: { subject: "free", tier: "free", verified: true }, paid: { subject: "paid", tier: "paid", verified: true } };
+  let legacy = false;
+  const makeApi = () => createApi({ pipeline,
+    resolveIdentity: async token => identities[token] ?? null,
+    usage: { read: forbidden, charge: forbidden },
+    ...(!legacy ? { picks: { has: forbidden, add: forbidden, countedToday: forbidden, list: forbidden }, settings: { all: forbidden, set: forbidden } } : {}),
+  });
+  let api = makeApi();
+  const server = createServer(async (req, res) => {
+    let raw = ""; for await (const chunk of req) raw += chunk;
+    const url = new URL(req.url, "http://localhost");
+    const result = await api.handle({ method: req.method, path: url.pathname, query: Object.fromEntries(url.searchParams), headers: req.headers, body: raw ? JSON.parse(raw) : undefined });
+    res.writeHead(result.status, { "content-type": "application/json", ...result.headers });
+    res.end(result.body instanceof Uint8Array ? result.body : JSON.stringify(result.body));
+  });
+  try {
+    await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const call = async (method, path, token, body) => {
+      const response = await fetch(origin + path, { method, headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+      return { status: response.status, location: response.headers.get("location"), body: await response.json() };
+    };
+    const body = { provider: "beatsaver", mapId: "abc", recipe: RECIPE };
+    const first = await call("POST", "/v1/picks", undefined, body);
+    assert.equal(first.status, 202); assert.equal(first.body.counted, false);
+    const joined = await call("POST", "/v1/requests", "free", body);
+    assert.equal(joined.status, 202); assert.equal(joined.body.jobId, first.body.jobId);
+    assert.equal((await call("GET", first.location)).body.state, "queued");
+    assert.equal(await pipeline.processNext({ minPriority: 2 }), null, "public Flow must not receive paid queue priority");
+    assert.equal((await pipeline.processNext())?.ok, true);
+    assert.equal((await call("GET", first.location)).body.state, "done");
+    const query = new URLSearchParams({ stars: "4", bsgenVersion: "1.5.3", weightsHash: "a".repeat(64) });
+    const pkg = await call("GET", `/v1/maps/beatsaver/abc/package?${query}`);
+    assert.equal(pkg.status, 200); assert.ok(pkg.body.packages.length > 0);
+    assert.equal((await call("POST", "/v1/picks", undefined, body)).status, 200);
+    assert.equal(runs.count, 1, "cache and concurrent joins reuse the existing job");
+    for (const token of [undefined, "free"]) {
+      const recipe = { ...RECIPE, musicalVariants: { profile: "selected-v1", mode: "boxing", lane: "off", knees: false } };
+      assert.equal((await call("POST", "/v1/requests", token, { ...body, recipe })).status, 403);
+      assert.equal((await call("GET", `/v1/maps/beatsaver/abc/package?${query}&musicalVariants=${encodeURIComponent(JSON.stringify(recipe.musicalVariants))}`, token)).status, 403);
+      assert.equal((await call("GET", `${first.location}?musicalVariants=${encodeURIComponent(JSON.stringify(recipe.musicalVariants))}`, token)).status, 403);
+    }
+    assert.equal((await call("GET", `/v1/maps/beatsaver/abc/package?${query}&modes=boxing`)).status, 403);
+    assert.equal((await call("GET", `/v1/maps/beatsaver/abc/package?${query}&modes=flow,boxing`)).status, 200, "explicit default bundle is not a paid gameplay selection");
+    legacy = true; api = makeApi();
+    assert.equal((await call("POST", "/v1/requests", undefined, { ...body, mapId: "def" })).status, 202);
+    assert.equal((await call("POST", "/v1/requests", "free", { ...body, mapId: "123" })).status, 202);
+    console.log("ACTUAL guest Flow HTTP: uncached pick/request → shared poll → synthetic worker → package/cache, legacy and Premium denials passed; zero pick/usage identity access.");
+  } finally {
+    server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
+  }
 });
 
 test("usage resets on a new UTC day", async () => {

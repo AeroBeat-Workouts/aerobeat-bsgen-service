@@ -22,6 +22,24 @@ import { summarizeReviewQueue } from "../domain/dmca-review.js";
 import { normalizeBodyMetrics } from "../domain/body-metrics.js";
 import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
 import { randomUUID, createHash } from "node:crypto";
+import { normalizeMusicalVariants } from "../domain/musical-variants.js";
+import { normalizeRecipe } from "../domain/identity.js";
+
+// Inspect explicit selection, not the normalized default dual-mode bundle.
+function premiumRecipe(input = {}) {
+  const recipe = input ?? {};
+  normalizeRecipe({ ...recipe, bsgenVersion: recipe.bsgenVersion ?? "admission", weightsHash: recipe.weightsHash ?? "admission" });
+  const selection = normalizeMusicalVariants(recipe.musicalVariants);
+  const defaultBundle = recipe.modes?.length === 2 && recipe.modes.includes("flow") && recipe.modes.includes("boxing");
+  return (recipe.modes != null && !defaultBundle && recipe.modes.some(mode => mode !== "flow")) ||
+    Boolean(selection);
+}
+
+function publicRef(ref) {
+  return (ref.provider === "beatsaver" && /^[0-9a-f]+$/i.test(ref.mapId)) ||
+    (ref.provider === "youtube" && /^(?:[A-Za-z0-9_-]{11}|https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)[A-Za-z0-9_-]{11}(?:[?&].*)?)$/.test(ref.mapId));
+}
+
 
 /**
  * @typedef {object} ApiRequest
@@ -50,8 +68,8 @@ import { randomUUID, createHash } from "node:crypto";
  * @param {ReturnType<typeof import("../billing/stripe.js").createStripeBilling>} [deps.billing]
  * @param {{all: () => Promise<Record<string, unknown>>, set: (c: Record<string, unknown>) => Promise<void>}} [deps.settings]  Server-side knobs (tier caps, playlists).
  * @param {{has: (a: string, s: string) => Promise<boolean>, add: (a: string, s: string, via: string) => Promise<boolean>, countedToday: (a: string) => Promise<number>}} [deps.picks]
- *   When present, the limit counts first picks (cached or not), replays are free, and
- *   package downloads need an entitlement (picked, or served in a playlist).
+ *   Retains private/legacy pick entitlements; public Flow uses normal provider
+ *   intake without account pick counts.
  * @param {{get: (a: string) => Promise<any>, put: (a: string, rec: any) => Promise<void>}} [deps.ratings]  Athlete rating records.
  * @param {{presignPut: (key: string, maxBytes: number) => Promise<string>, presignGet: (key: string) => Promise<string>}} [deps.captures]  Capture file storage.
  * @param {ReturnType<typeof import("../domain/device-auth.js").createDeviceAuth>} [deps.deviceAuth]  Device-code sign-in (headsets).
@@ -200,6 +218,47 @@ function normalizeMapId(r) {
         else if (parts.length === 4 && parts[3] === "playback" && m === "GET") body = await recordings.playback(a, parts[2], request.query?.view);
         if (body === undefined) throw new ServiceError("provider_not_found", "Recording route not found");
         return { status: 200, body, headers: { "cache-control": "no-store" } };
+      }
+
+      const checkPublicEligibility = async (ref) => {
+        if (!publicRef(ref)) return;
+        if (await pipeline.isTakenDown?.(ref)) throw new ServiceError("taken_down", "This song was removed after a copyright notice.");
+        if (catalogMaps && isKnownPublicSong && (await catalogMaps()).some(row => songKey(row) === songKey(ref)) &&
+            !(await isKnownPublicSong({ ...ref, mapId: normalizeMapId(ref) }))) throw new ServiceError("forbidden_tier", "This public song is not available for play.");
+        if (!fetchSongInfo) return;
+        const info = await fetchSongInfo(songKey(ref));
+        if (info && (info.available === false || info.nsfw === true)) throw new ServiceError("forbidden_tier", "This public song is not available for play.");
+      };
+      const requireRecipeAccess = async (recipe) => {
+        const premium = premiumRecipe(recipe);
+        if (premium) {
+          const who = principalFromClaims(await checkedIdentity(token));
+          if (who?.tier !== "paid" && who?.tier !== "admin") throw new ServiceError("forbidden_tier", "Boxing and workout modifiers are part of AeroBeat Premium.");
+        }
+        return premium;
+      };
+      if (request.method === "GET" && (parts[1] === "maps" || parts[1] === "requests")) await requireRecipeAccess(recipeFromQuery(request.query ?? {}));
+
+      // One public-song intake for picks and legacy requests, before any private
+      // pick/usage access. Provider resolution, tombstones and queue limits remain
+      // in pipeline.submit; no guest account or private upload fallback is created.
+      if (request.method === "POST" && (parts[1] === "picks" || parts[1] === "requests") && !parts[2]) {
+        const body = /** @type {any} */ (request.body);
+        if (!body || typeof body !== "object" || Array.isArray(body)) throw new ServiceError("invalid_request", "body must be a JSON object");
+        const ref = { provider: String(body.provider ?? "beatsaver"), mapId: String(body.mapId ?? "") };
+        if (!ref.mapId) throw new ServiceError("invalid_request", "mapId is required");
+        const premium = await requireRecipeAccess(body.recipe);
+        if (publicRef(ref)) {
+          await checkPublicEligibility(ref);
+          // Ordinary Flow has normal priority for every tier, cached or uncached.
+          const who = premium ? principalFromClaims(await checkedIdentity(token)) : null;
+          const priority = premium ? (who?.tier === "admin" ? 3 : 2) : 1;
+          const submitted = await pipeline.submit(ref, body.recipe ?? {}, { priority });
+          if (submitted.state === "done") return { status: 200, body: { state: "done", counted: false, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars } };
+          if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
+          return { status: 202, headers: { location: `/v1/requests/${submitted.jobId}` }, body: { state: submitted.state, counted: false, jobId: submitted.jobId, chartKey: submitted.chartKey } };
+        }
+        if (ref.provider !== "upload") throw new ServiceError("invalid_request", "unsupported public song reference");
       }
 
       // GET /v1/me  — the signed-in athlete (id, email, tier)
@@ -478,12 +537,14 @@ function normalizeMapId(r) {
         }
         const result = await pipeline.lookup(ref, recipeFromQuery(request.query ?? {}));
         if (!result.hit) throw new ServiceError("provider_not_found", "no charts are cached for this map");
-        // Server-delivered audio goes only to athletes who requested (picked) this song.
-        if (picks) {
+        // Public provider audio keeps its existing delivery/expiry behavior.
+        // Upload audio above remains owner/current-share protected.
+        if (picks && !publicRef(ref)) {
           const who = principalFromClaims(await checkedIdentity(token));
           if (!who) throw new ServiceError("unauthenticated", "Sign in to get this song's audio.");
           if (who.tier !== "admin" && !(await picks.has(who.subject, songKey(ref)))) throw new ServiceError("forbidden_tier", "Only the athlete who requested this song can download its audio.");
         }
+        await checkPublicEligibility(ref);
         const bytes = await pipeline.fetchDeliveredAudio(result.record);
         if (!bytes) {
           throw new ServiceError("audio_unavailable", "the service does not hold audio for this map (fetch it from the source, or it has expired)");
@@ -500,7 +561,7 @@ function normalizeMapId(r) {
         if (!result.hit) {
           throw new ServiceError("provider_not_found", "no package is cached for this map");
         }
-        if (picks) {
+        if (picks && !publicRef(ref)) {
           const who = principalFromClaims(await checkedIdentity(token));
           const song = songKey(ref);
           const ok = who?.tier === "admin" || (who && await picks.has(who.subject, song)) || await isServed(song, who?.subject ?? null, "any", who?.tier)
@@ -510,6 +571,7 @@ function normalizeMapId(r) {
               && await isKnownPublicSong({ provider: "beatsaver", mapId: normalizeMapId(ref) }));
           if (!ok) throw new ServiceError("forbidden_tier", "Pick this song first (POST /v1/picks), or play it from a playlist.");
         }
+        await checkPublicEligibility(ref);
         const bytes = await pipeline.fetchPackage(result.record);
         if (!bytes) throw new ServiceError("internal", "artifact record exists but its package is missing");
         return {
@@ -633,14 +695,13 @@ function normalizeMapId(r) {
         return { status: 200, body: result, headers: { "cache-control": "private, no-store" } };
       }
 
-      // GET /v1/playlists/mine  (paid) — the For You group
+      // GET /v1/playlists/mine — public For You, personalized only when signed in
       if (request.method === "GET" && parts[1] === "playlists" && parts[2] === "mine" && playlists && activity) {
         const principal = principalFromClaims(await checkedIdentity(token));
-        if (principal?.tier !== "paid" && principal?.tier !== "admin") throw new ServiceError("forbidden_tier", "For You is part of AeroBeat Premium.");
         const day = await playlists.today();
         const archive = await playlists.archive();
-        const events = await activity.recent(principal.subject, new Date(Date.now() - 365 * 86_400_000).toISOString());
-        const library = picks ? await picks.list(principal.subject) : [];
+        const events = principal ? await activity.recent(principal.subject, new Date(Date.now() - 365 * 86_400_000).toISOString()) : [];
+        const library = principal && picks ? await picks.list(principal.subject) : [];
         const info = new Map();
         for (const p of archive) for (const s of p.songs) if (s.tags || s.bpm || s.artist) info.set(`${s.provider}:${s.provider === "beatsaver" ? String(s.mapId).toLowerCase() : s.mapId}`, { tags: s.tags, bpm: s.bpm, artist: s.artist });
         let lookups = 0;
@@ -650,7 +711,7 @@ function normalizeMapId(r) {
           if (cached) { info.set(s, cached); continue; }
           if (fetchSongInfo && lookups < 10) { lookups++; const got = await fetchSongInfo(s).catch(() => null); if (got) { info.set(s, got); await activity.putSongInfo(s, got); } }
         }
-        const fy = forYou({ archive, events, library, popular: await popularRows(), catalogInfo: (s) => info.get(s), athleteId: principal.subject, day });
+        const fy = forYou({ archive, events, library, popular: await popularRows(), catalogInfo: (s) => info.get(s), athleteId: principal?.subject ?? null, day });
         return { status: 200, body: { name: fy.name, playlists: fy.playlists.map((x) => ({ ...x, playlist: x.playlist ? publicPlaylist(x.playlist) : null })) } };
       }
 
@@ -923,11 +984,17 @@ function normalizeMapId(r) {
         throw new ServiceError("invalid_request", `no My Music route for ${m} ${request.path}`);
       }
 
-      // GET /v1/library  — songs this athlete has added
-      if (request.method === "GET" && parts[1] === "library" && picks) {
+      // Signed-in history stays private; guests see only eligible public catalog songs.
+      if (request.method === "GET" && parts[1] === "library") {
         const principal = principalFromClaims(await checkedIdentity(token));
-        if (!principal) throw new ServiceError("unauthenticated", "not signed in");
-        return { status: 200, body: { songs: await picks.list(principal.subject) } };
+        if (principal) return { status: 200, body: { songs: picks ? await picks.list(principal.subject) : [] }, headers: { "cache-control": "private, no-store" } };
+        const songs = [];
+        for (const ref of catalogMaps ? await catalogMaps() : []) {
+          if (ref.provider !== "beatsaver" || !publicRef(ref) || await pipeline.isTakenDown?.(ref)) continue;
+          const eligible = isKnownPublicSong ? await isKnownPublicSong(ref) : fetchSongInfo ? await fetchSongInfo(songKey(ref)).then(info => info?.available === true && info.nsfw !== true) : false;
+          if (eligible) songs.push({ song: songKey(ref), via: "catalog" });
+        }
+        return { status: 200, body: { songs }, headers: { "cache-control": "private, no-store" } };
       }
 
       // In-game inbox: GET /v1/inbox, POST /v1/inbox/:id/read
@@ -942,7 +1009,7 @@ function normalizeMapId(r) {
         throw new ServiceError("invalid_request", `no inbox route for ${request.method} ${request.path}`);
       }
 
-      // Playlists: GET /v1/playlists/daily (anyone), /v1/playlists (archive, paid), /v1/playlists/:id
+      // Public released playlists: daily, archive and /v1/playlists/:id.
       // A playlist removed after a copyright notice comes back as a card: {removed, replacement, songs: []}.
       if (request.method === "GET" && parts[1] === "playlists" && playlists) {
         /** @param {any} p */
@@ -958,9 +1025,7 @@ function normalizeMapId(r) {
           return { status: 200, body: publicPlaylist({ ...d, swapped: Boolean(swap && swap.to === d.id) }) };
         }
         const principal = principalFromClaims(await checkedIdentity(token));
-        const paid = principal?.tier === "paid" || principal?.tier === "admin";
         if (!parts[2]) {
-          if (!paid) throw new ServiceError("forbidden_tier", "The playlist archive is part of AeroBeat Premium.");
           const removed = playlists.removedReleased ? await Promise.all((await playlists.removedReleased()).map(withReplacement)) : [];
           const rows = [...(await playlists.archive()), ...removed].sort((a, b) => String(b.date).localeCompare(String(a.date)));
           return { status: 200, body: { playlists: rows.map(publicPlaylist) } };
@@ -969,10 +1034,8 @@ function normalizeMapId(r) {
         if (p?.status === "removed" && /** @type {any} */ (p).removed?.previousStatus === "scheduled" && p.date && p.date <= await playlists.today()) {
           return { status: 200, body: publicPlaylist(await withReplacement(p)) };
         }
-        const d = await playlists.daily();
         const released = p && (await playlists.archive()).some((/** @type {any} */ x) => x.id === p.id);
         if (!p || (!released && principal?.tier !== "admin")) throw new ServiceError("provider_not_found", "no such playlist");
-        if (!paid && d?.id !== p.id) throw new ServiceError("forbidden_tier", "The playlist archive is part of AeroBeat Premium.");
         return { status: 200, body: principal?.tier === "admin" ? p : publicPlaylist(p) };
       }
 
@@ -1078,6 +1141,7 @@ function recipeFromQuery(query) {
   /** @type {Record<string, unknown>} */
   const recipe = {};
   if (query.stars) recipe.stars = query.stars.split(",").map(Number);
+  if (query.modes) recipe.modes = query.modes.split(",");
   if (query.bsgenVersion) recipe.bsgenVersion = query.bsgenVersion;
   if (query.version) recipe.version = query.version;
   if (query.weightsHash) recipe.weightsHash = query.weightsHash;

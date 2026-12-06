@@ -72,8 +72,13 @@ async function harness(options = {}) {
     usedToday: async () => 0,
   });
   /** @param {string} tier @param {string} mapId @param {Record<string, unknown>} recipe */
-  const request = (tier, mapId, recipe = {}) =>
-    api.handle({ method: "POST", path: "/v1/requests", headers: { authorization: `Bearer ${tier}` }, body: { mapId, recipe: { stars: [4], ...recipe } } });
+  const request = async (tier, mapId, recipe = {}) => {
+    const req = { method: "POST", path: "/v1/requests", headers: { authorization: `Bearer ${tier}` }, body: { mapId, recipe: { stars: [4], ...recipe } } };
+    const result = await api.handle(req);
+    if (result.status !== 202) return result;
+    assert.equal((await pipeline.processNext())?.ok, true);
+    return api.handle(req);
+  };
   return { api, runs, blobs, takedowns, request };
 }
 
@@ -88,21 +93,21 @@ test("tier names and exact versions both resolve; anything else is refused", asy
 
 test("no version means stable", async () => {
   const { request, api } = await harness();
-  assert.equal((await request("paid", "m1")).status, 200);
-  const hit = await api.handle({ method: "GET", path: "/v1/maps/beatsaver/m1", query: { stars: "4" } });
+  assert.equal((await request("paid", "a1")).status, 200);
+  const hit = await api.handle({ method: "GET", path: "/v1/maps/beatsaver/a1", query: { stars: "4" } });
   assert.equal(/** @type {any} */ (hit.body).bsgenVersion, "1.5.3");
 });
 
 test("preview generates on request and is cached separately from stable", async () => {
   const { request, runs } = await harness();
-  await request("paid", "m1");
-  await request("paid", "m1", { version: "preview" });
+  await request("paid", "a1");
+  await request("paid", "a1", { version: "preview" });
   assert.equal(runs.count, 2, "stable and preview are different charts");
 });
 
 test("legacy never generates new charts", async () => {
   const { request, runs } = await harness();
-  const res = await request("admin", "m1", { version: "legacy" });
+  const res = await request("admin", "a1", { version: "legacy" });
   assert.equal(res.status, 400);
   assert.equal(/** @type {any} */ (res.body).code, "version_unavailable");
   assert.equal(runs.count, 0);
@@ -110,7 +115,7 @@ test("legacy never generates new charts", async () => {
 
 test("an unserved version is a clear 400, not a generation", async () => {
   const { request, runs } = await harness();
-  const res = await request("paid", "m1", { version: "0.9" });
+  const res = await request("paid", "a1", { version: "0.9" });
   assert.equal(/** @type {any} */ (res.body).code, "version_unavailable");
   assert.match(/** @type {any} */ (res.body).message, /Available: stable=1\.5\.3/);
   assert.equal(runs.count, 0);
@@ -124,50 +129,50 @@ const admin = (api, tier, method, path, body) =>
 
 test("takedown removes every tier's charts, tombstones, and blocks regeneration", async () => {
   const { api, request, runs, blobs } = await harness();
-  await request("paid", "m1");
-  await request("paid", "m1", { version: "preview" });
+  await request("paid", "a1");
+  await request("paid", "a1", { version: "preview" });
   assert.equal((await blobs.list("converted/")).length, 2);
   assert.equal((await blobs.list("raw/")).length, 2, "raw bsgen charts kept per tier");
 
-  const res = await admin(api, "admin", "DELETE", "/v1/admin/maps/beatsaver/m1", { reason: "rights holder request" });
+  const res = await admin(api, "admin", "DELETE", "/v1/admin/maps/beatsaver/a1", { reason: "rights holder request" });
   assert.equal(res.status, 200);
   assert.equal(/** @type {any} */ (res.body).removed, 2);
   assert.equal((await blobs.list("converted/")).length, 0, "no converted charts remain");
   assert.equal((await blobs.list("raw/")).length, 0, "no raw charts remain");
 
-  const read = await api.handle({ method: "GET", path: "/v1/maps/beatsaver/m1", query: { stars: "4" } });
+  const read = await api.handle({ method: "GET", path: "/v1/maps/beatsaver/a1", query: { stars: "4" } });
   assert.equal(read.status, 410);
   assert.equal(/** @type {any} */ (read.body).code, "taken_down");
 
-  const again = await request("admin", "m1");
+  const again = await request("admin", "a1");
   assert.equal(again.status, 410, "even an admin request cannot regenerate a tombstoned map");
   assert.equal(runs.count, 2, "no compute after takedown");
 });
 
 test("takedown needs an admin and a reason", async () => {
   const { api } = await harness();
-  assert.equal((await admin(api, "", "DELETE", "/v1/admin/maps/beatsaver/m1", { reason: "x" })).status, 401);
-  assert.equal((await admin(api, "paid", "DELETE", "/v1/admin/maps/beatsaver/m1", { reason: "x" })).status, 403);
-  const noReason = await admin(api, "admin", "DELETE", "/v1/admin/maps/beatsaver/m1", {});
+  assert.equal((await admin(api, "", "DELETE", "/v1/admin/maps/beatsaver/a1", { reason: "x" })).status, 401);
+  assert.equal((await admin(api, "paid", "DELETE", "/v1/admin/maps/beatsaver/a1", { reason: "x" })).status, 403);
+  const noReason = await admin(api, "admin", "DELETE", "/v1/admin/maps/beatsaver/a1", {});
   assert.equal(noReason.status, 400);
   assert.equal(/** @type {any} */ (noReason.body).code, "invalid_request");
 });
 
 test("restore lifts the tombstone; the next request regenerates", async () => {
   const { api, request, runs } = await harness();
-  await request("paid", "m1");
-  await admin(api, "admin", "DELETE", "/v1/admin/maps/beatsaver/m1", { reason: "mistake test" });
-  const lifted = await admin(api, "admin", "POST", "/v1/admin/maps/beatsaver/m1/restore", { reason: "removed in error" });
+  await request("paid", "a1");
+  await admin(api, "admin", "DELETE", "/v1/admin/maps/beatsaver/a1", { reason: "mistake test" });
+  const lifted = await admin(api, "admin", "POST", "/v1/admin/maps/beatsaver/a1/restore", { reason: "removed in error" });
   assert.equal(/** @type {any} */ (lifted.body).lifted, true);
-  assert.equal((await request("paid", "m1")).status, 200);
+  assert.equal((await request("paid", "a1")).status, 200);
   assert.equal(runs.count, 2);
 });
 
 test("every takedown and restore is in the audit log with actor and reason", async () => {
   const { api, request, takedowns } = await harness();
-  await request("paid", "m1");
-  await admin(api, "admin", "DELETE", "/v1/admin/maps/beatsaver/m1", { reason: "dmca" });
-  await admin(api, "admin", "POST", "/v1/admin/maps/beatsaver/m1/restore", { reason: "counter-notice" });
+  await request("paid", "a1");
+  await admin(api, "admin", "DELETE", "/v1/admin/maps/beatsaver/a1", { reason: "dmca" });
+  await admin(api, "admin", "POST", "/v1/admin/maps/beatsaver/a1/restore", { reason: "counter-notice" });
   const log = await takedowns.auditLog();
   assert.deepEqual(log.map((e) => [e.action, e.actor, e.reason]), [
     ["takedown", "user-admin", "dmca"],

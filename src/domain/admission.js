@@ -1,7 +1,9 @@
 // @ts-check
-// Admission and tier rules.
+// Legacy/private and batch admission rules. Public ordinary Flow is admitted by
+// the API through normal pipeline intake before account quota reads. These legacy
+// caps do not determine access to public music or released playlists.
 //
-// Product decisions encoded here (from the architecture plan, all settled):
+// Legacy product decisions encoded here:
 // - Tiers change queue priority and daily allowance, never the code path.
 // - No authenticated tier is excluded from cold generation.
 // - Guests cannot trigger cold generation but always get cached songs.

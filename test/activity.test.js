@@ -53,7 +53,8 @@ test("For You: Recommended follows taste, Popular from what athletes play, New T
   assert.equal(by.recommended, "edm", "electronic taste");
   assert.equal(by.popular, "rock", "only playlist anyone played");
   assert.equal(by.new_to_you, "edm", "newest not yet played");
-  assert.equal((await h.call("GET", "/v1/playlists/mine", "f")).status, 403);
+  assert.equal((await h.call("GET", "/v1/playlists/mine", "f")).status, 200);
+  assert.equal((await h.call("GET", "/v1/playlists/mine", undefined)).status, 200);
   const pop = /** @type {any} */ ((await h.call("GET", "/v1/stats/popular", "p1")).body);
   assert.equal(pop.playlists[0].id, "rock");
 });
