@@ -1,129 +1,132 @@
-# Kai test-mode child-account foundation
+# Kai TEST child-account foundation
 
-## Decision and next acceptance check
-C4 assigned **aerobeat-web-assembly-fchaw**. The paired production API is now
-installed and verified separately; it must remain unchanged. The parent-rights
-source slice is complete at d53c361 plus plan9ddfd8d:449 service cases,136 AWS
-cases, actual signed HTTP with four private grants/76 bytes and an actual681-input
-Node22 Lambda build passed. Those child changes are not deployed.
+## Current decision and next check
+Source and local composition are COMPLETE. Genuine provider testing reached a
+server-owned pending challenge, but cannot yet approve or refuse it safely.
+C4 must obtain the supported NEW-host TEST procedure before another provider call.
+This plan stays ACTIVE; no child release or full-provider pass is claimed.
 
-Status at December5 23:45 ET: the approved manager and actual local composition
-are complete and pushed. Genuine Kai TEST startup was attempted and refused403;
-no provider lifecycle pass is claimed. Next: C4 supplies confirmed existing key/origin
-configuration behind that real refusal, then resume the same official SDK flow.
-Do not retry random origins, emulate signatures or invent a claim token.
+Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
+Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8.
+Integration: session-4672642e-3b18-4eaa-b364-1df9269fb221.
+Beads: fchaw umbrella open; fchaw.1 transport and fchaw.2 manager closed;
+fchaw.3 genuine provider testing in progress. Parent rights/retention4r10b source
+children are closed; its broader provider/release scope is not force-closed.
 
-The manager is framework-neutral service code with an injected raw client in the
-existing Cognito vendor boundary. Lambda composes one manager per cached API.
-There is no new repository, framework, visible product UI or alternate auth system.
-Registration58h7y still owns no-child-email login provisioning and client screens.
-Only kai-api.test.k-id.com API/fAPI are supported. The obsolete age-gate adapter,
-its tests and normative email-comparison document were removed, not kept as fallback.
-KID_SECRET_KEY stays server-only; never print, log, commit or browser-expose it.
-The separate publishable TEST key is intentionally public in manager configuration.
-No signup, paid operation, real child/parent identity, vendor settings or production change.
+## Scope and boundaries
+- Under13 account markets: US, CA, GB and the27 EU Member States. Other under13
+  users stay guests. Residence is explicitly confirmed; locale only suggests it.
+  Preserve provincial rules, under18 privacy defaults and independent teen rights.
+- Seven-day pending enrollment holds only limited contact/eligibility/expiry/notice
+  state. No child athlete or workout history before consent. Refusal/expiry stops
+  contact and removes links, while necessary opaque cleanup state may remain.
+- One verified normal managing parent; no paid-parent requirement, fake email,
+  email-based account merge or alternate authentication system. Sharing stays OFF.
+- Only the prescribed kai-api.test.k-id.com API/fAPI hosts. KID_SECRET_KEY remains
+  server-only: never log, commit, browser-expose or send it to the obsolete host.
+  The separate publishable TEST key is intentionally public, not missing input.
+- No signup, paid operation, real child/parent identity or vendor-business settings.
+  This Kai slice makes no production change. The separately authorized Cognito URL
+  repair and legacy-script retirement are recorded in their own archived AWS plans.
+- Keep current Cognito user checks, stale-token rejection, rights/cleanup, recording
+  capacity/model limits and the installed paired014 API unchanged. No new UI,
+  repository, framework, queue, generic proof mechanism or lawyer-signoff gate.
 
-### Approved parent-authority decision
-C4 explicitly authorized the replacement at December5 22:59 ET. The official SDK's
-single-use claim, exchanged on the server, plus a genuinely authenticated verified
-normal parent owning that pending enrollment replaces supplier-email comparison.
-This is needed for the official device-bound claim flow, not an email account merge.
-Pin the authenticated parent ID before claim. Neither callback IDs/status, a child,
-a device identity nor an administrator can establish the relationship. Existing
-parent-ID rights and stop-before-cleanup remain unchanged.
+## Current approved implementation
+The service owns a framework-neutral Kai manager with one injected raw client;
+Lambda composes it once per cached API. C4 explicitly approved December5 22:59:
+official single-use server claim plus the verified normal parent owning the
+pending enrollment replaces supplier-email comparison. Pin the authenticated
+parent ID BEFORE claim. Callback IDs/status, child/device/admin identities cannot
+establish parent authority. Existing parent-ID rights and stop-before-cleanup stay.
 
-The server exchanges onClaim once. onSession reads only the stored challenge once;
-after a server session is pinned it makes no challenge lookup. Fresh session-get
-controls current age/permission behavior. No claim token, raw DTO or DOB is stored.
+Exchange onClaim once. onSession checks only the stored challenge once; after a
+session is pinned, fresh session-get controls access without challenge polling.
+Never store the token, raw provider DTO or DOB. Keep minimal late-result cleanup
+state; a lost in-flight response can require manual resolution, not a new queue.
+
 Only multiplayer, leaderboard-and-rankings, in-game-purchases and custom-username
-are vendor features; private-account remains local. Optional-feature denial does
-not revoke valid private gameplay or enable sharing. Fresh known age13+ routes a
-NEW bootstrap to the normal account flow; an existing birthday does not erase an athlete.
+are vendor features. private-account remains local; denying optional features does
+not revoke valid private play. New known-age13+ bootstrap uses the existing normal
+account flow; an existing birthday never erases or unlocks an account.
+Public profile: AeroBeat, aerobeat.workouts@gmail.com, the deployed favicon.ico.
+README keeps: “If the app icon changes, update it everywhere, including Kai.”
+Hard-delete proof covers only the addressed session/embedded consent on confirmed
+emptyHTTP200; missing/not-found is NOT erasure proof, nor global/KUID/log deletion.
 
-Public defaults use AeroBeat, aerobeat.workouts@gmail.com and the actual deployed
-favicon.ico (HTTP200, image/vnd.microsoft.icon,12114 bytes). README retains exactly:
-“If the app icon changes, update it everywhere, including Kai.”
+## Source and local proof — complete, not installed
+- Service product3b52bcf5bb9599032f2891933bb3d256f942186b:477/477, including the
+  original449 rights cases plus28 manager/core/API cases.
+- AWS runtime488b8a0204d1cedb3176efec9db4587d4c68a215, Cognito product
+  5e85f3a428ecc660a533b82acc056a6948b4cf01, Stripe64852a9:136 AWS,
+  14 raw transport and11 unchanged Cognito cases pass. The obsolete adapter,
+  tests and normative email-comparison document were removed, not kept as fallback.
+- Actual signed local HTTP: four private grants/76bytes; parent isolation, both
+  child token paths, real local identity/files removal,503→202→nightly retry.
+  Upstream vendor transports are offline; unavailable emulators explicitly skip.
+- Actual Nodev22.22.3 Lambda:682inputs(46service/2Cognito/1Stripe), build/import/
+  syntax, OPTIONS204, four self-data401, unconfiguredKai502 all pass. ArtifactSHA
+  c5e208ecd009fb59ed15d58eec9d039567350e4f517104ad0d3e138d05fb3b07.
+- Logs: /tmp/kai-public-test-key-check.log, /tmp/kai-manager-final-aws.log,
+  /tmp/kai-manager-final-build.log. No source result substitutes for installed proof.
+- Later AWS a1b94417de4642b768abf3007bdb464969430974 changes only operator scripts,
+  documentation and their2-case regression; Cognito1d5d73c changes only Ops/doc.
+  Neither changes these runtime inputs. Production1wSV remains unchanged.
 
-### Final source/local and real-provider results
-- Service3b52bcf5bb9599032f2891933bb3d256f942186b:477/477, including all original449
-  and28 new manager/core/API cases. Log /tmp/kai-public-test-key-check.log.
-- AWS488b8a0204d1cedb3176efec9db4587d4c68a215 + Cognito5e85f3a428ecc660a533b82acc056a6948b4cf01
-  + unchanged Stripe64852a9:136 AWS cases,11 Cognito and14 raw transport cases pass.
-  Actual signed local HTTP downloads76 bytes/four grants and proves parent isolation,
-  both child token paths, real local account/identity removal and503→202→nightly retry.
-  Upstream vendor/notice transports are offline; unreachable emulators explicitly skip.
-- Actual Nodev22.22.3 Lambda build/import/syntax:682 inputs (46service,2Cognito,1Stripe),
-  OPTIONS204/four self-data401/no-keyKai502. No provider/cloud call in that build.
-  SHA256 c5e208ecd009fb59ed15d58eec9d039567350e4f517104ad0d3e138d05fb3b07.
-  Logs /tmp/kai-manager-final-aws.log and /tmp/kai-manager-final-build.log.
-- Separate actual official SDK1.0.0/Chromium run at http://localhost:3000 used the
-  supplied public TEST key and fixed fAPI. Both client/challenge and age requirements
-  returned403. No CORS requestfailed event, callback, token, authoritative ID or
-  personal input. Exact refusal reason is UNKNOWN; do not assert origin caused it.
-  No server secret in browser, no known provider actors or cleanup debt. One attempt only.
-  Private receipt: ../.under13-erasure-cognito/.tmp/kai-sdk-startup.json. Its first
-  generic startup-only/exit0 is retained, NOT acceptance; classification was corrected
-  offline to fail HTTP errors without a second attempt. Harness/docs349e0b9 are reusable.
-- Earlier server session/get without IDs returned400 INVALID_INPUT: endpoint input
-  validation only, not key-authentication or consent proof. All genuine pending/refused/
-  approved/current/revoked/hard-delete lifecycle states remain unexercised in fchaw.3.
+## Actual provider chronology — partial, not a lifecycle pass
+1. Two bounded SDK startup observations returned403 BEFORE Derrick added localhost
+   origins. The diagnostic's safe summary “Unauthorized request.” was not a verbatim
+   vendor sentence or proof of cause. Its intentional requirements abort was not
+   original CORS evidence. Original private receipts remain unchanged.
+2. C4 corrected the timing: Derrick ADDED localhost5173/3000 before00:11:39ET.
+   One authorized post-change startup00:24:33 used the same officialSDK1.0.0,
+   localhost3000, public key and newfAPI: challenge200,attest200,requirements200.
+   Proper hook running; no browser failure. Origin startup is now unblocked.
+3. Genuine synthetic-age/US flow00:28:42: agecheck200→officialSDK onClaim token→
+   actual server rawclient claim200 EXACTLY ONCE→authoritative challenge/PENDING→
+   actual get-status200 PENDING. Token stayed in RAM; no DOB/email/contact.
+4. First attempted TEST setter, POST /api/v1/test/set-challenge-status(FAIL), returned
+   404 on the mandated NEW host. STOPPED; no oldhost, alternate route/key or retry.
+   Read-only inspection found that helper's official OpenAPI names the OLD host.
+   Current new-host SDK docs/interfaces expose no synthetic setter. This does not
+   prove a replacement is nonexistent; the new-host contract is simply unavailable.
+5. ONE owned challenge is retained privately, last verifiedPENDING00:28. Its exact
+   deadline/current actionability and physical erasure are UNKNOWN. No session was
+   obtained, hence no known session hard-delete target. Browser/server/jobs closed.
+   Raw-provider pending proof is NOT AeroBeat parent/manager acceptance. Refusal,
+   approval, fresh-session, revocation, hard-delete and real manager bridge remain.
 
-Resume point: fchaw.3/7aba is completing one bounded same-config SDK diagnostic
-before waiting: inspect retained context, or reproduce the same localhost:3000/public
-key once solely to extract the first403's safe structured code/reason. The observed
-failure lacked that reason; this distinguishes origin restrictions from key/product
-configuration without guessing or changing either. No personal input, raw payload
-logging, alternate origin/key, signature emulation or blind success-retry loop.
-Preserve the first receipt. Stop on the diagnostic result. In parallel C4 is obtaining
-existing dashboard/origin clarification. Only after the actual configuration is known,
-resume the same official SDK and actual manager/raw client with synthetic TEST actors. Never
-substitute offline477/136/build checks for the real-provider row. Provider operations
-and local storage are not transactional: a lost in-flight result or erasure confirmation
-may need manual resolution; keep minimal retry state and access stopped, not a new queue.
-Native tracker owner/keys below remain authoritative. Current production1wSV is unchanged.
+Private0600 receipts in sibling .under13-erasure-cognito/.tmp (never committed):
+kai-sdk-startup.json, kai-sdk-403-diagnostic.json,
+kai-sdk-after-origin-update.json, kai-test-lifecycle.json. Only the last holds the
+owned opaque challenge ID. No token/key/DOB/email is stored in these receipts.
+Ops/doc1d5d73c is pushed. The task-only lifecycle driver is not a product framework.
 
-Owner: Backend2 Task Lead session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8. Integration: pico/session-4672642e-3b18-4eaa-b364-1df9269fb221.
+## Exact resume point
+C4 supplies the official supported NEW-host TEST base/path/method/auth/body and
+required enablement, OR a documented synthetic frontend procedure requiring no
+real person/email/new cloud actor. Report that contract before another call.
+Do not translate an old-host mutation, guess routes, change vendor settings or
+repeat startup now that it works. Preserve the one owned challenge and receipts.
+Once a valid method is available, check only that owned challenge's actionability;
+continue its supported cleanup/transition. Any necessary fresh SDK claim must flow
+through the REAL manager/raw client and existing parent boundary, never token
+replay, fabricated adoption or callback-ID authority. No new auth architecture.
 
-## Scope
-- Selected under13 account markets: US, CA, GB and the27 EU Member States. Other under13 users remain guests. Residence is explicitly confirmed; locale only suggests it. No worldwide16 fallback or country-based relaxation of applicable protections.
-- Source-backed country/provincial eligibility. Keep eligibility separate from under18 privacy defaults and independent teen rights. Do not add IP/GPS/document surveillance.
-- Seven-day pending enrollment with only opaque ID, parent contact, declared country, derived eligibility, expiry and notice/policy version. No child athlete/workout history before consent. Refusal/expiry remove contact and links.
-- Use Kai's documented test protocol, not a client parentApproved checkbox. No raw ID/card/selfie data. Preserve current binding, scopes and state so a stale callback cannot revive a refused/revoked grant.
-- One verified managing parent per child, using normal adult identity and a private relationship; no email-based account merge, paid-parent requirement or second account system. Social scopes remain OFF/unavailable.
-- Preserve genuine current-user Cognito checks, stale-token rejection, unconsented-under13 erasure and the newly completed account-data APIs. Production changes and permission replacement require separate C4 GO.
-- Parent rights/finite retention/resumable cleanup are source/local complete under **4r10b**, not deployed. Actual sharing remains OFF. Parent screens and release remain separate work. No UI work in this slice.
-
-## Historical checkpoint — December5 19:45 ET (superseded protocol)
-This records the earlier offline implementation only. The current claim model,
-parent-binding decision and results above supersede its supplier-email, polling,
-permission and open-work wording. It is not current provider acceptance.
-- **Source/local ready, not installed or provider-approved.** Final service423/423 and pinned AWS134/134 pass, including the actual localhost HTTP lifecycle. Logs: `/tmp/fchaw-service-final-check.log` and `/tmp/fchaw-composed-http-final-check.log`; jobs1389/1390 collected exit0. No screenshots for nonvisual API checks.
-- Eligibility620f039:30 national rows plus Canadian metadata. Confirmed CA under13 can start limited VPC even when capacity metadata is unresolved; starting never grants guardian rights. No blanket teen restriction or new province UI.
-- Cognito supplier e25fe80: documented fixed Kai TEST adapter,20/20 plus unchanged Cognito11/11 independently rerun. No provider signup/call, fabricated webhook or raw ID/card storage. Approver match is transient, not an email account merge.
-- Store workerbbb8ef5/AWS889525a: atomic marked free-child athlete + identity link; ordinary/deleting/conflicting links reject, no child email alias/backfill. API/auth worker4996e61/41ea25b/a555fef: actual routes, private-only surfaces and both token guards. Parent completed public pending/limited recovery, one reminder, cancellation, current grant, immutable relationship and actual composition.
-- Combined check uses real localhost HTTP, actual RS256 verification/current-user lookup, actual Kai adapter with documented synthetic responses, real device signing and durable stores. Pending/refused create no child; valid grant creates one protected private child; private progress saves, forbidden sharing/uploads fail; current permission withdrawal denies both token paths and stale success cannot revive. Email callback/outbox and upstream transports are synthetic, not actual SES/Cognito/Kai services.
-- Concrete binding defect corrected during integration: legacy device `verified:true` and stored email do not attest the current parent mailbox. Only the raw provider's positively verified current email can start parent VPC operations; ordinary auth fields and child device play are unchanged. Existing bound parent ID remains authoritative after its email changes; another account's email match cannot transfer it.
-- Actual Node22 Lambda artifact `dist/kai-consent-foundation/index.mjs` includes681 inputs (45 service,2 Cognito,1 Stripe). Actual import/init, OPTIONS204, four rights401 checks and unconfigured Kai502 pass. Explicit test secret/config composes existing SES and existing-nightly expiry. Enabled AWS/Secrets/SES has NOT been exercised; the frozen014 artifact is untouched.
-- Remaining integration boundaries: authorized Kai test product/key/core permission/notice mapping (C4 is asking Derrick), and actual Cognito username/alias/required-attribute check before no-child-email login provisioning. No fake email or parallel auth. Full parent rights/resumable active-child cleanup/finite proof retention is4r10b before a real child release. That includes cleanup during withdrawal racing first bootstrap; current auth fails closed but this slice is not full deletion.
-- Native tracker keys: fchaw-country-eligibility, fchaw-kai-adapter, fchaw-private-bootstrap, fchaw-local-composition, fchaw-provider-test-lifecycle. Update source/local rows only; real provider row stays pending. Original installed A, held B and frozen014 rows/scope are unchanged. Final pushed SHAs belong in the Bead/C4 handoff; no provider/production GO is implied.
-
-## Source owners and tasks
-1. Country rules: bounded worker owns new eligibility module, focused tests and source-backed rule documentation in this service repo. No auth/API changes.
-2. Kai boundary: bounded worker owns a real adapter/test contract in the existing Cognito repo, using official public documentation and injected offline HTTP tests. No account creation or production credentials. Report any unavailable protocol rather than invent it.
-3. Parent: pending enrollment/relationship domain, actual stores, API/auth integration and existing-nightly expiry. Confirm provider details before coupling callback behavior. Prefer existing mechanisms; introduce only state required by the explicit lifecycle acceptance above.
-4. Parent: actual populated local HTTP lifecycle and existing auth/privacy regressions; actual composed Lambda build. Record source/local and unavailable real-provider evidence separately.
-5. Parent: API/data-retention documentation, owning READMEs, coherent commits/push, upstream verification and C4 milestone handoff.
+Use native acceptance owned by this session, especially fchaw-country-eligibility,
+fchaw-kai-adapter, fchaw-private-bootstrap, fchaw-local-composition and
+fchaw-provider-test-lifecycle. Source rows pass; the genuine provider row stillFAIL.
+Screenshots N/A for API proof. Percentages come only from that tracker; source and
+installed results remain separate. Form/browser and58h7y login/screens have their
+own owners. Commit/push completed work; do not archive this active provider plan.
 
 ## References
-- Approved parent plan: `/home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-lobby-plan/.plans/2026-12-04-under13-accounts-parental-consent.md`, especially build slices, limited pending data and country rules.
-- Service: `/home/derrick/.dsh/projects/aerobeat/.under13-retention-service`, current review/under13-retention branch. Product checkpoint25edec3; plan checkpoint7c4505c. Existing node_modules symlink is not to be staged.
-- AWS: `/home/derrick/.dsh/projects/aerobeat/.under13-erasure-vendor`, current review/under13-erasure-vendor, checkpointf890967.
-- Cognito: `/home/derrick/.dsh/projects/aerobeat/.under13-erasure-cognito`, preserve approved aa5f21c current-user behavior.
-- 0.1.4 contract: `docs/account-data.md`; preserve its pinned artifact rather than rebuilding it from later in-progress foundation sources for deployment.
+- Parent: ../aerobeat-web-assembly-lobby-plan/.plans/2026-12-04-under13-accounts-parental-consent.md.
+- Parent rights: .plans/2026-12-05-parent-child-data-rights.md. API contract: docs/account-data.md.
+- [Current official SDK](https://github.com/kidentify/k-id-core-sdk-react/blob/main/README.md)
+- [Claim](https://docs.k-id.com/api/endpoints/claim-client-token), [challenge status](https://docs.k-id.com/api/endpoints/get-challenge-status), [session](https://docs.k-id.com/api/endpoints/get-session)
+- [Session deletion](https://docs.k-id.com/api/endpoints/delete-session), [hard-delete scope](https://docs.k-id.com/changelog/session-hard-delete-flag)
+- [Legacy-host TEST setter](https://docs.k-id.com/api/endpoints/set-challenge-status), [testing/URL expiry, NOT deletion](https://docs.k-id.com/concepts/testing)
 
-## Acceptance and gates
-Use the native acceptance tracker owned by this Task Lead. Add distinct source/local rows for market eligibility, Kai boundary, pending/private bootstrap and actual composition as scope starts. Nonvisual backend screenshots are N/A; actual functional results are required. Actual Kai TEST lifecycle currently fails at the observed official SDK403 before any token/session. C4 is resolving existing public configuration; no fabricated pass or invented substitute flow. No new security framework, generic job system or extra proof gate. Keep existing auth/privacy gates. No lawyer-signoff gate.
-
-ui_fidelity: not_applicable — backend only; Layouts/Integration own approved visual work.
-
-Goal cap: Maximum safe integer; same active Backend2 goal. Update Beads/this plan at genuine milestones. Commit/push intentional completed work. The original recording permission hold was resolved by C4's paired release GO; production and cleanup are complete, lvzgo is closed. Do not repeat recording/model actions or alter the installed artifact for this Kai slice.
+ui_fidelity: not_applicable — backend only; Integration owns visual acceptance.
+Same active Backend2 goal; no recording/model rerun, budget reset or API deployment.
