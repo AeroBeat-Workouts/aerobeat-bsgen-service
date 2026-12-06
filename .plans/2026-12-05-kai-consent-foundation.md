@@ -1,9 +1,42 @@
 # Kai test-mode child-account foundation
 
 ## Decision and next acceptance check
-C4 assigned Bead **aerobeat-web-assembly-fchaw** at 17:02 ET on December 5. The higher-priority 0.1.4 source slice is complete at service25edec3/AWSf890967/Stripe64852a9 and remains pending a separate paired production GO. Derrick selected k-ID Kai at18:08. Resume this foundation in **source/tests only**. No vendor signup, paid step, real person/provider operation or deployment is authorized.
+C4 assigned **aerobeat-web-assembly-fchaw**. The paired production API is now
+installed and verified separately; it must remain unchanged. The parent-rights
+source slice is complete at d53c361 plus plan9ddfd8d:449 service cases,136 AWS
+cases, actual signed HTTP with four private grants/76 bytes and an actual681-input
+Node22 Lambda build passed. Those child changes are not deployed.
 
-Source/local integration is ready: the actual HTTP/auth/store lifecycle and actual Lambda build pass. Next authorized check is the genuine configured Kai TEST lifecycle after C4 supplies an authorized product/key, permission names and notice mapping. Do not create an account or claim a provider pass from offline fixtures. Actual no-child-email Cognito login provisioning also needs the approved pool configuration check; the current slice verifies supplied genuine identities and does not invent a login system.
+Next: implement the authorized framework-neutral AeroBeat Kai manager and current
+claim/session protocol, then exercise the real configured Kai TEST lifecycle using
+synthetic actors. KID_SECRET_KEY is available in the runtime environment; never
+print, log, commit or expose it to a browser. Use ONLY the authoritative
+kai-api.test.k-id.com API/fAPI hosts supplied by Derrick/C4, even though indexed
+public documentation still shows the obsolete game-api host. No fallback to that
+host. No new signup, paid operation, real child/parent identity or production Kai.
+
+Keep the existing vendor boundary in .under13-erasure-cognito for this bounded
+slice, as the approved source-owner section already specifies. Put the neutral
+manager in the service and inject the vendor client; compose/cache one configured
+manager per API instance. Product/API callers never use supplier endpoints or the
+secret directly. No new repository, framework or visible UI is needed. Registration
+58h7y still owns actual no-child-email login provisioning and client screens.
+
+The next passing check is the smallest actual local manager/API flow: onClaim
+exchanges its single-use ten-minute token server-side; onSession performs one
+challenge-status check, pins only a server-derived PASS session, and current
+session-get controls age/permission behavior. Ignore client-asserted IDs/status.
+Preserve current verified-parent authority, no email merge, existing revocation and
+parent-rights cleanup. Only actual features are multiplayer, leaderboard-and-rankings,
+in-game-purchases and custom-username; do not invent a private-account vendor flag.
+Use support aerobeat.workouts@gmail.com and discover the current public app icon.
+README reminder: “If the app icon changes, update it everywhere, including Kai.”
+
+First supplier pass is offline and key-free. Then wire the manager and existing
+HTTP fixture, run affected suites and actual Lambda build early, and use the
+already authorized TEST key only at the real new-host boundary. Offline fixtures
+cannot pass the real-provider row. Source/current-build/installed evidence remains
+separate in the native tracker; no child release or deployed parent-rights claim.
 
 Owner: Backend2 Task Lead session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8. Integration: pico/session-4672642e-3b18-4eaa-b364-1df9269fb221.
 
