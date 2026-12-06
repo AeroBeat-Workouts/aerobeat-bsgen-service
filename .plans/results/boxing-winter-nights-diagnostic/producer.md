@@ -1,6 +1,8 @@
 # Winter Nights: producer diagnosis (q0gkk)
 
-Status: bounded inspection complete; **actual observed package binding missing**. December 5, 2026 ET. No product changes or runtime acceptance. Parent6364 owns the ledger and reconciliation.
+Status: bounded inspection complete; **actual observed package binding missing**. Updated December 5, 2026, 23:55 ET with frozen importer pin. No product changes or runtime acceptance. Parent6364 owns the ledger and reconciliation.
+
+**Routing correction:** Root's read-only trace binds public40 importer to assembly `faa0ffda`, authoring `8f345677b89e04b276f6f9d8bc0520463986a1d2`, vendor `86f98830332253cf4fef596865e6e5deececeb8d`, content `8401eca`, audio `0038445d`, hash `60de`. Current238a package GET404 returns null in that frozen API path and permits ordinary browser BeatSaver import of ALL Standard difficulties. Thus the original service-cache-only investigation is insufficient: actual observed output may be a browser-persisted imported package, NOT selected-v1 or server-generated output. Current404 does not prove the historical headset branch. For fallback, obtain actual native selected/exported package, source version, converter settings and difficulty sequence; an S3 converted key is required only if the run used that branch. See frozen follow-up below.
 
 ## Exact observed failure and expected behavior
 
@@ -38,7 +40,7 @@ Converter cache identity is a hash over sorted authoring `src/*.js` filename+byt
 
 ## Creation/omission conditions and height fields
 
-References below are to current authoring `src/converter.js`.
+References below are to authoring `src/converter.js`, verified **byte-identical** between frozen `8f345677b89e04b276f6f9d8bc0520463986a1d2` and inspected current `d5007521baed89561695f39f349fd82b746b4224` using immutable Git diff (empty). All cited straight-height and guard conditions therefore exist in the frozen importer, not only current014 source. This does not bind the actual selected native chart or establish its counts.
 
 - Source `colorNotes` are grouped by time and same-hand simultaneous notes collapsed. Both hands together become one alternating punch. Only a single up-left/up-right note on low/middle source rows becomes a guard candidate (`:218–239`, `:354–357`). No generic `block` event is authored here: the block-like output is `type: "guard"`.
 - Guards can be converted back to punches after uppercuts or by the 12% share cap (`:279–293`). Event spacing can drop them (`:263`); profile relocation can leave no legal pair (`:564–594`). Repeated-guard replacement/knee conversion are explicit settings, default zero (`:159–163`, `:242–243`). Do not assume those settings applied to the observed package.
@@ -64,6 +66,24 @@ Minimal reproduction is the reported Quest Boxing daily with the exact build, se
 
 Focused future regression: the exact affected raw difficulty through the owning converter must produce the intended nonzero guards and multiple final target rows, with expected trace reasons and the same native ruleset. Check actual private014 full export/import and native targets afterward. Preserve hand/lane semantics, spacing, body feasibility, closed package validation and historical identity; do not weaken safety checks to force a count. This is a proposal, not a new QA framework or release gate.
 
+## Frozen importer follow-up and smallest audio-free inspection seam
+
+Root report read: sibling `aerobeat-web-assembly-menu-integration/.tmp/013-quest-238a-diagnosis.md`, especially lines28–38. Its metadata/header observations are not chart-byte counts and do not establish the historical headset package. Source versions advertised there:238a `6b901c30686a9fa2935271177fc1b57dd072aae8`;567 `0f35805077a081d4e15b4a71147552aca93b88e8`. Neither archive was downloaded by this lane. Root likewise reports no full download. Remaining two maps' source versions and all selected native outputs remain unknown.
+
+Frozen AA8f345 `src/index.js` publicly exports **`parseBeatMapDifficulty`, `reprocessBoxingChart`, `convertDifficulty`, `executeWorkerConversion`**. The minimal forensic seam is:
+
+```js
+const summary = parseBeatMapDifficulty(existingDifficultyBytes, actualFormat);
+const { chart, trace } = await reprocessBoxingChart(summary, actualOptions, 'vr');
+```
+
+- `parseBeatMapDifficulty(bytes, format)` accepts existing chart-only difficulty data (`v2|v3|v4`).
+- `reprocessBoxingChart(summary, options, variant)` in frozen `src/converter.js:136–188` consumes normalized notes/obstacles plus real difficulty, BPM, NJS, note-jump offset and verified spawn timing. Supply exact source provenance, converter profile/settings/modifiers from the actual import, not canonical/current defaults by assumption. Variant must match actual selection: `standard`, `knee` or `vr`; the proposed `vr` call is only appropriate once native ruleset selection is known. This public function returns just chart, trace and sourceHash and never reads audio, requests providers, invokes a model or persists output.
+- For a full strict Worker-equivalent data check, public `executeWorkerConversion(request)` in frozen `src/worker-protocol.js:23–40` parses/hashes the supplied difficulty bytes, checks provenance and validates the full package. Its `narrowRequest` explicitly permits options `audioPath: ""`, `audioContentHash: ""` even against a manifest carrying audio metadata (`audioMatches` branch). It requires valid original manifest/difficulty palette/spawn hashes and does not acquire audio itself.
+- `convertDifficulty(summary, options)` is also public and optional audio fields only add song audio metadata when both are nonempty (`src/converter.js:52–133`). It creates all three Boxing variants plus Flow; `reprocessBoxingChart` is smaller for a single selected Boxing diagnosis.
+
+**Not executed.** Chart-only reconstruction would be converter-source evidence, not proof of actual headset bytes, cache selection or displayed heights. It needs already-existing permitted chart bytes and exact import options. Parent owns any data-acquisition decision. This lane acquired no provider/archive/audio data and changed no source/dependency/cache. All observed-song counts above remain UNKNOWN. For the fallback path, a future approved converter fix requires reimport/reprocess of the affected client collection, not merely server-cache reconversion; server identity changes cannot repair already browser-imported bytes.
+
 ## Debugging record
 
 Problem: Winter Nights Boxing content appears absent/flat.
@@ -74,4 +94,4 @@ Failed approaches: none; no fixes attempted.
 Corrective action: obtain exact cached converted key/package/chart binding, then change only demonstrated owning condition in private014.
 Verification test: count exact final guards/body/punch target rows, compare trace/source, then compare native received targets.
 Related components: service convert/generate; authoring converter; selected package/native runtime (separate lane).
-Remaining uncertainty: observed build, recipe, converter commit, package keys/hashes, chart/ruleset/difficulty sequence and all actual counts.
+Remaining uncertainty: actual historical branch and persisted/exported package hashes, import settings/modifiers, chart/ruleset/difficulty sequence and all actual counts. Public40 importer tuple is now supplied and its frozen converter conditions verified; that is source identity, not actual selected-output proof.
