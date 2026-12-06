@@ -7,8 +7,12 @@ const missing = () => new ServiceError("provider_not_found", "This enrollment is
 
 // No child athlete or history exists during pending. Authenticated parent/child
 // identities are supplied by the transport, not accepted from body claims.
-export function createChildConsent({ social, provider, bootstrapChild, sendNotice, noticeVersion: currentNoticeVersion, now = Date.now, newId = randomUUID }) {
-  const get = (id, suffix = "") => social.get(PK, id + suffix);
+export function createChildConsent({ social, provider, bootstrapChild, sendNotice, athletes, activity, exportChild, removeChild, eraseProviderData, noticeVersion: currentNoticeVersion, now = Date.now, newId = randomUUID }) {
+  const get = (id, suffix = "") => {
+    // Public pending IDs must never address private sibling keys such as :parent.
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw new ServiceError("invalid_request", "Invalid enrollment ID.");
+    return social.get(PK, id + suffix);
+  };
   const child = id => get(id, ":child");
   const stopped = id => get(id, ":stopped");
   async function owned(parent, id) {
@@ -17,10 +21,25 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
     if (!row || (binding ? binding.athleteId !== parent.athleteId : row.parentEmail !== parent.email)) throw missing();
     return row;
   }
-  async function erasePending(id) {
+  async function eraseRecords(id) {
     for (const suffix of ["", ":parent", ":proof", ":identity", ":stopped", ":reminded"]) await social.del(PK, id + suffix);
   }
-  async function expired(row) { return Date.parse(row.expiresAt) <= now() && !(await child(row.enrollmentId)); }
+  async function erasePending(id) {
+    // An expired pending row can still have a real athlete after an interrupted
+    // bootstrap. Never discard its only ownership/retry binding instead of bytes.
+    const linked = athletes ? (await links()).filter(r => r.enrollmentId === id) : [];
+    if (linked.length) {
+      for (const link of linked) await cleanup(link);
+    } else if (athletes && await get(id, ":proof")) {
+      await stop(id);
+      await eraseCompleted(id);
+    } else await eraseRecords(id);
+  }
+  async function expired(row) {
+    if (Date.parse(row.expiresAt) > now() || await child(row.enrollmentId)) return false;
+    if (athletes?.managedChildren && await get(row.enrollmentId, ":proof") && (await athletes.managedChildren()).some(r => r.enrollmentId === row.enrollmentId)) return false;
+    return true;
+  }
   function view(row, status) { return { enrollmentId: row.enrollmentId, country: row.country, status, expiresAt: row.expiresAt }; }
   async function deliver(row) {
     if (typeof sendNotice !== "function") throw new ServiceError("provider_unavailable", "Parent notice delivery is not configured.");
@@ -28,7 +47,7 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
   }
   async function fresh(parent, id) {
     const row = await owned(parent, id);
-    if (await stopped(id)) return { row, status: "revoked" };
+    if (await stopped(id) || await parentDeletion(parent.athleteId)) return { row, status: "revoked" };
     if (await expired(row)) { await erasePending(id); return { row, status: "expired" }; }
     const proof = await get(id, ":proof");
     const binding = { ...row.binding, ...(proof ? { status: "approved", sessionId: proof.sessionId, kuid: proof.kuid } : { status: "pending" }) };
@@ -38,8 +57,8 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
     if (!latest || await stopped(id)) return { row, status: "revoked" };
     if (await expired(latest)) { await erasePending(id); return { row, status: "expired" }; }
     if (grant.status === "refused" || grant.status === "revoked") {
-      await social.putIfAbsent(PK, `${id}:stopped`, { at: new Date(now()).toISOString() });
-      if (!(await child(id))) await erasePending(id);
+      if (proof || await child(id)) await stop(id);
+      else await erasePending(id);
       return { row, status: grant.status };
     }
     if (grant.status !== "approved") return { row, status: grant.status };
@@ -54,7 +73,115 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
     if (await stopped(id) || !(await get(id))) return { row, status: "revoked" };
     return { row, status: "approved" };
   }
+  const parentDeletion = a => social.get(PK, `deleting-parent#${a}`);
+  async function links() {
+    const out = new Map();
+    for (const r of await social.query(PK, "")) if (r.sk.endsWith(":child")) {
+      const id = r.sk.slice(0, -6), p = await get(id, ":parent");
+      out.set(r.athleteId, { athleteId: r.athleteId, enrollmentId: id, parentAthleteId: r.parentAthleteId ?? p?.athleteId });
+    }
+    // Recover a crash after atomic athlete creation but before consent :child write.
+    if (athletes?.managedChildren) for (const r of await athletes.managedChildren()) out.set(r.athleteId, r);
+    return [...out.values()];
+  }
+  async function stop(id) {
+    await social.putIfAbsent(PK, `${id}:stopped`, { at: new Date(now()).toISOString() });
+    const row = await get(id);
+    if (row) await social.put(PK, id, { enrollmentId: id, country: row.country, noticeVersion: row.noticeVersion, expiresAt: row.expiresAt });
+    const proof = await get(id, ":proof");
+    if (proof) await social.put(PK, `${id}:proof`, { sessionId: proof.sessionId });
+    await social.del(PK, `${id}:identity`);
+    await social.del(PK, `${id}:reminded`);
+  }
+  async function eraseCompleted(id) {
+    const proof = await get(id, ":proof"), state = await stopped(id);
+    if (proof && !state?.providerSessionErasedAt) {
+      if (typeof eraseProviderData !== "function") throw new ServiceError("provider_unavailable", "Provider session erasure requires authorized configuration.");
+      const result = await eraseProviderData(proof);
+      if (result?.deleted !== true) throw new ServiceError("provider_unavailable", "Provider session erasure is not confirmed.");
+      await social.put(PK, `${id}:stopped`, { ...state, providerSessionErasedAt: new Date(now()).toISOString() });
+    }
+    await social.del(PK, `${id}:child`);
+    await social.del(PK, `${id}:inactivity`);
+    await social.del(PK, `${id}:retained`);
+    await eraseRecords(id);
+  }
+  async function cleanup(link) {
+    await social.putIfAbsent(PK, `${link.enrollmentId}:child`, { athleteId: link.athleteId, parentAthleteId: link.parentAthleteId });
+    await stop(link.enrollmentId);
+    if (await athletes.get(link.athleteId)) {
+      if (typeof removeChild !== "function") throw new ServiceError("provider_unavailable", "Full child cleanup is not configured.");
+      await removeChild(link.athleteId);
+      if (await athletes.get(link.athleteId)) throw new ServiceError("internal", "Child account cleanup is still pending.", { deletionPending: true });
+    }
+    await eraseCompleted(link.enrollmentId);
+  }
+  async function rights(parent, id) {
+    const row = await owned(parent, id), p = await get(id, ":parent"), c = await child(id);
+    if (p?.athleteId !== parent.athleteId || !c) throw missing();
+    if (!athletes?.get) throw new ServiceError("provider_unavailable", "Child data rights are not configured.");
+    const a = await athletes.get(c.athleteId);
+    if (a && !a.deleting && (a.prefs?.childEnrollmentId !== id || a.prefs?.managingParentId !== parent.athleteId)) throw missing();
+    return { row, childAthleteId: c.athleteId, account: a };
+  }
   return {
+    async list(parent) {
+      if (!parent?.athleteId || parent.emailVerified !== true || !parent.email) throw new ServiceError("unauthenticated", "A verified parent sign-in is required.");
+      const out = [];
+      for (const link of await links()) if (link.parentAthleteId === parent.athleteId) {
+        const row = await get(link.enrollmentId);
+        out.push({ enrollmentId: link.enrollmentId, childAthleteId: link.athleteId, country: row?.country, status: await stopped(link.enrollmentId) ? "deleting" : "active" });
+      }
+      return { children: out };
+    },
+    async review(parent, id) {
+      const state = await rights(parent, id);
+      return { enrollmentId: id, childAthleteId: state.childAthleteId, country: state.row.country, noticeVersion: state.row.noticeVersion, scopes: await stopped(id) ? [] : ["private-account"], status: !state.account ? "deletionPending" : await stopped(id) || state.account.deleting ? "deleting" : "active" };
+    },
+    async export(parent, id) {
+      const state = await rights(parent, id);
+      if (typeof exportChild !== "function") throw new ServiceError("provider_unavailable", "Child export is not configured.");
+      if (!state.account) return { deleted: false, deletionPending: true, data: null };
+      return exportChild(state.childAthleteId);
+    },
+    async inventory(a) {
+      const out = [];
+      for (const link of await links()) if (link.athleteId === a || link.parentAthleteId === a) {
+        const row = await get(link.enrollmentId), proof = await get(link.enrollmentId, ":proof");
+        out.push({ ...link, role: link.athleteId === a ? "child" : "parent", country: row?.country, noticeVersion: row?.noticeVersion, consent: proof, stoppedAt: (await stopped(link.enrollmentId))?.at });
+      }
+      return out;
+    },
+    async beforeRemove(a) {
+      const all = await links(), children = all.filter(r => r.parentAthleteId === a), own = all.filter(r => r.athleteId === a);
+      const approved = (await social.query(PK, "")).filter(r => r.sk.endsWith(":parent") && r.athleteId === a);
+      if (children.length || approved.length) await social.putIfAbsent(PK, `deleting-parent#${a}`, { athleteId: a, requestedAt: new Date(now()).toISOString() });
+      // Deny every linked child before attempting any possibly failing cleanup.
+      for (const id of new Set([...children, ...own].map(r => r.enrollmentId).concat(approved.map(r => r.sk.slice(0, -7))))) await stop(id);
+      for (const link of children) {
+        try { await cleanup(link); }
+        catch (cause) {
+          // A minimized identity marker or absent athlete means application bytes
+          // are gone. Its independent retry may outlive the parent's own deletion.
+          const remaining = await athletes.get(link.athleteId);
+          if (remaining && !remaining.deleting) throw new ServiceError("internal", "Family cleanup is pending automatic retry.", { deletionPending: true, familyDeletionPending: true });
+        }
+      }
+    },
+    async afterRemove(a) {
+      try {
+        for (const link of await links()) if (link.athleteId === a) await eraseCompleted(link.enrollmentId);
+        for (const r of await social.query(PK, "")) if (r.sk.endsWith(":parent") && r.athleteId === a) {
+          const id = r.sk.slice(0, -7), c = await child(id);
+          if (c && await athletes.get(c.athleteId)) throw new Error("Child identity cleanup is still pending");
+          await eraseCompleted(id);
+        }
+        await social.del(PK, `deleting-parent#${a}`);
+      } catch (cause) {
+        const error = new ServiceError("internal", "Application data was removed; family/provider finalization is pending automatic retry.", { deletionPending: true, familyDeletionPending: true });
+        error.cause = cause; throw error;
+      }
+    },
     async start({ parentEmail, ageYears, country, residenceConfirmed, applicableCanadianProvince, noticeVersion, childAgreement = false }) {
       if (typeof parentEmail !== "string" || parentEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parentEmail)) throw new ServiceError("invalid_request", "A parent contact email is required.");
       if (!currentNoticeVersion || typeof sendNotice !== "function") throw new ServiceError("provider_unavailable", "The direct parent notice is not configured.");
@@ -81,8 +208,8 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
       if (!row) throw missing();
       if (await expired(row)) { await erasePending(id); return view(row, "expired"); }
       const status = await stopped(id) ? "revoked" : await child(id) ? "ready" : await get(id, ":proof") ? "approved" : "pending";
-      const [local, domain] = row.parentEmail.split("@");
-      return { ...view(row, status), destination: `${local[0]}***@${domain}` };
+      const [local, domain] = row.parentEmail?.split("@") ?? [];
+      return { ...view(row, status), ...(local && domain ? { destination: `${local[0]}***@${domain}` } : {}) };
     },
     async cancel(id) {
       if (!(await get(id))) throw missing();
@@ -113,29 +240,105 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
       if ((await fresh(parent, id)).status !== "approved") throw new ServiceError("authorization_pending", "Consent is no longer current.");
       const result = await bootstrapChild({ verifiedIdentity, enrollmentId: id, parentAthleteId: parent.athleteId, country: state.row.country });
       if (!result?.athleteId || result.athleteId === parent.athleteId) throw new ServiceError("internal", "A separate private child identity is required.");
-      await social.putIfAbsent(PK, `${id}:child`, { athleteId: result.athleteId });
+      await social.putIfAbsent(PK, `${id}:child`, { athleteId: result.athleteId, parentAthleteId: parent.athleteId });
+      if (await stopped(id) || !(await get(id)) || Date.parse(state.row.expiresAt) <= now() || await parentDeletion(parent.athleteId) || (athletes && !(await athletes.get(parent.athleteId)))) {
+        await stop(id);
+        throw new ServiceError("authorization_pending", "Consent changed while the child account was being created; cleanup is scheduled.");
+      }
       return { childAthleteId: result.athleteId, scopes: ["private-account"] };
     },
     async authorizeChild(parentAthleteId, id, childAthleteId) {
       const linked = await child(id), row = await get(id), parentBinding = await get(id, ":parent");
-      if (linked?.athleteId !== childAthleteId || !row || parentBinding?.athleteId !== parentAthleteId) return false;
-      // Identity equality was attested when the immutable parent link was created;
-      // provider consent/session/approver equality is nevertheless re-read now.
+      if (linked?.athleteId !== childAthleteId || !row || parentBinding?.athleteId !== parentAthleteId || await stopped(id) || await parentDeletion(parentAthleteId)) return false;
       return (await fresh({ athleteId: parentAthleteId, email: row.parentEmail, emailVerified: true }, id)).status === "approved";
     },
     async revoke(parent, id) {
-      const row = await owned(parent, id);
-      await social.putIfAbsent(PK, `${id}:stopped`, { at: new Date(now()).toISOString() });
-      if (!(await child(id))) await erasePending(id);
-      return view(row, "revoked");
+      const row = await owned(parent, id), proof = await get(id, ":proof");
+      await stop(id);
+      if (!athletes) {
+        if (!(await child(id))) await erasePending(id);
+        return view(row, "revoked");
+      }
+      try {
+        const link = (await links()).find(r => r.enrollmentId === id);
+        if (link) await cleanup(link);
+        else if (proof) await eraseCompleted(id);
+        else await erasePending(id);
+        return { ...view(row, "deleted"), deleted: true, providerErasureScope: proof ? "session-and-embedded-consent" : "no-attested-session" };
+      } catch {
+        return { ...view(row, "deleting"), deleted: false, deletionPending: true };
+      }
+    },
+    async retain(parent, id) {
+      await rights(parent, id);
+      if ((await fresh(parent, id)).status !== "approved") throw new ServiceError("authorization_pending", "Current consent is required to retain an active child account.");
+      await social.put(PK, `${id}:retained`, { at: new Date(now()).toISOString() });
+      await social.del(PK, `${id}:inactivity`);
+      return { retained: true };
     },
     async expire() {
-      let removed = 0;
+      let removed = 0, completed = 0, failed = 0, notices = 0, overdue = 0;
+      const linked = new Set(athletes ? (await links()).map(r => r.enrollmentId) : []);
       for (const row of await social.query(PK, "")) {
         if (!row.enrollmentId || row.sk !== row.enrollmentId) continue;
-        if (await expired(row)) { await erasePending(row.enrollmentId); removed++; }
+        try {
+          const state = await stopped(row.enrollmentId);
+          if (athletes && state && !linked.has(row.enrollmentId)) {
+            if (now() - Date.parse(state.at) > 30 * 86400000) overdue++;
+            // A stopped proof without an athlete is still retry work NOW, not
+            // seven days later when the original pending deadline happens to pass.
+            await eraseCompleted(row.enrollmentId); removed++;
+          } else if (await expired(row)) {
+            await erasePending(row.enrollmentId); removed++;
+          }
+        } catch { failed++; }
       }
-      return { removed };
+      if (!athletes) return { removed };
+      for (const link of await links()) {
+        const id = link.enrollmentId;
+        try {
+          await social.putIfAbsent(PK, `${id}:child`, { athleteId: link.athleteId, parentAthleteId: link.parentAthleteId });
+          const row = await get(id), p = await get(id, ":parent"), proof = await get(id, ":proof"), parent = await athletes.get(link.parentAthleteId);
+          if (!row || !proof || p?.athleteId !== link.parentAthleteId || !parent || parent.deleting || await stopped(id) || await parentDeletion(link.parentAthleteId)) {
+            if (now() - Date.parse((await stopped(id))?.at) > 30 * 86400000) overdue++;
+            await cleanup(link); completed++; continue;
+          }
+          const current = await fresh({ athleteId: link.parentAthleteId, email: row.parentEmail, emailVerified: true }, id);
+          if (current.status !== "approved") { await cleanup(link); completed++; continue; }
+          if (activity?.recent) {
+            const stamp = v => typeof v === "number" ? v : Date.parse(v);
+            const account = await athletes.get(link.athleteId), retained = await get(id, ":retained");
+            const dates = [Date.parse(row.expiresAt) - WEEK, stamp(account?.createdAt), stamp(retained?.at), ...(await activity.recent(link.athleteId, "0000-01-01")).map(r => stamp(r.at ?? r.day))].filter(Number.isFinite);
+            if (now() - Math.max(...dates) >= 365 * 86400000) {
+              const notice = await get(id, ":inactivity");
+              if (!notice) {
+                if (typeof sendNotice !== "function") throw new ServiceError("provider_unavailable", "Inactivity notice delivery is not configured.");
+                const deleteAfter = new Date(now() + 30 * 86400000).toISOString();
+                await sendNotice({ to: row.parentEmail, enrollmentId: id, noticeVersion: row.noticeVersion, reason: "inactivity", deleteAfter });
+                await social.putIfAbsent(PK, `${id}:inactivity`, { sentAt: new Date(now()).toISOString(), deleteAfter }); notices++;
+              } else if (Date.parse(notice.deleteAfter) <= now()) { await cleanup(link); completed++; }
+            } else if (await get(id, ":inactivity")) await social.del(PK, `${id}:inactivity`);
+          }
+        } catch { failed++; }
+      }
+      for (const row of await social.query(PK, "deleting-parent#")) {
+        try {
+          if (await athletes.get(row.athleteId)) await removeChild(row.athleteId);
+          else {
+            for (const link of await links()) if (link.parentAthleteId === row.athleteId) await cleanup(link);
+            for (const p of await social.query(PK, "")) if (p.sk.endsWith(":parent") && p.athleteId === row.athleteId) await eraseCompleted(p.sk.slice(0, -7));
+            await social.del(PK, row.sk);
+          }
+          completed++;
+        } catch { failed++; }
+      }
+      // Recover interrupted metadata erasure even when its base and athlete are gone.
+      for (const id of new Set((await social.query(PK, "")).filter(r => !r.sk.includes("#")).map(r => r.sk.split(":")[0]))) {
+        if (!(await get(id)) && !(await child(id))) {
+          try { await eraseCompleted(id); removed++; } catch { failed++; }
+        }
+      }
+      return { removed, completed, failed, notices, overdue };
     },
   };
 }

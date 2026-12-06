@@ -170,6 +170,13 @@ function normalizeMapId(r) {
         const profile = friends ? await friends.get(me.subject) : null;
         if (["teen", "under13"].includes(profile?.ageBand)) throw new ServiceError("forbidden_tier", "A parent sign-in is required.");
         const parent = { athleteId: me.subject, email: me.verifiedEmail, emailVerified: true };
+        if (parts.length === 3 && request.method === "GET") return response(await childConsent.list(parent));
+        if (parts.length === 5 && parts[4] === "account" && request.method === "GET") return response(await childConsent.review(parent, id));
+        if (parts.length === 5 && parts[4] === "data" && request.method === "GET") return response(await childConsent.export(parent, id));
+        if (parts.length === 5 && parts[4] === "account" && request.method === "DELETE") {
+          const result = await childConsent.revoke(parent, id); return response(result, result.deletionPending ? 202 : 200);
+        }
+        if (parts.length === 5 && parts[4] === "retain" && request.method === "POST") return response(await childConsent.retain(parent, id));
         if (parts.length === 4 && request.method === "GET") return response(await childConsent.poll(parent, id));
         if (parts.length === 5 && request.method === "POST" && parts[4] === "bootstrap") {
           if (!verifyChildIdentity) throw new ServiceError("provider_unavailable", "Child identity verification is unavailable");
@@ -179,7 +186,9 @@ function normalizeMapId(r) {
           if (!who?.identity) throw new ServiceError("unauthenticated", "Verify the child's sign-in before linking it.");
           return response(await childConsent.bootstrap(parent, id, who));
         }
-        if (parts.length === 5 && request.method === "POST" && parts[4] === "revoke") return response(await childConsent.revoke(parent, id));
+        if (parts.length === 5 && request.method === "POST" && parts[4] === "revoke") {
+          const result = await childConsent.revoke(parent, id); return response(result, result.deletionPending ? 202 : 200);
+        }
         throw new ServiceError("invalid_request", "Unknown parental consent route");
       }
 

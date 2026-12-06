@@ -68,14 +68,20 @@ with the real API/domain/file/social stores and synthetic numeric fixtures throu
 actual HTTP PUT and reads. It runs in normal `npm run check`; these are local-built
 checks, not installed/public acceptance. Leaderboards are out of scope.
 
-## Child-consent foundation (test-only source)
+## Private-child consent and parent data rights (source/local)
 
 Limited guest enrollment does not create an athlete. A genuine verified parent and
 fresh Kai parental consent are required for atomic private-child creation. Both
 child token paths recheck consent; social, recordings and uploads stay unavailable.
-Contract and current limits: `docs/child-consent.md`. Full parent rights/cleanup
-(`aerobeat-web-assembly-4r10b`) and a real authorized Kai sandbox check are still
-required before a real child release. Nothing here enables production.
+Owning parents can review/export/delete or withdraw without the child's bearer.
+Withdrawal stops access before full cleanup; the existing nightly retries failed
+account/provider finalization and authoritative orphan-child cleanup. Pending
+contact expires after seven days. Active accounts receive a notice after 365 days
+of inactivity and a further 30-day opportunity before disposal. Completed local
+relationships/proof are erased; unresolved scoped provider erasure stays pending.
+Contract and truthful provider/file-grant limits: `docs/child-consent.md`.
+A real authorized Kai lifecycle and no-child-email provisioning check remain
+separate. Nothing here authorizes real child accounts or a production change.
 
 ## Account achievements
 
