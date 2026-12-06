@@ -61,8 +61,16 @@ Do not enable this foundation for real users before that slice is complete.
 - Authenticated parent `POST .../:id/revoke`: deny further child authorization.
 - Guest `POST .../:id/remind`: at most one additional direct notice.
 
-The server supplies parent context from current authentication. The opaque pending
-ID does not grant ordinary APIs or dashboard authority. Private/no-store applies.
+- Guest `DELETE .../:id`: cancel unapproved pending contact only. An approved
+  account requires the authenticated parent withdrawal path.
+
+The server supplies parent context from current authentication. For consent parent
+operations it uses the raw identity provider's positively attested current email,
+not stored contact or a device token's legacy verification bit. Device tokens still
+work for private child gameplay. Once established, an immutable parent ID owns the
+relationship; a later email match cannot transfer it, and that same parent's email
+change does not replace the link. The opaque pending ID does not grant ordinary
+APIs or dashboard authority. Private/no-store applies.
 
 ## Actual evidence and limits
 
@@ -73,8 +81,21 @@ refusal/expiry deletion, revocation and an actual in-flight late-result race.
 
 The Kai adapter lives in the existing Cognito supplier's `src/kai.js`, without
 changing its existing verifier. Its20 tests use injected offline HTTP against the
-actual documented API contract; existing Cognito11 tests pass. Actual HTTP/auth
-integration and Lambda composition are separate checks, not implied by this file.
+actual documented API contract; existing Cognito11 tests pass. The AWS supplier's
+`test/child-consent-http.test.js` then drives real localhost HTTP through this API,
+actual RS256 Cognito verification/current-user lookups, Kai adapter with documented
+synthetic responses, device-token signing and durable local stores. It proves private
+saved progress, both child token paths, parent isolation/current-email attestation,
+refusal, cancellation, forbidden sharing/uploads, and current revocation. Transport
+replies and email outbox are synthetic; this is not a real provider/cloud check.
+
+The actual Node22 Lambda build includes all new domains plus the unchanged014
+account-data/removal/metrics modules. Import/OPTIONS and unauthenticated rights
+checks pass; unconfigured Kai returns unavailable. The enabled AWS/Secrets Manager/
+SES runtime has not been exercised with live configuration. Existing nightly
+composition now expires pending requests; physical deletion occurs when that job
+or an expired-request read runs, not a new per-request scheduler.
+
 A real authorized Kai test product/key/notice/permission mapping is still needed
 for the genuine provider test lifecycle. No offline fixture passes that live-test
 row. Screenshots are N/A for these backend checks.

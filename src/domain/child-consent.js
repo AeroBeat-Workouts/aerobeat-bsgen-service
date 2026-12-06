@@ -14,7 +14,7 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
   async function owned(parent, id) {
     if (!parent?.athleteId || parent.emailVerified !== true || !parent.email) throw new ServiceError("unauthenticated", "A verified parent sign-in is required.");
     const row = await get(id), binding = await get(id, ":parent");
-    if (!row || row.parentEmail !== parent.email || (binding && binding.athleteId !== parent.athleteId)) throw missing();
+    if (!row || (binding ? binding.athleteId !== parent.athleteId : row.parentEmail !== parent.email)) throw missing();
     return row;
   }
   async function erasePending(id) {
@@ -32,7 +32,7 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
     if (await expired(row)) { await erasePending(id); return { row, status: "expired" }; }
     const proof = await get(id, ":proof");
     const binding = { ...row.binding, ...(proof ? { status: "approved", sessionId: proof.sessionId, kuid: proof.kuid } : { status: "pending" }) };
-    const grant = await provider.verifyCurrentGrant(binding, { expectedApproverEmail: parent.email });
+    const grant = await provider.verifyCurrentGrant(binding, { expectedApproverEmail: row.parentEmail });
     // Never apply a response started before a completed refusal/revocation/expiry.
     const latest = await get(id);
     if (!latest || await stopped(id)) return { row, status: "revoked" };
@@ -83,6 +83,13 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
       const status = await stopped(id) ? "revoked" : await child(id) ? "ready" : await get(id, ":proof") ? "approved" : "pending";
       const [local, domain] = row.parentEmail.split("@");
       return { ...view(row, status), destination: `${local[0]}***@${domain}` };
+    },
+    async cancel(id) {
+      if (!(await get(id))) throw missing();
+      if (await get(id, ":proof") || await child(id)) throw new ServiceError("forbidden_tier", "An approved account requires its authenticated parent to withdraw consent.");
+      await social.putIfAbsent(PK, `${id}:stopped`, { at: new Date(now()).toISOString() });
+      await erasePending(id);
+      return { cancelled: true };
     },
     async remind(id) {
       const row = await get(id);

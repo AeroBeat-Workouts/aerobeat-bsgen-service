@@ -68,6 +68,15 @@ with the real API/domain/file/social stores and synthetic numeric fixtures throu
 actual HTTP PUT and reads. It runs in normal `npm run check`; these are local-built
 checks, not installed/public acceptance. Leaderboards are out of scope.
 
+## Child-consent foundation (test-only source)
+
+Limited guest enrollment does not create an athlete. A genuine verified parent and
+fresh Kai parental consent are required for atomic private-child creation. Both
+child token paths recheck consent; social, recordings and uploads stay unavailable.
+Contract and current limits: `docs/child-consent.md`. Full parent rights/cleanup
+(`aerobeat-web-assembly-4r10b`) and a real authorized Kai sandbox check are still
+required before a real child release. Nothing here enables production.
+
 ## Account achievements
 
 `GET /v1/me/achievements` requires an athlete identity and returns

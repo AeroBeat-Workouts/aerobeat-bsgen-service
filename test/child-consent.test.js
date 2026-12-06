@@ -65,6 +65,15 @@ test("guest recovery masks contact and permits at most one reminder", () => fixt
   assert.equal(notices.length, 2);
 }));
 
+test("guest can cancel limited pending contact, never an approved account", () => fixture(async ({ domain, social, a, start, approve }) => {
+  const pending = await start();
+  assert.deepEqual(await domain.cancel(pending.enrollmentId), { cancelled: true });
+  assert.deepEqual(await social.query("parental-consent", ""), []);
+  const approved = await start(); approve();
+  await domain.poll(asParent(a), approved.enrollmentId);
+  await rejects(() => domain.cancel(approved.enrollmentId), "forbidden_tier");
+}));
+
 test("undelivered notice is not reported sent or retained for marketing", () => fixture(async ({ domain, social, start, delivery, calls }) => {
   delivery.fail = true;
   await rejects(() => start(), "provider_unavailable");
@@ -92,6 +101,13 @@ test("fresh verified approver permits exactly one protected private identity", (
   assert.equal(stored.email, undefined);
   assert.equal(await domain.authorizeChild(a.athleteId, pending.enrollmentId, result.childAthleteId), true);
   await rejects(() => domain.bootstrap(asParent(a), pending.enrollmentId, { identity: "cognito:other-child" }), "input_stale");
+}));
+
+test("an existing parent link follows authenticated ID, never a later email match", () => fixture(async ({ domain, a, b, start, approve }) => {
+  const pending = await start(); approve();
+  await domain.bootstrap(asParent(a), pending.enrollmentId, kid);
+  assert.equal((await domain.poll({ ...asParent(a), email: "changed@example.test" }, pending.enrollmentId)).status, "approved");
+  await rejects(() => domain.poll({ ...asParent(b), email: a.email }, pending.enrollmentId), "provider_not_found");
 }));
 
 test("provider PASS without matching authenticated parent never bootstraps", () => fixture(async ({ domain, a, start, grant, calls }) => {
