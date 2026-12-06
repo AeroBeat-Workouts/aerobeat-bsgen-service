@@ -173,6 +173,23 @@ The Dec4 guard55f patch fixes profile-restricted singleton anchor relocation. Th
 
 Do NOT launch model regeneration, blanket cache refresh or further chart reconstruction from these results. First compare the already-cached actual Quest package/ruleset/difficulty against these exact identities; old three-chart families require the existing native fallback-selection trace, not pretending VR charts exist. If it matches, guards are present at the producer boundary and the loss must be identified downstream. If it differs, inspect that actual collection/export. For knees, select an explicitly approved knee-producing014 path with valid annotations rather than treating a chart label or newer date as content. Separate fix.14.1 owner handles authoring; this lane has changed only evidence. Actual observed-play counts remain UNKNOWN. Bounded six-object inspection complete; stop here.
 
+## Minimal private raw-data handoff and guard shape —00:19ET
+
+Final cheap local-only inspection: **4,047 guards** across70 Boxing charts (count includes duplicated standard/knee/VR variants, not unique musical contacts). Per-record totals in catalog order:986,366,512,211,1158,814. Every guard has `guardTarget.leftCell`, `rightCell`, `sourcePair`, `spacing`; all pairs are exactly `[9,10]`. Missing required fields0; invalid cell range/side0 (`0..11`, left `%4<=1`, right `%4>=2`); crossed flags/modifiers0. Thus these stored targets satisfy the requested guard-side shape; actual consumer acceptance remains the frozen runtime owner's check.
+
+`sourceCache` is **ABSENT**, not observed `[]`, at bundle, package wrapper and authored-package levels for all30 packages. Source hashes and conversion traces are present but are not original source difficulty bytes. Do not pretend these API-origin packages can be reprocessed using a nonexistent source cache; any future regression requiring conversion needs the already-existing raw source/chart material through its owning path.
+
+Private compressed converted JSON files for parent/runtime read-only parsing (gunzip then JSON parse; **not AEROPKG1**, no audio):
+
+-567 Dec1: `/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/boxing-winter-nights-readonly/7cd3af438226cb06857ec368930d5ce845d4478ae36853ec0298d6f2f09d76d7.json.gz`
+-567 newer: `/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/boxing-winter-nights-readonly/f13ddd0ccc58659a699071d3317ce9fa32965e49e7961df83a700ab63a1d102e.json.gz`
+-238a Dec1: `/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/boxing-winter-nights-readonly/c08a6ee57015781dd85bb5fe554feba1742b96aa00d6658c2c70d63b2950fef3.json.gz`
+-238a newer: `/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/boxing-winter-nights-readonly/a9780eaffd00b71b9f9f20300bc3f35f3926a3909c535480ecb74d826a421520.json.gz`
+-16894: `/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/boxing-winter-nights-readonly/1991d43f545f670a22849db14a0335e631feb9669968c027731220416fc7a4d3.json.gz`
+-27306: `/home/derrick/.dsh/projects/aerobeat/aerobeat-bsgen-service/.tmp/boxing-winter-nights-readonly/93435d6039c9f5a669d8b215473f3267853ebdb0db1a2729491c81b47e716bc7.json.gz`
+
+No new network/reconstruction/test source or product code changes in this final handoff. Stop after pushing this report.
+
 ## Debugging record
 
 Problem: Winter Nights Boxing content appears absent/flat.
