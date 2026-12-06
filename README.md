@@ -1,5 +1,66 @@
 # aerobeat-bsgen-service
 
+## Private recording-analysis compute admission (source candidate)
+
+`createRecordingAnalysisAdmission` in `src/domain/recording-analysis-admission.js`
+reuses the recording store's `read`/`transact` seam under a private project key.
+It adds only `analysisAdmission` to the existing mandatory snapshot collections.
+Worker3 must call it **before** submitting CPU analysis, across every analysis entry
+point, using the same shared project store. This module does not launch workers.
+Root20:47 clarification: **video assembly/finalization is always outside this
+analysis budget**. Capture must still publish, play and replace the oldest recording
+normally when analysis is paused, busy or unavailable.
+
+Trusted factory settings are required: `rateMicrousdPerBilledSecond` (positive
+integer micro-US dollars, conservatively rounded UP for the full configured CPU
+and memory price per billed wall second), `worstCaseBilledSeconds` (positive integer
+maximum billed CPU-analysis job wall time, including its startup and preparation), and `monthlyLimitMicrousd`
+(positive integer at most10000000 = $10). There is no default AWS price. Missing or
+invalid settings refuse analysis. Storage and playback are not this compute budget.
+Runtime6364 owns actual pricing, resource limits, enforced wall deadline, global
+configuration, no-idle lifecycle, alarms, deployment and controlled-cost testing.
+
+- Read-only `preview()` supports create/start warnings. It uses only
+  `store.read(PROJECT)`, never reserves, transacts, submits or creates ledger state.
+  It returns `{status:"available"}` or the refusal reasons below, with no rates,
+  spend or ledger fields. Missing settings refuse without reading; storage failure
+  propagates so the caller can mark **analysis only** unavailable, never block
+  recording capture. Availability is not a reservation or future-admission guarantee.
+- `admit({athleteId,sessionId,deviceId}, submit)` derives a canonical job key,
+  atomically reserves worst-case cost and the one global slot, then invokes
+  `submit({jobKey,deadlineAtMs})` once outside the transaction. The provider must
+  honor this absolute deadline and disable submission SDK retries. Concurrent or
+  repeated same-job calls return `status:"existing"` and never resubmit. Successful
+  submission returns `status:"submitted"`; thrown/unknown submission returns
+  `status:"held"` and retains cost/slot. A process crash before submission also
+  retains them. Only trusted reconciliation may resolve uncertainty; do not use
+  a new ID, re-reserve, or interpret a lost response as proof no job ran.
+- Budget refusal is `status:"refused", reason:"monthly_compute_budget"` with
+  `nextMonthAtMs` and message **Analysis is paused this month.** Worker3 maps it to
+  existing private-feedback unavailable behavior, not fake queued work. Global
+  busy uses `reason:"analysis_busy"` and must be deferred separately. Missing
+  settings use `analysis_configuration`; a recorded overrun uses
+  `analysis_cost_overrun`. No new public settings or endpoint are introduced.
+- Trusted-only `finish(ids,{billedWallSeconds})` charges rounded-up actual billed
+  **CPU-analysis job wall time**, including its startup/preparation but excluding
+  separate video finalization, using the reservation's stored
+  rate. It releases unused reservation and the slot atomically. Repeat completion
+  returns the original charge. Actual cost above reservation is retained and
+  latches future admission closed for operator review; no automatic reset exists.
+  Never expose settlement to athlete requests. A confirmed never-started job may
+  settle at zero; an ambiguous provider response may not.
+- Active work blocks new work even after a UTC month rollover or its deadline.
+  Settlement conservatively charges full actual cost to every UTC calendar month
+  touched, rather than guessing a prorated bill. This may pause more analysis than
+  strictly necessary, but cannot silently forget cross-month exposure. Normal
+  clean UTC month rollover restores the budget, unless an overrun is latched.
+
+Focused source check: `node --test test/recording-analysis-admission.test.mjs`.
+These eleven cases use the real atomic local file store, including concurrent store
+instances, and a discarded-CAS-attempt wrapper. Run this explicit command alongside
+`npm run check`; the legacy `.test.js` discovery does not select `.test.mjs`.
+No installed, globally deployed cost-cap or actual AWS pricing claim is made.
+
 ## Opt-in numeric Friends ghosts (backend integration candidate)
 
 `createGhosts({social, blobs, files, graph})` reuses the existing social store,
@@ -212,6 +273,101 @@ node scripts/stress.js --corpus /mnt/bsarchive/aerobeat-beatsaver-20261016 \
   --bsgen-root ~/bsgen-gpu/src --vendor-repo ~/aerobeat-web-vendor-beatsaver --count 200
 ```
 
+## Baked musical analysis
+
+New recipes default to `musicalAnalysisVersion: "1.0.0"`. Workers require
+`gambit-bsgen` source `261aef3ba8d1fe95ded771258b006e6e90090dcf`
+(`review/shared-musical-analysis`) and its existing Python environment with NumPy
+and SoundFile. The service invokes the pure `bsgen/musical_analysis.py` module
+without importing generator models. No generator source changes are needed.
+
+`compute.analyzeAudio({audioPath, outDir})` reads the original, native-rate float32
+PCM and averages channels before `compute.run`. It does not pad, resample or change
+gain. After generation, the service parses the same lead used by the audio manifest
+and exports `audioManifest.musicalAnalysis` in both stored raw and converted output.
+Its schema is `bsgen.musical-analysis`, `schemaVersion: 1`, algorithm `1.0.0`.
+Every event/section/energy boundary has `chartSeconds = sourceSeconds +
+audioManifest.edits.leadSeconds`, applied once. Beats remain null: the service has
+no explicit full chart-time beat map and does not guess one from BPM or offsets.
+Consumers use these baked annotations, not runtime audio re-detection. Acoustic
+sections are not semantic verse/chorus labels; heuristic limitations remain in the
+analyzer record.
+
+The analysis version participates in the **generation** fingerprint. Existing raw
+charts without analysis cannot be reconverted and relabeled as new analysis.
+Explicit `musicalAnalysisVersion: null` retains the exact historical identity;
+old queued payloads without the field remain unannotated. Existing package-by-key
+reads remain byte-for-byte unchanged. Default map lookup now targets the new recipe
+and may miss until regenerated. Converter-only changes preserve baked annotations
+without analyzing again. No migration or fabricated annotation is performed.
+The genuine pre-storage intake gate and charts-only storage remain unchanged.
+
+`npm run check` includes focused nonzero-lead generate/export/cache regressions with
+explicit analyzer/model fixtures. For the actual CPU analyzer and export boundary,
+replay an existing generated archive using:
+
+```sh
+node scripts/check-musical-export.js ORIGINAL_AUDIO GENERATED_ZIP BSGEN_ROOT PYTHON VENDOR_ROOT OUTPUT_DIR 1.75
+```
+
+This uses the real analyzer, intake gate, converter, stripped storage and cached
+response, and writes `audio-manifest.json`, `converted.json` and `summary.json`.
+The supplied nonzero lead is a controlled alignment input, not a claimed model log.
+Archive replay is not new model inference, a claim that those charts match that
+original, or deployed/installed acceptance. Run only on approved CPU hardware.
+
+## Opt-in Mixed and heading annotations
+
+A recipe may explicitly select `musicalVariants`; omission/null changes no existing
+recipe hash, chart bytes or output fields. Selection requires current baked analysis
+and the following **complete** object (there are no safety-policy defaults):
+
+- `version: "1.0.0"` and nonempty unique `variants`: `mixed`, `ninety`, `full-circle`.
+- `policy`: explicit `cueLeadMs`, `recoveryMs`, `maximumShiftMs`,
+  `minimumSpacingMs`, and positive `beatStep`.
+- `lateJudgementMs`: the complete late judgement/deadline allowance for these charts.
+- `activityIntervalsMs`: all other scheduled activity/preparation/recovery intervals
+  as `{startMs,endMs}` records. Explicit `[]` means there are none.
+
+The full selection uses the existing **generation recipe fingerprint**, so different
+cold selections cannot join the same generation job and receive the wrong plan.
+Changing selection/policy can require regeneration. Converter-only upgrades reuse
+that selected recipe's raw analyzed charts and rebuild its annotations. No second
+cache or default recipe is introduced; legacy stored packages are never relabeled.
+
+The exported converted bundle gains only `musicalVariants`, a closed versioned
+`aerobeat.musical-variants` schemaVersion1 / plannerVersion1.0.0 sidecar annotation.
+It binds every original package hash/chart ID and contains named plans with initial
+state and transitions (source candidate ID/kind, cue/cut milliseconds, canonical
+beat, and Mixed mode or clock heading state). Existing strict v6 song-package fields,
+validators, charts and chart hashes are not extended or loosened. The existing
+converted blob digest includes the annotation. The schema/validator and pure planner
+come from authoring review `review/backend2-mixed-annotations`, based on planner
+`bfb6fef18d6efdbdf33980ba4bacb8b418421805`; see the owning Mixed integration plan
+for exact tested pins.
+
+Generation unions **every** converted chart/difficulty/mode's full visible approach
+(source half-jump reaction time), active start→end and explicit late judgement span,
+including obstacles and knees, plus the supplied activity intervals. Canonical
+piecewise timing maps beats across tempo changes and stops; all difficulties must
+share that timing. No audio lead is added again. Unsafe candidates are omitted, and
+an empty plan is valid. The common endpoint is the earliest authored/audio endpoint.
+Selected output is refused if its original authored package/hash is invalid.
+
+The actual matched304ea CPU/export replay produced five strictly validated package
+bindings and12,585 reservations, with **zero safe cuts in all three plans** under an
+explicit TEST policy (500ms cue/recovery,2000ms shift,8000ms spacing,0.25beat grid,
+1000ms late judgement, no extra activities). These values are not approved gameplay
+defaults. To repeat, supply that explicit selection JSON as the final optional
+argument to `scripts/check-musical-export.js` after the historical manifest argument;
+use a fresh output directory. It additionally writes `musical-variants.json`.
+
+This is generation/export/cache source integration, not new model inference,
+installed gameplay or a runtime consumer. Clients must deliberately consume this
+sidecar; the existing audio-attachment/AEROPKG1 path does not silently add it to strict
+song packages. Production safety policy, runtime selection/cue handling and actual
+Mixed/turning play remain separate owning integration work. No UI was changed.
+
 ## Status
 
 Pre-AWS. Product logic, seams, local implementations, API handler, dev server, and
@@ -223,6 +379,34 @@ multi-version corpus retention, playlist and batch endpoints. Those need Derrick
 
 See `aerobeat-docs/docs/architecture/generated-chart-service-api.md` for the client
 contract.
+
+## Private workout recording control (local reference)
+
+`src/domain/workout-recordings.js` and optional `createApi({recordings})` provide
+same-account recording setup/control, one or two consenting cameras, server Pro
+creation, three retained slots and private deletion/playback. A replacement keeps
+its old slot until ordered silent video has been inspected and stored. The local
+adapter reuses BlobStore and real ffprobe; test video is generated synthetically
+with ffmpeg. No video enters numeric Capture Data.
+
+Registration adds `kind: "player" | "camera"`, independently of video `role`.
+A single `{kind:"player",role:"front"}` participant supports one-page webcam play
+and recording; `{kind:"player",role:"player"}` is VR/gameplay-only, while dedicated
+cameras use `{kind:"camera",role:"front"|"side"}`. Without kind, legacy role player
+infers player; front/side infer camera. Camera kind cannot use role player. Only
+stored player kind may Start; a Start-body kind cannot upgrade a registered camera.
+Front/side remain video-eligible regardless of kind, with existing readiness,
+upload/finalization, Feedback and playback rules. No second tab or unique-player
+gate is introduced. Registration returns kind and camera commands include it.
+
+This is **not deployed Form Tips acceptance**. Feedback explicitly reports analysis
+unavailable; there is no pose worker or invented metric. Production transactional
+storage, media access/revocation, scheduled cleanup and account-removal composition
+still need integration. Limits are configurable **LOCAL TEST defaults only**:
+128MiB cannot hold a typical30-minute two-camera playlist. Production must choose
+playable caps and a suitably bounded/streaming media adapter; no readiness is claimed.
+See `docs/workout-recordings.md` for frozen DTOs,
+local runtime seams, deletion semantics and the next executable integration step.
 
 ## Setting up a GPU worker host
 

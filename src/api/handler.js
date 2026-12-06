@@ -69,6 +69,7 @@ import { randomUUID, createHash } from "node:crypto";
  * @param {ReturnType<typeof import("../domain/referrals.js").createReferrals>} [deps.referrals]  Two-sided referral (trial for the friend, credit for the inviter).
  * @param {ReturnType<typeof import("../domain/notify.js").createNotify>} [deps.notify]  Notifications (email/SMS; sending off until enabled).
  * @param {ReturnType<typeof import("../domain/music.js").createMusic>} [deps.music]  My Music: library uploads, YouTube links, personal playlists, sharing.
+ * @param {ReturnType<typeof import("../domain/workout-recordings.js").createWorkoutRecordings>} [deps.recordings] Private workout video control.
  * @param {(ref: {provider: string, mapId: string}) => Promise<boolean>} [deps.isKnownPublicSong] Eligible catalog BeatSaver songs; charts-only public access.
  * @param {() => Promise<unknown>} [deps.onQueued]  Called after new work is queued (e.g. start a GPU worker). Errors are ignored.
  * @param {{inline?: boolean}} [deps.options]  inline: generate inside the request (dev/tests). Default queues.
@@ -80,7 +81,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, accountData, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, recordings, ghosts, isKnownPublicSong, accountData, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -167,6 +168,38 @@ function normalizeMapId(r) {
           }
           throw error;
         }
+      }
+
+      // Private video controls always use current account identity; device IDs are not credentials.
+      if (parts[0] === "v1" && parts[1] === "workout-recordings") {
+        const me = await checkedIdentity(token);
+        if (!me || me.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        if (!recordings) throw new ServiceError("compute_unavailable", "Workout recording storage is not configured");
+        if (friends) {
+          const profile = await friends.get(me.subject);
+          if (!profile?.ageBand) throw new ServiceError("age_required", "age is required first");
+          if (profile.ageBand === "under13") throw new ServiceError("forbidden_tier", "Account is not eligible");
+        }
+        const a = me.subject, tier = tiers?.getTier ? (await tiers.getTier(a)) ?? "free" : me.tier;
+        const m = request.method, b = request.body, id = parts[3], d = parts[5];
+        let body;
+        if (parts.length === 2 && m === "GET") body = await recordings.list(a);
+        else if (parts.length === 3 && parts[2] === "sessions" && m === "POST") body = await recordings.create(a, tier, b);
+        else if (parts[2] === "sessions" && id) {
+          if (parts.length === 5 && parts[4] === "devices" && m === "POST") body = await recordings.register(a, tier, id, b);
+          else if (parts.length === 5 && parts[4] === "start" && m === "POST") body = await recordings.start(a, tier, id, b);
+          else if (parts.length === 5 && parts[4] === "end" && m === "POST") body = await recordings.end(a, id, b);
+          else if (parts[4] === "devices" && d) {
+            if (parts.length === 6 && m === "DELETE") body = await recordings.removeDevice(a, id, d);
+            else if (parts.length === 7 && parts[6] === "heartbeat" && m === "POST") body = await recordings.heartbeat(a, id, d, b);
+            else if (parts.length === 7 && parts[6] === "chunks" && m === "POST") body = await recordings.declare(a, id, d, b);
+            else if (parts.length === 7 && parts[6] === "finalize" && m === "POST") body = await recordings.finalize(a, id, d, b);
+          }
+        } else if (parts.length === 3 && m === "GET") body = await recordings.get(a, parts[2]);
+        else if (parts.length === 3 && m === "DELETE") body = await recordings.delete(a, parts[2]);
+        else if (parts.length === 4 && parts[3] === "playback" && m === "GET") body = await recordings.playback(a, parts[2], request.query?.view);
+        if (body === undefined) throw new ServiceError("provider_not_found", "Recording route not found");
+        return { status: 200, body, headers: { "cache-control": "no-store" } };
       }
 
       // GET /v1/me  — the signed-in athlete (id, email, tier)
@@ -743,7 +776,7 @@ function normalizeMapId(r) {
         const wrap = async (/** @type {() => Promise<any>} */ fn) => { try { return await fn(); } catch (err) { const c = /** @type {any} */ (err).code; if (c === "invalid_request" || c === "age_required") throw new ServiceError(c, /** @type {Error} */ (err).message); throw err; } };
         if (parts[2] === "age" && request.method === "PUT") {
           const result = await wrap(() => friends.setAge(a, request.body));
-          if (result.band === "under13") { await forgetSocial(a); if (achievements) await achievements.forget(a); if (ghosts) await ghosts.forget(a); }
+          if (result.band === "under13") { if (recordings) await recordings.forget(a); if (achievements) await achievements.forget(a); if (ghosts) await ghosts.forget(a); await forgetSocial(a); }
           return { status: 200, body: result };
         }
         if (parts[2] === "me" && request.method === "GET") {
@@ -1018,6 +1051,10 @@ function normalizeMapId(r) {
       throw new ServiceError("invalid_request", `no route for ${request.method} ${request.path}`);
     } catch (error) {
       const client = toClientError(error);
+      // Storage/probe exceptions can include private keys or local paths.
+      if (request.path.startsWith("/v1/workout-recordings") && client.code === "internal") {
+        client.message = "Recording storage is unavailable"; delete client.details;
+      }
       return {
         status: client.httpStatus,
         body: {

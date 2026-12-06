@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { writeFakePackage } from "./helpers/fake-package.js";
+import { writeFakePackage, fakeOriginalAnalysis } from "./helpers/fake-package.js";
 import { createLocalBlobStore } from "../src/local/blob-store.js";
 import { createLocalCatalogStore } from "../src/local/catalog-store.js";
 import { createLocalQueueStore } from "../src/local/queue-store.js";
@@ -33,7 +33,7 @@ async function harness({ failCompute = false } = {}) {
     async audio(ref) { const h = await audioFor(ref); return h; } };
   const pipeline = createPipeline({
     blobs: createLocalBlobStore({ root: join(root, "b") }), catalog: createLocalCatalogStore({ root: join(root, "c") }), queue: createLocalQueueStore({ root: join(root, "q") }),
-    compute: { async run() { runs.count += 1; if (failCompute) throw Object.assign(new Error("gpu fell over"), { code: "generation_failed" }); return { packagePath: await writeFakePackage(join(root, "out"), `p${runs.count}`), elapsedMs: 1, bsgenVersion: "1.5.3" }; },
+    compute: { async analyzeAudio() { return fakeOriginalAnalysis(); }, async run() { runs.count += 1; if (failCompute) throw Object.assign(new Error("gpu fell over"), { code: "generation_failed" }); return { packagePath: await writeFakePackage(join(root, "out"), `p${runs.count}`), elapsedMs: 1, bsgenVersion: "1.5.3" }; },
       async capacity() { return { available: true, devices: 1 }; }, async weightsHash() { return "a".repeat(64); } },
     providers: { beatsaver: provider, youtube }, gate: createPermissiveGate(), workDir: join(root, "w"), converter: { converterVersion: "1.0.0", profileHash: "p" },
   });

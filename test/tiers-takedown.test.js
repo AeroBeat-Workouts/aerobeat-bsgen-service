@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { writeFakePackage } from "./helpers/fake-package.js";
+import { writeFakePackage, fakeOriginalAnalysis } from "./helpers/fake-package.js";
 import { createLocalBlobStore } from "../src/local/blob-store.js";
 import { createLocalCatalogStore } from "../src/local/catalog-store.js";
 import { createLocalQueueStore } from "../src/local/queue-store.js";
@@ -50,6 +50,7 @@ async function harness(options = {}) {
     catalog: createLocalCatalogStore({ root: join(root, "catalog") }),
     queue: createLocalQueueStore({ root: join(root, "queue") }),
     compute: {
+      async analyzeAudio() { return fakeOriginalAnalysis(); },
       async run() {
         runs.count += 1;
         await mkdir(join(root, "out"), { recursive: true });

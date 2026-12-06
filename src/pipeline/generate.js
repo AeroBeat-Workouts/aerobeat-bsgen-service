@@ -12,6 +12,8 @@
 import { createHash } from "node:crypto";
 import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
+import { alignMusicalAnalysis } from "./musical-analysis.js";
+import { annotateMusicalVariants } from "./musical-variants.js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { trimPastAudio } from "../domain/chart-sanity.js";
 import { unzipSync, zipSync } from "fflate";
@@ -89,6 +91,13 @@ export function createPipeline(deps) {
           const { extractAudio } = await import("./extract-audio.js");
           const audioPath = audio.kind === "audio" ? audio.path : await extractAudio(audio.path, runDir);
 
+          // Analyze the original source before bsgen can pad or normalize it.
+          // Legacy queued recipes remain unannotated, under their historical keys.
+          let originalAnalysis = null;
+          if (recipe.musicalAnalysisVersion != null) {
+            if (!compute.analyzeAudio) throw new Error("compute runner lacks original musical analysis support");
+            originalAnalysis = await compute.analyzeAudio({ audioPath, outDir: runDir });
+          }
           const generated = await compute.run({
             audioPath,
             stars: recipe.stars,
@@ -111,6 +120,7 @@ export function createPipeline(deps) {
           // Store charts, never the song. The package that passed the gate is split:
           // the song file is dropped and a manifest records how the client rebuilds it.
           const edits = parseAudioEdits(generated.log ?? "");
+          const musicalAnalysis = recipe.musicalAnalysisVersion != null ? alignMusicalAnalysis(originalAnalysis, edits) : null;
           const { chartsZip } = await stripSong(generated.packagePath, runDir, async (songFilename) => {
             const manifest = await buildManifest({
               ref,
@@ -121,6 +131,7 @@ export function createPipeline(deps) {
               edits,
               serverDelivered: Boolean(audio?.deliverAudio),
             });
+            if (musicalAnalysis) manifest.musicalAnalysis = musicalAnalysis;
             return { [MANIFEST_ENTRY]: JSON.stringify(manifest, null, 2) };
           });
           // Raw bsgen charts are kept so a converter change re-runs conversion only.
@@ -139,6 +150,7 @@ export function createPipeline(deps) {
           // (the song could never finish, or a difficulty would be empty).
           const sane = trimPastAudio(bundle);
           if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
+          await annotateMusicalVariants(bundle, recipe.musicalVariants);
           const packageKey = `converted/${key}.json.gz`;
           const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
 
@@ -170,7 +182,7 @@ export function createPipeline(deps) {
             createdAt: new Date().toISOString(),
             bsgenVersion: recipe.bsgenVersion,
             // Full recipe, so a stored chart says exactly how it was made.
-            recipe: { bsgenVersion: recipe.bsgenVersion, weightsHash: recipe.weightsHash, stars: recipe.stars, seed: recipe.seed, format: recipe.format, modes: recipe.modes, bpmOverride: recipe.bpmOverride, offsetMs: recipe.offsetMs },
+            recipe: { bsgenVersion: recipe.bsgenVersion, weightsHash: recipe.weightsHash, stars: recipe.stars, seed: recipe.seed, format: recipe.format, modes: recipe.modes, bpmOverride: recipe.bpmOverride, offsetMs: recipe.offsetMs, musicalAnalysisVersion: recipe.musicalAnalysisVersion ?? null, ...(recipe.musicalVariants ? { musicalVariants: recipe.musicalVariants } : {}) },
             converterVersion: converter.converterVersion,
             modes: recipe.modes,
             stars: recipe.stars,
@@ -262,6 +274,7 @@ export function createPipeline(deps) {
     // (the song could never finish, or a difficulty would be empty).
     const sane = trimPastAudio(bundle);
     if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
+    await annotateMusicalVariants(bundle, sibling.recipe?.musicalVariants);
     const packageKey = `converted/${key}.json.gz`;
     const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
     const record = {

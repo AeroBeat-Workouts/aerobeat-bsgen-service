@@ -12,12 +12,13 @@
     ".": "./src/index.js"
   },
   "scripts": {
-    "test": "node scripts/run-tests.js",
+    "test": "node scripts/run-tests.js && node --test test/recording-analysis-admission.test.mjs",
     "check": "node scripts/check-seams.js && npm test",
     "precompute": "node scripts/precompute.js"
   },
   "dependencies": {
     "@aerobeat/web-content-authoring": "file:../aerobeat-web-content-authoring",
+    "@aerobeat/web-contracts": "file:../aerobeat-web-contracts",
     "@aerobeat/web-vendor-beatsaver": "file:../aerobeat-web-vendor-beatsaver",
     "fflate": "^0.8.3"
   }
