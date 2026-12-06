@@ -13,10 +13,15 @@ separate approval followed by that same portal's revocation and scoped deletion.
 The one-case runner is prepared (supplier doc a82cdd6); parent independently
 passed syntax and offline SDK/full-composition bundle checks. At09:29 the real
 local API accepted the official SDK claim as pending. At09:30 Kai sent the first
-owned TEST email on alias +kai1; C4 was asked: Check +kai1: DENY. The same browser,
-server and local parent state remain alive. Next check: wait for Derrick's actual
-decision confirmation, then perform one authoritative manager/session refresh and
-owned cleanup. Do not start the approval alias until refusal finishes. Human
+owned TEST email on alias +kai1; C4 was asked: Check +kai1: DENY. C4 confirmed at
+09:46 that Derrick answers when available: no human deadline and no resend. The
+original operator wait ended09:49:48 without a decision; its browser/server closed,
+but the exact owned enrollment and local parent store remain retained in RAM.
+The private receipt confirms claim200 and send-email200, not refusal or erasure.
+Next check: restore only that existing local service/store/enrollment, without SDK,
+claim, notice or email recreation, then make one manager status observation as C4
+directed. Wait without an artificial deadline for Derrick's actual confirmation
+and verify again. Do not start the approval alias until refusal finishes. Human
 confirmation never substitutes for the provider result. No production change or
 child release. Provider acceptance remains partial until real outcomes are observed.
 All previously approved owned source slices, including .69.14.11, are complete.
