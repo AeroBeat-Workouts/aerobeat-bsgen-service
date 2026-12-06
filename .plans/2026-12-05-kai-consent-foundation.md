@@ -26,6 +26,47 @@ confirmation never substitutes for the provider result. No production change or
 child release. Provider acceptance remains partial until real outcomes are observed.
 All previously approved owned source slices, including .69.14.11, are complete.
 
+## Operator-wait diagnosis and recovery
+
+- **Exact observed failure:** the private case receipt ended09:49:48 with
+  `status: incomplete`, `failure.stage: real-portal-refused`, `name: AbortError`.
+  No provider refusal was observed. Claim and send-email both returned200.
+- **Expected behavior:** under C4's09:46 direction, human response has no deadline;
+  keep the owned case and observe its real status without sending another email.
+- **Execution path:** SDK email pending → operator question with a20-minute abort
+  signal → catch records incomplete → finally closes browser/server and retains
+  the RAM-backed application store and immutable receipt.
+- **Most likely root cause:** the explicit operator timer, not a provider error.
+  The observed abort time and helper's `AbortSignal.timeout(20*60*1000)` agree.
+- **Alternative hypotheses:** provider expiry/status change remains unknown, but
+  cannot explain this local question's abort. Transport/auth failure is contradicted
+  by the recorded200 responses and successful normal-parent lookup/claim.
+- **Previous fixes:** none targeted this timer; one-case routing and exact-session
+  cleanup are separate. The earlier inferred cleanup-on-read404 was not an observed
+  failure: frozen fresh66–69 only stops access, and that inference was corrected.
+- **Unknowns:** Derrick's decision and current provider status. Resolve with the
+  already-authorized single manager observation, then C4's human confirmation.
+- **Minimal reproduction:** send one genuine TEST email and leave the operator
+  question unanswered20 minutes; no second challenge is needed to reproduce it.
+- **Proposed verification:** reuse the retained store/enrollment through the same
+  signed local API/manager; inspect the actual session result. Assert no SDK,
+  enrollment, claim or email recreation. Keep the original receipt unchanged.
+- **Recommended fix:** remove only the artificial human-question timeout for future
+  waits and add minimal reuse of this existing manager-owned local state. Preserve
+  normal network timeouts, identity checks and server-authoritative outcomes.
+
+```text
+Problem: human wait ended a valid pending test run.
+Observed symptom: local AbortError, not refused consent.
+Root cause: fixed20-minute operator timer.
+Evidence: actual receipt and original question implementation.
+Failed approaches: no prior timer fix; no provider retry attempted.
+Corrective action: retain state, reuse same service case, no resend/human deadline.
+Verification test: one real manager status observation after state reuse.
+Related files/components: existing private runner and signed-local API fixture.
+Remaining uncertainty: provider outcome until that observation/human confirmation.
+```
+
 Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
 Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8.
 Integration: session-4672642e-3b18-4eaa-b364-1df9269fb221.
