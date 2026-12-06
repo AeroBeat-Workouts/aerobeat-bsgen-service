@@ -116,7 +116,7 @@ test("guest archive, released projection, legacy For You and public Library isol
     assert.equal(mine.status, 200); assert.equal(mine.body.name, "For You");
     const library = await call("GET", "/v1/library");
     assert.equal(library.status, 200);
-    assert.deepEqual(library.body.songs, [{ song: "beatsaver:1", via: "catalog" }]);
+    assert.deepEqual(library.body.songs, Array.from({ length: 8 }, (_, i) => ({ song: `beatsaver:${i + 1}`, via: "catalog" })), "fresh public metadata fills missing cached song-info without private reads");
     assert.equal((await call("GET", "/v1/music")).status, 401);
     assert.equal((await call("GET", "/v1/maps/upload/private/audio")).status, 401);
     picks.list = originalList; activity.recent = originalRecent;
@@ -177,7 +177,7 @@ test("generated free workout saves a private ordered snapshot independent of lat
 
 test("public BeatSaver chart packages and picks are guest/free; private delivery stays gated", async () => {
   const blocked = new Set();
-  await withServer(async ({ get, call, activity, picks }) => {
+  await withServer(async ({ get, call, activity, picks, info }) => {
     const workout = (await get()).body.workout;
     const song = workout.songs[0];
     for (const token of [undefined, "free", "paid"]) {
@@ -187,13 +187,18 @@ test("public BeatSaver chart packages and picks are guest/free; private delivery
     }
     assert.equal((await call("GET", `/v1/maps/beatsaver/${song.mapId}/package`, "terminated")).status, 403);
     assert.equal((await call("GET", "/v1/maps/beatsaver/ffff/package")).status, 200, "a normally resolved public ref need not be in the recommendation catalog");
+    info.set(`beatsaver:${song.mapId}`, { available: false });
     await activity.putSongInfo(`beatsaver:${song.mapId}`, { available: false });
     assert.equal((await call("GET", `/v1/maps/beatsaver/${song.mapId}/package`)).status, 403);
+    info.set(`beatsaver:${song.mapId}`, { available: true, nsfw: true });
     await activity.putSongInfo(`beatsaver:${song.mapId}`, { available: true, nsfw: true });
     assert.equal((await call("GET", `/v1/maps/beatsaver/${song.mapId}/package`)).status, 403);
     await activity.putSongInfo(`beatsaver:${song.mapId}`, { available: true, nsfw: false });
+    info.set(`beatsaver:${song.mapId}`, { available: true, nsfw: false });
     blocked.add(song.mapId.toLowerCase());
     assert.equal((await call("GET", `/v1/maps/beatsaver/${song.mapId}/package`)).status, 410);
+    assert.equal((await call("POST", "/v1/picks", undefined, song)).status, 410);
+    assert.ok((await call("GET", "/v1/library")).body.songs.every(row => row.song !== `beatsaver:${song.mapId}`));
     for (const provider of ["youtube", "upload"]) {
       assert.equal((await call("GET", `/v1/maps/${provider}/private/package`)).status, 403);
       assert.equal((await call("GET", `/v1/maps/${provider}/private/package`, "free")).status, 403);

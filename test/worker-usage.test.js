@@ -109,11 +109,12 @@ test("real HTTP guest uncached pick/request/poll/package and legacy admission ha
   const forbidden = async () => { throw new Error("public Flow touched private identity state"); };
   const identities = { free: { subject: "free", tier: "free", verified: true }, paid: { subject: "paid", tier: "paid", verified: true } };
   let legacy = false;
+  let freshInfo = { available: true, nsfw: false };
   const makeApi = () => createApi({ pipeline,
-    // Actual deployed composition may keep catalogMaps stale for one hour.
-    // Uncached provider intake and its finished package must not depend on it.
-    catalogMaps: async () => [], isKnownPublicSong: async () => false,
-    fetchSongInfo: async () => ({ available: true, nsfw: false }),
+    // Catalog rows may refresh before getSongInfo contains the new public song.
+    // Fresh provider metadata is intentionally not persisted by this seam.
+    catalogMaps: async () => [{ provider: "beatsaver", mapId: "abc" }], isKnownPublicSong: async () => false,
+    fetchSongInfo: async () => freshInfo,
     resolveIdentity: async token => identities[token] ?? null,
     usage: { read: forbidden, charge: forbidden },
     ...(!legacy ? { picks: { has: forbidden, add: forbidden, countedToday: forbidden, list: forbidden }, settings: { all: forbidden, set: forbidden } } : {}),
@@ -147,6 +148,14 @@ test("real HTTP guest uncached pick/request/poll/package and legacy admission ha
     assert.equal(pkg.status, 200); assert.ok(pkg.body.packages.length > 0);
     assert.equal((await call("POST", "/v1/picks", undefined, body)).status, 200);
     assert.equal(runs.count, 1, "cache and concurrent joins reuse the existing job");
+    assert.deepEqual((await call("GET", "/v1/library")).body.songs, [{ song: "beatsaver:abc", via: "catalog" }], "fresh safe metadata admits catalog-present cached-false songs");
+    for (const unsafe of [{ available: false, nsfw: false }, { available: true, nsfw: true }]) {
+      freshInfo = unsafe;
+      assert.equal((await call("POST", "/v1/picks", undefined, body)).status, 403);
+      assert.equal((await call("GET", `/v1/maps/beatsaver/abc/package?${query}`)).status, 403);
+      assert.deepEqual((await call("GET", "/v1/library")).body.songs, []);
+    }
+    freshInfo = { available: true, nsfw: false };
     for (const token of [undefined, "free"]) {
       const recipe = { ...RECIPE, musicalVariants: { profile: "selected-v1", mode: "boxing", lane: "off", knees: false } };
       assert.equal((await call("POST", "/v1/requests", token, { ...body, recipe })).status, 403);

@@ -223,11 +223,13 @@ function normalizeMapId(r) {
       const checkPublicEligibility = async (ref) => {
         if (!publicRef(ref)) return;
         if (await pipeline.isTakenDown?.(ref)) throw new ServiceError("taken_down", "This song was removed after a copyright notice.");
+        const info = fetchSongInfo ? await fetchSongInfo(songKey(ref)) : null;
+        if (info && (info.available === false || info.nsfw === true)) throw new ServiceError("forbidden_tier", "This public song is not available for play.");
+        // A catalog entry can precede its cached metadata. A fresh safe provider
+        // result is sufficient; it need not be persisted as an account side effect.
+        if (info?.available === true && info.nsfw !== true) return;
         if (catalogMaps && isKnownPublicSong && (await catalogMaps()).some(row => songKey(row) === songKey(ref)) &&
             !(await isKnownPublicSong({ ...ref, mapId: normalizeMapId(ref) }))) throw new ServiceError("forbidden_tier", "This public song is not available for play.");
-        if (!fetchSongInfo) return;
-        const info = await fetchSongInfo(songKey(ref));
-        if (info && (info.available === false || info.nsfw === true)) throw new ServiceError("forbidden_tier", "This public song is not available for play.");
       };
       const requireRecipeAccess = async (recipe) => {
         const premium = premiumRecipe(recipe);
@@ -991,7 +993,11 @@ function normalizeMapId(r) {
         const songs = [];
         for (const ref of catalogMaps ? await catalogMaps() : []) {
           if (ref.provider !== "beatsaver" || !publicRef(ref) || await pipeline.isTakenDown?.(ref)) continue;
-          const eligible = isKnownPublicSong ? await isKnownPublicSong(ref) : fetchSongInfo ? await fetchSongInfo(songKey(ref)).then(info => info?.available === true && info.nsfw !== true) : false;
+          let eligible = isKnownPublicSong ? await isKnownPublicSong(ref) : false;
+          if (!eligible && fetchSongInfo) {
+            const info = await fetchSongInfo(songKey(ref));
+            eligible = info?.available === true && info.nsfw !== true;
+          }
           if (eligible) songs.push({ song: songKey(ref), via: "catalog" });
         }
         return { status: 200, body: { songs }, headers: { "cache-control": "private, no-store" } };

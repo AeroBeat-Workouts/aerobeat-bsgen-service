@@ -44,9 +44,19 @@ Existing `test/worker-usage.test.js` now exercises actual loopback HTTP with the
 
 The existing broader checks also exercise private uploads/current sharing, DMCA/tombstones/termination, under13 account erasure, queue leases/fencing, selected recipe identity and cached profile output. This is not a new installed acceptance gate, and no counterfactual was required or run.
 
+## Parent-observed stale metadata correction
+
+After the early source handoff, parent identified a concrete additional lifecycle state: the catalog row is present, but `isKnownPublicSong` still returns false because its ActivityStore metadata cache is empty/stale. The runtime's fresh `fetchSongInfo` does not persist metadata. The prior empty-catalog fixture did not cover this state. The early product guard wrongly rejected it before fetching safe metadata; Library likewise trusted cached false without fallback.
+
+Corrected the existing handler: takedown remains first; fresh available/nonNSFW metadata can establish eligibility without writing metadata or account state. Fresh unavailable/NSFW results still deny. Guest Library uses the same safe fresh-metadata condition when its cached eligibility is false, never private picks or music data. No runtime/cache framework, environment change or extra acceptance row was added.
+
+Extended the existing HTTP lifecycle case `real HTTP guest uncached pick/request/poll/package and legacy admission have no pick/usage identity access` to keep `catalogMaps` containing the public ref and `isKnownPublicSong:false` throughout uncached intake, package and Library reads. The fresh seam does not persist. The same case flips fresh metadata to unavailable and NSFW, requiring pick/package403 and no Library entry. The existing For You HTTP case also checks fresh-safe tombstones still yield pick/package410 and exclude Library entries.
+
+Command: `cp -a src /tmp/guest-flow-source-6364/; cp test/worker-usage.test.js test/for-you-api.test.js test/picks.test.js /tmp/guest-flow-source-6364/test/; npm test --prefix /tmp/guest-flow-source-6364 > /tmp/guest-flow-check-catalog-present.log 2>&1`. **22 passing, 0 failing**, exit0. `git diff --check` passed. The earlier417-case full checks are retained as historical evidence; this correction reruns the affected existing suites.
+
 ## Handoff and remaining checks
 
-Product pin pushed early: `edde4b2d62d46908a6b221b142be2388a90e2076`. Its parent is the parent's documentation checkpoint `ce49aae`; source behavior remains based on `58acc28`. This is a separable 13-file product/tests/README commit. The subsequent report/stale-catalog test checkpoint makes no further product change. Apply the product commit delta, not a whole-service repin.
+Product pin pushed early: `edde4b2d62d46908a6b221b142be2388a90e2076`. Its parent is the parent's documentation checkpoint `ce49aae`; source behavior remains based on `58acc28`. This is a separable 13-file product/tests/README commit. Report checkpoint `3d34c1c` made no product change. The subsequent parent-observed stale-metadata correction above IS a required additional product delta; do not deploy the early pin alone. Apply these scoped commits, not a whole-service repin.
 
 - Parent independent QA owns the source disposition and ledger closure.
 - Future authorized paired-service integration and real guest Search→Select→Preview UI acceptance remain with Integration/Backend2/C4. No deployment, browser, cloud, account, billing, GPU, environment or default/policy write occurred here.
