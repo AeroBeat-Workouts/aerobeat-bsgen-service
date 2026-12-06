@@ -140,6 +140,39 @@ The stored238a records also show why Root's earlier package404 cannot mean “no
 
 **Smallest014 proposal remains converter/cache-owner specific, not model regeneration:** inspect the exact already-cached package chosen by native play; if its server conversion is stale, use existing raw-chart CPU reconversion with approved corrected converter identity/required baked analysis. If it is a locally imported collection, use existing reimport/reprocess under the corrected014 supplier tuple. Do not clear all caches or change the daily playlist; maprefs are not chart snapshots. The separate authoring worker owns fix.14.1, not this lane. Independently correct the demonstrated native height-judging/rendering override; refresh alone cannot repair that. Nothing was regenerated/reconverted/reimported or changed in product/cloud caches here.
 
+## Actual six stored chart blobs — December6, 00:12–00:15ET
+
+Authorized direct S3 GETs read ONLY the six exact `converted/<chartKey>.json.gz` keys in `catalog-summary.json`, from known chart bucket using the same existing AWS identity. No listing, provider/API lookup, audio/ZIP download, account operation or cache/product write. Raw chart JSON gzip stays in private `.tmp/boxing-winter-nights-readonly/`. **All six compressed SHA-256 values exactly match their catalog `packageSha256`.**
+
+Parsed producer JSON and ran the existing owning `validateAuthoredPackage` on all30 embedded difficulty packages. **30/30 valid, 30/30 validated package hashes match wrapper hashes**. Actual installed reader resolves to `.tmp/aqda6-frozen/authoring`; validator source SHA256 `b697aa3d05f6e988be05e67ae09928a84518727e90de6c8c3a19db782be3bc12`. No validator/source/dependency was modified. This is stored-package structural/data proof, not native import or physical acceptance. Compact `stored-chart-stats.json` retains full per-record/per-package/per-chart identity, source/difficulty hashes, profile presence, annotation versions, type/family counts, target cell/row counts, guard pairs and trace omissions; no URLs/audio/credentials.
+
+**Main finding: all70 stored Boxing charts contain guards, body events and punches across all three authored rows.** None has `type:block`; the actual block action is `guard`. Every straight punch remains row0. Every knee count is0, even in the knee-labelled variant. Thus “the six server caches contain no guards or any varied authored target rows” is contradicted by actual bytes. This does NOT contradict the human report: actual Quest selection and native displayed/judged heights remain unbound.
+
+Counts below are vectors **Easy / Normal / Hard / Expert / ExpertPlus**, standard `boxing_collider_v1`. Knee-labelled charts have identical counts/rows to standard for every record. Body means squat+weave_left+weave_right, not guards or knees.
+
+| Map / chartKey prefix / catalog date | Guards | Body events | Straight punches (all row0) | Shape per difficulty |
+|---|---|---|---|---|
+|567 / 7cd3af438226 / Dec1|25 / 66 / 82 / 145 / 175|20 / 36 / 16 / 18 / 22|48 / 67 / 96 / 83 / 96|standard+knee+Flow; NO VR|
+|567 / f13ddd0ccc58 / Dec6UTC|30 / 7 / 23 / 23 / 39|38 / 31 / 14 / 4 / 42|61 / 130 / 106 / 84 / 118|standard+knee+VR+Flow|
+|238a / c08a6ee57015 / Dec1|13 / 25 / 43 / 79 / 96|7 / 20 / 11 / 19 / 9|56 / 60 / 43 / 41 / 65|standard+knee+Flow; NO VR|
+|238a / a9780eaffd00 / Dec6UTC|11 / 9 / 20 / 5 / 21|21 / 18 / 17 / 11 / 8|24 / 63 / 38 / 52 / 71|standard+knee+VR+Flow|
+|16894 / 1991d43f545f / Dec1|48 / 67 / 112 / 174 / 178|23 / 13 / 11 / 16 / 15|105 / 107 / 151 / 101 / 90|standard+knee+Flow; NO VR|
+|27306 / 93435d6039c9 / Dec1|19 / 42 / 70 / 110 / 166|16 / 21 / 15 / 13 / 12|102 / 97 / 85 / 73 / 100|standard+knee+Flow; NO VR|
+
+New567 VR guards/body equal standard (30/7/23/23/39 and38/31/14/4/42). New238a VR guards are **11/10/23/6/29**, body21/18/17/11/8. New567 VR punch row triples `(row0,row1,row2)` are `(125,74,54)/(218,92,96)/(235,126,127)/(251,165,145)/(255,130,111)`; new238a VR are `(53,32,28)/(141,63,74)/(147,84,86)/(170,100,97)/(171,95,87)`. Exact standard/knee row and strike-family counts and each chart's sourceHash are in the JSON, not inferred from metadata. These are all available difficulties, **not a claim one was selected on Quest**.
+
+All30 packages have absent source converterProfile, all70 Boxing charts have absent prototype converterProfile. All six bundles carry the same declared converterVersion105a, schema `aerobeat/generated-converted-charts` v1; all packages use song-package.v6. All six have NO `musicalVariants` annotation and NO `audioManifest.musicalAnalysis` (therefore no annotation/planner/analysis version to report). Knee-labelled charts alone do not prove knee content, and there are no musical knee annotations here.
+
+### Identity comparison: dates and converter labels are insufficient
+
+Despite identical declared converterVersion/fingerprint, Dec1 records lack VR charts while the later567/238a records include VR. Content also differs: old567 Easy hook has targetCell2/sourceCell1; newer567 Easy hook has targetCell1/sourceCell-1, matching the newer own-side direction-only rule. Old/new sourceHash values differ by difficulty despite identical per-map inputDigest. This is a concrete recorded-label/content mismatch; do not describe the label as a verified source closure. It does not identify the exact historical code used or why an intermediate key changed.
+
+The Dec4 guard55f patch fixes profile-restricted singleton anchor relocation. These bytes have no converterProfile and already nonzero guards; that specific fix cannot be assumed to explain a zero-guard observation here. Dec4 height c35 requires matched musical analysis, absent in all six; all straight rows are indeed0, while hooks/uppercuts already produce multiple rows. Runtime chest-Y flattening independently explains how varied authored rows can still look flat; an authoring change or refresh alone cannot fix that judge/render override. No ancestry/label claim is made for uninspected014 source beyond the frozen/public and Dec4 facts already above.
+
+### Smallest next action and stop
+
+Do NOT launch model regeneration, blanket cache refresh or further chart reconstruction from these results. First compare the already-cached actual Quest package/ruleset/difficulty against these exact identities; old three-chart families require the existing native fallback-selection trace, not pretending VR charts exist. If it matches, guards are present at the producer boundary and the loss must be identified downstream. If it differs, inspect that actual collection/export. For knees, select an explicitly approved knee-producing014 path with valid annotations rather than treating a chart label or newer date as content. Separate fix.14.1 owner handles authoring; this lane has changed only evidence. Actual observed-play counts remain UNKNOWN. Bounded six-object inspection complete; stop here.
+
 ## Debugging record
 
 Problem: Winter Nights Boxing content appears absent/flat.
