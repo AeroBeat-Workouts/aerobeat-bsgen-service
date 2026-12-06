@@ -287,6 +287,12 @@ fields. The package endpoint remains normal converted JSON plus audioManifest;
 the client attaches verified original audio and exports/imports the FULL family.
 No full-song hosting, hand-copied package or silent ordinary fallback is added.
 
+BeatSaver resolution is currently latest-version only for a mapId. There is no
+supported requested `versionHash` field; the provider chooses `versions[0]` for
+both lookup and audio. Do not label an older upload selection as the generated
+version. Explicit version support is tracked separately in so29l; generator
+version/tier selection is not a BeatSaver upload-version selector.
+
 Only selected-v1 shares the expensive analyzed base across profile choices. Existing
 rawChartsKey/catalog/queue and conversion.profileHash/chartKey bind each requested
 DTO, versioned server preset and converter identity to its own final result. One
