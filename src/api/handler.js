@@ -163,6 +163,7 @@ function normalizeMapId(r) {
         }
         const id = parts[3];
         if (parts.length === 4 && request.method === "GET" && !token) return response(await childConsent.peek(id));
+        if (parts.length === 5 && request.method === "POST" && parts[4] === "remind") return response(await childConsent.remind(id));
         const me = /** @type {any} */ (await checkedIdentity(token));
         if (!me || me.subject === "admin-token" || me.managedChild || me.verified !== true || !me.email) throw new ServiceError("unauthenticated", "A verified parent sign-in is required.");
         const profile = friends ? await friends.get(me.subject) : null;

@@ -47,6 +47,22 @@ test("guest peek is limited; authenticated parent polls with server context and 
   assert.deepEqual(calls, [["peek", "e"], ["poll", parentContext, "e"]]);
   assert.equal((await request(api, "GET", `${base}/e`, "invalid")).status, 401);
 });
+test("guest reminder delegates only opaque ID without identity bootstrap and preserves domain limits", async () => {
+  const { api, calls, childConsent } = apiHarness({ resolveIdentity: async () => { throw new Error("must not bootstrap an athlete"); } });
+  childConsent.remind = async id => { calls.push(["remind", id]); return { reminderSent: true }; };
+  for (const token of [undefined, "unused-token"]) {
+    const r = await request(api, "POST", `${base}/e/remind`, token, { parentApproved: true, parentEmail: "replacement@example.test" });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers["cache-control"], "private, no-store");
+    assert.deepEqual(r.body, { reminderSent: true });
+  }
+  assert.deepEqual(calls, [["remind", "e"], ["remind", "e"]]);
+  childConsent.remind = async () => { throw new ServiceError("rate_limited", "A reminder has already been requested."); };
+  const limited = await request(api, "POST", `${base}/e/remind`);
+  assert.equal(limited.status, 429);
+  assert.equal(limited.body.code, "rate_limited");
+  assert.equal(limited.headers["cache-control"], "private, no-store");
+});
 test("bootstrap uses only raw verified child token; pending and parentApproved never authorize", async () => {
   const { api, calls } = apiHarness();
   for (const body of [{ parentApproved: true, identity: "forged" }, { childToken: "bad", parentApproved: true }]) {
@@ -87,7 +103,7 @@ test("parent operations reject admin token, children, unverified/missing email a
 });
 test("unconfigured consent or identity verifier never secretly succeeds", async () => {
   const { api } = apiHarness({ childConsent: undefined });
-  for (const [method, suffix] of [["POST", ""], ["GET", "/e"], ["POST", "/e/bootstrap"], ["POST", "/e/revoke"]]) assert.equal((await request(api, method, base + suffix, "parent", startBody)).status, 502);
+  for (const [method, suffix] of [["POST", ""], ["GET", "/e"], ["POST", "/e/bootstrap"], ["POST", "/e/revoke"], ["POST", "/e/remind"]]) assert.equal((await request(api, method, base + suffix, "parent", startBody)).status, 502);
   const missingVerifier = apiHarness({ verifyChildIdentity: undefined });
   assert.equal((await request(missingVerifier.api, "POST", `${base}/e/bootstrap`, "parent", { childToken: "signed-child" })).status, 502);
   assert.equal(missingVerifier.calls.length, 0);
