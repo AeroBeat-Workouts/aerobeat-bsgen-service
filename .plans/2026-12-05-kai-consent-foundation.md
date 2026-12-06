@@ -18,12 +18,16 @@ owned TEST email on alias +kai1; C4 was asked: Check +kai1: DENY. C4 confirmed a
 original operator wait ended09:49:48 without a decision; its browser/server closed,
 but the exact owned enrollment and local parent store remain retained in RAM.
 The private receipt confirms claim200 and send-email200, not refusal or erasure.
-Next check: restore only that existing local service/store/enrollment, without SDK,
-claim, notice or email recreation, then make one manager status observation as C4
-directed. Wait without an artificial deadline for Derrick's actual confirmation
-and verify again. Do not start the approval alias until refusal finishes. Human
-confirmation never substitutes for the provider result. No production change or
-child release. Provider acceptance remains partial until real outcomes are observed.
+C4 relayed Derrick's09:53 observation: the first email link expired after15 minutes.
+Derrick was ready then and explicitly authorized a FRESH DENY case. Old-case
+continuation preparation was parked; its store/receipt remain unchanged. A new
+one-case run on alias +kai2 reached real manager claim200/pending and official
+email pending09:57. C4 received the exact address and DENY instruction.
+Next check: wait for actual DENY confirmation, then one manager/session refresh
+and owned cleanup. Keep the runner wait at least15 minutes. For EVERY later case,
+wait for C4 to confirm Derrick is ready before sending; the next approval alias is
++kai3, not +kai2. Human confirmation never substitutes for the provider result.
+No production change or child release. Provider acceptance remains partial.
 All previously approved owned source slices, including .69.14.11, are complete.
 
 ## Operator-wait diagnosis and recovery
