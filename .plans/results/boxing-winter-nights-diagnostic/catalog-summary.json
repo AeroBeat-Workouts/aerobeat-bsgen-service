@@ -1,0 +1,31 @@
+{
+  "scope": "Existing server catalog metadata, not actual Quest-selected output",
+  "sampleUtc": "2026-12-06T05:08Z",
+  "source": {"profile": "aerobeat", "region": "us-east-1", "table": "aerobeat-catalog", "index": "byMap", "operation": "Query", "mapRefs": ["beatsaver#567", "beatsaver#238a", "beatsaver#16894", "beatsaver#27306"]},
+  "common": {
+    "provider": "beatsaver",
+    "converterVersion": "web-content-authoring@0.1.0+src.105a65b55f8c",
+    "converterFingerprint": "86f9637c94eaa435453a78941e0a882fa2bef1965c3816834c694491e9005ca4",
+    "generatorFingerprint": "ae4c76432d1613a7e10a671be4e0b86adb64601d709f2530dc08e704cb732080",
+    "bsgenVersion": "1.5.3",
+    "difficulties": ["Easy", "Normal", "Hard", "Expert", "ExpertPlus"],
+    "modes": ["boxing", "flow"],
+    "stars": [2, 3, 4, 5, 6],
+    "recipe": {"bpmOverride": null, "bsgenVersion": "1.5.3", "format": "v3", "modes": ["boxing", "flow"], "offsetMs": 0, "seed": 42, "stars": [2, 3, 4, 5, 6], "weightsHash": "9616d0e03c4e370e68a45b9d247322a814e54dc9d121a448c67b0dc7198f235c"},
+    "missingProjectedFields": ["updatedAt", "profileHash", "converterProfile"],
+    "missingRecipeFields": ["musicalAnalysisVersion", "musicalVariants"],
+    "keyDerivation": "packageBlobKey and manifestBlobKey are converted/<chartKey>.json.gz; rawChartsKey is raw/<intermediateKey>.zip"
+  },
+  "records": [
+    {"mapId": "567", "createdAt": "2026-12-01T07:46:37.916Z", "chartKey": "7cd3af438226cb06857ec368930d5ce845d4478ae36853ec0298d6f2f09d76d7", "packageSha256": "3d7ad30951bc81eff60dbc95fc7b95eaabe928a6f675209bfb7319f17f99cde9", "intermediateKey": "16f4eddf7d54103dc3d9646a2f9b5f0a06638d7beca24f4650d28b08cd77eaa9", "inputDigest": "cdf8288a829e29caf1d969a4dca9481758cb72c2b42ed1083fba182bc69ea21a"},
+    {"mapId": "567", "createdAt": "2026-12-06T03:49:16.258Z", "chartKey": "f13ddd0ccc58659a699071d3317ce9fa32965e49e7961df83a700ab63a1d102e", "packageSha256": "f23d3d31d6aac2711145c633b786a04abe7af026f44214a05ff92f2d922b67c5", "intermediateKey": "b0c511f1c0efab513ccc2b4262460a0854dbdafa917700b15a46b137d0703f8c", "inputDigest": "cdf8288a829e29caf1d969a4dca9481758cb72c2b42ed1083fba182bc69ea21a"},
+    {"mapId": "238a", "createdAt": "2026-12-01T06:49:18.918Z", "chartKey": "c08a6ee57015781dd85bb5fe554feba1742b96aa00d6658c2c70d63b2950fef3", "packageSha256": "e8599285b452753947a4d272f1cc10d847b219f8a4aa29c3e9cc9c1517620cce", "intermediateKey": "df0ade46d216b7029b8194be9ea7d8f9b8165f8e08e3ba0ce24755105446ba47", "inputDigest": "86b1fa8760f91c304188ab7c5502c5c35fc5366b880111b7aac0f2173569cbeb"},
+    {"mapId": "238a", "createdAt": "2026-12-06T03:50:07.990Z", "chartKey": "a9780eaffd00b71b9f9f20300bc3f35f3926a3909c535480ecb74d826a421520", "packageSha256": "c1208a4cfa5d06d517c42a93c6f38048ee0c872f036935140dc47a8a683094d0", "intermediateKey": "9713026f042c8afa226a86349daa9efec08e44b428a7411d0a10f3f68bc7f98c", "inputDigest": "86b1fa8760f91c304188ab7c5502c5c35fc5366b880111b7aac0f2173569cbeb"},
+    {"mapId": "16894", "createdAt": "2026-12-01T06:01:31.490Z", "chartKey": "1991d43f545f670a22849db14a0335e631feb9669968c027731220416fc7a4d3", "packageSha256": "2a56038d40eac20a2ea5ffa1617c1e600027d8f8d3f720c091ef37866485d915", "intermediateKey": "c2b3a697ba8a879673f16860329ab1cb593b65aed455a0239f9c008c56231532", "inputDigest": "d1dea44245f06c394af677422846ccc76a6ec42800f080b294834478491c2944"},
+    {"mapId": "27306", "createdAt": "2026-12-01T08:59:55.684Z", "chartKey": "93435d6039c9f5a669d8b215473f3267853ebdb0db1a2729491c81b47e716bc7", "packageSha256": "3e469d5ce82db350a4f820f7f826ded1a770350ae84969c911a5ed932db93b16", "intermediateKey": "b64af8cf65576a96870b7f920a77883a11b5d91e7d57baf16c7e3f2e28b95717", "inputDigest": "a6a6e08f0549c77b3573b9d72b4287cc143120697998eedccba26e3354286c86"}
+  ],
+  "actualQuestSelection": "UNKNOWN",
+  "observedSongCounts": "UNKNOWN",
+  "packageBodiesRead": false,
+  "providerDownloads": false
+}

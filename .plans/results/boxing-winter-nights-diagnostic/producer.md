@@ -119,6 +119,27 @@ It is plausible already-cached content lacks later guard/height/knee authoring, 
 
 Independently, latest parent plan records frozen native judge/render Y being replaced by upper-chest tuning with zero family offsets. **Producer fixes or cache refresh alone cannot repair that height flattening.** Private014 must preserve actual authored heights through that owning runtime boundary as well. No refresh/reimport/reconversion/source change was performed. Observed content counts remain UNKNOWN; no chart reconstruction or archive download was started for this age question.
 
+## Authorized four-map catalog result — December6, 00:08ET
+
+Parent confirmed four narrow DynamoDB reads are within C4's existing-catalog request. Used existing `aerobeat` profile, `us-east-1`, table `aerobeat-catalog`, index `byMap`, exact `mapRef = beatsaver#<ID>` Query for567,238a,16894,27306. Projected only chart/provenance/recipe/date/package fields. All four queries succeeded, no denial, no alternate identity, no scan/write/provider call. Six records returned. The last three queries' sampling started `2026-12-06T05:08:35.790827Z`; first567 query immediately preceded them. Safe compact complete metadata is retained in sibling `catalog-summary.json` (common fields factored; exact key derivations documented).
+
+| Map | Raw catalog `createdAt` UTC | Chart key prefix | Recorded converter |
+|---|---|---|---|
+| 567 | 2026-12-01T07:46:37.916Z | 7cd3af438226 | 105a65b55f8c |
+| 567 | 2026-12-06T03:49:16.258Z | f13ddd0ccc58 | 105a65b55f8c |
+| 238a | 2026-12-01T06:49:18.918Z | c08a6ee57015 | 105a65b55f8c |
+| 238a | 2026-12-06T03:50:07.990Z | a9780eaffd00 | 105a65b55f8c |
+| 16894 | 2026-12-01T06:01:31.490Z | 1991d43f545f | 105a65b55f8c |
+| 27306 | 2026-12-01T08:59:55.684Z | 93435d6039c9 | 105a65b55f8c |
+
+All six explicitly record `converterVersion: web-content-authoring@0.1.0+src.105a65b55f8c`, converter fingerprint `86f9637c94eaa435453a78941e0a882fa2bef1965c3816834c694491e9005ca4`, generator fingerprint `ae4c76432d1613a7e10a671be4e0b86adb64601d709f2530dc08e704cb732080`, bsgen1.5.3, seed42, stars2–6, v3, boxing+flow, zero offset and null BPM override. The weights hash is in the JSON. Each advertises Easy/Normal/Hard/Expert/ExpertPlus. `updatedAt`, `profileHash`, `converterProfile` are absent in projected items; recipe `musicalAnalysisVersion` and `musicalVariants` are **absent**, not recorded explicit null. No fix revision/source Git commit is stored in these rows. Exact raw/final keys, input digests and final SHA-256 values are in the JSON. Within567 and238a, old/new records have the same inputDigest and converter identity but different intermediate/raw/final keys; the projection does not explain the hidden identity difference. Do not guess a generator run or refresh cause from dates alone.
+
+**Cache-age answer is now stronger:** a server catalog record created Dec1 exists for EACH named Winter Nights map, before Dec4 guard/height fixes. Two later rows (567/238a at Dec5~22:49/22:50ET, expressed as Dec6 UTC above) still retain the SAME historical converter identity as the Dec1 rows. Thus a new `createdAt` is not evidence of a newer converter. These rows do not claim opted-in musical analysis/variants, so they cannot be treated as fixed musical-knee/height packages by age alone. No package body or source-hash-to-Git closure was read in this four-query task; counts/annotations remain uninspected.
+
+The stored238a records also show why Root's earlier package404 cannot mean “no charts stored anywhere.” Public lookup can select a recipe/input/converter key absent from the catalog while another cached identity exists. This is a source-supported possibility, not a proven explanation of that historical404. Catalog presence is neither a successful public package response nor proof Derrick used that record. No physical Quest cache import date, chosen package, ruleset or difficulty sequence has been observed. All **observed** content counts remain UNKNOWN.
+
+**Smallest014 proposal remains converter/cache-owner specific, not model regeneration:** inspect the exact already-cached package chosen by native play; if its server conversion is stale, use existing raw-chart CPU reconversion with approved corrected converter identity/required baked analysis. If it is a locally imported collection, use existing reimport/reprocess under the corrected014 supplier tuple. Do not clear all caches or change the daily playlist; maprefs are not chart snapshots. The separate authoring worker owns fix.14.1, not this lane. Independently correct the demonstrated native height-judging/rendering override; refresh alone cannot repair that. Nothing was regenerated/reconverted/reimported or changed in product/cloud caches here.
+
 ## Debugging record
 
 Problem: Winter Nights Boxing content appears absent/flat.
