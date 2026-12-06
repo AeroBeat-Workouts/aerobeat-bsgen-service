@@ -1,108 +1,124 @@
-# Winter Nights Boxing: bounded runtime diagnosis (h3dir)
+# Winter Nights Boxing runtime diagnosis — h3dir
 
-## Result and evidence boundary
+## Decision
 
-**Source shows a concrete height-flattening path, but the observed Quest build is not yet bound to it. Valid same-side guards have explicit import, schedule, render and score paths; no general guard-removal filter was found.** These are separate symptoms and may have separate causes.
+**The observed frozen app's source flattens authored punch rows in BOTH judging and rendering. Guards are supported end to end; their actual absence remains unexplained without the selected song bytes/difficulty.** Do not conflate these two symptoms or patch build40.
 
-C4 reports physical Quest Boxing had no blocks and no varied punch heights for Winter Nights daily maps 567, 238a, 16894, 27306. That report is the observation; this worker did not rerun hardware/browser. Expected: authored guards remain visible/scored, and authored punch tiers remain distinct at calibrated heights. No observed difficulty, recipe, chartKeys, package hashes, modifiers, game setup or frozen assembly/dependency tuple has been supplied to this worker as of this report. Therefore this report does **not** establish the observed-build root cause or actual-song event counts.
+This revision supersedes the initial current-source exploration committed at719d41c. The initial canonical assembly240a787 and newer gameplay89a5c28 are NOT the observed build. All causal citations below use immutable Git objects from the observed release closure, not mutable working files.
 
-Read-only sources inspected (paths below relative to `/home/derrick/.dsh/projects/aerobeat/`):
+## Observed failure and limits
 
-- `aerobeat-web-assembly`, HEAD `240a787190b42634e901744bea7c14ae0885f2ca`. Canonical checkout is divergent and heavily dirty; cited source files below had no working diff against HEAD. This is NOT an observed-release pin.
-- `.normal-lane-turns-gameplay-71`, clean detached `89a5c2893de486fbe4e9615febfe46ffcde28373` (G below).
-- `aerobeat-web-content`, clean tracked state, `471902d3511058cf6669f3575ffab976c6fc74ef` (C).
-- `aerobeat-web-renderer`, clean tracked state, `445e1d18801c522f1ce1a6e6ffc12d54ec23d0ba` (R).
-- `aerobeat-web-input`, clean tracked state, `77f52d3ae7f9fb8e0a7ef41cb0278b8b4548d9ba` (I).
+C4 reports physical Quest Boxing had no blocks and no varied punch heights in Winter Nights daily567→238a→16894→27306. Expected: authored guards remain visible/scored, and native authored punch tiers remain distinct at calibrated heights. This worker performed no browser/hardware rerun. Exact selected difficulty, package/hash/chartKey, game setup and per-song guard/row counts remain UNKNOWN. No actual-song artifact was supplied to this lane; no full ZIP/audio was downloaded.
 
-Their READMEs were read before tracing. No runtime source/dependency/branch was changed. The similarly named `.lane-change-prototype-review-71` is an evidence directory (build/import-smoke files), not a source repository; an initial Git/README probe failed and it was not treated as a source pin.
+Parent supplied Root's retained read-only diagnosis, `/home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-integration/.tmp/013-quest-238a-diagnosis.md`. It binds public40 source to assembly `faa0ffda`, not dirty014. Root observed a CURRENT238a API package404 at21:45; that does not establish the response/branch seen on Quest. Frozen guest logic does no pick POST, and API403/404/410/422 returns null for ordinary BeatSaver foreground import. There is no selected-v1 generation/poll path in this frozen app. Therefore selected-v1 cached packages alone cannot establish what this session played.
 
-## Exact execution path and producer contract
+## Exact source closure inspected
 
-### 1. Import and selection preserve explicit supported beats
+Paths below relative to `/home/derrick/.dsh/projects/aerobeat/`. Immutable `faa0ffda:scripts/release-fingerprint.js` declares:
 
-C `src/package-content.js:101–135`: Boxing chart `prototype.contractId` is `aerobeat.boxing.prototype.v1`; collider rulesets include `boxing_collider_v1`, `boxing_collider_knee_v1`, `boxing_collider_vr_v1`. Collider charts must OMIT `prototype.recipeId`; legacy Grid/Lanes require one of the exact recipe IDs. Hash validation binds `beats`, `sourceHash`, `rulesetId`, and optional converter profile. Unsupported/hash-invalid content rejects; it is not silently converted to Flow.
+| Owner | Exact supplier commit |
+|---|---|
+| Assembly (`aerobeat-web-assembly-menu-integration`) | `faa0ffda` |
+| Gameplay (`aerobeat-web-gameplay`, G) | `10b294c1784e412fa922813da5f52f4c01ee797f` |
+| Content (`aerobeat-web-content`, C) | `8401eca1588839bc43afeb620bc60c3d51c51777` |
+| Renderer (`aerobeat-web-renderer`, R) | `445e1d18801c522f1ce1a6e6ffc12d54ec23d0ba` |
+| Authoring (`aerobeat-web-content-authoring`, A) | `8f345677b89e04b276f6f9d8bc0520463986a1d2` |
+| Input | `77f52d3ae7f9fb8e0a7ef41cb0278b8b4548d9ba` |
+| Contracts | `5b6e536edc0a3502beeb77d0b5f6bcab66aa8f1f` |
+| BeatSaver vendor | `86f98830332253cf4fef596865e6e5deececeb8d` |
+| Audio / hash | `0038445dcd6b5c32c2a512eeab08fe492dddf31d` / `60de87b9b1b54c852dae79feb1162a7bd8c04fe6` |
 
-C `rejectLegacyCrossedGuards`, `src/package-content.js:694–707`: crossed type/flag/modifier or opposite-hand columns rejects with `crossed_guard_reimport_required`. This rejects a package, not individual valid guards from a playing chart.
+README responsibilities/rules were read; relevant frozen README sections were compared through Git objects. No checkout/branch/dependency/product file changed. Frozen objects were read with `git show` and line-numbered in memory. This is source evidence, not a new installed result.
 
-C `composeRuntimeVariant`, `src/package-content.js:220–239`: `no_squats` removes squats; `no_weaves` removes weaves; Flow `no_obstacles` removes Flow obstacles. `any_punch`/`cross_body` tag punch modifiers. None of these filters removes ordinary guards or rewrites punch `targetCell`.
+## Execution path and producer fields
 
-Assembly `src/gameplay-mode-selection.js:42–59`: this canonical source chooses collider Boxing by exact ruleset, prefers knee chart when enabled, otherwise existing no-knee chart. It is not evidence of the newer observed VR selection: this source's selector/presentation list does not include the VR ruleset although C and G support it. Do not infer a VR fallback defect from this old canonical selector without the actual frozen assembly.
+### 1. Import and Boxing selection
 
-C `timelineFor`, `src/content-runtime.js:642–655`: every selected chart beat becomes a version3 resolved envelope with exact `authoredBeat`, `eventId`, `variantId`, `chartId`; `centerTimestampMs = beatToTimelineMs(beat.start)`, plus mapped interval bounds for events with `end`. There is no guard/height filter here. Assembly `src/index.js:1841–1853` filters only exact selected variant/chart before configure; if none match it passes through for strict rejection rather than silently configuring empty content.
+Root's frozen path: Assembly `src/index.js:1459–1471` native `importBeatSaverById` → pinned vendor acquire/inspect → `convertAcquired` → A `convertAllStandardAndPersist` → persisted per-difficulty package. Assembly `src/index.js:1922` passes guard spacing, optional repeated-guard replacement and knee chances among converter settings; these are import-time choices, not later runtime deletion.
 
-### 2. Native schedule retains targets or rejects invalid fields
+A `src/converter.js:221–243,279–300,354–357` explains why **source simultaneous notes are NOT evidence of guards** in this version:
 
-G `normalizeEvents`, `src/session-coordinator.js:2727–2755`: spreads the authored beat into the envelope without changing `spatialTarget` or `guardTarget`, checks unique event IDs and source lineage, requires selected chart/variant identity, validates and sorts by time.
+- Both source hands at once become one punch, never an automatic guard.
+- `guardSourceNote` admits only single up-diagonal direction4/5 on middle/bottom source rows (`topLeftRow(cell)>=1`).
+- Guard immediately after uppercut is changed to a punch; the12% running share cap can also change a guard candidate to a punch.
+- Repeated-guard replacement and knee conversion occur before emission when selected; VR chart itself is no-knee.
+- `emitGuard:564–569` emits literal `type:"guard"`, `guardTarget:{leftCell,rightCell,sourcePair,spacing}`, instantaneous checkpoint and timing/freshness fields; `guard_no_legal_pair` is an explicit drop. `chooseGuardPair:573–587` uses a fixed bottom-row guard pair with same-side columns and optional profile relocation constraints.
+- Punch emission333–336 carries `spatialTarget.targetCell`; `targetRowFor:688` balances row-family punches over native rows (uppercuts0/1, other families0/1/2). Those are supported discrete authored tiers, not a free numeric Y alias.
 
-G `validateEventForVariant` / `validateGuardTarget`, lines2783–2819:
+These are rules, NOT counts for Winter Nights. Producer sibling owns actual source/final counts and drop reasons.
 
-- Punch `type` must be one of `straight_left/right`, `hook_left/right`, `uppercut_left/right`; collider punch requires `spatialTarget.targetCell` integer0..11. This row-major 4x3 cell is the native authored height field: `floor(targetCell/4)` = top0/middle1/bottom2. A producer-only height alias does not substitute for this field.
-- Guard requires literal `type:"guard"` and `guardTarget.leftCell/rightCell`, each integer0..11, left column0/1, right column2/3, with no `crossed` own field. Renderer additionally requires same-height distinct cells. A different producer word such as `block` is not a supported native action.
-- Squat/weave walls are NOT guards. They require source interval, source/gameplay geometry, exact masks and safe-cell checkpoint; obstacle enable/modifier decisions apply to these, not guards.
+Frozen Assembly `src/gameplay-mode-selection.js:62–65`: `preferredBoxingColliderVariant(variants,kneeStrikesEnabled,xr)` chooses `boxing_collider_vr_v1` for XR, falling back only to existing `boxing_collider_v1` if VR is absent; it does NOT pick webcam knee for XR. `src/index.js:736–742` explicitly invokes that XR choice at Start and retains requested modifiers. `rendererPresentationForVariant:85–90` maps all three collider rulesets, including VR, to `boxing_collider`. The older canonical selector's missing VR entry is NOT this release's behavior.
 
-### 3. Calibration does not erase beats; live tuning can erase height distinctions
+C `timelineFor`, `src/content-runtime.js:726–740`, maps every selected beat to version3 resolved envelope with unchanged `authoredBeat`, selected `chartId/variantId`, `eventId`, and `centerTimestampMs=beatToTimelineMs(beat.start)`. Intervals get mapped start/end. No guard/height filtering occurs here.
 
-I README22–48: camera T-pose captures averaged shoulder Y, `2.5 - 3 * normalizedShoulderY`; retained invalid calibration is not scoring authority. On Quest the relevant transform is Assembly `xrPointToJudge`, `src/xr-equipment-source.js:88–93`: judge Y = `1 + (physicalY - shoulderHeightM)/cellMetres`. Shoulder is judgeY1 by construction, not an authored chart height.
+C `composeRuntimeVariant`, `src/package-content.js:246–265`, removes squats for `no_squats`, weaves for `no_weaves`, Flow obstacles for `no_obstacles`; punch modifiers attach only to punch types. None removes ordinary guards or rewrites punch rows. `rejectLegacyCrossedGuards:721–734` rejects crossed types/flags/modifiers or reversed hand columns for the PACKAGE; it does not silently delete a valid guard.
 
-Assembly `boxingHeightTuning`, `src/index.js:2729–2733`: VR uses `{shoulderWorldY:1, offsets:desiredGameSetup.boxingHeightOffsets}`. Camera uses captured shoulder/fallback1. Neither passes `tierSpacingWorldUnits`. Default offsets are ALL ZERO (`src/game-setup-coordinator.js:19–20`). The advance path calls `gameplay.setBoxingHeightTuning(...)` (`src/index.js:2225`).
+Assembly `src/index.js:2052–2057` configures only events matching selected variant/chart. If no events match it passes through for strict rejection instead of silently configuring empty content.
 
-G `setBoxingHeightTuning` / `boxingTargetCenter`, `src/session-coordinator.js:539–562`: validates exact five offsets, bounded shoulder and optional spacing0..1 atomically. No tuning uses legacy row-reach centers. Once tuning exists, center Y uses shared `boxingTargetHeightWorldY`, `src/boxing-collider-collision.js:155–157`:
+### 2. Native schedule retains fields or rejects invalid ones
 
-`shoulderWorldY + offsets[family] + (1 - floor(cell/4)) * (tierSpacingWorldUnits ?? 0)`.
+G `normalizeEvents`, `src/session-coordinator.js:2370–2394`, spreads `authoredBeat` into the envelope, retaining `spatialTarget`/`guardTarget`; checks unique IDs and source lineage, exact selected chart/variant and version3 timing identity, then validates and orders events.
 
-**Thus omitted spacing flattens every row within each family. With all-zero family offsets, EVERY ordinary punch family and guard anchor is Y1 in this VR caller, regardless of valid authored row.** This is deterministic in these sources, not a guess about calibration quality. Distinct family offsets can create family differences, but cannot restore within-family authored tiers while spacing is zero.
+`validateEventForVariant:2410–2425` accepts `straight_left/right`, `hook_left/right`, `uppercut_left/right` with collider `spatialTarget.targetCell` integer0..11. Top/middle/bottom row is `floor(targetCell/4)`. An arbitrary producer `height` or `block` alias is not this contract.
 
-Pure existing-helper arithmetic was run read-only via Node import in G: cells1/5/9 with shoulder1 and zero offsets returned `[1,1,1]` with omitted spacing, `[1.4,1,0.6]` with explicit spacing.4. This is a SYNTHETIC arithmetic check, not actual-song, built-app, or physical acceptance. Existing G plan `.plans/2026-12-03-boxing-shared-height-helper.md:11–14,32` explicitly documents omission/zero compatibility and remaining Assembly integration.
+`validateGuardTarget:2447–2451` requires literal action `guard`, integer0..11 `guardTarget.leftCell/rightCell`, left column0/1, right column2/3 and no own `crossed` field. Renderer additionally requires same-height, distinct pair cells. Squat/weave walls are separate interval/geometry/checkpoint actions, NOT guards; obstacle enable settings do not remove ordinary guards.
 
-### 4. Visual targets preserve guard identity but override authored Y
+### 3. Exact frozen calibration-to-height failure
 
-Assembly `src/session-render-projection.js`:
+Assembly `src/xr-equipment-source.js:323–331` defines `xrBoxingTargetHeightOfShoulder=.769/.818` and:
 
-- `createSessionTargetIndex:21–62` indexes authored type/time and spawn/bounce/sky timing, including guards.
-- `projectSessionTargets:84–157` includes `guard` among supported feedback types, respects spawn/late/feedback windows, has a shared128-target frame cap. Missing spawn timing returns no targets for ALL classes. Only arcs/bursts are explicitly omitted. Neither explains guards alone disappearing without a matching data/timing condition.
-- `renderFeedbackTarget:227–231` maps guard to `{kind:"guard",hand:"both",cells:[leftCell,rightCell]}`; punch maps exact family/hand, `cell:spatialTarget.targetCell`, direction from `entryDirection`.
+`xrBoxingTargetWorldY(calibration) = 1 + ((.769/.818)-1) * shoulderHeightM/cellMetres`.
 
-Assembly `rendererFrame`, `src/index.js:2798`: only obstacle kinds are removed by `obstaclesEnabled`. For collider punches/guards/knees, it then supplies `heightWorldY = shoulderWorldY + offsets[family]`, AGAIN omitting authored row. R `targetPositions`, `src/gameplay-scene-model.js:533–561` honors finite supplied `heightWorldY` over row reach, preserves punch X and both guard Xs; `assetForTarget:531` chooses the guard GLB. Same-height left/right guard cells are required; malformed pairs throw, not silently disappear. Bounce/sky Y are additional presentation motion, not distinct target-tier truth.
+This is a calibrated upper-chest anchor BELOW shoulderY1, not the initial canonical exploration's constantY1. The frozen XR point mapping uses physical displacement about the calibration; it does not modify chart beats.
 
-### 5. Native score supports guards; judgement failure is not content absence
+Assembly `boxingHeightTuning`, `src/index.js:3488–3493`, supplies this one chest anchor plus five family offsets for VR Play/Test. `src/game-setup-coordinator.js:19–20` defaults all five offsets to0. Every advancing frame sets that tuning (`src/index.js:2433`).
 
-G `evaluateBoxingColliderNotes`, `src/session-coordinator.js:2121–2218`: requires current admitted input/equipment/calibration; skips already judged/ineligible events. Punch target uses original `targetCell` via `boxingTargetCenter`. XR hits also require real velocity/direction (`xrPunchQualifies/At:1347–1363`), not held-hand contact. Hook inward share remains0.4. No proposal here weakens these predicates.
+**G frozen `setBoxingHeightTuning:334–348` accepts EXACTLY TWO keys, shoulderWorldY and offsets. It has NO tier-spacing argument.** `boxingTargetCenter:352–354` first computes the row-reach center, then replaces its Y with:
 
-Guard branch2191–2204 uses both authored cells through the same height function and requires BOTH resolved glove sweeps. `guardCountMode:"gesture"` instead uses `evaluateBoxingColliderGestureFrames:2273–2285` with measured guard gesture and checkpoint/default time window. Miss finalization2300–2317 retains the distinct guard deadline. These gates can produce missed guards, not erase scheduled guard icons.
+`boxingHeightTuning.shoulderWorldY + boxingHeightTuning.offsets[family]`.
 
-Accepted punches and guards call `recordJudgementAt:2428–2444`; event IDs are consumed once and scores routed through the same bound partition. `updateScore:2471–2484` updates hits/combo/misses and XR partition identity. No guard-specific score omission was found.
+Thus a supported authored row survives import/schedule as data, but is discarded when forming the scored target. Same-family rows ALWAYS collapse under tuning. With default zero offsets, all ordinary punch families collapse to the same calibrated chest plane; nonzero family offsets can distinguish families but cannot restore rows within one family.
 
-## Ranked causes, likelihood and impact
+Assembly `rendererFrame`, `src/index.js:3558`, independently assigns that exact row-free `heightWorldY` to collider punches/guards/knees. R `targetPositions`, `src/gameplay-scene-model.js:533–561`, honors it over row reach, preserving authored X and both guard Xs. Therefore this is NOT merely a visual flattening or merely an invalid calibration hypothesis: the exact frozen source deliberately gives both score and presentation one plane per family. The actual configured offsets/calibration and selected authored row distribution remain needed to quantify this run's displacement/content loss.
 
-1. **Height flattening at Assembly live-tuning/render boundary:** demonstrated for the inspected sources; HIGH reproducibility whenever those callers run with omitted spacing, and all-zero offsets collapse even inter-family heights. Impact: all authored tier variation becomes one scored/rendered plane. Attribution to this Quest observation remains conditional on frozen source/setup comparison.
-2. **Selected producer chart contains zero/few guards:** plausible leading explanation for guard absence because valid guards survive all traced boundaries. NOT proven here; sibling owns actual cached data. Need exact selected difficulty/ruleset/hash, not aggregate guards from another chart in the family. Potential full-song impact.
-3. **Wrong/stale family or selected profile:** plausible until actual chartKeys/persistence binding arrives; a chart with guards elsewhere in the family does not prove selected runtime should contain them. Canonical selector predates supported VR path, so it cannot settle this. Potential whole-playlist impact.
-4. **Producer guard replacement settings:** Assembly converter settings include `repeatedGuardReplaceChancePercent` (`src/index.js:1717`), default0. Cached server conversion may differ. If actual emitted guards are already replaced, runtime cannot recover them; inspect final bytes and bound converter profile. This is an authoring hypothesis, not a runtime filter finding.
-5. **Guard visual crowding/timing or pair error:** possible only if actual positive guards survive import and selection. Inspect the first such event's indexed spawn/late window and real target pair; the128 cap could matter in dense frames but is not a demonstrated normal-use cause. Invalid crossed/pair fields would normally reject/throw rather than yield an otherwise normally playable guard-free chart.
-6. **Calibration/direction/scoring failure:** can explain missed punches/guards, not absence of authored events. Lower likelihood for the reported content symptom. No reason to weaken calibration, velocity, timing, two-hand guard, or score guards.
+### 4. Exact frozen guard presentation and scoring survive
 
-## Unknowns and smallest distinguishing check
+Assembly `src/session-render-projection.js:21–62,96–156`: guards are indexed with ordinary spawn/sky/bounce and late/feedback windows. Missing spawn timing suppresses ALL targets, not guards alone; shared128-target frame cap remains. Only arcs/bursts are explicitly omitted. `renderFeedbackTarget:226` emits guard `{kind:"guard",hand:"both",cells:[leftCell,rightCell]}`; lines228–230 preserve punch family/hand and `cell:targetCell`. `isRenderableFeedbackType:236` includes guard. Assembly3558 filters disabled `obstacle` kinds only; guard remains guard.
 
-No previous fixes were attempted in this task. No actual-song package, observed frozen build, or run diagnostics were available to this lane. Minimal conditions reproducing the SOURCE height issue are two same-family punches with different row cells plus non-null tuning omitting spacing; proving the PHYSICAL incident needs its actual binding.
+R `assetForTarget:531` chooses guard GLB; `targetPositions:543–550` emits both authored hand positions at supplied height, rejecting malformed pair geometry instead of silently removing it. Bounce/sky offsets are presentation motion, not authored tiers.
 
-Next read-only check, owned jointly by parent/Integration and producer: bind observed build/difficulty/recipe/chartKeys/package hash/modifiers/setup to retained frozen source and dependency revisions. Count literal `guard` and target-cell rows **in the exact selected final Boxing chart**, then compare with its selected resolved events. For the first guard, compare authored cells -> resolved envelope -> projected `kind:"guard"` -> two render instances and native outcome. For two same-family different-row punches, evaluate actual frozen tuning/judge/render base Ys. This separates absent producer content, wrong selection, flattened heights and presentation loss without generation or hardware rerun. Do not use a convenient synthetic package as song evidence.
+G `evaluateBoxingColliderNotes` guard branch1907–1920 builds both target centers, sweeps each current valid hand's resolved glove and requires BOTH contacts. Native punch branch uses its targetCell through the SAME height center and preserves XR real velocity/direction qualification. Gesture-mode guards use `evaluateBoxingColliderGestureFrames:1970–1982`, current measured pose and existing checkpoint/default window. `finalizeBoxingColliderEvents:1997–2013` retains guard-specific deadline/miss behavior. Input/equipment/calibration/freshness gates can yield misses; they do not erase scheduled guard visuals.
 
-## Smallest conditional proposal (not an implementation request)
+`recordJudgementAt:2124–2141` appends accepted guard/punch judgement once, consumes event ID and calls normal collider `updateScore`; no guard-specific score omission was found. Do not weaken two-hand, motion, freshness, timing, calibration or score identity checks to compensate for missing content.
 
-If the observed frozen tuple has the demonstrated flattening, Assembly owns the smallest correction: reuse existing public `boxingTargetHeightWorldY` with the approved nonzero tier spacing in live judge tuning, render target Y and aftermath, consistently. Do not change helper's compatibility default, invent a second height formula, alter calibration, or change schemas. Confirm the intended spacing with the owning approved014 path; .4 above is arithmetic illustration, NOT a new physical default.
+## Likelihood, alternatives and impact
 
-If exact selected packages contain no guards, runtime changes cannot invent truthful authored blocks. Producer owner should diagnose only the responsible existing guard-conversion/profile rule and propose the smallest data-supported correction; no specific producer patch is justified by this runtime-only evidence.
+1. **Height loss: confirmed source mechanism in the observed frozen closure, highly reproducible.** Any tuned same-family different-row punches score/render at equal baseY. At default offsets all families flatten too. Impact is entire-song tier loss. Actual selected final chart must still contain varied rows before claiming those particular song tiers were lost.
+2. **Guard absence: producer emitted none/few under restrictive0.1.1 conversion, or selected stale/different chart.** Leading open hypotheses because valid guards survive traced runtime boundaries. Actual selected chart counts/profile/difficulty are unavailable; do NOT substitute another cached recipe/family. Impact can span an entire song.
+3. **Import-time replacement/profile feasibility.** Frozen candidate gates above can turn guard candidates into punches or drop no-legal-pair cases; actual converter profile/repeated settings and traces distinguish this from no source candidates. Runtime does not recover removed guards.
+4. **Guard visual window/cap or invalid target pair.** Only relevant if positive selected guards reach projection.128 cap and timing could hide a dense-frame target, but no actual song case demonstrates it. Invalid crossed/pair geometry normally rejects/throws, not silently leaves an otherwise normally playing guard-free chart.
+5. **Calibration/motion/judgement failure.** Can explain guard misses, not missing authored icons. Lower likelihood for the reported absence. Flattening itself does not remove guards; these symptoms need not share one cause.
 
-Required focused regression after approval: actual selected cached song chart through closed load/selection/native configure, positive guard count preservation, first guard both-hand geometry and score, multiple same-family row Y equality between judge/render/aftermath, unchanged zero-spacing compatibility and invalid/crossed rejection, unchanged XR motion/calibration/timing/score identities. Genuine private014 assembled/Quest verification belongs to Integration after separate approval. **Stable0.1.2 unchanged;0.1.3 abandoned; no build40 fix/rerun/promotion or review-button change.**
+No prior fix was attempted in this task. Initial current-source findings were replaced by the exact frozen closure when Root's pin arrived. No tests/build/browser/install or acceptance claims were made. Earlier pure-helper arithmetic at newer89a5c28 is synthetic compatibility illustration only, not evidence about frozen10b294c capabilities or Winter Nights.
+
+## Minimal distinguishing check and smallest proposal
+
+Next READ-ONLY check: obtain the actual selected native package/difficulty/chartId/hash, modifiers/setup and (if retained) original response branch. Count final literal guards and per-family `floor(targetCell/4)` rows; bind the final bytes to A8f345677's import or actual API producer. For first guard, compare authored pair -> selected resolved event -> projected guard -> two instances/native judgement. For two different-row same-family punches, evaluate frozen chest tuning + score/renderY. This separates producer absence, wrong selection, flattened rows and projection loss without generation or device rerun. Current238a404 is not retrospective branch proof.
+
+**014-only conditional recommendation:** Assembly owns consistent authored-tier integration, composed with the existing newer gameplay shared-helper work in `.normal-lane-turns-gameplay-71`89a5c28 (documented in `.plans/2026-12-03-boxing-shared-height-helper.md`). That API provides optional validated `tierSpacingWorldUnits` and shared `boxingTargetHeightWorldY`. Frozen10b294c does NOT have it: simply adding the new field to build40 would REJECT. Use the approved014 supplier, pass the approved nonzero spacing, and use the SAME helper for judge, renderer and aftermath around the intended calibrated anchor. Preserve omission/zero compatibility, strict setter validation, calibrated chest/shoulder policy and score/timing guards. No new default spacing is prescribed by this diagnosis.
+
+If exact selected bytes have zero guards, no runtime patch can invent truthful blocks. Producer owner must isolate the actual candidate/selection/drop rule and propose the smallest supported change; no blanket relaxation of guard feasibility/share/score guards is justified here.
+
+After separate approval, regression should use an actual selected song package through closed load/selection/native configure: guard counts survive, first guard produces both shields and normal score, multiple same-family rows have matching distinct judge/render/aftermathYs, wrong/crossed/invalid inputs still reject, zero-spacing compatibility and XR motion/calibration/timing/score boundaries remain unchanged. Integration owns genuine private014 assembled/Quest verification. **Stable0.1.2 stays;0.1.3 is abandoned. No build40fix/rerun/promotion/review-button change.**
 
 ## Debugging record
 
-Problem: Winter Nights physical Boxing lacks blocks and varied punch heights.
-Observed symptom: C4's Quest report; not rerun by this lane.
-Root cause: observed build unproven; inspected Assembly flattens authored tiers via omitted spacing and direct render override.
-Evidence: exact field/function chain above; synthetic existing-helper arithmetic only.
-Failed approaches: none; non-source evidence-directory probe discarded.
-Corrective action: evidence-only; conditional shared-helper Assembly integration, producer action only after actual guard counts.
-Verification test: compare same exact selected song bytes and frozen source at each field boundary, then approved014 genuine product check.
-Related components: content timeline/variant selection, gameplay native Boxing, Assembly height tuning/render projection, renderer target positions, XR calibration.
-Remaining uncertainty: observed tuple/setup/selected final data and actual first-guard boundary.
+Problem: Winter Nights physical Boxing lacks guards and height variety.
+Observed symptom: C4's Quest report, no new rerun.
+Root cause: frozen host+SDK demonstrably flatten scored/rendered rowY; guard absence not yet assigned.
+Evidence: faa0ffda fingerprint and immutable supplier functions above; no actual-song counts.
+Failed approaches: none; initial canonical-only attribution explicitly superseded.
+Corrective action: evidence-only;014 shared-helper composition proposal, producer change only if actual data supports it.
+Verification test: exact selected bytes and frozen field-boundary comparison, later approved014 genuine product check.
+Related components: native import/converter selection, content timeline, gameplay Boxing, XR calibration, render projection/target positions.
+Remaining uncertainty: actual selected native package/difficulty/profile/setup/branch and first positive guard, if any.
