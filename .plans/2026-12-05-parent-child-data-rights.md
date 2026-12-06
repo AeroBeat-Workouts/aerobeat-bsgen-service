@@ -6,14 +6,25 @@ Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8.
 
 ## Decision and next check
 C4 assigned this slice December5 at19:53 ET: parent review/export/delete/withdraw,
-finite proof retention and full resumable cleanup. Source and local only. The real
-Kai test still waits for Derrick's authorized key. No signup, provider/cloud account,
-IAM or production action. Continue the existing branches and ordinary auth system.
+finite proof retention and full resumable cleanup. This slice stays source/local.
+A Kai TEST key is now authorized for the later neutral manager/claim-flow work;
+this slice makes no provider call. No signup, provider/cloud account, IAM or
+production action. Continue the existing branches and ordinary auth system.
 
-Next passing check: authenticated parent A can export its populated child's actual
-inventory/files; parent B and an unverified/device-only parent cannot. Withdrawal
-denies both child tokens before cleanup, and existing nightly retry finishes after
-a forced store/identity failure without the deleted child's bearer.
+Resumed22:18 ET after Backend2 completed the paired production API release. Form
+owns its remaining browser checks. Current production1wSV stays untouched here.
+The authorized Kai TEST key is now available for the later manager/claim-flow slice;
+this parent-rights work still performs only source/local tests, never provider calls.
+
+Next passing check: finish the preserved consent lifecycle/API changes and prove
+parent A can review/export/delete its populated child while B/device-only cannot.
+Withdrawal must deny both child tokens before cleanup; existing nightly must finish
+failed cleanup and orphan/late-bootstrap cases. Verify365-day inactivity notice plus
+30-day disposal, seven-day pending expiry and no retained completed personal proof.
+Use the existing populated signed-HTTP fixture and actual Lambda build afterward.
+The three owned dirty source/test files were checkpointed without changing files at
+Git ref refs/checkpoints/parent-rights-before-resume-20261205 (3431f522). Full baseline
+suite is running before the focused completion pass. No new proof framework.
 
 ## Baseline and references
 - Source checkpoints: servicee5f24db, AWSf9f6606, Cognitoe25fe80, Stripe64852a9.
@@ -68,5 +79,8 @@ ui_fidelity: not_applicable — backend APIs only; Integration owns parent scree
 Goal cap: Maximum safe integer; same active Backend2 goal.
 
 ## Work state
-- Plan/checkpoint complete; source implementation starting.
-- Delegate IDs and source results will be recorded at real milestones.
+- Resumed baseline:434/434 source cases pass, log /tmp/parent-rights-resume-baseline.log.
+- Child5b986aef owns lifecycle/API/unit/contract completion under4r10b.5; Parent
+  owns the final actual signed-HTTP/private-file check and composed Lambda build.
+- Closed4r10b.1–.4 are previous completed dependencies, not reopened assignments.
+  Final source/HTTP/build results remain pending; no installed child-rights claim.
