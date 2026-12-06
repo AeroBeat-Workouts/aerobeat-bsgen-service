@@ -68,8 +68,15 @@ favicon.ico (HTTP200, image/vnd.microsoft.icon,12114 bytes). README retains exac
   validation only, not key-authentication or consent proof. All genuine pending/refused/
   approved/current/revoked/hard-delete lifecycle states remain unexercised in fchaw.3.
 
-Resume point: wait for C4's existing dashboard/origin clarification, then use the
-same official SDK and actual manager/raw client with synthetic TEST actors. Never
+Resume point: fchaw.3/7aba is completing one bounded same-config SDK diagnostic
+before waiting: inspect retained context, or reproduce the same localhost:3000/public
+key once solely to extract the first403's safe structured code/reason. The observed
+failure lacked that reason; this distinguishes origin restrictions from key/product
+configuration without guessing or changing either. No personal input, raw payload
+logging, alternate origin/key, signature emulation or blind success-retry loop.
+Preserve the first receipt. Stop on the diagnostic result. In parallel C4 is obtaining
+existing dashboard/origin clarification. Only after the actual configuration is known,
+resume the same official SDK and actual manager/raw client with synthetic TEST actors. Never
 substitute offline477/136/build checks for the real-provider row. Provider operations
 and local storage are not transactional: a lost in-flight result or erasure confirmation
 may need manual resolution; keep minimal retry state and access stopped, not a new queue.
