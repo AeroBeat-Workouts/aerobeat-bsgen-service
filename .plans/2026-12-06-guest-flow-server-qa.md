@@ -1,8 +1,16 @@
 # Guest Flow server independent QA
 
-Status: PASS for approved source/local HTTP A–E on `1083212804ff2dbfa734035391db5de414d49ad0`. Native 4/4 REQUIRED LOCAL-BUILT rows verified (100%). No installed/deployment claim.
+Status: FIX REQUIRED on `1083212804ff2dbfa734035391db5de414d49ad0`: actual signed-in pick→Library history regresses. Native 3/4 REQUIRED LOCAL-BUILT rows verified (75%); same library row failed. No scope expansion or installed/deployment claim.
 
-## Final decision
+## Latest observed result: signed-in history
+
+At parent's direction, used the SAME existing For You HTTP harness/local PickStore on exact approved base58acc and fix1083212, adding only one QA-owned history case. Paid account starts with empty library; public pick succeeds202 on both. Base GET library then contains picked beatsaver:1; fix1083212 GET library and durable PickStore remain empty. The exact same case passes base and fails fix. This is a demonstrated loss of existing personal history, not a new Save feature.
+
+Commands: existing `node scripts/run-tests.js` in each owned focused snapshot. Fixed9/10 pass exit1; baseline8/10 pass exit1 because two new guest-contract assertions intentionally do not hold before the patch, while the signed-in history case passes. Logs and exact case patch: `.plans/results/2026-12-06-guest-flow-access-audit/qa/library-history/`. Parent notified promptly; no product edits. Restore signed-in history without anonymous pick/usage IO, song caps or paid queue priority. The new product assertion that every signed-in PickStore stays empty is outside approved B preservation. Await parent fix pin without polling.
+
+Previous full417 and focused18 passes below remain valid for their named cases, but their overall GO is superseded by this observed regression.
+
+## Historical initial1083212 decision (superseded by signed-in history finding)
 
 Independent normal `npm run check`:417/417 pass, exit0. Focused existing HTTP runner with both catalog-present and warm-nonempty-other cache boundaries:18/18 pass, exit0. Fresh-safe knownfalse metadata works without persistence across cold pick/request/poll/package/cache/library; unsafe and private/Premium denials remain intact. All four native rows now carry actual fix-pin evidence; prior edde results are historical only.
 

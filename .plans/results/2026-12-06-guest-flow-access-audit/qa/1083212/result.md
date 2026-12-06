@@ -1,4 +1,6 @@
-# Independent guest Flow server QA: PASS
+# Independent guest Flow server QA: initial PASS, superseded
+
+**Later observed signed-in history regression invalidates the overall GO below.** Same library row now fails; native1083212 is3/4 verified. See `../library-history/result.md` and its actual before/after HTTP logs. Original417/417 and18/18 runs remain unchanged; their tests did not assert new authenticated pick persistence.
 
 Tested product source: `1083212804ff2dbfa734035391db5de414d49ad0`.
 Approved A–E base: `58acc28605e21717026d7190bac927d44b20be05`.
