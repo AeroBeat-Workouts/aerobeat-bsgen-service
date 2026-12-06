@@ -1,8 +1,14 @@
 # Guest Flow server independent QA
 
-Status: FIX REQUIRED on edde4b2. Real local HTTP reproduced fresh-safe catalog denial; await parent/coder fix pin without polling.
+Status: PASS for approved source/local HTTP A–E on `1083212804ff2dbfa734035391db5de414d49ad0`. Native 4/4 REQUIRED LOCAL-BUILT rows verified (100%). No installed/deployment claim.
 
-## Executed independent QA
+## Final decision
+
+Independent normal `npm run check`:417/417 pass, exit0. Focused existing HTTP runner with both catalog-present and warm-nonempty-other cache boundaries:18/18 pass, exit0. Fresh-safe knownfalse metadata works without persistence across cold pick/request/poll/package/cache/library; unsafe and private/Premium denials remain intact. All four native rows now carry actual fix-pin evidence; prior edde results are historical only.
+
+Final commands, scope, gaps and disposition: `.plans/results/2026-12-06-guest-flow-access-audit/qa/1083212/result.md`; raw `check.log`, `cache-boundaries.log`, exact owned fixture change `cache-boundaries.patch` beside it. Original invalid and failing edde logs/patch preserved. Own scratch source/focused stages removed after evidence retention. Foreign `.tmp`, coder and parent files untouched; ledger read-only. No unresolved likely in-scope defect. Stop verification; parent owns final ledger/paired-runtime handoff.
+
+## Historical edde4b2 QA (superseded by fixed-pin result above)
 
 Exact product pin: `edde4b2d62d46908a6b221b142be2388a90e2076`. Own source snapshot is under `results/2026-12-06-guest-flow-access-audit/qa/edde4b2/source` relative to this plan directory. Shared main/coder changes untouched. Existing `.tmp/selected-baker-014-stage/service/node_modules` and its existing ignored synthetic fixture are linked read-only; no shared dependency change.
 
