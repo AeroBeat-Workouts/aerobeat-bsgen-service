@@ -11,8 +11,8 @@ import { timingSafeEqual } from "node:crypto";
 /**
  * @param {{identity: import("../seams/accounts.js").IdentityProvider, athletes: import("../seams/accounts.js").AthleteStore, billing?: import("../seams/accounts.js").BillingProvider, adminToken?: string}} o
  */
-/** @param {{identity: any, athletes: any, billing?: any, adminToken?: string, sessionTokens?: {verify: (t: string, typ: "id", now: number) => string | null}}} o */
-export function createAccounts({ identity, athletes, billing, adminToken, sessionTokens }) {
+/** @param {{identity: any, athletes: any, billing?: any, adminToken?: string, sessionTokens?: {verify: (t: string, typ: "id", now: number) => string | null}, authorizeChild?: (athlete: any) => Promise<boolean> | boolean}} o */
+export function createAccounts({ identity, athletes, billing, adminToken, sessionTokens, authorizeChild }) {
   const admin = adminToken ? Buffer.from(adminToken) : null;
 
   /** @param {string | undefined} token */
@@ -27,8 +27,10 @@ export function createAccounts({ identity, athletes, billing, adminToken, sessio
       const id = sessionTokens.verify(token, "id", Date.now());
       const s = id ? await athletes.get(id) : null;
       if (!s || s.deleting) return null;
+      const managedChild = Object.hasOwn(s.prefs ?? {}, "childEnrollmentId");
+      if (managedChild && (!authorizeChild || await authorizeChild(s) !== true)) return null;
       const r = [...new Set([...(s.roles ?? []), ...(s.tier === "admin" ? ["admin"] : [])])];
-      return { subject: s.athleteId, tier: s.tier, roles: r, prefs: s.prefs ?? {}, verified: true, ...(s.email ? { email: s.email } : {}) };
+      return { subject: s.athleteId, tier: s.tier, roles: r, prefs: s.prefs ?? {}, verified: true, ...(s.email ? { email: s.email } : {}), ...(managedChild ? { managedChild: true } : {}) };
     }
     const who = await identity(token);
     if (!who) return null;
@@ -36,9 +38,11 @@ export function createAccounts({ identity, athletes, billing, adminToken, sessio
     // A pending removal keeps only identity bindings for the existing nightly retry.
     // Never authenticate it or bootstrap a replacement while cleanup is unfinished.
     if (!a || a.deleting) return null;
+    const managedChild = Object.hasOwn(a.prefs ?? {}, "childEnrollmentId");
+    if (managedChild && (!authorizeChild || await authorizeChild(a) !== true)) return null;
     // Roles are capability flags; the admin tier implies the admin role (existing admins).
     const roles = [...new Set([...(a.roles ?? []), ...(a.tier === "admin" ? ["admin"] : [])])];
-    return { subject: a.athleteId, tier: a.tier, roles, prefs: a.prefs ?? {}, verified: who.emailVerified, ...(a.email ? { email: a.email } : {}) };
+    return { subject: a.athleteId, tier: a.tier, roles, prefs: a.prefs ?? {}, verified: who.emailVerified, ...(a.email ? { email: a.email } : {}), ...(managedChild ? { managedChild: true } : {}) };
   }
 
   const tiers = {

@@ -61,6 +61,8 @@ import { randomUUID, createHash } from "node:crypto";
  * @param {ReturnType<typeof import("../domain/achievements.js").createAchievements>} [deps.achievements] Account completion awards.
  * @param {ReturnType<typeof import("../domain/ghosts.js").createGhosts>} [deps.ghosts] Per-run opt-in numeric Friends ghosts.
  * @param {{export:(athleteId:string)=>Promise<any>,remove:(athleteId:string)=>Promise<any>}} [deps.accountData] Authenticated self-service account export and deletion.
+ * @param {any} [deps.childConsent] Limited pending enrollment and verified parent operations.
+ * @param {(token: string) => Promise<any>} [deps.verifyChildIdentity] Raw current identity verification; must not create an athlete.
  * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string, title?: string, seconds?: number, available?: boolean, nsfw?: boolean, nps?: number | null, npsDifficulty?: string | null} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
  * @param {ReturnType<typeof import("../domain/friends.js").createFriends>} [deps.friends]  Friends profiles (age band, handle, code, share switches).
@@ -80,7 +82,7 @@ function publicPlaylist(p) {
   return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, accountData, options = {} }) {
+export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, accountData, childConsent, verifyChildIdentity, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -150,6 +152,42 @@ function normalizeMapId(r) {
         if (identity && parts[1] !== "billing" && !accountDataRequest && dmca?.accountStatus && (await dmca.accountStatus(identity.subject)).terminated) throw new ServiceError("forbidden_tier", "This AeroBeat account and service access were terminated after human copyright review. Contact copyright support to dispute the decision.");
         return identity;
       };
+      // Pending enrollment is not sign-in: never resolve/create a child athlete here.
+      if (parts[0] === "v1" && parts[1] === "parental-consent" && parts[2] === "enrollments") {
+        const response = (body, status = 200) => ({ status, headers: { "cache-control": "private, no-store" }, body });
+        if (!childConsent) throw new ServiceError("provider_unavailable", "Parental consent is unavailable");
+        if (parts.length === 3 && request.method === "POST") {
+          const b = /** @type {any} */ (request.body) ?? {};
+          const { parentEmail, ageYears, country, residenceConfirmed, noticeVersion, childAgreement, applicableCanadianProvince } = b;
+          return response(await childConsent.start({ parentEmail, ageYears, country, residenceConfirmed, noticeVersion, childAgreement, applicableCanadianProvince }), 201);
+        }
+        const id = parts[3];
+        if (parts.length === 4 && request.method === "GET" && !token) return response(await childConsent.peek(id));
+        const me = /** @type {any} */ (await checkedIdentity(token));
+        if (!me || me.subject === "admin-token" || me.managedChild || me.verified !== true || !me.email) throw new ServiceError("unauthenticated", "A verified parent sign-in is required.");
+        const profile = friends ? await friends.get(me.subject) : null;
+        if (["teen", "under13"].includes(profile?.ageBand)) throw new ServiceError("forbidden_tier", "A parent sign-in is required.");
+        const parent = { athleteId: me.subject, email: me.email, emailVerified: me.verified };
+        if (parts.length === 4 && request.method === "GET") return response(await childConsent.poll(parent, id));
+        if (parts.length === 5 && request.method === "POST" && parts[4] === "bootstrap") {
+          if (!verifyChildIdentity) throw new ServiceError("provider_unavailable", "Child identity verification is unavailable");
+          const childToken = /** @type {any} */ (request.body)?.childToken;
+          if (typeof childToken !== "string" || !childToken.trim()) throw new ServiceError("unauthenticated", "Verify the child's sign-in before linking it.");
+          const who = await verifyChildIdentity(childToken);
+          if (!who?.identity) throw new ServiceError("unauthenticated", "Verify the child's sign-in before linking it.");
+          return response(await childConsent.bootstrap(parent, id, who));
+        }
+        if (parts.length === 5 && request.method === "POST" && parts[4] === "revoke") return response(await childConsent.revoke(parent, id));
+        throw new ServiceError("invalid_request", "Unknown parental consent route");
+      }
+
+      // Check the trusted server principal even on public-readable surfaces. This
+      // covers me/* side doors before optional adapters or tier/admin branches.
+      const childRestricted = ["friends", "ghosts", "rooms", "recordings", "captures", "uploads", "music", "billing", "referrals", "sms", "notify", "notifications", "admin", "community", "stats", "inbox"].includes(parts[1]) ||
+        (parts[1] === "me" && ["age", "rights"].includes(parts[2])) ||
+        (parts[1] === "maps" && parts[2] === "upload");
+      if (token && childRestricted && /** @type {any} */ (await checkedIdentity(token))?.managedChild) throw new ServiceError("forbidden_tier", "This feature is unavailable for managed child accounts.");
+
       // Even guest-readable service routes must not accept a terminated bearer.
       // Anonymous legal submission/locator and payment management stay available.
       if (token && parts[1] !== "dmca" && parts[1] !== "billing" && dmca?.accountStatus) await checkedIdentity(token);
@@ -178,9 +216,9 @@ function normalizeMapId(r) {
         const prefs = me.prefs ?? {};
         // capture: recording is on for every signed-in athlete unless they opted out (Derrick, 2026-12-01).
         // ageRequired: the game shows the birth month/year step before anything else.
-        const social = friends && me.subject !== "admin-token" ? await friends.get(me.subject) : null;
-        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
-          ...(friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
+        const social = friends && me.subject !== "admin-token" && !me.managedChild ? await friends.get(me.subject) : null;
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && !me.managedChild && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
+          ...(me.managedChild ? { managedChild: true, ageRequired: false, friends: null } : friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
       }
 
       // Public read-only legal locator; domain projects only released metadata and rate-limits.
@@ -543,10 +581,11 @@ function normalizeMapId(r) {
         const principal = principalFromClaims(me);
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
         let e; try { e = normalizeEvent(request.body, principal.subject, Date.now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+        if (me.managedChild && e.kind === "capture") throw new ServiceError("forbidden_tier", "Recordings are unavailable for managed child accounts.");
         const fixed = e.difficulty?.mode === "fixed";
         if (fixed && me.tier !== "paid") throw new ServiceError("forbidden_tier", "Fixed difficulty is part of AeroBeat Premium.");
         // Country opt-out: the region is never stored for athletes who turned it off.
-        if (me.prefs?.regionOptOut === true) delete /** @type {any} */ (e).region;
+        if (me.managedChild || me.prefs?.regionOptOut === true) delete /** @type {any} */ (e).region;
         let rating = fixed && ratings ? ratingView(await ratings.get(principal.subject)) : null;
         if (!fixed && ratings && e.kind === "song_play" && e.ratingKey && e.sections?.length) {
           const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
@@ -561,7 +600,7 @@ function normalizeMapId(r) {
         await activity.add(e);
         const achievementUpdate = achievements && principal.subject !== "admin-token" ? await achievements.onActivity(principal.subject, e) : null;
         // Friends: fold the play into the athlete's summary (a failure here never loses the play).
-        if (friendActivity) await friendActivity.onActivity(e).catch(() => {});
+        if (friendActivity && !me.managedChild) await friendActivity.onActivity(e).catch(() => {});
         return { status: 201, body: { id: e.id, ...(rating ? { rating } : {}), ...(achievementUpdate ? { achievements: achievementUpdate } : {}) } };
       }
 
@@ -792,6 +831,8 @@ function normalizeMapId(r) {
         const principal = principalFromClaims(me);
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const b = /** @type {any} */ (request.body) ?? {};
+        if (me.managedChild && b.captureOptOut === false) throw new ServiceError("forbidden_tier", "Capture Data must remain off for managed child accounts.");
+        if (me.managedChild && Object.hasOwn(b, "bodyMetrics") && b.bodyMetrics !== null) throw new ServiceError("forbidden_tier", "Account is not eligible to save body measurements");
         const prefs = {}; if (typeof b.captureOptOut === "boolean") prefs.captureOptOut = b.captureOptOut; if (typeof b.regionOptOut === "boolean") prefs.regionOptOut = b.regionOptOut;
         if (Object.hasOwn(b, "bodyMetrics")) {
           prefs.bodyMetrics = normalizeBodyMetrics(b.bodyMetrics);
@@ -1020,6 +1061,7 @@ function normalizeMapId(r) {
       const client = toClientError(error);
       return {
         status: client.httpStatus,
+        ...(request.path.split("/").filter(Boolean)[1] === "parental-consent" ? { headers: { "cache-control": "private, no-store" } } : {}),
         body: {
           code: client.code,
           message: client.message,
