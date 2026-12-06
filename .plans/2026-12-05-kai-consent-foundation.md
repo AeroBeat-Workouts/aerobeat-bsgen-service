@@ -10,11 +10,15 @@ C4 relayed Derrick's09:14 decision: Derrick acts as the test parent and reads th
 owned inbox himself. Agents do not receive inbox credentials or access. Run one
 case at a time with successive approved plus-addresses: first refusal, then a
 separate approval followed by that same portal's revocation and scoped deletion.
-Next check: finish the existing runner's one-case/cleanup correction, create only
-one TEST challenge/email, and tell C4 which alias needs DENY or APPROVE. Wait for
-Derrick's confirmation before an authoritative manager refresh; a human signal
-never substitutes for the actual provider result. No production change or child
-release. Provider acceptance remains partial until the real outcomes are observed.
+The one-case runner is prepared (supplier doc a82cdd6); parent independently
+passed syntax and offline SDK/full-composition bundle checks. At09:29 the real
+local API accepted the official SDK claim as pending. At09:30 Kai sent the first
+owned TEST email on alias +kai1; C4 was asked: Check +kai1: DENY. The same browser,
+server and local parent state remain alive. Next check: wait for Derrick's actual
+decision confirmation, then perform one authoritative manager/session refresh and
+owned cleanup. Do not start the approval alias until refusal finishes. Human
+confirmation never substitutes for the provider result. No production change or
+child release. Provider acceptance remains partial until real outcomes are observed.
 All previously approved owned source slices, including .69.14.11, are complete.
 
 Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
