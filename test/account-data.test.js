@@ -89,6 +89,7 @@ test("exports owned persisted prefs/history/metadata and every real file, not an
   await social.put(`ath#${a}`, "inbox#one", { body: "Own message", token: "must-not-export", uploadUrl: "must-not-export" });
   await social.put(`ath#${a}`, "invite#synthetic-bearer-invite", { at: "2026-01-01" });
   const data = await createAccountData(deps).export(a);
+  assert.equal(Object.hasOwn(data, "family"), false, "014 export shape is unchanged without family hooks");
   assert.equal(data.account.prefs.bodyMetrics.profiles.xr.armSpanM, 1.8);
   assert.equal(data.activity.length, 1); assert.equal(data.rating.history.length, 1);
   assert.equal(data.picks.length, 1); assert.equal(data.usage.cold, 2);
@@ -196,4 +197,108 @@ test("owned reports, historical moderation claims and ephemeral counters are rem
 test("missing mandatory storage seam fails closed, not fake full deletion", async () => fixture(async ({ deps }) => {
   assert.throws(() => createAccountData({ ...deps, activity: { recent: async () => [] } }), /activityRemove/);
   assert.throws(() => createAccountData({ ...deps, removeAccount: undefined }), /removeAccount/);
+}));
+
+const familyHooks = overrides => ({ inventory: async () => [], beforeRemove: async () => {}, afterRemove: async () => {}, ...overrides });
+
+test("family is optional but supplied dependency requires all three callbacks at construction", async () => fixture(async ({ deps, a }) => {
+  const fixed = { ...deps, now: () => 0 };
+  assert.deepEqual(await createAccountData({ ...fixed, family: undefined }).export(a), await createAccountData(fixed).export(a));
+  for (const family of [null, false, {}, { inventory: async () => [] }]) assert.throws(() => createAccountData({ ...deps, family }), /account data family requires/);
+  for (const name of ["inventory", "beforeRemove", "afterRemove"]) {
+    assert.throws(() => createAccountData({ ...deps, family: familyHooks({ [name]: undefined }) }), new RegExp(`family requires ${name}`));
+    assert.throws(() => createAccountData({ ...deps, family: familyHooks({ [name]: true }) }), new RegExp(`family requires ${name}`));
+  }
+  assert.doesNotThrow(() => createAccountData({ ...deps, family: familyHooks() }));
+}));
+
+test("family inventory is awaited and sanitized recursively in actual populated export", async () => fixture(async ({ deps, a }) => {
+  const calls = [];
+  const family = familyHooks({ inventory: async id => {
+    await Promise.resolve(); calls.push(id);
+    return { children: [{ athleteId: "linked-child", enrollmentId: "opaque", scopes: ["private-account"], hostedUrl: "never-export-hosted", token: "never-export-token", proof: { noticeVersion: "v1", objectKey: "never-export-key", sessionToken: "never-export-session", reference: "https://private.example.test/proof?X-Amz-Signature=never-export-signature" } }] };
+  }, beforeRemove: async () => { throw new Error("export cannot remove"); }, afterRemove: async () => { throw new Error("export cannot finalize"); } });
+  const data = await createAccountData({ ...deps, family }).export(a);
+  assert.deepEqual(calls, [a]);
+  assert.deepEqual(data.family, { children: [{ athleteId: "linked-child", enrollmentId: "opaque", scopes: ["private-account"], proof: { noticeVersion: "v1", reference: "[private URL omitted]" } }] });
+  assert.ok(!JSON.stringify(data.family).includes("never-export"));
+  assert.equal(data.files.length, 5, "existing actual private-file export is unchanged");
+}));
+
+test("family hooks run only after valid account lookup and inventory failure propagates", async () => fixture(async ({ deps, a, athletes, identityCalls }) => {
+  const calls = [];
+  const failure = new Error("synthetic family inventory failure");
+  const domain = createAccountData({ ...deps, family: familyHooks({ inventory: async id => { calls.push(["inventory", id]); throw failure; }, beforeRemove: async id => { calls.push(["before", id]); }, afterRemove: async id => { calls.push(["after", id]); } }) });
+  for (const id of ["admin-token", "missing"]) {
+    await expectCode(() => domain.export(id), "unauthenticated");
+    await expectCode(() => domain.remove(id), "unauthenticated");
+  }
+  assert.deepEqual(calls, []);
+  await assert.rejects(() => domain.export(a), e => e === failure);
+  assert.deepEqual(calls, [["inventory", a]]);
+  assert.ok(await athletes.get(a)); assert.equal(identityCalls(), 0);
+}));
+
+test("family beforeRemove finishes before application mutation and afterRemove follows actual identity removal", async () => fixture(async ({ deps, a, athletes, social, blobs, ratings, identityCalls }) => {
+  const events = [];
+  let beforeFinished = false;
+  for (const name of ["put", "del"]) {
+    const original = social[name];
+    social[name] = async (...args) => { assert.equal(beforeFinished, true, `${name} occurred before family access denial`); events.push("application"); return original(...args); };
+  }
+  const originalRemove = deps.removeAccount;
+  const domain = createAccountData({ ...deps, family: familyHooks({
+    inventory: async () => { throw new Error("remove must not need an export"); },
+    beforeRemove: async id => {
+      assert.equal(id, a); assert.ok(await athletes.get(a)); assert.ok(await social.getProfile(a));
+      assert.ok(await blobs.has(`ghosts/published/${ghostId}.gz`));
+      await Promise.resolve(); beforeFinished = true; events.push("before");
+    },
+    afterRemove: async id => { assert.equal(id, a); assert.equal(await athletes.get(a), null); events.push("after"); },
+  }), removeAccount: async id => {
+    assert.equal(await social.getProfile(a), null); assert.equal(await ratings.get(a), null);
+    assert.deepEqual(await blobs.listKeys(`captures/${a}/`), []);
+    events.push("identity-start"); await originalRemove(id); events.push("identity-complete");
+  } });
+  assert.equal((await domain.remove(a)).deleted, true);
+  assert.equal(identityCalls(), 1);
+  assert.equal(events[0], "before"); assert.ok(events.includes("application"));
+  assert.deepEqual(events.slice(-3), ["identity-start", "identity-complete", "after"]);
+}));
+
+test("beforeRemove failure leaves populated application data and identity untouched", async () => fixture(async ({ deps, a, identityCalls }) => {
+  const ordinary = createAccountData({ ...deps, now: () => 0 });
+  const before = await ordinary.export(a);
+  const failure = new Error("synthetic family scheduling failure");
+  let after = 0;
+  const domain = createAccountData({ ...deps, family: familyHooks({ beforeRemove: async () => { throw failure; }, afterRemove: async () => { after++; } }) });
+  await assert.rejects(() => domain.remove(a), e => e === failure);
+  assert.equal(after, 0); assert.equal(identityCalls(), 0);
+  assert.deepEqual(await ordinary.export(a), before);
+}));
+
+for (const failure of ["application", "identity"]) test(`family afterRemove is not called after ${failure} failure; retry retains normal full cleanup`, async () => fixture(async ({ deps, a, athletes, blobs, identityCalls }) => {
+  const events = [];
+  const error = new Error(`synthetic family ${failure} failure`);
+  const original = failure === "application" ? blobs.delete : deps.removeAccount;
+  let fail = true;
+  const wrapped = async (...args) => { if (fail) throw error; return original(...args); };
+  if (failure === "application") blobs.delete = wrapped;
+  else deps.removeAccount = wrapped;
+  const domain = createAccountData({ ...deps, family: familyHooks({ beforeRemove: async id => { events.push(["before", id]); }, afterRemove: async id => { events.push(["after", id]); } }) });
+  await assert.rejects(() => domain.remove(a), e => e === error);
+  assert.deepEqual(events, [["before", a]]);
+  assert.ok(await athletes.get(a)); assert.equal(identityCalls(), 0);
+  fail = false;
+  assert.equal((await domain.remove(a)).deleted, true);
+  assert.equal(await athletes.get(a), null); assert.equal(identityCalls(), 1);
+  assert.deepEqual(events, [["before", a], ["before", a], ["after", a]]);
+}));
+
+test("afterRemove failure propagates without reporting successful deletion after identity completion", async () => fixture(async ({ deps, a, athletes, identityCalls }) => {
+  const events = [], failure = new Error("synthetic family finalization failure");
+  const domain = createAccountData({ ...deps, family: familyHooks({ beforeRemove: async id => { events.push(["before", id]); }, afterRemove: async id => { events.push(["after", id]); assert.equal(await athletes.get(id), null); throw failure; } }) });
+  await assert.rejects(() => domain.remove(a), e => e === failure);
+  assert.equal(identityCalls(), 1); assert.equal(await athletes.get(a), null);
+  assert.deepEqual(events, [["before", a], ["after", a]]);
 }));

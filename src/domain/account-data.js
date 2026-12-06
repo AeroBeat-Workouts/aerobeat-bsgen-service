@@ -21,12 +21,16 @@ export function sanitizeAccountData(value) {
 const financiallyApplied = r => Boolean(r.firstPaidAt || r.creditedAt || (r.log ?? []).some(e => ["paid", "credited"].includes(e.state)));
 
 /** All stores/domains are required: omission must not silently claim full deletion.
- * removeAccount is the existing identity-removal composition, called LAST.
+ * removeAccount is the existing identity-removal composition, after application cleanup.
+ * Optional family requires inventory, beforeRemove and afterRemove callbacks together.
  * files.presignGet uses the existing one-hour private download convention.
  */
-export function createAccountData({ athletes, social, activity, ratings, picks, usage, kv, blobs, files, friends, graph, friendActivity, achievements, ghosts, removeAccount, now = Date.now }) {
+export function createAccountData({ athletes, social, activity, ratings, picks, usage, kv, blobs, files, friends, graph, friendActivity, achievements, ghosts, removeAccount, family, now = Date.now }) {
   for (const [name, fn] of Object.entries({ athleteGet: athletes?.get, query: social?.query, scan: social?.scan, keysFor: social?.keysFor, clearCounters: social?.clearCounters, activityRemove: activity?.remove, ratingRemove: ratings?.remove, pickRemove: picks?.remove, usageExport: usage?.export, usageRemove: usage?.remove, deviceRemove: kv?.removeAccount, listKeys: blobs?.listKeys, presignGet: files?.presignGet, friendsForget: friends?.forget, graphForget: graph?.forget, activityForget: friendActivity?.forget, achievementsForget: achievements?.forget, ghostsForget: ghosts?.forget, removeAccount })) {
     if (typeof fn !== "function") throw new Error(`account data requires ${name}`);
+  }
+  if (family !== undefined) for (const name of ["inventory", "beforeRemove", "afterRemove"]) {
+    if (typeof family?.[name] !== "function") throw new Error(`account data family requires ${name}`);
   }
   const P = a => `ath#${a}`;
   const query = (pk, prefix = "") => social.query(pk, prefix, { includeExpired: true });
@@ -69,6 +73,7 @@ export function createAccountData({ athletes, social, activity, ratings, picks, 
         moderation: await query(`moderation#${a}`), referrals, reports, smsProof,
         notifications: (await query("notifyq")).filter(r => r.athleteId === a).map(({ sk: _s, ...r }) => r),
         retention: ACCOUNT_DATA_RETENTION,
+        ...(family ? { family: await family.inventory(a) } : {}),
       });
       data.files = [];
       for (const f of await ownedFiles(a)) data.files.push({ kind: f.kind, key: f.key, ...(f.bytes === undefined ? {} : { bytes: f.bytes }), downloadUrl: await files.presignGet(f.key), expiresIn: 3600 });
@@ -77,8 +82,9 @@ export function createAccountData({ athletes, social, activity, ratings, picks, 
 
     async remove(a) {
       await requireAccount(a);
-      // No credential is invalidated until every recoverable application cleanup
-      // below has succeeded. Failures propagate; rerun with the same signed-in user.
+      // Family access denial/retry state must be durable before application deletion.
+      if (family) await family.beforeRemove(a);
+      // Preserve application cleanup and final identity-removal ordering below.
       await stopSms(social, a, "account_delete", now());
       const own = await query(P(a));
       // Remove audio/pointers before removing the metadata needed to retry them.
@@ -153,6 +159,7 @@ export function createAccountData({ athletes, social, activity, ratings, picks, 
       await usage.remove(a);
       await kv.removeAccount(a);
       await removeAccount(a);
+      if (family) await family.afterRemove(a);
       return { deleted: true, retention: ACCOUNT_DATA_RETENTION };
     },
   };
