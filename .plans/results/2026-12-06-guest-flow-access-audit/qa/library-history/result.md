@@ -1,4 +1,6 @@
-# Confirmed signed-in pick history regression
+# Confirmed signed-in pick history regression (resolved)
+
+Resolved on `dce3d561af7b12771ec96ce1d617a48fe1e39f9e`: IDENTICAL observed-history case now passes actual HTTP, alongside normal418/418 and focused20/20. See `../dce3d56/result.md`. The original base-pass/108-fail evidence below is preserved.
 
 Scope: existing `guest-public-library` required row, approved B personal-history preservation. No new row or framework. Product source compared: approved base `58acc28605e21717026d7190bac927d44b20be05` versus `1083212804ff2dbfa734035391db5de414d49ad0`.
 

@@ -1,0 +1,27 @@
+QA_SIGNED_LIBRARY_HISTORY {"before":{"status":200,"cache":"private, no-store","body":{"songs":[]}},"picked":{"status":202,"cache":null,"body":{"state":"queued","counted":false,"jobId":"synthetic-local-job","chartKey":"synthetic-local-chart"}},"after":{"status":200,"cache":"private, no-store","body":{"songs":[{"song":"beatsaver:1","addedAt":"2026-12-06T14:29:10.006Z","via":"pick"}]}},"stored":[{"song":"beatsaver:1","addedAt":"2026-12-06T14:29:10.006Z","via":"pick"}]}
+ACTUAL guest Flow HTTP: uncached pick/request → shared poll → synthetic worker → package/cache, legacy and Premium denials passed; zero guest pick IO or usage calls; authenticated own-history retained.
+ACTUAL guest Flow HTTP: uncached pick/request → shared poll → synthetic worker → package/cache, legacy and Premium denials passed; zero guest pick IO or usage calls; authenticated own-history retained.
+  ok   For You real local HTTP :: guest archive, released projection, legacy For You and public Library isolate private state
+  ok   For You real local HTTP :: guest, free and paid get a valid public workout; warm reads use provider cache
+  ok   For You real local HTTP :: more completed plays change personal taste without changing guest fallback
+  ok   For You real local HTTP :: generated free workout saves a private ordered snapshot independent of later taste
+  ok   For You real local HTTP :: public BeatSaver chart packages and picks are guest/free; private delivery stays gated
+  ok   For You real local HTTP :: current account standing and removed/unknown metrics remain enforced
+  ok   For You real local HTTP :: old plays cannot crowd valid popular fallback out of the probe pool
+  ok   For You real local HTTP :: a full library cannot hide subsequent completed-play taste
+  ok   For You real local HTTP :: signed-in public picks remain in paid and free personal Library without song caps
+  ok   For You real local HTTP :: signed-in public pick remains in the existing personal Library
+  ok   For You real local HTTP :: metadata lookups are bounded on a large known catalog
+  ok   queued generation :: a cold request returns 202 and a job; the worker finishes it; status reports done
+  ok   queued generation :: a failed job reports failed with the error; a new request re-queues it
+  ok   queued generation :: an unknown job id is a 404
+  ok   usage accounting :: public Flow does not enforce cold daily subscription quotas
+  ok   usage accounting :: joining work someone else queued is free
+  ok   usage accounting :: public YouTube Flow is not monetized by provider or identity counters
+  ok   usage accounting :: real HTTP guest uncached pick/request/poll/package and legacy admission: present
+  ok   usage accounting :: real HTTP guest uncached pick/request/poll/package and legacy admission: warm-other
+  ok   usage accounting :: usage resets on a new UTC day
+
+20 passing, 0 failing (20 cases)
+
+QA_EXIT_CODE=0

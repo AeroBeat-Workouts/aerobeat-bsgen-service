@@ -1,0 +1,38 @@
+--- a/test/worker-usage.test.js
++++ b/test/worker-usage.test.js
+@@ -104,7 +104,8 @@
+   assert.equal((await usage.read("u-a")).youtubeThisHour, 0);
+ });
+ 
+-test("real HTTP guest uncached pick/request/poll/package and legacy admission have no pick/usage identity access", async () => {
++for (const cacheBoundary of ["present", "warm-other"]) {
++test(`real HTTP guest uncached pick/request/poll/package and legacy admission: ${cacheBoundary}`, async () => {
+   const { pipeline, runs } = await harness();
+   const forbidden = async () => { throw new Error("public Flow touched private identity state"); };
+   const identities = { free: { subject: "free", tier: "free", verified: true }, paid: { subject: "paid", tier: "paid", verified: true } };
+@@ -115,7 +116,7 @@
+   const makeApi = () => createApi({ pipeline,
+     // Catalog rows may refresh before getSongInfo contains the new public song.
+     // Fresh provider metadata is intentionally not persisted by this seam.
+-    catalogMaps: async () => [{ provider: "beatsaver", mapId: "abc" }], isKnownPublicSong: async () => false,
++    catalogMaps: async () => [{ provider: "beatsaver", mapId: cacheBoundary === "present" ? "abc" : "999" }], isKnownPublicSong: async () => false,
+     fetchSongInfo: async () => freshInfo,
+     resolveIdentity: async token => identities[token] ?? null,
+     usage: { read: forbidden, charge: forbidden },
+@@ -155,7 +156,7 @@
+     assert.equal((await call("POST", "/v1/picks", "paid", body)).status, 200);
+     assert.deepEqual(historyWrites.at(-1), { athlete: "paid", song: "beatsaver:abc", via: "pick" }, "authenticated cached pick retains own history");
+     assert.equal(runs.count, 1, "cache and concurrent joins reuse the existing job");
+-    assert.deepEqual((await call("GET", "/v1/library")).body.songs, [{ song: "beatsaver:abc", via: "catalog" }], "fresh safe metadata admits catalog-present cached-false songs");
++    assert.deepEqual((await call("GET", "/v1/library")).body.songs, [{ song: cacheBoundary === "present" ? "beatsaver:abc" : "beatsaver:999", via: "catalog" }], "guest library must read only the actual catalog, even while a new song is uncached");
+     for (const unsafe of [{ available: false, nsfw: false }, { available: true, nsfw: true }]) {
+       freshInfo = unsafe;
+       assert.equal((await call("POST", "/v1/picks", undefined, body)).status, 403);
+@@ -179,6 +180,7 @@
+     server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
+   }
+ });
++}
+ 
+ test("usage resets on a new UTC day", async () => {
+   let t = Date.parse("2026-11-29T23:59:00Z");

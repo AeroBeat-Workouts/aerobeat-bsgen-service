@@ -1,0 +1,23 @@
+--- a/test/for-you-api.test.js
++++ b/test/for-you-api.test.js
+@@ -277,6 +277,20 @@
+   });
+ });
+ 
++test("signed-in public pick remains in the existing personal Library", async () => {
++  await withServer(async ({ call, picks }) => {
++    const before = await call("GET", "/v1/library", "paid");
++    assert.equal(before.status, 200);
++    assert.deepEqual(before.body.songs, []);
++    const picked = await call("POST", "/v1/picks", "paid", { provider: "beatsaver", mapId: "1" });
++    assert.equal(picked.status, 202);
++    const after = await call("GET", "/v1/library", "paid");
++    console.log("QA_SIGNED_LIBRARY_HISTORY", JSON.stringify({ before, picked, after, stored: await picks.list("paid") }));
++    assert.equal(after.status, 200);
++    assert.ok(after.body.songs.some(row => row.song === "beatsaver:1"), "successful authenticated public pick must remain in existing personal Library");
++  });
++});
++
+ test("metadata lookups are bounded on a large known catalog", async () => {
+   await withServer(async ({ get, calls }) => {
+     assert.equal((await get()).status, 200);

@@ -1,8 +1,14 @@
 # Guest Flow server independent QA
 
-Status: FIX REQUIRED on `1083212804ff2dbfa734035391db5de414d49ad0`: actual signed-in pick→Library history regresses. Native 3/4 REQUIRED LOCAL-BUILT rows verified (75%); same library row failed. No scope expansion or installed/deployment claim.
+Status: FINAL PASS on `dce3d561af7b12771ec96ce1d617a48fe1e39f9e`. Native 4/4 REQUIRED LOCAL-BUILT rows verified (100%). Approved source/local HTTP A–E only; not installed/deployment acceptance.
 
-## Latest observed result: signed-in history
+## Current final result
+
+Independent `npm run check`:418/418 pass, exit0. Affected existing HTTP runner subset plus the SAME previously failing signed-history case and both cache boundaries:20/20 pass, exit0. Signed-in paid/free own history now persists despite obsolete caps0/1, with normalized/via metadata and other-owner isolation. Guest uncached/cached Flow and legacy paths preserve normal priority, no caps, no guest identity/PickStore IO or quota/usage reads/charges. Fresh-safe cached-false catalog-present and warm-nonempty-other cases both pass; private/Premium/unsafe/DMCA/under13 rules remain intact.
+
+Current evidence and exact reproduction commands: `.plans/results/2026-12-06-guest-flow-access-audit/qa/dce3d56/result.md`; raw `check.log`, `focused.log`, and exact owned test-case patches beside it. All old invalid/failure/baseline logs remain unchanged. Both demonstrated regressions are resolved; no unresolved likely in-scope defect or extra refactor gate. Own scratch snapshots cleaned; foreign parent plan/.tmp and ledger untouched. All jobs collected. Stop now; parent owns ledger closure and paired runtime source handoff.
+
+## Historical1083212 signed-in history failure (resolved by dce3d56)
 
 At parent's direction, used the SAME existing For You HTTP harness/local PickStore on exact approved base58acc and fix1083212, adding only one QA-owned history case. Paid account starts with empty library; public pick succeeds202 on both. Base GET library then contains picked beatsaver:1; fix1083212 GET library and durable PickStore remain empty. The exact same case passes base and fails fix. This is a demonstrated loss of existing personal history, not a new Save feature.
 
