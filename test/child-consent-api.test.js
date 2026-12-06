@@ -9,7 +9,7 @@ import { createLocalAthleteStore } from "../src/local/athlete-store.js";
 import { ServiceError } from "../src/domain/errors.js";
 
 const base = "/v1/parental-consent/enrollments";
-const parent = { subject: "parent-a", tier: "free", email: "parent@example.test", verified: true };
+const parent = { subject: "parent-a", tier: "free", email: "parent@example.test", verified: true, verifiedEmail: "parent@example.test" };
 const parentContext = { athleteId: parent.subject, email: parent.email, emailVerified: true };
 const startBody = { parentEmail: parent.email, ageYears: 10, country: "US", residenceConfirmed: true, noticeVersion: "v1" };
 const request = (api, method, path, token, body) => api.handle({ method, path, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}), body });
@@ -87,7 +87,7 @@ test("successful bootstrap and revoke return domain objects unchanged; parent is
   }
 });
 test("parent operations reject admin token, children, unverified/missing email and known non-adult profiles", async () => {
-  for (const me of [{ ...parent, subject: "admin-token" }, { ...parent, managedChild: true }, { ...parent, verified: false }, { ...parent, email: "" }]) {
+  for (const me of [{ ...parent, subject: "admin-token" }, { ...parent, managedChild: true }, { ...parent, verified: false, verifiedEmail: undefined }, { ...parent, verifiedEmail: "" }, { ...parent, verifiedEmail: undefined }]) {
     const { api, calls } = apiHarness({ resolveIdentity: async () => me });
     for (const [method, suffix] of [["GET", ""], ["POST", "/bootstrap"], ["POST", "/revoke"]]) assert.equal((await request(api, method, `${base}/e${suffix}`, "x", { childToken: "signed-child" })).status, 401);
     assert.equal(calls.length, 0);
@@ -107,6 +107,62 @@ test("unconfigured consent or identity verifier never secretly succeeds", async 
   const missingVerifier = apiHarness({ verifyChildIdentity: undefined });
   assert.equal((await request(missingVerifier.api, "POST", `${base}/e/bootstrap`, "parent", { childToken: "signed-child" })).status, 502);
   assert.equal(missingVerifier.calls.length, 0);
+});
+
+test("VPC parent email is current external provider attestation, never stored contact or abs1 identity", async () => {
+  const root = await mkdtemp(join(tmpdir(), "parent-email-binding-"));
+  try {
+    const athletes = createLocalAthleteStore({ root });
+    const oldEmail = "unverified-old@example.test", currentEmail = "verified-current@example.test";
+    let who = { identity: "test:changing-parent", email: oldEmail, emailVerified: false, verifiedEmail: "forged@example.test" };
+    let athleteId;
+    const accounts = createAccounts({ athletes, identity: async () => who, sessionTokens: { verify: t => t === "abs1.parent" ? athleteId : null } });
+    const initial = await accounts.resolveIdentity("external");
+    athleteId = initial.subject;
+    assert.equal(initial.email, oldEmail);
+    assert.equal(initial.verified, false);
+    assert.equal(initial.verifiedEmail, undefined);
+    const calls = [];
+    const api = createApi({ pipeline: {}, ...accounts, verifyChildIdentity: async () => ({ identity: "test:new-child" }), childConsent: {
+      poll: async (p, id) => { calls.push(["poll", p, id]); return { status: "pending" }; },
+      bootstrap: async (p, id, child) => { calls.push(["bootstrap", p, id, child]); return { childAthleteId: "child" }; },
+      revoke: async (p, id) => { calls.push(["revoke", p, id]); return { status: "revoked" }; },
+    } });
+    const parentOperations = [["GET", ""], ["POST", "/bootstrap"], ["POST", "/revoke"]];
+    for (const token of ["external", "abs1.parent"]) {
+      const me = await request(api, "GET", "/v1/me", token);
+      assert.equal(me.status, 200, "ordinary account authentication remains available");
+      assert.equal(me.body.email, oldEmail);
+      assert.equal(me.body.verifiedEmail, undefined, "attestation is server-only");
+      for (const [method, suffix] of parentOperations) assert.equal((await request(api, method, `${base}/e${suffix}`, token, { childToken: "signed-child", verifiedEmail: currentEmail })).status, 401);
+    }
+    const device = await accounts.resolveIdentity("abs1.parent");
+    assert.equal(device.verified, true, "preserve legacy ordinary endpoint verification behavior");
+    assert.equal(device.email, oldEmail);
+    assert.equal(device.verifiedEmail, undefined);
+    assert.equal(calls.length, 0);
+
+    who = { ...who, email: currentEmail, emailVerified: true };
+    const verified = await accounts.resolveIdentity("external");
+    assert.equal(verified.subject, athleteId);
+    assert.equal(verified.email, oldEmail, "ordinary stored-contact behavior is unchanged");
+    assert.equal(verified.verified, true);
+    assert.equal(verified.verifiedEmail, currentEmail);
+    assert.equal((await athletes.get(athleteId)).email, oldEmail, "no account email migration");
+    for (const [method, suffix] of parentOperations) assert.equal((await request(api, method, `${base}/e${suffix}`, "external", { childToken: "signed-child", email: oldEmail })).status, 200);
+    const expectedParent = { athleteId, email: currentEmail, emailVerified: true };
+    assert.deepEqual(calls, [["poll", expectedParent, "e"], ["bootstrap", expectedParent, "e", { identity: "test:new-child" }], ["revoke", expectedParent, "e"]]);
+    assert.equal((await request(api, "GET", `${base}/e`, "abs1.parent")).status, 401, "device identity never acquires current email attestation");
+    assert.equal((await request(api, "GET", "/v1/me", "external")).body.verifiedEmail, undefined);
+
+    for (const email of [undefined, "", "   ", 123]) {
+      who = { ...who, email, emailVerified: true };
+      assert.equal((await accounts.resolveIdentity("external")).verifiedEmail, undefined);
+      assert.equal((await request(api, "GET", `${base}/e`, "external")).status, 401);
+    }
+    who = { ...who, email: currentEmail, emailVerified: "true" };
+    assert.equal((await accounts.resolveIdentity("external")).verifiedEmail, undefined, "only boolean true attests email");
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 async function withAccounts(fn) {

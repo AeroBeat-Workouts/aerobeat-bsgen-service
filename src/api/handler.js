@@ -165,10 +165,10 @@ function normalizeMapId(r) {
         if (parts.length === 4 && request.method === "GET" && !token) return response(await childConsent.peek(id));
         if (parts.length === 5 && request.method === "POST" && parts[4] === "remind") return response(await childConsent.remind(id));
         const me = /** @type {any} */ (await checkedIdentity(token));
-        if (!me || me.subject === "admin-token" || me.managedChild || me.verified !== true || !me.email) throw new ServiceError("unauthenticated", "A verified parent sign-in is required.");
+        if (!me || me.subject === "admin-token" || me.managedChild || typeof me.verifiedEmail !== "string" || !me.verifiedEmail.trim()) throw new ServiceError("unauthenticated", "A verified parent sign-in is required.");
         const profile = friends ? await friends.get(me.subject) : null;
         if (["teen", "under13"].includes(profile?.ageBand)) throw new ServiceError("forbidden_tier", "A parent sign-in is required.");
-        const parent = { athleteId: me.subject, email: me.email, emailVerified: me.verified };
+        const parent = { athleteId: me.subject, email: me.verifiedEmail, emailVerified: true };
         if (parts.length === 4 && request.method === "GET") return response(await childConsent.poll(parent, id));
         if (parts.length === 5 && request.method === "POST" && parts[4] === "bootstrap") {
           if (!verifyChildIdentity) throw new ServiceError("provider_unavailable", "Child identity verification is unavailable");

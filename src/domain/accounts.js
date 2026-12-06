@@ -42,7 +42,10 @@ export function createAccounts({ identity, athletes, billing, adminToken, sessio
     if (managedChild && (!authorizeChild || await authorizeChild(a) !== true)) return null;
     // Roles are capability flags; the admin tier implies the admin role (existing admins).
     const roles = [...new Set([...(a.roles ?? []), ...(a.tier === "admin" ? ["admin"] : [])])];
-    return { subject: a.athleteId, tier: a.tier, roles, prefs: a.prefs ?? {}, verified: who.emailVerified, ...(a.email ? { email: a.email } : {}), ...(managedChild ? { managedChild: true } : {}) };
+    // Consent parent binding needs a current provider-attested mailbox, not the
+    // historical account contact or a device token's athlete-only attestation.
+    const verifiedEmail = who.emailVerified === true && typeof who.email === "string" && who.email.trim() ? who.email : undefined;
+    return { subject: a.athleteId, tier: a.tier, roles, prefs: a.prefs ?? {}, verified: who.emailVerified, ...(a.email ? { email: a.email } : {}), ...(verifiedEmail ? { verifiedEmail } : {}), ...(managedChild ? { managedChild: true } : {}) };
   }
 
   const tiers = {
