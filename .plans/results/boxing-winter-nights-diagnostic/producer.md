@@ -1,0 +1,77 @@
+# Winter Nights: producer diagnosis (q0gkk)
+
+Status: bounded inspection complete; **actual observed package binding missing**. December 5, 2026 ET. No product changes or runtime acceptance. Parent6364 owns the ledger and reconciliation.
+
+## Exact observed failure and expected behavior
+
+C4 reports physical Quest Boxing on Winter Nights (BeatSaver 567, 238a, 16894, 27306) with **no blocks and no varied punch heights**. This lane did not observe the headset. Desired behavior is authored guards/blocks and multiple native target heights in the selected Boxing chart, not Flow fallback or fabricated content.
+
+## Actual output: unresolved, not zero
+
+| Map | Observed difficulty/chart/ruleset | Actual converted key / final package hash | Guards/blocks | Body events | Punch target heights |
+|---|---|---|---|---|---|
+| 567 | not supplied | not supplied | unknown | unknown | unknown |
+| 238a | not supplied | not supplied | unknown | unknown | unknown |
+| 16894 | not supplied | not supplied | unknown | unknown | unknown |
+| 27306 | not supplied | not supplied | unknown | unknown | unknown |
+
+No other difficulty/profile/fixture was substituted. No newest package was called observed-song proof.
+
+Checked existing service `.tmp` JSON artifacts for the map IDs and local AWS `ops/chart-sweep-2026-12-01-rows.json` (39 records): no matching map-bound producer output. Loose `238a` matches in service artifacts were unrelated 6b55 event-ID suffixes, not map IDs. The assembly Dec1 athlete-score grid report mentions raw 27306, but gives no raw object key or selected Boxing output; it cannot establish these counts.
+
+**Exact required binding before more inspection:** for each map, provide its observed `converted/<chartKey>.json.gz` storage key (or existing local actual exported AEROPKG1 file), package hash, selected Boxing `chartId`, `difficulty`, `prototype.rulesetId`, recipe and `converterVersion`. Automatic play also needs the actual difficulty-switch sequence. Supply observed build/source tuple to distinguish its converter from today's checkout. A matching catalog record supplies `rawChartsKey`, `inputDigest`, `generatorFingerprint`, `converterFingerprint`, `packageSha256`, recipe and converter version. The hash value in the required object key is unknown; map ID alone does not determine it.
+
+Known chart-bucket routing is documented in AWS ops, but converted object names are opaque hashes. Listing them cannot identify which bytes the observed client selected. No S3/API/provider read was attempted without that binding. Stop here rather than scan unrelated data or invoke a GET that resolves/downloads provider input.
+
+## Source execution path (current source only)
+
+Inspected service HEAD `c826a87cee1679590ab46961fac735a82fc7c7fe`; authoring HEAD `d5007521baed89561695f39f349fd82b746b4224`; AWS HEAD `0cfe881eade2161e4c8843e28ebd9f00b234ceaf`. These are **not** claimed observed-build pins. Authoring has a foreign untracked `.beads.gate.lock`; it was untouched.
+
+1. `src/pipeline/generate.js:103–124`: provider audio goes into `compute.run` with stars, seed, BPM override, offset and format. This path was read, never executed. Generated Beat Saber charts pass intake, and charts-only raw bytes are retained at `raw/<intermediate>.zip` (`:126–154`).
+2. `src/pipeline/convert.js:65–91`: `inspectBeatSaverArchive` → `prepareAllStandardSourceMaterials` → **one `executeWorkerConversion` call per Standard difficulty**. Exact converter owner is sibling `aerobeat-web-content-authoring/src/converter.js`, not generator model code or the client. Options preserve source provenance, spawn timing and difficulty. Service passes `modifiers: []`; a supplied converter profile is optional. This normal generation caller passes no converter profile (`generate.js:158–160`).
+3. Authoring `reprocessBoxingChart` (`converter.js:136–188`) selects the row-family recipe and input variant, invokes `generateEvents`, then `colliderChartFor`. The output chart contains `mode`, `difficulty`, `prototype.rulesetId`, provenance hashes and `beats` (`:192–211`).
+4. Service clones the returned package, validates it both bare and with attached audio metadata, and retains `{difficulty, packageId, packageHash, package}` (`convert.js:98–105`). It does not flatten target cells or remove guards in this wrapper.
+5. `generate.js:163–170` adds audio manifest/raw key, trims past-audio overshoots, applies requested musical annotations and stores compressed converted JSON. Catalog binds raw/final keys, hashes, generator/converter fingerprints, recipe and converter version (`:183–206`). These later stages could matter and must be evaluated against the exact artifact; no claim that a source wrapper alone proves final bytes.
+6. README describes consumer audio attachment and full-family export/import. Actual observed final AEROPKG1, importer and native behavior remain outside this producer proof and belong to the independent runtime lane.
+
+Converter cache identity is a hash over sorted authoring `src/*.js` filename+bytes plus package version (`convert.js:32–51`); profile hash is separate. AWS `ops/converter-version` currently says `web-content-authoring@0.1.0+src.105a65b55f8c`. That is a deployment routing pin, **not proof the observed bundle uses today's authoring HEAD or that this source hash has been matched to a Git commit**. Recipe and input digest also bind identity; bsgen version alone is insufficient.
+
+## Creation/omission conditions and height fields
+
+References below are to current authoring `src/converter.js`.
+
+- Source `colorNotes` are grouped by time and same-hand simultaneous notes collapsed. Both hands together become one alternating punch. Only a single up-left/up-right note on low/middle source rows becomes a guard candidate (`:218–239`, `:354–357`). No generic `block` event is authored here: the block-like output is `type: "guard"`.
+- Guards can be converted back to punches after uppercuts or by the 12% share cap (`:279–293`). Event spacing can drop them (`:263`); profile relocation can leave no legal pair (`:564–594`). Repeated-guard replacement/knee conversion are explicit settings, default zero (`:159–163`, `:242–243`). Do not assume those settings applied to the observed package.
+- Emitted guards carry `guardTarget.{leftCell,rightCell,sourcePair,spacing}` plus instantaneous `checkpoint` (`:568`). Current `chooseGuardPair` fixes row 2 and limits profile-applied displacement (`:578–588`). A zero guard count could therefore originate from source candidate absence or later converter decisions; actual source/trace is needed.
+- Body events are `squat`, `weave_left`, `weave_right` from normalized source obstacles. Resolution enforces bounded duration/cooldown; explicit `no_squats`/`no_weaves` modifiers or no reachable safe cell omit them (`:254–258`, `:338–348`). They are not guards. Knees are separate events; current VR variant has no knees (authoring converter history `c5372eb`).
+- Punch wire fields are `type: straight_left/right|hook_left/right|uppercut_left/right`, `spatialTarget.{targetCell,acceptedSubcells,sourceCell,...}`; direction-sensitive types add `entryDirection` (`:327–336`, `:598–600`). Target row is `floor(targetCell / 4)` in the exported top-left grid; do not treat source Beat Saber row or semantic type as the final native height.
+- **Concrete height-flattening condition:** `targetRowFor` balances generated rows (`:688`), but `spatialTarget` forcibly uses `targetRow=0` for **every straight punch** (`:598`). Hooks retain the chosen 0–2 row; uppercuts clamp to 0–1. Therefore varied source or balanced candidate rows do not guarantee varied exported straight heights. This condition is source fact, not yet the cause of this particular run.
+- Source rows choose family (`familyFor`, `:686`); spacing, body windows and spatial feasibility may remove punches (`:263`, `:323–331`). The exported conversion trace records emitted kind/family/hand/target and omission reasons. Count final beats, then use trace/source to explain omissions; do not count candidates as playable events.
+
+## Ranked diagnosis and distinguishing check
+
+1. **Producer composition/target mapping (plausible, unproven for these songs).** Source has explicit straight-height flattening and restrictive guard creation/omission rules. Confirm by counting final selected chart beats and trace outcomes in the exact cached bundle, comparing each punch family against `spatialTarget.targetCell` rows and raw-source guard candidates. If final targets already lack variation/guards, runtime cannot recover authored content.
+2. **Runtime selection/filtering/rendering (unresolved).** If the exact selected final chart contains guards and distinct target rows but they disappear at native scheduling/calibration, producer absence is contradicted. Runtime lane owns this comparison. Different rulesets/difficulties can produce different counts.
+3. **Wrong/stale package or historical converter (unresolved).** Deployment pin and current checkout are not an observed binding. Match catalog key, package hash, converter identity and build before attributing current source conditions to historical output.
+
+## Previous attempts, reproduction and recommendation
+
+No fix attempted. No generation, model/provider request, music download, test execution, cache refresh, browser/hardware or cloud mutation occurred. A `python` inspection command failed because only `python3` exists; the same pure local metadata inspection succeeded using `python3`. No product test failure is claimed.
+
+Minimal reproduction is the reported Quest Boxing daily with the exact build, selected chart/difficulty sequence and setup; missing identity prevents a reliable independent reproduction. The smallest next check is a read of already-cached bytes at the supplied converted key, followed by pure data counts, not a regeneration or framework.
+
+**Recommended owning fix is conditional:** if bound data confirms straight heights were flattened, change the converter's straight target-row rule in private014 and reconvert the same raw cache under a new converter identity. If guards were dropped, change only the demonstrated candidate/omission rule responsible, with explicit intended guard behavior agreed first. If bytes contain both features, leave producer unchanged and fix the losing runtime boundary. No patch is justified solely by this report. Keep stable012 and abandoned013/build40 immutable.
+
+Focused future regression: the exact affected raw difficulty through the owning converter must produce the intended nonzero guards and multiple final target rows, with expected trace reasons and the same native ruleset. Check actual private014 full export/import and native targets afterward. Preserve hand/lane semantics, spacing, body feasibility, closed package validation and historical identity; do not weaken safety checks to force a count. This is a proposal, not a new QA framework or release gate.
+
+## Debugging record
+
+Problem: Winter Nights Boxing content appears absent/flat.
+Observed symptom: C4 reports no blocks or varied punch heights on Quest.
+Root cause: not established; actual selected artifact missing.
+Evidence: current converter has guard filtering and forced straight row0; local inspected artifacts do not bind the four observed selections.
+Failed approaches: none; no fixes attempted.
+Corrective action: obtain exact cached converted key/package/chart binding, then change only demonstrated owning condition in private014.
+Verification test: count exact final guards/body/punch target rows, compare trace/source, then compare native received targets.
+Related components: service convert/generate; authoring converter; selected package/native runtime (separate lane).
+Remaining uncertainty: observed build, recipe, converter commit, package keys/hashes, chart/ruleset/difficulty sequence and all actual counts.
