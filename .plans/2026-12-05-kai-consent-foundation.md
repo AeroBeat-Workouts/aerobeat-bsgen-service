@@ -6,13 +6,15 @@ server-owned pending challenge; approval, refusal, revocation and deletion remai
 C4 RELEASED the park December6 08:46 ET under Derrick's direction: use Kai's real
 TEST parent portal/Family Connect flow rather than an undocumented test setter.
 Use only an AeroBeat-controlled parent inbox, synthetic child inputs and TEST Kai.
-Next check: establish authenticated access to that inbox, then complete genuine
-refuse and approve decisions, fresh-session checks, portal revocation and scoped
-session deletion through the existing manager/raw-client path. No production change.
-Inbox access is not established in this lane. C4 was asked at08:48 for a browser
-or mail-client session for an owned mailbox; no credentials go in chat or docs.
-Until available, prepare the existing local runner without creating challenges or
-sending email. This plan stays ACTIVE; no child release or full provider pass.
+C4 relayed Derrick's09:14 decision: Derrick acts as the test parent and reads the
+owned inbox himself. Agents do not receive inbox credentials or access. Run one
+case at a time with successive approved plus-addresses: first refusal, then a
+separate approval followed by that same portal's revocation and scoped deletion.
+Next check: finish the existing runner's one-case/cleanup correction, create only
+one TEST challenge/email, and tell C4 which alias needs DENY or APPROVE. Wait for
+Derrick's confirmation before an authoritative manager refresh; a human signal
+never substitutes for the actual provider result. No production change or child
+release. Provider acceptance remains partial until the real outcomes are observed.
 All previously approved owned source slices, including .69.14.11, are complete.
 
 Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
@@ -131,9 +133,11 @@ No more investigation chain; await that contract. Sources:
 [Testing walkthrough](https://docs.k-id.com/concepts/testing).
 
 ## Exact resume point
-1. C4 supplies authenticated read/follow-link access to an AeroBeat-controlled
-   inbox. A plus-address on the owned Gmail account is sufficient. No passwords,
-   login links or tokens in shared chat/docs/receipts; do not copy browser credentials.
+1. Under C4's09:14 release, Derrick controls the owned Gmail inbox and acts as the
+   TEST parent. Agents never read that inbox. Use the next approved plus-address,
+   one case at a time, and relay one line to C4 after the actual Kai email is sent:
+   check the named alias and DENY or APPROVE. No passwords, login links, OTPs or
+   tokens in shared chat/docs/receipts; do not copy browser credentials.
 2. Prepare the existing task-only SDK runner for the official parent-email flow,
    the real manager/raw client and existing verified-parent boundary. Reuse the
    existing signed local HTTP test composition for application identity: real
@@ -142,9 +146,10 @@ No more investigation chain; await that contract. Sources:
    This does not prove production Cognito sign-in or installed child-account access.
    No new AWS parent actor or trusted callback parent object is needed. Preserve
    the earlier receipts and the one owned challenge; do not replay a claim token.
-3. With inbox access established, use genuine TEST challenges and their actual
-   Family Connect links: refuse one and approve another. Use the official TEST age
-   verification option only where presented; it is not itself parental consent.
+3. Use genuine TEST challenges and let Derrick follow their actual Family Connect
+   links: refuse the first alias, then approve a new flow on the next alias. He
+   performs the real parent decision; any official TEST age verification is only
+   age verification, not consent. Make no further challenge before that case ends.
 4. Verify authoritative refusal/no child bootstrap, approved/fresh session, genuine
    parent-portal revocation and stale-access rejection. Delete only each addressed
    owned session/embedded consent through the supported client and verify its
