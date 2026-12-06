@@ -102,6 +102,23 @@ kai-sdk-after-origin-update.json, kai-test-lifecycle.json. Only the last holds t
 owned opaque challenge ID. No token/key/DOB/email is stored in these receipts.
 Ops/doc1d5d73c is pushed. The task-only lifecycle driver is not a product framework.
 
+## Bounded frontend alternative check — December6 01:25 ET
+Actual official Verification methods, Testing and April22 Mock Providers changelog
+were read. Mock Providers simulates AGE verification, including trusted-adult age
+verification used inside consent. It does not establish guardian consent or email
+ownership. The full parental-consent walkthrough explicitly asks for an email and
+received Family Connect link; its base remains the legacy host. The installed SDK
+challenge schema exposes no URL/OTP, and email omission is only documented for an
+existing linked-session approver upgrade. New-host handoff and email-free synthetic
+consent remain UNKNOWN. No navigation/API/secret access/edits/new actor occurred.
+All workers/jobs are settled again. Do not turn Mock Adult into fake approval.
+The exact remaining vendor inputs are authentic NEW-host SDK-challenge handoff and
+a supported synthetic guardian/email/explicit-consent procedure under our limits.
+No more investigation chain; await that contract. Sources:
+[Verification methods](https://docs.k-id.com/concepts/verification-methods),
+[April22 changelog](https://docs.k-id.com/changelog/mock-providers-method-ordering-and-coppa-2026),
+[Testing walkthrough](https://docs.k-id.com/concepts/testing).
+
 ## Exact resume point
 C4 supplies the official supported NEW-host TEST base/path/method/auth/body and
 required enablement, OR a documented synthetic frontend procedure requiring no
