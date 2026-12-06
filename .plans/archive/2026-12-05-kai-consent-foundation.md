@@ -1,8 +1,70 @@
 # Kai TEST child-account foundation
 
-## Current decision and next check
-Source and local composition are COMPLETE. Provider testing has only proved a
-server-owned pending challenge; approval, refusal, revocation and deletion remain.
+Status: COMPLETE — approved source/local and real TEST slice, December6,2026.
+Permanent vendor erasure remains the explicitly accepted TEST limitation below;
+this is not a production child-account release or deployment approval.
+
+## Final result and handoff
+Source and the real TEST consent lifecycle are verified: pending, refused,
+approved, fresh and genuine parent withdrawal. Scoped hard deletion is
+**vendor-limited in TEST**: both owned sessions returned400 `FEATURE_DISABLED`,
+and our API correctly stopped access and returned202/deleting. Actual store
+inspection confirmed contact/age/KUID/challenge data removed; each keeps only5
+minimal ownership/session retry records. This is NOT physical vendor erasure.
+Derrick accepted that TEST limit11:26 via C4. Support draft is saved in supplier
+`docs/kai-hard-delete-support-draft.md`; follow-up4uwnw belongs to C4. No message
+was sent to Kai and no paid/dashboard/production setting was changed.
+
+**Final SDK result:** supplier commit `cb7c250ac653772bf06c4140c185d89f97f0eafb`
+is pushed on `review/under13-erasure-cognito`. Shared source config is
+`examples/kai-web-declaration.js`; `examples/kai-test-web.js` mounts the actual
+`KidCoreProvider`. ONE official SDK1.0.0 TEST app run returned HTTP200 from exactly
+one `/fapi/v1/declare` POST, with JSON exactly matching source. Only other POSTs
+were SDK client challenge/attestation. No age gate, parent email or server key;
+browser/server closed normally. Syntax and existing offline bundles also pass.
+This is SDK TEST acceptance, not shipped0.1.4 child UI or production Cognito.
+
+C4 approved multiplayer (existing asynchronous Friends, NOT live rooms),
+in-game-purchases (subscription entitlement, no charge) and custom-username
+(suggestion-selected Friends-visible handle, NOT free-form typing). Ranked
+boards, custom avatar, private direct messages and voice are excluded: current
+Friends are unranked, onboarding uses a fixed avatar, reactions are finite emoji,
+and rooms/voice are future plans. Source inventory child f10d7347 completed;
+its unnecessary broader-permission supplement was stopped after C4 approved
+this exact three-feature scope. No further research or worker work remains.
+
+Exact accepted metadata: public HTTPS www.aerobeat-workouts.com paths
+`/legal/privacy/` and `/legal/terms/` both returned200 with actual legal content;
+`supportEmail` is `aerobeat.workouts@gmail.com`; `iconUrl` is
+`https://www.aerobeat-workouts.com/icon-512.png`. Parent independently verified
+HTTP200/imagePNG,512×512,423754bytes. Separately authorized Website owner published
+the same existing favicon art as PNG; no new art or original favicon change.
+Keep the vendor icon aligned with the website icon. Detailed results are in
+supplier `docs/kai-test-startup-qa.md`; unsent support draft checkpoint597e451.
+
+Native acceptance is owned by Backend2 `session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb`,
+especially `fchaw-provider-test-lifecycle` and `fchaw-sdk-test-declaration`.
+Both pass their explicitly approved TEST scope. The tracker, not this plan, owns
+live counts. Current-build matches are NOT installed-only evidence; Form remains
+separately owned/pending. Production Lambda1wSV is unchanged; NO deployment GO.
+
+**Follow-up:** C4 owns4uwnw for vendor hard-delete availability and retained scoped
+cleanup. Support draft is NOT SENT; no paid/dashboard/production change. Retained
+private receipts/stores must not be discarded as if physically erased. Before a
+future stopped-store replay, the private cleanup-only helper's resume precheck
+must recognize the legitimate minimized stopped binding: it currently expects a
+challenge ID/parent field that normal stop intentionally scrubbed. That helper
+limitation is source-observed, not a failed real retry; server retry tests pass.
+There is no reason to rerun the vendor while FEATURE_DISABLED remains accepted.
+
+Ledger results and C4-authorized ownership cleanup are recorded in Beads. Normal
+worker/Coordinator closes first hit the holder guard; C4 explicitly authorized a
+narrow retired-worker reclaim/override12:08, without changing runtime authority.
+The forward4uwnw blocking dependency was removed and discovered-from preserved.
+All intended source/docs are pushed; private `.tmp` evidence and dependency links
+are intentionally untracked. No unrelated assembly work was changed.
+
+## Lifecycle history (December6)
 C4 RELEASED the park December6 08:46 ET under Derrick's direction: use Kai's real
 TEST parent portal/Family Connect flow rather than an undocumented test setter.
 Use only an AeroBeat-controlled parent inbox, synthetic child inputs and TEST Kai.
@@ -44,6 +106,21 @@ Native provider row now PENDING with real refusal/approved/fresh partial evidenc
 not PASS until revocation/deletion. The historic Node22 c5e208ec artifact predates
 2b856ab and is not a new deployable artifact. Every new case still needs C4 readiness.
 Human words never substitute for provider results. No production change/child release.
+
+**11:05 continuation:** Derrick could not reopen the +kai3 Family Connect context.
+C4 relayed his explicit readiness and requested +kai4 immediately, followed by
+approval and revoke in the SAME open tab. Old +kai3 runner was stopped with
+`STOP`, not a fake revoke confirmation. Its final receipt1796570498431 retains
+actual approved/fresh200 and `freshSessionBindingMatched:true`; normal owned API
+cleanup is being prepared, not claimed complete. Fresh +kai4 official email was
+sent11:08 to the owned +kai4 alias. Derrick approved11:11; C4 relayed that actual
+action. At11:13 authenticated approved/session and fresh checks passed with the
+same private proof, and runner bash1915 reached its real revocation wait. C4
+question564b3a1b gave immediate GO to withdraw ALL product access in that same
+open tab. Human revoke wait remains unlimited (at least15minutes available).
+No new SDK/email/claim for old cleanup; no inbox access. Next: actual same-tab
+human revoke → genuine revoked check and scoped delete; old +kai3 normal cleanup
+is independently being prepared.
 All previously approved owned source slices, including .69.14.11, are complete.
 
 ## Approved-session parser diagnosis (10:08–10:12)
@@ -235,7 +312,7 @@ No more investigation chain; await that contract. Sources:
 [April22 changelog](https://docs.k-id.com/changelog/mock-providers-method-ordering-and-coppa-2026),
 [Testing walkthrough](https://docs.k-id.com/concepts/testing).
 
-## Exact resume point
+## Historical resume instructions (superseded by final handoff)
 1. Under C4's09:14 release, Derrick controls the owned Gmail inbox and acts as the
    TEST parent. Agents never read that inbox. Use the next approved plus-address,
    one case at a time, and relay one line to C4 after the actual Kai email is sent:
@@ -264,12 +341,15 @@ No more investigation chain; await that contract. Sources:
 The01:30 park remains historical. C4's08:46 release supersedes its no-call hold
 only for this controlled-inbox TEST parent lifecycle; it does not widen other scope.
 
-Use native acceptance owned by this session, especially fchaw-country-eligibility,
-fchaw-kai-adapter, fchaw-private-bootstrap, fchaw-local-composition and
-fchaw-provider-test-lifecycle. Source rows pass; the genuine provider row stillFAIL.
-Screenshots N/A for API proof. Percentages come only from that tracker; source and
-installed results remain separate. Form/browser and58h7y login/screens have their
-own owners. Commit/push completed work; do not archive this active provider plan.
+The final handoff at the top supersedes these historical resume steps. Native
+acceptance owned by this Backend2 session retains fchaw-country-eligibility,
+fchaw-kai-adapter, fchaw-private-bootstrap, fchaw-local-composition,
+fchaw-provider-test-lifecycle and fchaw-sdk-test-declaration. The latter two now
+pass the explicitly approved TEST scope, including the accepted vendor limit.
+Screenshots N/A for nonvisual API/configuration proof. Source, historical and
+installed evidence remain separate. Form/browser and58h7y login/screens have
+their own owners. Archive this completed source/TEST plan; do not start another
+SDK, parent challenge or production action from the obsolete instructions above.
 
 ## References
 - Parent: ../aerobeat-web-assembly-lobby-plan/.plans/2026-12-04-under13-accounts-parental-consent.md.
