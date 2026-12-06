@@ -64,6 +64,13 @@ export function createLocalAthleteStore({ root, now = Date.now }) {
       });
     },
     async pendingRemovals() { return Object.values(await load()).filter(a => a.deleting === true).map(a => a.athleteId); },
+    // Read the authoritative athlete file, not consent links: a process may have
+    // stopped after atomic child creation but before the consent-side link write.
+    async managedChildren() {
+      const text = v => typeof v === "string" && v.trim().length > 0;
+      return Object.entries(await load()).filter(([id, a]) => a && (a.kind === undefined || a.kind === "athlete") && !a.deleting && id === a.athleteId && text(a.athleteId) && Array.isArray(a.identities) && a.identities.length > 0 && a.identities.every(text) && text(a.prefs?.childEnrollmentId) && text(a.prefs?.managingParentId))
+        .map(([, a]) => ({ athleteId: a.athleteId, enrollmentId: a.prefs.childEnrollmentId, parentAthleteId: a.prefs.managingParentId }));
+    },
     // Local identities/email lookups live in the account row, not separate aliases;
     // removing this row cannot delete another account's identities or email.
     async remove(id) { await mutate(d => { delete d[id]; }); },

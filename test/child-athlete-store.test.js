@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { suite, test } from "../scripts/run-tests.js";
@@ -65,5 +65,43 @@ test("a deleting child or ordinary row is rejected, not restored to a normal chi
 
 test("invalid binding fails without a file/account write", async () => fixture(async ({ root, athletes }) => {
   for (const [identity, input] of [["", binding], ["cognito:child", {}], ["cognito:child", { ...binding, parentAthleteId: "" }], [null, binding]]) await assert.rejects(() => athletes.createChildByIdentity(identity, input), e => e.code === "invalid_request");
+  await assert.rejects(() => readFile(join(root, "athletes.json")), e => e.code === "ENOENT");
+}));
+
+test("managedChildren finds durable orphan marked athletes without consent links and returns only bindings without writes", async () => fixture(async ({ root, athletes }) => {
+  const orphan = await athletes.createChildByIdentity("cognito:orphan", binding);
+  const otherBinding = { enrollmentId: "other-enrollment", parentAthleteId: "other-parent" };
+  const other = await athletes.createChildByIdentity("cognito:other-child", otherBinding);
+  await athletes.findOrCreateByIdentity("cognito:ordinary", "ordinary@example.test");
+  const deleting = await athletes.createChildByIdentity("cognito:deleting-child", binding);
+  await athletes.prepareRemoval(deleting.athleteId);
+  const file = join(root, "athletes.json"), before = await readFile(file, "utf8");
+  // No consent/social file or :child link exists. A fresh store still finds both.
+  assert.deepEqual(await createLocalAthleteStore({ root }).managedChildren(), [
+    { athleteId: orphan.athleteId, enrollmentId: binding.enrollmentId, parentAthleteId: binding.parentAthleteId },
+    { athleteId: other.athleteId, enrollmentId: otherBinding.enrollmentId, parentAthleteId: otherBinding.parentAthleteId },
+  ]);
+  assert.equal(await readFile(file, "utf8"), before, "enumeration is read-only");
+}));
+
+test("managedChildren excludes aliases, malformed bindings/athletes and deleting rows", async () => fixture(async ({ root, athletes }) => {
+  const good = await athletes.createChildByIdentity("cognito:orphan", binding);
+  const file = join(root, "athletes.json"), rows = JSON.parse(await readFile(file, "utf8"));
+  const variants = [
+    { kind: "identity" }, { kind: "email" }, { kind: false }, { prefs: {} },
+    { prefs: { childEnrollmentId: 3, managingParentId: binding.parentAthleteId } },
+    { prefs: { childEnrollmentId: binding.enrollmentId, managingParentId: " " } },
+    { identities: [] }, { identities: [null] }, { deleting: true },
+  ];
+  variants.forEach((change, i) => { const id = `malformed-${i}`; rows[id] = { ...good, athleteId: id, ...change }; });
+  rows.mismatched = { ...good, athleteId: "different-key" }; rows.nullrow = null;
+  await writeFile(file, JSON.stringify(rows));
+  const before = await readFile(file, "utf8");
+  assert.deepEqual(await athletes.managedChildren(), [{ athleteId: good.athleteId, enrollmentId: binding.enrollmentId, parentAthleteId: binding.parentAthleteId }]);
+  assert.equal(await readFile(file, "utf8"), before);
+}));
+
+test("managedChildren on an empty local store does not create a file", async () => fixture(async ({ root, athletes }) => {
+  assert.deepEqual(await athletes.managedChildren(), []);
   await assert.rejects(() => readFile(join(root, "athletes.json")), e => e.code === "ENOENT");
 }));
