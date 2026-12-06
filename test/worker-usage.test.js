@@ -110,6 +110,10 @@ test("real HTTP guest uncached pick/request/poll/package and legacy admission ha
   const identities = { free: { subject: "free", tier: "free", verified: true }, paid: { subject: "paid", tier: "paid", verified: true } };
   let legacy = false;
   const makeApi = () => createApi({ pipeline,
+    // Actual deployed composition may keep catalogMaps stale for one hour.
+    // Uncached provider intake and its finished package must not depend on it.
+    catalogMaps: async () => [], isKnownPublicSong: async () => false,
+    fetchSongInfo: async () => ({ available: true, nsfw: false }),
     resolveIdentity: async token => identities[token] ?? null,
     usage: { read: forbidden, charge: forbidden },
     ...(!legacy ? { picks: { has: forbidden, add: forbidden, countedToday: forbidden, list: forbidden }, settings: { all: forbidden, set: forbidden } } : {}),
