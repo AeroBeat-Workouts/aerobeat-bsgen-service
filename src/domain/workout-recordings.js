@@ -215,7 +215,7 @@ export function createWorkoutRecordings({ store, media, settings, enqueueFinaliz
           for (const file of candidates) {
             if (file.key !== file.expected) throw new Error("Invalid owned recording reference");
             if (!await media.has(file.key)) continue;
-            const grant = await media.presignGet(file.key, file.mimeType);
+            const grant = await media.presignGet(file.key, file.mimeType, { sourceChunk: file.kind === "recording-chunk" });
             files.push({ kind: file.kind, sessionId: s.id, deviceId, key: file.key, downloadUrl: grant.url, expiresAt: grant.expiresAt, expiresIn: 300 });
           }
         }
