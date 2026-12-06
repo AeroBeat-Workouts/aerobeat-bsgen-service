@@ -70,9 +70,21 @@ checks, not installed/public acceptance. Leaderboards are out of scope.
 
 ## Private-child consent and parent data rights (source/local)
 
-Limited guest enrollment does not create an athlete. A genuine verified parent and
-fresh Kai parental consent are required for atomic private-child creation. Both
-child token paths recheck consent; social, recordings and uploads stay unavailable.
+Limited guest enrollment creates no athlete or vendor challenge. It returns public
+Kai SDK configuration. The official single-use SDK token is exchanged server-side
+by the genuine verified normal parent who owns the enrollment. Only server-claimed
+IDs and a fresh matching parental session authorize private-child creation; client
+callback IDs/status and supplier-email comparison are not authority. A session
+notification reads one stored challenge, never a polling loop. Current age metadata
+and the four real feature booleans are sanitized; raw DOB/token/DTOs are never stored
+or returned. Known fresh age13+ uses the normal route for NEW accounts; an existing
+child is not erased just for a birthday. Both child token paths recheck consent;
+social, rooms, recordings, uploads and paid features stay unavailable.
+
+`createKaiManager` is a pure injected-client factory, cached with each API instance.
+Public config uses the new fAPI base, support `aerobeat.workouts@gmail.com`, and the
+current public icon `https://www.aerobeat-workouts.com/favicon.ico`.
+If the app icon changes, update it everywhere, including Kai.
 Owning parents can review/export/delete or withdraw without the child's bearer.
 Withdrawal stops access before full cleanup; the existing nightly retries failed
 account/provider finalization and authoritative orphan-child cleanup. Pending

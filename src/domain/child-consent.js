@@ -22,7 +22,7 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
     return row;
   }
   async function eraseRecords(id) {
-    for (const suffix of ["", ":parent", ":proof", ":identity", ":stopped", ":reminded"]) await social.del(PK, id + suffix);
+    for (const suffix of ["", ":parent", ":proof", ":claim", ":identity", ":stopped", ":reminded"]) await social.del(PK, id + suffix);
   }
   async function erasePending(id) {
     // An expired pending row can still have a real athlete after an interrupted
@@ -30,7 +30,7 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
     const linked = athletes ? (await links()).filter(r => r.enrollmentId === id) : [];
     if (linked.length) {
       for (const link of linked) await cleanup(link);
-    } else if (athletes && await get(id, ":proof")) {
+    } else if (await get(id, ":proof") || await get(id, ":claim")) {
       await stop(id);
       await eraseCompleted(id);
     } else await eraseRecords(id);
@@ -45,33 +45,64 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
     if (typeof sendNotice !== "function") throw new ServiceError("provider_unavailable", "Parent notice delivery is not configured.");
     await sendNotice({ to: row.parentEmail, enrollmentId: row.enrollmentId, noticeVersion: row.noticeVersion });
   }
+  async function parentUnavailable(a) {
+    const account = athletes ? await athletes.get(a) : undefined;
+    return Boolean(await parentDeletion(a)) || Boolean(athletes && (!account || account.deleting));
+  }
   async function fresh(parent, id) {
     const row = await owned(parent, id);
-    if (await stopped(id) || await parentDeletion(parent.athleteId)) return { row, status: "revoked" };
+    if (await stopped(id) || await parentUnavailable(parent.athleteId)) return { row, status: "revoked" };
     if (await expired(row)) { await erasePending(id); return { row, status: "expired" }; }
-    const proof = await get(id, ":proof");
-    const binding = { ...row.binding, ...(proof ? { status: "approved", sessionId: proof.sessionId, kuid: proof.kuid } : { status: "pending" }) };
-    const grant = await provider.verifyCurrentGrant(binding, { expectedApproverEmail: row.parentEmail });
-    // Never apply a response started before a completed refusal/revocation/expiry.
+    const protocol = await get(id, ":claim"), proof = await get(id, ":proof");
+    // Polling cannot turn a browser callback, pending challenge or unclaimed
+    // enrollment into a grant. Only the server's claimed session is addressable.
+    if (!protocol?.sessionId) return { row, status: "pending" };
+    if (protocol.parentAthleteId !== parent.athleteId || (await get(id, ":parent"))?.athleteId !== parent.athleteId) throw missing();
+    const binding = { ...row.binding, ...protocol, ...(proof?.kuid ? { kuid: proof.kuid } : {}) };
+    const grant = await provider.verifyCurrentGrant(binding, { parentAthleteId: parent.athleteId });
     const latest = await get(id);
-    if (!latest || await stopped(id)) return { row, status: "revoked" };
+    if (!latest || await stopped(id) || await parentUnavailable(parent.athleteId)) return { row, status: "revoked" };
     if (await expired(latest)) { await erasePending(id); return { row, status: "expired" }; }
     if (grant.status === "refused" || grant.status === "revoked") {
-      if (proof || await child(id)) await stop(id);
-      else await erasePending(id);
+      await stop(id);
       return { row, status: grant.status };
     }
     if (grant.status !== "approved") return { row, status: grant.status };
-    if (grant.parentIdentityMatched !== true || !grant.sessionId || !grant.kuid || !grant.scopes?.includes("private-account")) throw new ServiceError("provider_payload", "The verified approver is not bound to this signed-in parent.");
-    // Pin an already authenticated adult ID. Never find or merge accounts by email.
-    await social.putIfAbsent(PK, `${id}:parent`, { athleteId: parent.athleteId });
-    if ((await get(id, ":parent"))?.athleteId !== parent.athleteId) throw missing();
-    const recorded = { sessionId: grant.sessionId, kuid: grant.kuid, verifiedAt: new Date(now()).toISOString(), method: "CHALLENGE_PARENTAL_CONSENT", scopes: ["private-account"] };
+    if (grant.parentIdentityMatched !== true || grant.sessionId !== protocol.sessionId || !grant.kuid || grant.jurisdiction !== row.binding.jurisdiction || !grant.scopes?.includes("private-account")) throw new ServiceError("provider_payload", "A matching current claimed parental session is required.");
+    const recorded = { sessionId: grant.sessionId, kuid: grant.kuid, verifiedAt: new Date(now()).toISOString(), method: "SDK_CLAIM_PARENTAL_CONSENT", scopes: ["private-account"] };
     await social.putIfAbsent(PK, `${id}:proof`, recorded);
     const pinned = await get(id, ":proof");
-    if (pinned.sessionId !== grant.sessionId || pinned.kuid !== grant.kuid) throw new ServiceError("input_stale", "The consent session changed.");
-    if (await stopped(id) || !(await get(id))) return { row, status: "revoked" };
-    return { row, status: "approved" };
+    if (pinned?.sessionId !== grant.sessionId || pinned?.kuid !== grant.kuid) throw new ServiceError("input_stale", "The consent session changed.");
+    if (await stopped(id) || !(await get(id)) || await parentUnavailable(parent.athleteId)) return { row, status: "revoked" };
+    return { row, status: "approved", current: {
+      ...(Number.isInteger(grant.ageYears) ? { ageYears: grant.ageYears } : {}),
+      ...(grant.ageCategory ? { ageCategory: grant.ageCategory } : {}),
+      ...(grant.ageStatus ? { ageStatus: grant.ageStatus } : {}),
+      permissions: grant.permissions,
+    } };
+  }
+  async function acceptClaimResult(parent, row, response) {
+    const id = row.enrollmentId, prior = await get(id, ":claim");
+    const source = response?.binding;
+    if (!["approved", "pending", "refused"].includes(response?.status) || !source || source.jurisdiction !== row.binding.jurisdiction || source.parentAthleteId !== parent.athleteId || (response.status === "approved" && !source.sessionId)) throw new ServiceError("provider_payload", "Invalid claimed Kai result.");
+    for (const key of ["sessionId", "challengeId"]) if (prior?.[key] && source[key] !== prior[key]) throw new ServiceError("input_stale", "The claimed session cannot be replaced.");
+    const proof = await get(id, ":proof");
+    if (proof?.sessionId && source.sessionId && proof.sessionId !== source.sessionId) throw new ServiceError("input_stale", "The consent session cannot be replaced.");
+    // Persist only authoritative IDs, never the SDK token or a raw vendor object.
+    await social.put(PK, `${id}:claim`, { parentAthleteId: parent.athleteId, jurisdiction: source.jurisdiction,
+      ...(source.challengeId ? { challengeId: source.challengeId } : {}), ...(source.sessionId ? { sessionId: source.sessionId } : {}) });
+    const latest = await get(id), wasStopped = await stopped(id);
+    const isExpired = latest ? await expired(latest) : Date.parse(row.expiresAt) <= now();
+    if (!latest || wasStopped || isExpired || await parentUnavailable(parent.athleteId) || response.status === "refused") {
+      await stop(id);
+      let deletionPending = false;
+      try { await erasePending(id); } catch { deletionPending = true; }
+      return { ...view(row, response.status === "refused" ? "refused" : isExpired ? "expired" : "revoked"), ...(deletionPending ? { deletionPending: true } : {}) };
+    }
+    return publicState(await fresh(parent, id));
+  }
+  function publicState(state) {
+    return { ...view(state.row, state.status), ...(state.current ? { current: state.current } : {}), ...(state.status === "pending" ? { publicConfiguration: provider.publicConfiguration } : {}) };
   }
   const parentDeletion = a => social.get(PK, `deleting-parent#${a}`);
   async function links() {
@@ -88,16 +119,21 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
     await social.putIfAbsent(PK, `${id}:stopped`, { at: new Date(now()).toISOString() });
     const row = await get(id);
     if (row) await social.put(PK, id, { enrollmentId: id, country: row.country, noticeVersion: row.noticeVersion, expiresAt: row.expiresAt });
-    const proof = await get(id, ":proof");
+    const proof = await get(id, ":proof"), protocol = await get(id, ":claim");
     if (proof) await social.put(PK, `${id}:proof`, { sessionId: proof.sessionId });
+    if (protocol?.sessionId) await social.put(PK, `${id}:claim`, { sessionId: protocol.sessionId });
+    // Do not delete a pending exchange/status record from a stale snapshot: its
+    // in-flight response may be about to publish the only erasable session ID.
     await social.del(PK, `${id}:identity`);
     await social.del(PK, `${id}:reminded`);
   }
   async function eraseCompleted(id) {
-    const proof = await get(id, ":proof"), state = await stopped(id);
-    if (proof && !state?.providerSessionErasedAt) {
+    const proof = await get(id, ":proof"), protocol = await get(id, ":claim"), state = await stopped(id);
+    if (protocol?.inFlight) throw new ServiceError("provider_unavailable", "A Kai response is still pending; cleanup will retry without restoring access.");
+    const sessionId = proof?.sessionId ?? protocol?.sessionId;
+    if (sessionId && !state?.providerSessionErasedAt) {
       if (typeof eraseProviderData !== "function") throw new ServiceError("provider_unavailable", "Provider session erasure requires authorized configuration.");
-      const result = await eraseProviderData(proof);
+      const result = await eraseProviderData({ sessionId });
       if (result?.deleted !== true) throw new ServiceError("provider_unavailable", "Provider session erasure is not confirmed.");
       await social.put(PK, `${id}:stopped`, { ...state, providerSessionErasedAt: new Date(now()).toISOString() });
     }
@@ -191,17 +227,17 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
       if (eligibility.consentRequirement === "parent_and_child" && childAgreement !== true) throw new ServiceError("invalid_request", "The child's agreement is also required for this country.");
       const jurisdiction = country === "CA" && applicableCanadianProvince ? `CA-${applicableCanadianProvince}` : country;
       const request = await provider.createConsentRequest({ jurisdiction, age: ageYears });
-      if (request.status !== "pending" || !request.binding?.challengeId || request.binding.jurisdiction !== jurisdiction || !request.verificationUrl) throw new ServiceError("provider_payload", "Hosted parental verification is not configured.");
+      if (request.status !== "pending" || request.binding?.jurisdiction !== jurisdiction || !request.publicConfiguration) throw new ServiceError("provider_payload", "Kai SDK configuration is not available.");
       const row = { enrollmentId: newId(), parentEmail, country,
         eligibility: { managedChild: true, consentRequirement: eligibility.consentRequirement, ruleVersion: eligibility.ruleVersion },
         noticeVersion, ...(childAgreement ? { childAgreement: true } : {}), expiresAt: new Date(now() + WEEK).toISOString(),
-        binding: { challengeId: request.binding.challengeId, jurisdiction }, verificationUrl: request.verificationUrl };
+        binding: { jurisdiction } };
       if (!(await social.putIfAbsent(PK, row.enrollmentId, row))) throw new ServiceError("internal", "Enrollment creation failed.");
       try { await deliver(row); } catch (cause) {
         await erasePending(row.enrollmentId);
         const error = new ServiceError("provider_unavailable", "The parent notice could not be delivered; please retry."); error.cause = cause; throw error;
       }
-      return view(row, "pending");
+      return { ...view(row, "pending"), publicConfiguration: request.publicConfiguration };
     },
     async peek(id) {
       const row = await get(id);
@@ -213,7 +249,7 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
     },
     async cancel(id) {
       if (!(await get(id))) throw missing();
-      if (await get(id, ":proof") || await child(id)) throw new ServiceError("forbidden_tier", "An approved account requires its authenticated parent to withdraw consent.");
+      if (await get(id, ":proof") || await get(id, ":claim") || await child(id)) throw new ServiceError("forbidden_tier", "A claimed enrollment requires its authenticated parent to withdraw consent.");
       await social.putIfAbsent(PK, `${id}:stopped`, { at: new Date(now()).toISOString() });
       await erasePending(id);
       return { cancelled: true };
@@ -225,19 +261,64 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
       await deliver(row);
       return { reminderSent: true };
     },
+    async claim(parent, id, claimToken) {
+      const row = await owned(parent, id);
+      if (await stopped(id) || await parentUnavailable(parent.athleteId)) return view(row, "revoked");
+      if (await expired(row)) { await erasePending(id); return view(row, "expired"); }
+      if (typeof claimToken !== "string" || !claimToken.trim()) throw new ServiceError("invalid_request", "An SDK claim token is required.");
+      if (await get(id, ":proof") || await child(id)) throw new ServiceError("input_stale", "This enrollment already has a bound consent session.");
+      // The parent is authenticated by the API, not by a browser callback or
+      // supplier email comparison. Pin that immutable ID before exchanging tokens.
+      await social.putIfAbsent(PK, `${id}:parent`, { athleteId: parent.athleteId });
+      if ((await get(id, ":parent"))?.athleteId !== parent.athleteId) throw missing();
+      const binding = { jurisdiction: row.binding.jurisdiction, parentAthleteId: parent.athleteId };
+      if (!(await social.putIfAbsent(PK, `${id}:claim`, { ...binding, inFlight: true }))) throw new ServiceError("input_stale", "This enrollment has already started a claim exchange.");
+      if (await stopped(id) || !(await get(id)) || await parentUnavailable(parent.athleteId)) {
+        await social.del(PK, `${id}:claim`);
+        await stop(id); await erasePending(id); return view(row, "revoked");
+      }
+      let result;
+      try { result = await provider.claim(binding, claimToken, { parentAthleteId: parent.athleteId }); }
+      catch (error) {
+        // A rejected/expired/reused token can be replaced by a new SDK token, but
+        // no token or error DTO becomes durable state. No automatic exchange retry.
+        if (!(await get(id, ":claim"))?.sessionId && !(await get(id, ":claim"))?.challengeId) await social.del(PK, `${id}:claim`);
+        throw error;
+      }
+      return acceptClaimResult(parent, row, result);
+    },
+    async onSession(parent, id) {
+      const row = await owned(parent, id);
+      if (await stopped(id) || await parentUnavailable(parent.athleteId)) return view(row, "revoked");
+      if (await expired(row)) { await erasePending(id); return view(row, "expired"); }
+      const binding = await get(id, ":claim");
+      if (!binding || binding.parentAthleteId !== parent.athleteId || (!binding.challengeId && !binding.sessionId)) throw new ServiceError("authorization_pending", "Exchange the SDK claim token first.");
+      if (binding.inFlight) throw new ServiceError("input_stale", "A Kai response is already pending.");
+      if (!binding.sessionId) await social.put(PK, `${id}:claim`, { ...binding, inFlight: true });
+      let result;
+      try { result = await provider.onSession(binding, { parentAthleteId: parent.athleteId }); }
+      catch (error) {
+        const current = await get(id, ":claim");
+        if (current?.inFlight && !current.sessionId) await social.put(PK, `${id}:claim`, binding);
+        throw error;
+      }
+      return acceptClaimResult(parent, row, result);
+    },
     async poll(parent, id) {
-      const state = await fresh(parent, id);
-      return { ...view(state.row, state.status), ...(state.status === "pending" ? { verificationUrl: state.row.verificationUrl } : {}) };
+      return publicState(await fresh(parent, id));
     },
     async bootstrap(parent, id, verifiedIdentity) {
       const state = await fresh(parent, id);
       if (state.status !== "approved") throw new ServiceError("authorization_pending", "Current parental consent is required before creating a child account.", { status: state.status });
       if (!verifiedIdentity?.identity) throw new ServiceError("unauthenticated", "Verify the child's sign-in before linking it.");
+      if (!(await child(id)) && state.current?.ageYears >= 13) throw new ServiceError("age_required", "Use the normal account flow for a new age-13-or-older account.", { accountRoute: "existing_account_flow" });
       await social.putIfAbsent(PK, `${id}:identity`, { identity: verifiedIdentity.identity });
       if ((await get(id, ":identity"))?.identity !== verifiedIdentity.identity) throw new ServiceError("input_stale", "This consent is already bound to another child.");
       const existing = await child(id);
       if (existing) return { childAthleteId: existing.athleteId, scopes: ["private-account"] };
-      if ((await fresh(parent, id)).status !== "approved") throw new ServiceError("authorization_pending", "Consent is no longer current.");
+      const current = await fresh(parent, id);
+      if (current.status !== "approved") throw new ServiceError("authorization_pending", "Consent is no longer current.");
+      if (current.current?.ageYears >= 13) throw new ServiceError("age_required", "Use the normal account flow for a new age-13-or-older account.", { accountRoute: "existing_account_flow" });
       const result = await bootstrapChild({ verifiedIdentity, enrollmentId: id, parentAthleteId: parent.athleteId, country: state.row.country });
       if (!result?.athleteId || result.athleteId === parent.athleteId) throw new ServiceError("internal", "A separate private child identity is required.");
       await social.putIfAbsent(PK, `${id}:child`, { athleteId: result.athleteId, parentAthleteId: parent.athleteId });
@@ -253,7 +334,7 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
       return (await fresh({ athleteId: parentAthleteId, email: row.parentEmail, emailVerified: true }, id)).status === "approved";
     },
     async revoke(parent, id) {
-      const row = await owned(parent, id), proof = await get(id, ":proof");
+      const row = await owned(parent, id), sessionId = (await get(id, ":proof"))?.sessionId ?? (await get(id, ":claim"))?.sessionId;
       await stop(id);
       if (!athletes) {
         if (!(await child(id))) await erasePending(id);
@@ -262,9 +343,9 @@ export function createChildConsent({ social, provider, bootstrapChild, sendNotic
       try {
         const link = (await links()).find(r => r.enrollmentId === id);
         if (link) await cleanup(link);
-        else if (proof) await eraseCompleted(id);
+        else if (sessionId) await eraseCompleted(id);
         else await erasePending(id);
-        return { ...view(row, "deleted"), deleted: true, providerErasureScope: proof ? "session-and-embedded-consent" : "no-attested-session" };
+        return { ...view(row, "deleted"), deleted: true, providerErasureScope: sessionId ? "session-and-embedded-consent" : "no-attested-session" };
       } catch {
         return { ...view(row, "deleting"), deleted: false, deletionPending: true };
       }

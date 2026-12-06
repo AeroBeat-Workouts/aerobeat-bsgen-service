@@ -18,7 +18,9 @@ function apiHarness(overrides = {}) {
   const childConsent = {
     async start(body) { calls.push(["start", body]); return { enrollmentId: "e", status: "pending" }; },
     async peek(id) { calls.push(["peek", id]); return { enrollmentId: id, status: "pending", maskedParentEmail: "p***@example.test" }; },
-    async poll(p, id) { calls.push(["poll", p, id]); return { enrollmentId: id, status: "pending", verificationUrl: "https://kai.example.test/hosted" }; },
+    async poll(p, id) { calls.push(["poll", p, id]); return { enrollmentId: id, status: "pending", publicConfiguration: { sdkBaseUrl: "https://kai-api.test.k-id.com/fapi/v1" } }; },
+    async claim(p, id, token) { calls.push(["claim", p, id, token]); return { status: "pending" }; },
+    async onSession(p, id) { calls.push(["onSession", p, id]); return { status: "pending" }; },
     async bootstrap(p, id, who) { calls.push(["bootstrap", p, id, who]); throw new ServiceError("authorization_pending", "Consent is pending"); },
     async revoke(p, id) { calls.push(["revoke", p, id]); return { status: "revoked" }; },
   };
@@ -35,7 +37,7 @@ test("guest enrollment starts limited pending data without resolving identity or
   assert.deepEqual(r.body, { enrollmentId: "e", status: "pending" });
   assert.deepEqual(calls, [["start", { ...startBody, childAgreement: undefined, applicableCanadianProvince: undefined }]]);
 });
-test("guest peek is limited; authenticated parent polls with server context and hosted URL", async () => {
+test("guest peek is limited; authenticated parent polls with server context and public SDK configuration", async () => {
   const { api, calls } = apiHarness();
   const guest = await request(api, "GET", `${base}/e`);
   assert.equal(guest.status, 200);
@@ -43,7 +45,8 @@ test("guest peek is limited; authenticated parent polls with server context and 
   assert.equal(guest.headers["cache-control"], "private, no-store");
   const signed = await request(api, "GET", `${base}/e`, "parent");
   assert.equal(signed.status, 200);
-  assert.equal(signed.body.verificationUrl, "https://kai.example.test/hosted");
+  assert.equal(signed.body.verificationUrl, undefined);
+  assert.equal(signed.body.publicConfiguration.sdkBaseUrl, "https://kai-api.test.k-id.com/fapi/v1");
   assert.deepEqual(calls, [["peek", "e"], ["poll", parentContext, "e"]]);
   assert.equal((await request(api, "GET", `${base}/e`, "invalid")).status, 401);
 });

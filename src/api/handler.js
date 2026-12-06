@@ -170,6 +170,16 @@ function normalizeMapId(r) {
         const profile = friends ? await friends.get(me.subject) : null;
         if (["teen", "under13"].includes(profile?.ageBand)) throw new ServiceError("forbidden_tier", "A parent sign-in is required.");
         const parent = { athleteId: me.subject, email: me.verifiedEmail, emailVerified: true };
+        if (parts.length === 5 && parts[4] === "claim" && request.method === "POST") {
+          const claimToken = /** @type {any} */ (request.body)?.claimToken;
+          const result = await childConsent.claim(parent, id, claimToken);
+          return response(result, result.deletionPending ? 202 : 200);
+        }
+        // SDK session/challenge IDs and status in this body are never authority.
+        if (parts.length === 5 && parts[4] === "session" && request.method === "POST") {
+          const result = await childConsent.onSession(parent, id);
+          return response(result, result.deletionPending ? 202 : 200);
+        }
         if (parts.length === 3 && request.method === "GET") return response(await childConsent.list(parent));
         if (parts.length === 5 && parts[4] === "account" && request.method === "GET") return response(await childConsent.review(parent, id));
         if (parts.length === 5 && parts[4] === "data" && request.method === "GET") return response(await childConsent.export(parent, id));

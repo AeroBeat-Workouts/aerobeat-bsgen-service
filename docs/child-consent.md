@@ -1,145 +1,177 @@
 # Private-child consent and parent data rights — source/local
 
-This source supports private-child consent, parent rights and resumable cleanup.
-It is not authorization to enable real child accounts, provision a provider account
-or deploy these changes. The paired production API and frozen 0.1.4 artifact are
-separate from this source/local slice. A genuine authorized Kai lifecycle and the
-no-child-email Cognito provisioning/configuration check remain separate work.
+This source implements the official Kai claim flow, private-child consent, parent
+rights and resumable cleanup. It does not authorize real child accounts, signup or
+production deployment. The paired production API and frozen 0.1.4 artifact remain
+separate. Genuine Kai TEST verification and no-child-email Cognito provisioning
+are separate acceptance work; offline tests do not prove either.
 
-## Consent and private accounts
+## Official SDK claim and authenticated ownership
 
-`createChildConsent` uses the existing SocialStore and AthleteStore. A pending
-request is not an athlete or child login. `start` accepts transient completed age,
-confirmed residence, parent contact and the current notice version. It stores no
-birthdate, child email, identity token or workout data. Unsupported under13 markets
-remain guests. Country rules and capacity caveats are in `child-eligibility.md`.
+**Decision:** C4 explicitly approved replacing supplier approver-email comparison
+on December5,2026. The binding is the official single-use SDK token exchanged by
+the server, plus a genuine authenticated, verified normal AeroBeat parent who owns
+the pending enrollment. Kai performs parent verification. Comparing a supplier's
+optional email response is not an additional gate or a substitute for this claim.
+No accounts are found, merged or transferred by email, and browser callbacks cannot
+supply authoritative provider IDs or a successful status.
 
-The pending row contains an opaque ID, parent contact, country/derived eligibility,
-notice version, seven-day expiry and provider challenge/link. Initial direct notice
-uses the existing email sender. Failed delivery does not claim success and removes
-the local undelivered contact. At most one additional reminder is allowed. Guest
-recovery masks the contact and never returns provider credentials or account IDs.
-After withdrawal, contact is absent and recovery returns status without a destination.
+`createKaiManager({client, appIconUrl?, now?})` is framework-neutral. It uses only an
+injected raw server client, with no supplier import, browser globals or environment
+lookup. Composition caches one manager alongside the API instance. Its methods are:
 
-A normal, currently authenticated parent needs a verified email matching the
-pending contact. That routes the request; it does not prove consent. The Kai adapter
-must separately verify the parental challenge, a fresh matching active session,
-configured private permissions and the actual approving adult's attested email.
-Only then is the authenticated parent ID pinned. Accounts are never looked up,
-merged or transferred by email. That parent's later email change cannot transfer
-the relationship to another account with the old address.
+- `publicConfiguration`: secret-free SDK configuration with the client's fAPI base,
+  AeroBeat name/icon, support `aerobeat.workouts@gmail.com`, and four actual features.
+- `createConsentRequest({jurisdiction,age})`: returns local pending configuration;
+  it creates no vendor challenge/session and calls no age-gate helper.
+- `claim(binding,claimToken,{parentAthleteId})`: exchanges the SDK's single-use,
+  ten-minute token once and returns sanitized `{status,binding}`. Invalid/reused
+  tokens fail; there is no automatic redemption retry or token storage.
+- `onSession(binding,{parentAthleteId})`: reads only a previously server-claimed
+  challenge, once per signal. It ignores callback session/challenge IDs and never
+  loops. Once a session is bound it does not poll the challenge again.
+- `verifyCurrentGrant(binding,{parentAthleteId})`: reads the current session only.
+  It requires matching ACTIVE status, session, jurisdiction and pinned KUID, plus
+  `hasApproverEmail === true` as Kai's parental-consent signal. A generic age-only
+  session is insufficient; no approving email is compared, stored or returned.
+- `deleteConsentData(binding)`: confirms only the addressed product session and
+  embedded consent, and only when the client's deletion result is literally true.
 
-Only a server-verified child identity can reach `bootstrap`. After fresh consent,
-`createChildByIdentity` atomically creates the athlete and identity binding, with
-protected enrollment/parent prefs and capture disabled. No intermediate ordinary
-child account is created. Conflicting or deleting identities are not reused.
-A child needs no email in the AeroBeat athlete record; this does not establish
-actual Cognito username/alias/required-attribute compatibility.
+The four vendor features are `multiplayer`, `leaderboard-and-rankings`,
+`in-game-purchases`, and `custom-username`. Responses expose their current boolean
+values, optional age category/status and exact age only when genuine optional
+vendor evidence supports it. A valid birthdate may be used transiently to calculate
+current age; raw birthdates, tokens and vendor objects are never persisted or
+returned. Missing optional age metadata stays missing. `private-account` is an
+AeroBeat-local scope, not a made-up vendor permission. These feature flags do not
+unlock under13 social, rooms, voice, recordings, uploads or paid routes.
 
-Both ordinary and device child-token paths consult the same current-consent guard.
-Missing consent, stopped consent, provider errors and current permission denial do
-not mean approved. Social, rooms, voice, ghosts, uploads and recordings remain
-unavailable. Browser `parentApproved` and provider callback claims have no authority.
-An in-flight first bootstrap that finishes after withdrawal, pending expiry or
-parent deletion is denied and left discoverable for full cleanup, not admitted.
+The configured raw client uses the approved `kai-api.test.k-id.com` server/fAPI
+hosts. There is no obsolete-host fallback, secret in public SDK config, new UI,
+framework, server age-gate helper or alternate authentication system.
 
-## Parent review and deletion
+## Limited pending enrollment and state
 
-Parent rights use the immutable parent ID and a genuine current normal sign-in,
-not a child bearer, device-only parent identity, matching mailbox or generic admin
-token. The private relationship and actual athlete prefs are checked before data
-access. Parent B cannot review, export, retain or remove parent A's child.
+`createChildConsent` uses the existing SocialStore and AthleteStore. `start` accepts
+transient completed age, confirmed residence, parent contact and current notice
+version. It stores only an opaque enrollment ID, parent contact, country/derived
+eligibility and jurisdiction, notice version and seven-day expiry. It returns public
+SDK config, not a hosted server verification URL. No athlete, child email, raw
+birthdate, token, vendor challenge or workout history is created during start.
+Unsupported under13 markets remain guests; see `child-eligibility.md`.
 
-Review/export/deletion do not require a fresh gameplay grant after withdrawal.
-An authenticated owning parent can still inspect or export a remaining account
-while cleanup is failing. Exports reuse the actual account-data inventory and
-fresh private-file manifest, not a separately maintained copy. Once the athlete is
-gone but provider finalization remains, review reports `deletionPending` and export
-returns no account data. Completed relationships are erased rather than archived.
+Direct notice uses the existing sender. Failed delivery does not claim success and
+removes local undelivered contact. At most one extra reminder is allowed. Guest
+recovery masks contact and never returns provider credentials or account IDs.
 
-Withdrawal first durably stops authorization. It removes contact, hosted URL and
-raw child-identity binding before attempting downstream cleanup. Remaining consent
-proof is minimized to the product session ID needed for scoped provider erasure,
-with parent/child ownership links and retry status. A store/provider failure cannot
-turn the stopped grant back on. Full account cleanup then uses the existing
-account-data and identity-removal helpers; self-child deletion and parent deletion
-use the same before/after hooks. Parent deletion stops every linked child before
-attempting any child's potentially failing cleanup.
+A genuine verified normal parent's current email routes an unclaimed request to
+its owner. The first claim attempt pins that authenticated parent ID immutably;
+a later email match cannot replace it, even after an invalid SDK token. The same
+owner can subsequently use a changed currently verified email. Device-only, child,
+unverified and generic admin-token principals cannot perform parent operations.
 
-`deleted:true` requires the athlete to be absent and any stored provider session
-to have a confirmed deletion result. A returned `deleted:false`, unavailable seam
-or thrown error is not confirmation. Rights routes return HTTP202 with
-`deletionPending:true` while cleanup remains. The existing nightly retries without
-needing the deleted child's credentials. A saved successful provider confirmation
-prevents unnecessary repeats while remaining local records are erased.
+A private `:claim` record stores only the pinned parent ID, jurisdiction and
+server-derived challenge/session IDs. An `inFlight` flag prevents withdrawal or
+nightly cleanup from erasing an outstanding exchange/status read before it can
+publish a late session ID. It is protocol state in the existing store, not a new
+queue or proof archive. Invalid/reused-token failures clear the unbound exchange
+so the same parent can supply a new SDK token; they never transfer ownership.
 
-## Finite retention and retry
+Only a server-derived PASS session followed by fresh parental consent can reach
+`bootstrap`. The store's atomic `createChildByIdentity` creates both athlete and
+identity binding with protected enrollment/parent prefs and capture disabled.
+Conflicting/deleting identities are not reused. Known fresh age13+ rejects a NEW
+managed-child bootstrap and returns the existing normal account route. A birthday
+does not erase an existing athlete or silently enable independent/social features.
+Actual no-child-email Cognito configuration remains separately owned work.
 
-- Unapproved pending contact/link data expires after seven days. Physical removal
-  occurs on the existing nightly job or an expired-request read, not a new timer.
-- Active private-child relationships are not deleted merely because their original
-  pending deadline passed. Current consent is still rechecked for access.
-- After 365 days without account creation, actual activity or an authenticated
-  retention confirmation, the existing sender issues an inactivity notice. Disposal
-  follows a further 30-day opportunity. Recent activity or current-consent `retain`
-  cancels that deadline. No notice is treated as delivered if sending fails.
-- A stopped session with no athlete retries immediately on the next nightly run;
-  it does not wait for the original seven-day pending deadline.
-- Authoritative `athletes.managedChildren()` inventory recovers a crash between
-  atomic athlete creation and consent linkage. Orphan/expired inconsistent records
-  receive full real cleanup, not merely consent-row deletion.
-- After actual cleanup and confirmed scoped provider deletion, local contact,
-  provider proof, relationship and retry records are removed. Interrupted metadata
-  erasure is also retried. There is no indefinite archive of completed child proof.
+Both ordinary and device child tokens consult the same current-consent guard.
+Unclaimed/pending data, missing sessions, stopped consent, provider errors and
+client `parentApproved`/callback status never authorize an account. In-flight
+claim, challenge and bootstrap results after withdrawal, expiry or parent deletion
+cannot restore contact, ownership authority or an athlete grant. A late known
+session is retained minimally until scoped erasure is confirmed.
 
-An unresolved provider result retains only retry/ownership information until it
-can be resolved; the job reports failures and counts stopped work older than
-30 days as overdue. If a provider deletion succeeds but its local confirmation
-cannot be saved, manual provider resolution may be needed: a later missing-session
-response is not retroactively treated as proof of physical erasure. These are
-cross-store operations, not a transaction spanning providers or concurrent clients.
+## Parent review, withdrawal and deletion
 
-The Kai adapter's confirmed scope is **the addressed product session and its
-embedded consent only**. Standalone pending challenges, the KUID profile, adult
-accounts, other products, provider logs and backups are not guaranteed erased.
-Unapproved pending expiry removes local contact without falsely claiming challenge
-erasure. No raw ID, card or selfie data is copied into this service.
+Parent review/export/delete/retain use the immutable parent ID and a genuine
+current normal sign-in, never a child bearer or matching mailbox. Actual protected
+athlete prefs and the private relationship are checked. Parent B cannot use A's
+relationship. Review/export/deletion remain usable after withdrawal without a
+fresh gameplay grant. Export reuses the real account-data inventory and private
+file manifest, not another separately maintained copy.
 
-Full account cleanup retains the existing disclosed copyright, financial and SMS
-exceptions. Existing private file grants can remain usable for up to one hour;
-already downloaded material and backups cannot be recalled by this domain. See
-`account-data.md` for that contract, billing and failure boundaries.
+Withdrawal durably stops authorization before any cleanup. It removes contact and
+raw child identity, minimizes session proof to `{sessionId}`, then invokes existing
+account-data and identity-removal hooks. Parent deletion stops every child before
+attempting possibly failing cleanup. Child self-deletion uses the same hooks.
+Absent athletes with remaining provider work report `deletionPending`; their
+export returns no account data. A stopped relationship cannot be reapproved.
+
+Only absent athlete data plus confirmed scoped session deletion permits
+`deleted:true`. False/missing provider results or errors remain pending. Parent
+rights and late claim/session routes return HTTP202 when deletion is pending.
+Outstanding protocol responses are also pending work, not successful erasure.
+The existing nightly retries without child credentials; saved successful provider
+confirmation avoids unnecessary repeats while remaining local metadata is erased.
+
+## Retention and honest erasure limits
+
+- Unapproved pending contact expires after seven days, on the existing nightly or
+  an expired read. There is no new timer. Pending retry metadata may remain after
+  contact removal when an exchange or session erasure is unresolved.
+- An active child's original pending deadline is not its account lifetime.
+- After 365 days without creation, actual activity or authenticated retention
+  confirmation, send an inactivity notice. Allow another30 days before actual
+  disposal. Recent activity or current-consent `retain` cancels the deadline.
+- Stopped sessions retry on the next nightly, not after the pending TTL. The
+  authoritative `managedChildren()` inventory finds interrupted/late bootstrap
+  athletes. Invalid orphan records get full real cleanup, not consent-only deletion.
+- Completed contact, session proof, relationships and retry state are removed,
+  including interrupted metadata erasure. There is no completed-proof archive.
+
+Unresolved work keeps minimal retry information; failures and stopped work older
+than30 days are reported. A process lost during a claim exchange can leave its
+outcome unknown. A provider deletion whose confirmation cannot be saved can require
+manual resolution: a later missing session is not proof of physical erasure.
+These cross-store/provider operations are not one distributed transaction.
+
+Confirmed Kai erasure covers **the addressed product session and embedded consent
+only**. Standalone pending challenges, KUID profiles, adult accounts, other products,
+logs and backups are not guaranteed erased. Challenge-only expiry/refusal removes
+local contact without falsely claiming unsupported challenge deletion. This service
+never copies raw ID, card or selfie data. Existing copyright/financial/SMS retention,
+backups and up-to-one-hour private-file grants remain disclosed in `account-data.md`.
 
 ## API contract
 
-All responses are private/no-store. Enrollment IDs cannot contain private key
-suffixes such as `:parent` or `:proof`.
+All responses are private/no-store. Public enrollment IDs cannot contain private
+key suffixes such as `:parent`, `:proof` or `:claim`.
 
 | Route under `/v1/parental-consent/enrollments` | Behavior |
 | --- | --- |
-| Guest `POST /` | Start limited pending enrollment. |
+| Guest `POST /` | Start limited enrollment; return public SDK config. |
 | Guest `GET /:id` | Limited masked/status recovery. |
 | Guest `POST /:id/remind` | At most one additional notice. |
-| Guest `DELETE /:id` | Cancel unapproved pending only. |
+| Guest `DELETE /:id` | Cancel unclaimed pending only. |
+| Parent `POST /:id/claim` | Body `{claimToken}` only; exchange at server, pin authoritative IDs. |
+| Parent `POST /:id/session` | Ignore body IDs/status; one stored-challenge read, then current session. |
+| Parent `GET /:id` | Current claimed session only; pending does not poll a challenge. |
+| Parent `POST /:id/bootstrap` | Server-verify child token; require fresh consent before private creation. |
 | Parent `GET /` | List its managed-child relationships. |
-| Parent `GET /:id` | Poll current consent; hosted link only while pending. |
-| Parent `POST /:id/bootstrap` | Verify supplied child token at the server, then bootstrap privately. |
 | Parent `GET /:id/account` | Review relationship and cleanup status. |
-| Parent `GET /:id/data` | Export the remaining child's real account-data inventory. |
-| Parent `DELETE /:id/account` or `POST /:id/revoke` | Stop access and attempt full cleanup; 202 when pending. |
-| Parent `POST /:id/retain` | Confirm retention with current consent and reset inactivity opportunity. |
+| Parent `GET /:id/data` | Export remaining real child account data. |
+| Parent `DELETE /:id/account` or `POST /:id/revoke` | Stop first, then full cleanup;202 when pending. |
+| Parent `POST /:id/retain` | Confirm retention with current consent; reset inactivity opportunity. |
 
 ## Evidence boundary
 
-`test/child-consent.test.js` uses real durable local social/athlete stores, atomic
-private-child creation and injected offline provider/export/removal seams. It
-covers parent isolation, stopped-rights access, cleanup failures/retry, provider
-nonconfirmation, finite retention, authoritative orphan discovery and actual
-in-flight late-bootstrap cases. It does not by itself establish deployed sharing
-revocation or physical provider behavior.
-
-The AWS supplier owns actual signed localhost HTTP and composed Lambda checks,
-including both child-token paths and populated account-data cleanup. Its fake
-transports/outbox are local evidence, never a genuine Kai/cloud check. Real provider
-manager/claim-flow verification is a later explicitly authorized slice; this work
-neither reads a provider key nor sends one to a legacy game API host.
+Manager and consent tests use the real manager, API handler, durable local stores
+and atomic child creation with injected offline transport. They cover direct and
+pending claims, callback-ID rejection, current age/features, parent isolation,
+late responses, provider nonconfirmation/retry and existing finite-retention rights.
+Parent's AWS lane owns actual signed localhost HTTP, populated account-data/files
+and the current Node22 Lambda build. Synthetic transports/outbox prove neither
+physical provider behavior nor deployment. Genuine new-host TEST lifecycle remains
+a separate authorized check; this coder slice reads no key and makes no provider,
+cloud, signup, paid or production call.

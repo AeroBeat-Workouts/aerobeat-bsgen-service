@@ -17,10 +17,17 @@ async function fixture(run, full = false) {
     const a = await athletes.findOrCreateByIdentity("cognito:parent-a", "a@example.test");
     const b = await athletes.findOrCreateByIdentity("cognito:parent-b", "b@example.test");
     const notices = [], delivery = { fail: false };
-    let grant = { status: "pending" };
+    let grant = { status: "pending" }, lastId, jurisdiction = "US";
+    const publicConfiguration = { sdkBaseUrl: "https://kai-api.test.k-id.com/fapi/v1", appName: "AeroBeat" };
     const provider = {
-      async createConsentRequest({ jurisdiction }) { return { status: "pending", binding: { challengeId: "synthetic-parental-challenge", jurisdiction }, verificationUrl: "https://provider.example.test/verify" }; },
-      async verifyCurrentGrant(binding, options) { checks++; assert.equal(options.expectedApproverEmail, a.email); return { ...grant }; },
+      publicConfiguration,
+      async createConsentRequest(input) { jurisdiction = input.jurisdiction; return { status: "pending", binding: { jurisdiction }, publicConfiguration }; },
+      async claim(binding, token, options) {
+        assert.equal(token, "fixture-single-use-token"); assert.equal(options.parentAthleteId, a.athleteId);
+        return { status: "approved", binding: { ...binding, sessionId: "test-child-session" } };
+      },
+      async onSession(binding, options) { assert.equal(options.parentAthleteId, a.athleteId); return { status: "approved", binding }; },
+      async verifyCurrentGrant(binding, options) { checks++; assert.equal(options.parentAthleteId, a.athleteId); return { ...grant, jurisdiction }; },
     };
     const lifecycle = { failRemove: false, failIdentity: false, failProvider: false, providerResult: { deleted: true, scope: "session-and-embedded-consent" }, erased: [], removed: [], events: [] };
     const domain = createChildConsent({ social, provider, noticeVersion: "direct-notice-test-v1", now: () => at,
@@ -44,8 +51,14 @@ async function fixture(run, full = false) {
         calls++;
         return athletes.createChildByIdentity(verifiedIdentity.identity, { enrollmentId, parentAthleteId });
       } });
-    const start = (extra = {}) => domain.start({ parentEmail: a.email, ageYears: 10, country: "US", residenceConfirmed: true, noticeVersion: "direct-notice-test-v1", ...extra });
-    const approve = () => { grant = { status: "approved", sessionId: "test-child-session", kuid: "test-child-kuid", scopes: ["private-account"], parentIdentityMatched: true }; };
+    const start = async (extra = {}) => {
+      const result = await domain.start({ parentEmail: a.email, ageYears: 10, country: "US", residenceConfirmed: true, noticeVersion: "direct-notice-test-v1", ...extra });
+      lastId = result.enrollmentId; return result;
+    };
+    const approve = async () => {
+      grant = { status: "approved", sessionId: "test-child-session", kuid: "test-child-kuid", scopes: ["private-account"], parentIdentityMatched: true };
+      if (!(await social.get("parental-consent", lastId + ":claim"))) await domain.claim(asParent(a), lastId, "fixture-single-use-token");
+    };
     await run({ social, athletes, a, b, provider, domain, start, approve, notices, delivery, lifecycle, now: () => at,
       grant: v => { grant = v; }, advance: ms => { at += ms; }, calls: () => calls, checks: () => checks });
   } finally { await rm(root, { recursive: true, force: true }); }
@@ -63,7 +76,9 @@ test("guest pending is minimal and cannot create any child athlete", () => fixtu
   assert.equal(notices.length, 1);
   const rows = await social.query("parental-consent", "");
   assert.equal(rows.length, 1);
-  assert.deepEqual(Object.keys(rows[0]).sort(), ["sk", "enrollmentId", "parentEmail", "country", "eligibility", "noticeVersion", "expiresAt", "binding", "verificationUrl"].sort());
+  assert.deepEqual(Object.keys(rows[0]).sort(), ["sk", "enrollmentId", "parentEmail", "country", "eligibility", "noticeVersion", "expiresAt", "binding"].sort());
+  assert.deepEqual(rows[0].binding, { jurisdiction: "US" });
+  assert.equal(pending.publicConfiguration.sdkBaseUrl, "https://kai-api.test.k-id.com/fapi/v1");
   assert.equal(JSON.stringify(rows).includes("birth"), false);
   assert.equal(JSON.stringify(rows).includes(kid.identity), false);
   assert.equal(JSON.stringify(rows).includes("untrusted-client"), false);
@@ -85,7 +100,7 @@ test("guest can cancel limited pending contact, never an approved account", () =
   const pending = await start();
   assert.deepEqual(await domain.cancel(pending.enrollmentId), { cancelled: true });
   assert.deepEqual(await social.query("parental-consent", ""), []);
-  const approved = await start(); approve();
+  const approved = await start(); await approve();
   await domain.poll(asParent(a), approved.enrollmentId);
   await rejects(() => domain.cancel(approved.enrollmentId), "forbidden_tier");
 }));
@@ -98,14 +113,14 @@ test("undelivered notice is not reported sent or retained for marketing", () => 
 }));
 
 test("another parent cannot poll, claim or revoke enrollment", () => fixture(async ({ domain, a, b, start, approve, calls }) => {
-  const pending = await start(); approve();
+  const pending = await start(); await approve();
   for (const operation of [() => domain.poll(asParent(b), pending.enrollmentId), () => domain.bootstrap(asParent(b), pending.enrollmentId, kid), () => domain.revoke(asParent(b), pending.enrollmentId)]) await rejects(operation, "provider_not_found");
   assert.equal(calls(), 0);
   assert.equal((await domain.poll(asParent(a), pending.enrollmentId)).status, "approved");
 }));
 
 test("fresh verified approver permits exactly one protected private identity", () => fixture(async ({ domain, athletes, a, start, approve, calls }) => {
-  const pending = await start(); approve();
+  const pending = await start(); await approve();
   const result = await domain.bootstrap(asParent(a), pending.enrollmentId, kid);
   assert.deepEqual(result.scopes, ["private-account"]);
   assert.equal(calls(), 1);
@@ -120,7 +135,7 @@ test("fresh verified approver permits exactly one protected private identity", (
 }));
 
 test("an existing parent link follows authenticated ID, never a later email match", () => fixture(async ({ domain, a, b, start, approve }) => {
-  const pending = await start(); approve();
+  const pending = await start(); await approve();
   await domain.bootstrap(asParent(a), pending.enrollmentId, kid);
   assert.equal((await domain.poll({ ...asParent(a), email: "changed@example.test" }, pending.enrollmentId)).status, "approved");
   await rejects(() => domain.poll({ ...asParent(b), email: a.email }, pending.enrollmentId), "provider_not_found");
@@ -128,16 +143,19 @@ test("an existing parent link follows authenticated ID, never a later email matc
 
 test("provider PASS without matching authenticated parent never bootstraps", () => fixture(async ({ domain, a, start, grant, calls }) => {
   const pending = await start();
-  grant({ status: "approved", sessionId: "s", kuid: "k", scopes: ["private-account"], parentIdentityMatched: false });
+  await domain.claim(asParent(a), pending.enrollmentId, "fixture-single-use-token");
+  grant({ status: "approved", sessionId: "test-child-session", kuid: "k", scopes: ["private-account"], parentIdentityMatched: false });
   await rejects(() => domain.bootstrap(asParent(a), pending.enrollmentId, kid), "provider_payload");
   assert.equal(calls(), 0);
 }));
 
-test("refusal deletes pending contact and late approved data cannot revive it", () => fixture(async ({ domain, social, a, start, grant, approve, calls }) => {
-  const pending = await start(); grant({ status: "refused" });
-  assert.equal((await domain.poll(asParent(a), pending.enrollmentId)).status, "refused");
+test("refusal deletes pending contact and late approved data cannot revive it", () => fixture(async ({ domain, social, provider, a, start, grant, calls }) => {
+  const pending = await start();
+  provider.claim = async binding => ({ status: "refused", binding: { ...binding, challengeId: "refused-challenge" } });
+  assert.equal((await domain.claim(asParent(a), pending.enrollmentId, "fixture-single-use-token")).status, "refused");
   assert.deepEqual(await social.query("parental-consent", ""), []);
-  approve(); await rejects(() => domain.bootstrap(asParent(a), pending.enrollmentId, kid), "provider_not_found");
+  grant({ status: "approved", sessionId: "test-child-session", kuid: "test-child-kuid", scopes: ["private-account"], parentIdentityMatched: true });
+  await rejects(() => domain.bootstrap(asParent(a), pending.enrollmentId, kid), "provider_not_found");
   assert.equal(calls(), 0);
 }));
 
@@ -150,7 +168,7 @@ test("seven-day expiry removes pending contact and binding in nightly path", () 
 }));
 
 test("revocation denies active child and ignores a later approved response", () => fixture(async ({ domain, a, start, approve, calls, checks }) => {
-  const pending = await start(); approve();
+  const pending = await start(); await approve();
   const result = await domain.bootstrap(asParent(a), pending.enrollmentId, kid);
   await domain.revoke(asParent(a), pending.enrollmentId);
   const before = checks();
@@ -160,7 +178,7 @@ test("revocation denies active child and ignores a later approved response", () 
 }));
 
 test("in-flight provider result cannot undo completed revocation", () => fixture(async ({ domain, provider, a, start, approve }) => {
-  const pending = await start(); approve();
+  const pending = await start(); await approve();
   await domain.bootstrap(asParent(a), pending.enrollmentId, kid);
   let release, entered;
   const arrived = new Promise(resolve => { entered = resolve; });
@@ -174,6 +192,7 @@ test("in-flight provider result cannot undo completed revocation", () => fixture
 
 test("provider errors deny bootstrap while preserving retryable pending", () => fixture(async ({ domain, social, provider, a, start, calls }) => {
   const pending = await start();
+  await domain.claim(asParent(a), pending.enrollmentId, "fixture-single-use-token");
   provider.verifyCurrentGrant = async () => { throw new Error("synthetic provider unavailable"); };
   await assert.rejects(() => domain.bootstrap(asParent(a), pending.enrollmentId, kid), /synthetic provider unavailable/);
   assert.equal(calls(), 0);
@@ -189,7 +208,7 @@ test("unsupported markets, stale notice and missing joint agreement do not start
 }));
 
 async function enrolled(ctx) {
-  const pending = await ctx.start(); ctx.approve();
+  const pending = await ctx.start(); await ctx.approve();
   return { id: pending.enrollmentId, ...(await ctx.domain.bootstrap(asParent(ctx.a), pending.enrollmentId, kid)) };
 }
 const DAY = 86400000;
@@ -268,7 +287,7 @@ test("saved provider deletion confirmation survives interrupted local metadata e
 
 test("an unconfirmed provider session deletion remains pending and retries immediately, not at seven-day TTL", () => fixture(async ctx => {
   const { domain, social, lifecycle, a, start, approve } = ctx;
-  const pending = await start(); approve(); await domain.poll(asParent(a), pending.enrollmentId);
+  const pending = await start(); await approve(); await domain.poll(asParent(a), pending.enrollmentId);
   lifecycle.providerResult = { deleted: false, reason: "session-not-found-erasure-unconfirmed" };
   const result = await domain.revoke(asParent(a), pending.enrollmentId);
   assert.equal(result.deleted, false); assert.equal(result.deletionPending, true);
@@ -341,7 +360,7 @@ test("child self-delete uses the same stop/full-cleanup/provider finalization wi
 
 for (const change of ["withdrawal", "expiry", "parent deletion"]) test(`late first bootstrap after ${change} is denied and actual athlete bytes remain discoverable for cleanup`, () => fixture(async ctx => {
   const { domain, athletes, social, a, start, approve, advance } = ctx;
-  const pending = await start(); approve();
+  const pending = await start(); await approve();
   const create = athletes.createChildByIdentity;
   let arrived, release; const entered = new Promise(resolve => { arrived = resolve; });
   const waiting = new Promise(resolve => { release = resolve; });
