@@ -180,9 +180,11 @@ lease but will not resurrect a lapsed one.
 
 Public music, released playlists, the archive and ordinary Flow are free, including
 anonymous cached and uncached requests. Public picks/requests use the existing
-provider intake and deduplicated queue at normal priority, without account pick or
-usage reads/writes or daily song caps. Guests see eligible public BeatSaver catalog
-songs in Library; signed-in Library remains personal history. Private My Music,
+provider intake and deduplicated queue at normal priority, without daily song caps
+or usage reads/charges. Anonymous selection never reads/writes account picks.
+Authenticated selections retain their own existing pick/Library history without
+reading pick quotas. Guests see eligible public BeatSaver catalog songs in Library;
+signed-in Library remains personal history. Private My Music,
 owner/current-Friend sharing, copyright removals and account safety stay protected.
 
 Premium applies to explicit recipe selections: Boxing/other modes, lane changes,

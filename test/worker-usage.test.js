@@ -108,6 +108,8 @@ test("real HTTP guest uncached pick/request/poll/package and legacy admission ha
   const { pipeline, runs } = await harness();
   const forbidden = async () => { throw new Error("public Flow touched private identity state"); };
   const identities = { free: { subject: "free", tier: "free", verified: true }, paid: { subject: "paid", tier: "paid", verified: true } };
+  const historyWrites = [];
+  const addHistory = async (athlete, song, via) => { assert.ok(athlete === "free" || athlete === "paid"); historyWrites.push({ athlete, song, via }); return true; };
   let legacy = false;
   let freshInfo = { available: true, nsfw: false };
   const makeApi = () => createApi({ pipeline,
@@ -117,7 +119,7 @@ test("real HTTP guest uncached pick/request/poll/package and legacy admission ha
     fetchSongInfo: async () => freshInfo,
     resolveIdentity: async token => identities[token] ?? null,
     usage: { read: forbidden, charge: forbidden },
-    ...(!legacy ? { picks: { has: forbidden, add: forbidden, countedToday: forbidden, list: forbidden }, settings: { all: forbidden, set: forbidden } } : {}),
+    ...(!legacy ? { picks: { has: forbidden, add: addHistory, countedToday: forbidden, list: forbidden }, settings: { all: forbidden, set: forbidden } } : {}),
   });
   let api = makeApi();
   const server = createServer(async (req, res) => {
@@ -137,8 +139,10 @@ test("real HTTP guest uncached pick/request/poll/package and legacy admission ha
     const body = { provider: "beatsaver", mapId: "abc", recipe: RECIPE };
     const first = await call("POST", "/v1/picks", undefined, body);
     assert.equal(first.status, 202); assert.equal(first.body.counted, false);
+    assert.deepEqual(historyWrites, [], "guest creates no identity pick history");
     const joined = await call("POST", "/v1/requests", "free", body);
     assert.equal(joined.status, 202); assert.equal(joined.body.jobId, first.body.jobId);
+    assert.deepEqual(historyWrites, [{ athlete: "free", song: "beatsaver:abc", via: "pick" }], "authenticated joined request preserves only its own history");
     assert.equal((await call("GET", first.location)).body.state, "queued");
     assert.equal(await pipeline.processNext({ minPriority: 2 }), null, "public Flow must not receive paid queue priority");
     assert.equal((await pipeline.processNext())?.ok, true);
@@ -147,6 +151,9 @@ test("real HTTP guest uncached pick/request/poll/package and legacy admission ha
     const pkg = await call("GET", `/v1/maps/beatsaver/abc/package?${query}`);
     assert.equal(pkg.status, 200); assert.ok(pkg.body.packages.length > 0);
     assert.equal((await call("POST", "/v1/picks", undefined, body)).status, 200);
+    assert.equal(historyWrites.length, 1, "guest cached replay does not write authenticated history");
+    assert.equal((await call("POST", "/v1/picks", "paid", body)).status, 200);
+    assert.deepEqual(historyWrites.at(-1), { athlete: "paid", song: "beatsaver:abc", via: "pick" }, "authenticated cached pick retains own history");
     assert.equal(runs.count, 1, "cache and concurrent joins reuse the existing job");
     assert.deepEqual((await call("GET", "/v1/library")).body.songs, [{ song: "beatsaver:abc", via: "catalog" }], "fresh safe metadata admits catalog-present cached-false songs");
     for (const unsafe of [{ available: false, nsfw: false }, { available: true, nsfw: true }]) {
@@ -167,7 +174,7 @@ test("real HTTP guest uncached pick/request/poll/package and legacy admission ha
     legacy = true; api = makeApi();
     assert.equal((await call("POST", "/v1/requests", undefined, { ...body, mapId: "def" })).status, 202);
     assert.equal((await call("POST", "/v1/requests", "free", { ...body, mapId: "123" })).status, 202);
-    console.log("ACTUAL guest Flow HTTP: uncached pick/request → shared poll → synthetic worker → package/cache, legacy and Premium denials passed; zero pick/usage identity access.");
+    console.log("ACTUAL guest Flow HTTP: uncached pick/request → shared poll → synthetic worker → package/cache, legacy and Premium denials passed; zero guest pick IO or usage calls; authenticated own-history retained.");
   } finally {
     server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
   }

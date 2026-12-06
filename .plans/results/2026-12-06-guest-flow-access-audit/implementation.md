@@ -40,7 +40,7 @@ Implemented the approved A–E source/test slice in canonical service `main`, ba
 
 Existing `test/for-you-api.test.js` now exercises guest archive/released projection, draft/future denial, removed cards, null-safe legacy For You, public Library, private history isolation and terminated bearer denial. Guest personal-store reads throw if touched.
 
-Existing `test/worker-usage.test.js` now exercises actual loopback HTTP with the real handler/pipeline/converter/local stores and synthetic providers/compute: uncached guest pick, concurrent free request joining the same job, queued and completed polls, worker completion, package bytes, cached replay, normal queue priority, no-picks legacy admission and explicit Premium package/poll/request denials. Pick/usage seams throw if read or written. No production audio/archive was downloaded and no real generation/model job ran.
+Existing `test/worker-usage.test.js` now exercises actual loopback HTTP with the real handler/pipeline/converter/local stores and synthetic providers/compute: uncached guest pick, concurrent free request joining the same job, queued and completed polls, worker completion, package bytes, cached replay, normal queue priority, no-picks legacy admission and explicit Premium package/poll/request denials. Quota/usage reads and charges throw if touched; guest pick writes are forbidden, while authenticated history writes are asserted separately. No production audio/archive was downloaded and no real generation/model job ran.
 
 The existing broader checks also exercise private uploads/current sharing, DMCA/tombstones/termination, under13 account erasure, queue leases/fencing, selected recipe identity and cached profile output. This is not a new installed acceptance gate, and no counterfactual was required or run.
 
@@ -53,6 +53,16 @@ Corrected the existing handler: takedown remains first; fresh available/nonNSFW 
 Extended the existing HTTP lifecycle case `real HTTP guest uncached pick/request/poll/package and legacy admission have no pick/usage identity access` to keep `catalogMaps` containing the public ref and `isKnownPublicSong:false` throughout uncached intake, package and Library reads. The fresh seam does not persist. The same case flips fresh metadata to unavailable and NSFW, requiring pick/package403 and no Library entry. The existing For You HTTP case also checks fresh-safe tombstones still yield pick/package410 and exclude Library entries.
 
 Command: `cp -a src /tmp/guest-flow-source-6364/; cp test/worker-usage.test.js test/for-you-api.test.js test/picks.test.js /tmp/guest-flow-source-6364/test/; npm test --prefix /tmp/guest-flow-source-6364 > /tmp/guest-flow-check-catalog-present.log 2>&1`. **22 passing, 0 failing**, exit0. `git diff --check` passed. The earlier417-case full checks are retained as historical evidence; this correction reruns the affected existing suites.
+
+## QA-confirmed authenticated Library history correction
+
+QA ran its identical existing real-HTTP assertion on base58acc and1083212: both accepted the signed-in paid pick202, but only base retained the song in personal Library. Evidence is preserved in `qa/library-history/{base.log,fixed.log,signed-library-history.patch}`. The earlier test demanding empty authenticated picks was an overreach; zero PickStore I/O applies to anonymous selection, not signed-in history.
+
+The minimal handler correction resolves an existing bearer when supplied, then calls existing `picks.add(ownSubject, normalizedSong, via)` after successful public submit, including queued/joined/cached results. No pick quota/has/count or usage read/charge is introduced. Anonymous Flow still makes no pick I/O. Ordinary Flow stays priority1 for every tier; admission and the fresh-safe catalog correction are unchanged. `counted:false` still means no admission allowance was consumed, not that signed-in history was discarded.
+
+Existing real-HTTP For You tests now cover paid AND free pick→own Library with obsolete caps paid1/free0, multiple picks, normalized song/via and account isolation. Worker HTTP coverage asserts zero guest history writes, authenticated joined/cached history writes and forbidden quota/usage reads. Cached-pick and playlist regressions now expect preserved signed-in history. README wording was corrected accordingly.
+
+Command: `cp -a src /tmp/guest-flow-source-6364/; cp test/worker-usage.test.js test/for-you-api.test.js test/picks.test.js test/playlists.test.js /tmp/guest-flow-source-6364/test/; npm run check --prefix /tmp/guest-flow-source-6364 > /tmp/guest-flow-check-auth-history.log 2>&1` — **50 passing, 0 failing**, exit0, using four affected existing suites plus seam/vendor checks and the same read-only paired dependencies. Cross-repo taxonomy remains skipped in the isolated stage as previously documented. `git diff --check` passed. This is the required further product correction;1083212 alone is not the final product. Parent owns the independent rerun and disposition.
 
 ## Handoff and remaining checks
 

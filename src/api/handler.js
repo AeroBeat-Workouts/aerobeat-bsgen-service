@@ -212,9 +212,12 @@ function normalizeMapId(r) {
         if (publicRef(ref)) {
           await checkPublicEligibility(ref);
           // Ordinary Flow has normal priority for every tier, cached or uncached.
-          const who = premium ? principalFromClaims(await checkedIdentity(token)) : null;
+          const who = token ? principalFromClaims(await checkedIdentity(token)) : null;
           const priority = premium ? (who?.tier === "admin" ? 3 : 2) : 1;
           const submitted = await pipeline.submit(ref, body.recipe ?? {}, { priority });
+          // Preserve authenticated Library history, not a song-admission quota.
+          // Anonymous selection never reads or writes account picks.
+          if (who && picks) await picks.add(who.subject, songKey(ref), ["daily", "playlist", "recommended"].includes(body.via) ? body.via : "pick");
           if (submitted.state === "done") return { status: 200, body: { state: "done", counted: false, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars, ...selectedResult(submitted.record) } };
           if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
           return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted: false, jobId: submitted.jobId, chartKey: submitted.chartKey } };
