@@ -1,6 +1,20 @@
 # Guest Flow server independent QA
 
-Status: READY; waiting for parent's early coherent product pin. No product tests run yet.
+Status: FIX REQUIRED on edde4b2. Real local HTTP reproduced fresh-safe catalog denial; await parent/coder fix pin without polling.
+
+## Executed independent QA
+
+Exact product pin: `edde4b2d62d46908a6b221b142be2388a90e2076`. Own source snapshot is under `results/2026-12-06-guest-flow-access-audit/qa/edde4b2/source` relative to this plan directory. Shared main/coder changes untouched. Existing `.tmp/selected-baker-014-stage/service/node_modules` and its existing ignored synthetic fixture are linked read-only; no shared dependency change.
+
+- Initial `npm run check` exited1:386 passing/31 failing because Git archive omitted ignored `test/fixtures/bsgen-two-diff.zip`. Original `qa/edde4b2/check.log` retained. This attempt is setup-invalid, not a product failure.
+- Reused that existing fixture and changed ONLY the owned snapshot's existing `worker-usage.test.js` HTTP lifecycle fixture to catalog `beatsaver:abc`, `isKnownPublicSong:false`, fresh `{available:true,nsfw:false}`. Exact patch: `qa/edde4b2/fresh-safe-repro.patch`. No production source change.
+- `npm run check` exited1:416 passing/1 failing(417). Actual HTTP GET library returned200 with empty songs; POST pick returned403 `forbidden_tier` instead of202. Raw `qa/edde4b2/fresh-safe-repro.log` preserves both responses and assertion. All other existing checks passed, including released archive/legacy For You/private-store isolation and existing safety suites. No pass is inferred for downstream premium assertions inside the aborted lifecycle case.
+- Native current build is edde4b2: **1/4 verified(25%)**, two failed, one pending. The native rows remain the sole live acceptance matrix. Screenshots N/A. Parent notified immediately; this pin is not accepted for A–E.
+- Root cause is observed source ordering: handler185–186 rejects a negative cached eligibility result before fresh metadata; library942 never uses fresh metadata when the cached callback exists. Simpler repair: one eligibility decision that distinguishes missing cache from actual unsafe content and reuses fresh metadata, while preserving tombstones/unsafe denial. Duplicated eligibility logic is concrete avoidable complexity, not a separate refactor gate.
+
+Next: parent supplies fix pin. Run affected existing HTTP/library/lifecycle checks on its own pinned snapshot; preserve this failure and only promote rows with actual evidence. No installed/browser/deployment claim. The source snapshots and original-source helper are retained locally, not staged as duplicate product trees; only scoped logs/patch and this plan are committed.
+
+## Preparation history
 Owner: delegated QA, Bead wq8lg; parent 1kg6d. Child ledger read-only.
 Authority: approved A–E in `.plans/2026-12-06-guest-flow-server.md`.
 

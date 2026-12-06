@@ -1,0 +1,25 @@
+--- a/test/worker-usage.test.js
++++ b/test/worker-usage.test.js
+@@ -110,6 +110,9 @@
+   const identities = { free: { subject: "free", tier: "free", verified: true }, paid: { subject: "paid", tier: "paid", verified: true } };
+   let legacy = false;
+   const makeApi = () => createApi({ pipeline,
++    catalogMaps: async () => [{ provider: "beatsaver", mapId: "abc" }],
++    isKnownPublicSong: async () => false,
++    fetchSongInfo: async () => ({ available: true, nsfw: false }),
+     resolveIdentity: async token => identities[token] ?? null,
+     usage: { read: forbidden, charge: forbidden },
+     ...(!legacy ? { picks: { has: forbidden, add: forbidden, countedToday: forbidden, list: forbidden }, settings: { all: forbidden, set: forbidden } } : {}),
+@@ -130,8 +133,11 @@
+       return { status: response.status, location: response.headers.get("location"), body: await response.json() };
+     };
+     const body = { provider: "beatsaver", mapId: "abc", recipe: RECIPE };
++    const library = await call("GET", "/v1/library");
++    console.log("QA_FRESH_SAFE_LIBRARY", JSON.stringify(library));
+     const first = await call("POST", "/v1/picks", undefined, body);
+-    assert.equal(first.status, 202); assert.equal(first.body.counted, false);
++    console.log("QA_FRESH_SAFE_PICK", JSON.stringify(first));
++    assert.equal(first.status, 202, "fresh safe catalog song must not be blocked by missing cached metadata"); assert.equal(first.body.counted, false);
+     const joined = await call("POST", "/v1/requests", "free", body);
+     assert.equal(joined.status, 202); assert.equal(joined.body.jobId, first.body.jobId);
+     assert.equal((await call("GET", first.location)).body.state, "queued");
