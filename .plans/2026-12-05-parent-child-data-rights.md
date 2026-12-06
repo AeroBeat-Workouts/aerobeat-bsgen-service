@@ -1,6 +1,6 @@
 # Parent and child data rights — source/local
 
-Status: in progress. Bead: **aerobeat-web-assembly-4r10b**.
+Status: approved source/local slice complete. Broader Bead **aerobeat-web-assembly-4r10b** remains open for its actual-provider dependency and later release/integration; no installed child-rights claim.
 Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
 Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8.
 
@@ -16,15 +16,16 @@ owns its remaining browser checks. Current production1wSV stays untouched here.
 The authorized Kai TEST key is now available for the later manager/claim-flow slice;
 this parent-rights work still performs only source/local tests, never provider calls.
 
-Next passing check: finish the preserved consent lifecycle/API changes and prove
-parent A can review/export/delete its populated child while B/device-only cannot.
-Withdrawal must deny both child tokens before cleanup; existing nightly must finish
-failed cleanup and orphan/late-bootstrap cases. Verify365-day inactivity notice plus
-30-day disposal, seven-day pending expiry and no retained completed personal proof.
-Use the existing populated signed-HTTP fixture and actual Lambda build afterward.
-The three owned dirty source/test files were checkpointed without changing files at
-Git ref refs/checkpoints/parent-rights-before-resume-20261205 (3431f522). Full baseline
-suite is running before the focused completion pass. No new proof framework.
+Completed: parent A can review/export/delete its populated child while B, a device
+identity and unverified users cannot. Withdrawal denies both child tokens before
+cleanup. Existing nightly processing finishes failed cleanup and orphan/late-bootstrap
+cases. Tests cover the365-day inactivity notice plus30-day disposal, seven-day pending
+expiry and removal of completed personal proof. No new proof framework was added.
+The preserved dirty baseline was checkpointed at
+refs/checkpoints/parent-rights-before-resume-20261205 (3431f522) and passed434/434.
+The focused source pass d53c361 then passed449/449. Actual signed HTTP/private files,
+full AWS regressions and the actual Node22 Lambda build passed as recorded below.
+Next owned work is the separate Kai claim plan, not another parent-rights code pass.
 
 ## Baseline and references
 - Source checkpoints: servicee5f24db, AWSf9f6606, Cognitoe25fe80, Stripe64852a9.
@@ -78,9 +79,26 @@ Keep all existing original/fchaw/014 rows and actual provider pending status.
 ui_fidelity: not_applicable — backend APIs only; Integration owns parent screens.
 Goal cap: Maximum safe integer; same active Backend2 goal.
 
-## Work state
-- Resumed baseline:434/434 source cases pass, log /tmp/parent-rights-resume-baseline.log.
-- Child5b986aef owns lifecycle/API/unit/contract completion under4r10b.5; Parent
-  owns the final actual signed-HTTP/private-file check and composed Lambda build.
-- Closed4r10b.1–.4 are previous completed dependencies, not reopened assignments.
-  Final source/HTTP/build results remain pending; no installed child-rights claim.
+## Completed source/local results
+- All six owned child tasks4r10b.1–.6 are closed. Source d53c361 plus plan9ddfd8d
+  passed449/449; source log /tmp/parent-rights-coder-final.log.
+- Final independent QA pinned service9ddfd8d/AWSb3438cf/Cognito3283a911/Stripe64852a9.
+  The actual signed-HTTP test passed: four usable private grants/76 bytes, populated
+  export, A/B isolation, both JWT/device tokens denied inside the first blob deletion,
+  actual local data and identity removal, and provider503→202→nightly completion
+  without the deleted child's bearer. Log /tmp/4r10b-final-http.log.
+- AWS136/136 passed; unreachable emulators were explicitly skipped, not called live
+  AWS proof. Log /tmp/4r10b-final-aws.log. Actual Nodev22.22.3 build/import/syntax
+  passed681 inputs, OPTIONS204, four self/admin-data401 checks and no-key Kai502.
+  Artifact SHA256 d818bc6fd4ba3f3cfac58201cf80b836a5b17f9d1b602ff21eef0df835d56e2d;
+  log /tmp/4r10b-final-build.log. It was not deployed.
+- Subsequent authorized Kai claim migration preserves all449 original cases and
+  expands source coverage to477/477 at3b52bcf. Its final source/local composition
+  also passes136 AWS cases and the same populated HTTP flow; details live in the
+  separate Kai plan. C4 explicitly replaced supplier-email comparison with official
+  server claim plus genuine verified-parent enrollment ownership. Pinned parent-ID
+  rights, immediate withdrawal and full resumable cleanup remain unchanged.
+- The umbrella is not force-closed across its open actual-provider dependency.
+  Live child sharing remains disabled. Registration58h7y owns client screens and
+  actual no-child-email provisioning. Keep this source completion record available
+  for C4's eventual combined release; production1wSV remains unchanged.
