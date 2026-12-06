@@ -1,15 +1,19 @@
 # Kai TEST child-account foundation
 
 ## Current decision and next check
-Source and local composition are COMPLETE. Genuine provider testing reached a
-server-owned pending challenge, but cannot yet approve or refuse it safely.
-C4 explicitly PARKED this lifecycle at December6 01:30 ET: he will take the refined
-question to Derrick in the morning for Kai support. NO further vendor calls.
-Resume only after C4 explicitly releases the park AND provides the supported
-NEW-host TEST procedure. This plan stays ACTIVE; no child release or full pass.
-Assigned-work lookup01:31 found no open Backend2 items; only fchaw/4r10b umbrellas
-remain in progress across the parked provider and later integration/release scope.
-All currently approved owned source slices, including .69.14.11, are complete.
+Source and local composition are COMPLETE. Provider testing has only proved a
+server-owned pending challenge; approval, refusal, revocation and deletion remain.
+C4 RELEASED the park December6 08:46 ET under Derrick's direction: use Kai's real
+TEST parent portal/Family Connect flow rather than an undocumented test setter.
+Use only an AeroBeat-controlled parent inbox, synthetic child inputs and TEST Kai.
+Next check: establish authenticated access to that inbox, then complete genuine
+refuse and approve decisions, fresh-session checks, portal revocation and scoped
+session deletion through the existing manager/raw-client path. No production change.
+Inbox access is not established in this lane. C4 was asked at08:48 for a browser
+or mail-client session for an owned mailbox; no credentials go in chat or docs.
+Until available, prepare the existing local runner without creating challenges or
+sending email. This plan stays ACTIVE; no child release or full provider pass.
+All previously approved owned source slices, including .69.14.11, are complete.
 
 Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
 Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8.
@@ -30,9 +34,11 @@ children are closed; its broader provider/release scope is not force-closed.
 - Only the prescribed kai-api.test.k-id.com API/fAPI hosts. KID_SECRET_KEY remains
   server-only: never log, commit, browser-expose or send it to the obsolete host.
   The separate publishable TEST key is intentionally public, not missing input.
-- No signup, paid operation, real child/parent identity or vendor-business settings.
-  This Kai slice makes no production change. The separately authorized Cognito URL
-  repair and legacy-script retirement are recorded in their own archived AWS plans.
+- No paid operation, real external child/parent or vendor-business settings.
+  C4's08:46 release permits the normal TEST parent portal flow on an owned inbox,
+  including its necessary TEST parent sign-in/profile. It does not authorize a
+  new business signup, production Kai, new AWS actor or a production deployment.
+  The separate Cognito URL repair and legacy-script retirement have archived plans.
 - Keep current Cognito user checks, stale-token rejection, rights/cleanup, recording
   capacity/model limits and the installed paired014 API unchanged. No new UI,
   repository, framework, queue, generic proof mechanism or lawyer-signoff gate.
@@ -125,15 +131,25 @@ No more investigation chain; await that contract. Sources:
 [Testing walkthrough](https://docs.k-id.com/concepts/testing).
 
 ## Exact resume point
-C4 supplies the official supported NEW-host TEST base/path/method/auth/body and
-required enablement, OR a documented synthetic frontend procedure requiring no
-real person/email/new cloud actor. Report that contract before another call.
-Do not translate an old-host mutation, guess routes, change vendor settings or
-repeat startup now that it works. Preserve the one owned challenge and receipts.
-Once a valid method is available, check only that owned challenge's actionability;
-continue its supported cleanup/transition. Any necessary fresh SDK claim must flow
-through the REAL manager/raw client and existing parent boundary, never token
-replay, fabricated adoption or callback-ID authority. No new auth architecture.
+1. C4 supplies authenticated read/follow-link access to an AeroBeat-controlled
+   inbox. A plus-address on the owned Gmail account is sufficient. No passwords,
+   login links or tokens in shared chat/docs/receipts; do not copy browser credentials.
+2. Prepare the existing task-only SDK runner for the official parent-email flow,
+   the real manager/raw client and existing verified-parent boundary. Preserve the
+   earlier receipts and the one owned challenge; do not replay a claim token.
+3. With inbox access established, use genuine TEST challenges and their actual
+   Family Connect links: refuse one and approve another. Use the official TEST age
+   verification option only where presented; it is not itself parental consent.
+4. Verify authoritative refusal/no child bootstrap, approved/fresh session, genuine
+   parent-portal revocation and stale-access rejection. Delete only each addressed
+   owned session/embedded consent through the supported client and verify its
+   response. Missing/not-found is not proof of physical erasure.
+5. Update the existing Bead, native provider row and this plan with actual results;
+   commit/push the bounded changes. No fabricated approval, guessed route, old-host
+   credential, production Kai, new auth framework or API deployment.
+
+The01:30 park remains historical. C4's08:46 release supersedes its no-call hold
+only for this controlled-inbox TEST parent lifecycle; it does not widen other scope.
 
 Use native acceptance owned by this session, especially fchaw-country-eligibility,
 fchaw-kai-adapter, fchaw-private-bootstrap, fchaw-local-composition and
