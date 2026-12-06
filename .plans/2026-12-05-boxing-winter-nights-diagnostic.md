@@ -1,0 +1,27 @@
+# Boxing blocks and punch heights — Winter Nights diagnosis
+
+Status: READ-ONLY DIAGNOSIS in progress. C4 assigned December5,23:41ET. Parent6364 owns zffk.3.69.14.6; producer lane q0gkk and runtime lane h3dir are bounded evidence tasks. Integration467 owns the actual game tuple and receives the result with C4.
+
+## Observed problem and expected behavior
+
+Derrick's physical Quest Boxing playlist had no blocks and no varied punch heights. The named Winter Nights daily contains BeatSaver map IDs567,238a,16894,27306. We must determine whether the actual producer family lacks this content or whether runtime parsing/filtering/rendering loses it. Desired result is authored blocks and multiple native punch heights, not fabricated content or Flow fallback.
+
+## Scope and next check
+
+Read actual cached producer inputs/outputs and the exact observed runtime path before recommending a fix. Integration was asked for build/difficulty/recipe/chartKeys/package locations; do not guess those. Producer and runtime traces run independently, then the parent compares the same fields across the boundary. Use existing local or read-only cached chart/catalog data only. No model call, generation, provider/music download, POST, API/cloud write, account change, browser/hardware run or product edit is authorized by this diagnostic assignment.
+
+The parent epic explicitly abandons0.1.3: stable stays0.1.2. Do not fix, rerun, promote or remove the review button for build40. Any eventual implementation/real-song proof targets the owning private0.1.4 path and needs the resulting bounded fix decision. Preserve other owners' current files/branches/dependencies.
+
+## Evidence lanes
+
+Verified direct children23:47: producer1a0f9a61-5aaa-4055-907b-db1bbfbfc30b RUNNING(q0gkk); runtime10df0a9f-dbae-4de8-b4d0-0835113ddee8 RUNNING(h3dir). Both are standalone read-only evidence workers, not coders/auditors; source/product edits are forbidden. Parent owns artifact binding and the final causal diagnosis.
+
+- q0gkk: count actual block/guard/body events, strike types and target-height distributions for each requested Boxing chart/difficulty; identify the converter/generator revision and exact source-to-final field mapping. If actual packages are unavailable, record the concrete missing key instead of using a convenient synthetic sample as song evidence.
+- h3dir: trace those fields through package import, Boxing selection, native scheduling, calibration and visual/score targets. Cite exact functions and filters; separate historical observed tuple from current source. No speculative runtime rewrite.
+- Parent: obtain the observed artifact binding from Integration, reconcile both traces, and report the smallest owner-specific fix plus its focused regression and genuine014 verification path.
+
+Reports live in .plans/results/boxing-winter-nights-diagnostic/. Children own only their separate safe evidence reports and remain ledger read-only. No raw private footage/audio, signed URLs, credentials or user account data in reports. Native old goal717 hold, paid limits and sole API writer remain unchanged.
+
+## Required diagnosis report
+
+Before proposing code: observed failure, expected behavior, concrete execution path, most likely cause and evidence, ranked alternatives, previous attempts (none in this task), unknowns, minimal reproduction and distinguishing verification. Finish with the smallest recommended fix and regression risks. Do not call an inference proven without actual data. Commit/push owned diagnosis/docs only, then report to Integration467 and C4; no new framework or acceptance gate.
