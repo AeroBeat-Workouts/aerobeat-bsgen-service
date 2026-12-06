@@ -78,7 +78,7 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
       return { status: response.status, cache: response.headers.get("cache-control"), body: await response.json() };
     };
     const get = (token) => call("GET", "/v1/workouts/for-you", token);
-    await run({ get, call, activity, picks, info, calls, playlists });
+    await run({ get, call, activity, picks, info, calls, playlists, settings });
   } finally {
     server.closeAllConnections();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
@@ -206,8 +206,8 @@ test("public BeatSaver chart packages and picks are guest/free; private delivery
     assert.equal((await call("GET", "/v1/maps/youtube/private/audio")).status, 401);
     assert.equal((await call("GET", "/v1/maps/youtube/private/audio", "free")).status, 403);
     assert.equal((await call("POST", "/v1/picks", "free", { provider: "beatsaver", mapId: "2" })).status, 202, "ordinary Flow ignores the obsolete zero-allowance pick gate");
-    assert.deepEqual(await picks.list("free"), []);
-    assert.equal(await picks.countedToday("free"), 0);
+    assert.deepEqual((await picks.list("free")).map(row => row.song), ["beatsaver:2"]);
+    assert.equal(await picks.countedToday("free"), 1, "legacy history count is retained but is not an admission cap");
   }, { blocked });
 });
 
@@ -253,6 +253,28 @@ test("a full library cannot hide subsequent completed-play taste", async () => {
     assert.notDeepEqual(after.body.workout.songs, before.body.workout.songs);
     assert.ok(after.body.workout.songs.some((song) => song.mapId === "19"));
   }, { count: 28 });
+});
+
+test("signed-in public picks remain in paid and free personal Library without song caps", async () => {
+  await withServer(async ({ call, picks, settings }) => {
+    await settings.set({ "tiers.free.dailyNewSongs": 0, "tiers.paid.dailyNewSongs": 1 });
+    for (const token of ["paid", "free"]) {
+      const before = await call("GET", "/v1/library", token);
+      assert.equal(before.status, 200); assert.deepEqual(before.body.songs, []);
+      for (const mapId of ["1", "2", "3"]) {
+        const picked = await call("POST", "/v1/picks", token, { provider: "beatsaver", mapId });
+        assert.equal(picked.status, 202); assert.equal(picked.body.counted, false);
+      }
+      const after = await call("GET", "/v1/library", token);
+      assert.equal(after.status, 200);
+      assert.deepEqual(after.body.songs.map(row => row.song), ["beatsaver:1", "beatsaver:2", "beatsaver:3"]);
+      assert.deepEqual((await picks.list(token)).map(row => row.song), after.body.songs.map(row => row.song));
+    }
+    assert.equal((await call("POST", "/v1/picks", "free", { provider: "beatsaver", mapId: "ABC", via: "recommended" })).status, 202);
+    const history = (await call("GET", "/v1/library", "free")).body.songs;
+    assert.equal(history.at(-1).song, "beatsaver:abc"); assert.equal(history.at(-1).via, "recommended");
+    assert.equal((await call("GET", "/v1/library", "paid")).body.songs.length, 3, "one account's pick must not enter another account's Library");
+  });
 });
 
 test("metadata lookups are bounded on a large known catalog", async () => {

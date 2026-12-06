@@ -25,7 +25,7 @@ async function harness() {
 }
 
 suite("picks");
-test("public Flow ignores obsolete song caps for every tier and creates no personal picks", async () => {
+test("public Flow ignores obsolete song caps and preserves authenticated personal picks", async () => {
   const h = await harness();
   await h.settings.set({ "tiers.paid.dailyNewSongs": 1, "tiers.free.dailyNewSongs": 0 });
   for (const token of [undefined, "t-free", "t-paid", "t-admin"]) {
@@ -35,7 +35,7 @@ test("public Flow ignores obsolete song caps for every tier and creates no perso
       assert.equal(result.body.counted, false);
     }
   }
-  for (const id of ["p", "f", "a"]) assert.deepEqual(await h.picks.list(id), []);
+  for (const id of ["p", "f", "a"]) assert.deepEqual((await h.picks.list(id)).map(row => row.song), ["beatsaver:a1", "beatsaver:a2", "beatsaver:a3"]);
   assert.ok(h.submissions.every(s => s.options.priority === 1));
 });
 test("explicit Boxing, Mixed and modifiers require Premium; defaults do not", async () => {

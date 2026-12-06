@@ -394,7 +394,7 @@ test("daily and archive are open to guests; released only after its date", async
   assert.equal(await h.playlists.bufferDays(), 1, "the 11th is a gap");
 });
 
-test("playlist and non-daily public songs are free without personal pick writes", async () => {
+test("playlist and non-daily public songs are free and retain signed-in history", async () => {
   const h = await harness();
   await h.make("old", "2026-12-09", ["a1"]); await h.make("today", "2026-12-10", ["b1"]);
   for (const token of [undefined, "t-free", "t-paid"]) {
@@ -402,7 +402,7 @@ test("playlist and non-daily public songs are free without personal pick writes"
     assert.equal(await h.playlists.isServed("beatsaver:a1", null, "any", token ? "free" : undefined), true);
   }
   assert.equal((await h.call("GET", "/v1/maps/beatsaver/a1/package")).status, 200);
-  assert.deepEqual((await h.call("GET", "/v1/library", "t-paid")).body.songs, []);
+  assert.deepEqual((await h.call("GET", "/v1/library", "t-paid")).body.songs.map(row => row.song), ["beatsaver:a1", "beatsaver:b1", "beatsaver:c1"]);
 });
 
 test("an empty daily slot falls back to the oldest archive playlist", async () => {
