@@ -22,13 +22,62 @@ C4 relayed Derrick's09:53 observation: the first email link expired after15 minu
 Derrick was ready then and explicitly authorized a FRESH DENY case. Old-case
 continuation preparation was parked; its store/receipt remain unchanged. A new
 one-case run on alias +kai2 reached real manager claim200/pending and official
-email pending09:57. C4 received the exact address and DENY instruction.
-Next check: wait for actual DENY confirmation, then one manager/session refresh
-and owned cleanup. Keep the runner wait at least15 minutes. For EVERY later case,
-wait for C4 to confirm Derrick is ready before sending; the next approval alias is
-+kai3, not +kai2. Human confirmation never substitutes for the provider result.
-No production change or child release. Provider acceptance remains partial.
+email pending09:57. C4 relayed Derrick's DENY confirmation10:00. At10:01 the real
+Kai status request and authenticated manager/session route returned200/refused.
+Exact owned local records were removed; no session existed, so this is NOT a
+vendor-erasure claim. Parent read the completed immutable receipt directly.
+C4 confirmed Derrick remained ready and authorized the next case immediately.
+The +kai3 approval case reached real claim200/pending and official email pending
+10:02; C4 received its exact address and APPROVE instruction. Derrick confirmed
+approval10:06. The actual session exposed a parser defect: optional allowances
+was null, causing local422. Supplier fix2b856ab accepts only that additional null
+case; regression failed before and passed15/15 after, normal Cognito11/11 passed.
+The SAME owned store/session was resumed without SDK/claim/email recreation.
+Actual manager/session and fresh view both returned200/approved. A helper-only
+assertion was corrected: the public current view deliberately omits provider IDs;
+verify the private stored proof instead. At10:21 the same-session proof matched
+and the runner reached its real parent-revocation wait. C4 was asked to have
+Derrick remove ALL AeroBeat product access from that same Family Connect context,
+not just an optional feature. Next check: actual revocation confirmation, manager
+loss of consent and scoped deletion. The runner stays open without a human timeout.
+Native provider row now PENDING with real refusal/approved/fresh partial evidence;
+not PASS until revocation/deletion. The historic Node22 c5e208ec artifact predates
+2b856ab and is not a new deployable artifact. Every new case still needs C4 readiness.
+Human words never substitute for provider results. No production change/child release.
 All previously approved owned source slices, including .69.14.11, are complete.
+
+## Approved-session parser diagnosis (10:08–10:12)
+
+- **Observed:** genuine +kai3 challenge/session requests returned200, but the local
+  manager returned422. The owned session/store were retained; no new email was sent.
+- **Expected/path:** existing manager binding → raw session parser → current grant
+  → approved/fresh enrollment. Only the genuine server response may grant access.
+- **Root cause:** one Parent-owned GET of that exact stored session showed
+  `allowances: null`. Raw parser line41 accepts only omission or an array and
+  rejected it with `KAI_PROTOCOL_ERROR`; API maps that rejection to422.
+- **Alternatives/unknowns:** identity/jurisdiction/parent checks remain binding;
+  the sanitized probe showed matching owned ID, ACTIVE, US, GUARDIAN and actual
+  approver true. Any later manager rejection still requires its own real evidence.
+- **Previous fixes:** none for this parser issue. Operator-timeout recovery is
+  separate; it cannot make a rejected provider DTO valid.
+- **Minimal reproduction/verification:** feed an otherwise valid active session
+  with null optional allowances to the existing raw-client regression. It must
+  preserve null and still reject malformed non-null types. Then resume this SAME
+  owned approved enrollment through the real manager; no SDK/claim/email recreation.
+- **Smallest fix:** permit null only for optional allowances. Do not weaken any
+  consent, identity, age, jurisdiction, session or permission check.
+
+```text
+Problem: legitimate approved session rejected by raw parser.
+Observed symptom: Kai200, raw KAI_PROTOCOL_ERROR, local manager422.
+Root cause: optional allowances null rejected as invalid array.
+Evidence: sanitized exact-owned-session probe and source line41.
+Failed approaches: no earlier parser fix; no blind retry.
+Corrective action: accept null optional allowances only.
+Verification test: existing regression plus same-session manager check.
+Related components: supplier kai-client and current manager fixture.
+Remaining uncertainty: manager approved/fresh result until actual replay.
+```
 
 ## Operator-wait diagnosis and recovery
 
