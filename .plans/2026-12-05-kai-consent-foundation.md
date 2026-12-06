@@ -135,8 +135,13 @@ No more investigation chain; await that contract. Sources:
    inbox. A plus-address on the owned Gmail account is sufficient. No passwords,
    login links or tokens in shared chat/docs/receipts; do not copy browser credentials.
 2. Prepare the existing task-only SDK runner for the official parent-email flow,
-   the real manager/raw client and existing verified-parent boundary. Preserve the
-   earlier receipts and the one owned challenge; do not replay a claim token.
+   the real manager/raw client and existing verified-parent boundary. Reuse the
+   existing signed local HTTP test composition for application identity: real
+   verifier/API/stores with synthetic local Cognito transport and notice outbox;
+   only the Kai SDK/transport and parent decisions are genuine TEST provider work.
+   This does not prove production Cognito sign-in or installed child-account access.
+   No new AWS parent actor or trusted callback parent object is needed. Preserve
+   the earlier receipts and the one owned challenge; do not replay a claim token.
 3. With inbox access established, use genuine TEST challenges and their actual
    Family Connect links: refuse one and approve another. Use the official TEST age
    verification option only where presented; it is not itself parental consent.
