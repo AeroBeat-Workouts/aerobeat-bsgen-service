@@ -90,7 +90,7 @@ export async function annotateMusicalVariants(bundle, input) {
   }
   const reservations = collectMusicalVariantReservations(bundle, selection, selected ? selectedMusicalReservationPolicy : {});
   if (selected) {
-    const annotation = bakeSelectedMusicalAnnotations(bundle, selected, selection, reservations);
+    const annotation = await bakeSelectedMusicalAnnotations(bundle, selected, selection, reservations);
     if (annotation) bundle.musicalVariants = annotation;
     else delete bundle.musicalVariants;
     return;

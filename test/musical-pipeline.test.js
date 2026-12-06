@@ -386,7 +386,8 @@ test('actual selected handler/pipeline uses REAL natural baker, then toggles90/3
     assert.deepEqual(h.events, ['analyze-original', 'generate'], 'all selected toggles reuse one analyzed model base');
     assert.deepEqual(await h.deps.blobs.get(baseResult.record.rawChartsKey), rawBefore);
     assert.deepEqual(await h.pipeline.fetchPackage(baseResult.record), baseBefore);
-    assert.deepEqual(packets[0].packages, packets[1].packages);
+    assert.deepEqual(packets[0].packages, packets[2].packages, 'both30degree360 selections leave ordinary packages exact');
+    assert.notDeepEqual(packets[1].packages, packets[0].packages, 'true90 window preparation changes only its final family');
     assert.deepEqual(packets[0].audioManifest, packets[1].audioManifest);
   } finally { await rm(h.root, { recursive: true, force: true }); }
 });

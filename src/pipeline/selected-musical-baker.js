@@ -1,8 +1,10 @@
 // @ts-check
-// Selected-v1 CPU bake over the normal immutable converted family. No chart edits.
+// Selected-v1 CPU bake over the immutable analyzed base; only approved selected
+// big-turn windows produce a changed derived family. Raw/audio remain exact.
 import { bakeMusicalVariantPlan, bakeMusicalKneePlan } from '@aerobeat/web-content-authoring/musical-variant-planner';
 import { validateMusicalVariantAnnotations } from '@aerobeat/web-content-authoring';
 import { musicalTransitionCueDurationsMs } from '../domain/musical-variants.js';
+import { fitSelectedBigTurnWindows, mapSelectedNinetyRoute, selectedBigTurnProtectedSpans } from './selected-musical-windows.js';
 
 // Private generation policy, not request fields or runtime immunity. Normal renderer
 // defaultTestPresentationConfig uses prelude1000; native early180/late1000 remain.
@@ -22,17 +24,11 @@ export function selectedMusicalConfiguration(selection) {
  */
 export function bakeSelectedNinetyPlan(input) {
   const opportunities = bakeMusicalVariantPlan({ ...input, variant: 'mixed' });
-  const transitions = opportunities.transitions.filter((cut) => cut.cutTimeMs < input.durationMs);
-  transitions.length -= transitions.length % 2;
-  return { variant: 'lane-turns', initialState: { clockPosition: 12, headingDegrees: 0 }, transitions: transitions.map((cut, index) => {
-    // Complete excursions alternate right and left; every second cut returns12.
-    const clockPosition = index % 2 === 1 ? 12 : Math.floor(index / 2) % 2 === 0 ? 3 : 9;
-    return { ...cut, id: `lane-turns:${cut.sourceCandidateKind}:${cut.sourceCandidateId}`, state: { clockPosition, headingDegrees: clockPosition === 12 ? 0 : clockPosition * 30 } };
-  }) };
+  return mapSelectedNinetyRoute(opportunities.transitions, input.durationMs);
 }
 
 /** Called only with the strict normalized DTO and complete normal reservations. */
-export function bakeSelectedMusicalAnnotations(bundle, selection, configuration, reservations) {
+export async function bakeSelectedMusicalAnnotations(bundle, selection, configuration, reservations) {
   const { timing, durationMs, occupiedIntervalsMs, handActivityIntervalsMs, chartBindings } = reservations;
   const analysis = bundle.audioManifest.musicalAnalysis;
   const kneePlans = configuration.knees?.profiles.map((hands) => bakeMusicalKneePlan({ analysis, durationMs, hands, durations: configuration.knees.durations, handActivityIntervalsMs }));
@@ -52,6 +48,7 @@ export function bakeSelectedMusicalAnnotations(bundle, selection, configuration,
     modeAnalysis = subset(true); laneAnalysis = subset(false);
   }
   const plans = [];
+  let selectedPackages = bundle.packages;
   const add = (plan, cueDurationMs) => {
     for (const cut of plan.transitions) globalReservations.push({ startMs: cut.cueTimeMs, endMs: cut.cutTimeMs + configuration.policy.recoveryMs });
     plans.push(cueDurationMs === undefined ? plan : { ...plan, cueDurationMs });
@@ -62,8 +59,15 @@ export function bakeSelectedMusicalAnnotations(bundle, selection, configuration,
   }
   if (selection.lane !== 'off') {
     const policy = { ...configuration.policy, cueLeadMs: selection.lane === '90' ? 4500 : musicalTransitionCueDurationsMs.turn };
-    const input = { analysis: laneAnalysis, timing, durationMs, occupiedIntervalsMs: globalReservations, policy };
-    const plan = selection.lane === '90' ? bakeSelectedNinetyPlan(input) : bakeMusicalVariantPlan({ ...input, variant: 'full-circle' });
+    const mixedPlan = plans.find(plan => plan.variant === 'mixed');
+    const occupied = selection.lane === '90' ? selectedBigTurnProtectedSpans(bundle, configuration, kneePlans, mixedPlan) : globalReservations;
+    const input = { analysis: laneAnalysis, timing, durationMs, occupiedIntervalsMs: occupied, policy };
+    let plan;
+    if (selection.lane === '90') {
+      const candidates = bakeSelectedNinetyPlan(input);
+      const fitted = await fitSelectedBigTurnWindows(bundle, selection, configuration, kneePlans, mixedPlan, candidates.transitions, durationMs);
+      plan = fitted.plan; selectedPackages = fitted.packages;
+    } else plan = bakeMusicalVariantPlan({ ...input, variant: 'full-circle' });
     // Expected musical no-gap is a VALID negative result, not a failed base job.
     // Keep a closed empty route and all accepted Mixed/knees. Existing pipeline
     // selectedMetadata reports false + the exact unavailable message; hosts must
@@ -81,9 +85,11 @@ export function bakeSelectedMusicalAnnotations(bundle, selection, configuration,
   const { cueLeadMs: removedLead, ...v4Policy } = configuration.policy;
   const annotation = { schema: 'aerobeat.musical-variants', schemaVersion: v4 ? 4 : 3, plannerVersion: v4 ? '4.0.0' : '3.0.0',
     durationMs, policy: v4 ? v4Policy : { ...configuration.policy }, lateJudgementMs: configuration.lateJudgementMs,
-    activityIntervalsMs: configuration.activityIntervalsMs.map((span) => ({ ...span })), chartBindings, plans,
+    activityIntervalsMs: configuration.activityIntervalsMs.map((span) => ({ ...span })), chartBindings: chartBindings.map(binding => ({ ...binding,
+      packageHash: selectedPackages.find(entry => entry.packageId === binding.packageId).packageHash })), plans,
     stanceActions: [], ...(kneePlans ? { kneePlans } : {}),
   };
   validateMusicalVariantAnnotations(annotation);
+  bundle.packages = selectedPackages;
   return annotation;
 }
