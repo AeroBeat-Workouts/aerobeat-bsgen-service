@@ -297,6 +297,17 @@ is not silently backfilled. Raw/base bundle bytes stay immutable. Private baker
 policy changes must bump the internal preset revision (or converter profile
 identity); callers never supply that policy.
 
+Server preset1.1.0 adds bounded preparation windows for genuine90° turns: four
+paired Flow swings or a Boxing breath followed by the opposite hook. Full knee,
+body and Mixed phases take priority. Only selected-mode ordinary conflicts inside
+the reserved windows may be replaced; outside-window notes and the analyzed raw
+base stay unchanged. The final content/package hashes and annotation bindings are
+rebuilt. Existing360° remains twelve30° steps with no special preparation window.
+A window that cannot safely fit stays unavailable, with the same plain message;
+it is never a shortened warning, partial circuit or positive empty route. The
+new final-profile revision still reuses the analyzed base without another model
+run. This is source/local-test behavior, not a deployed-service claim.
+
 Focused source/cache command: `node --test test/selected-api-cache.test.mjs`.
 It exercises the real handler/pipeline/converter/local stores with existing
 synthetic audio/archive and counted compute plus an injected annotation seam;

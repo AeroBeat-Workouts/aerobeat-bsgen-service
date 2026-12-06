@@ -1,6 +1,8 @@
 # 0.1.4 selected API and analyzed-base cache implementation
 
-Status: API/CACHE SOURCE SLICE VERIFIED; normal-baker/closed-loader integration remains parent/BE1-owned. Implemented under C4 explicit18:03 GO; umbrella z1nd4/slice05fil, parent6364 ledger owner (worker READ ONLY). Checkpoint before consequential code, baseline228d7fd. Main selected-generation plan is parent-owned/read-only. No production/API-env/deploy/cloud/account/model/media/prototype changes.
+Status: COMPLETE SOURCE/LOCAL — API05fil is closed normally. a373533 plusd59d192 are in final window9daf929, independently verified4/4 with QA bc3f18e. Expected-unavailable is normal200negative metadata, never the superseded queued500 proposal. Parent removed only that obsolete uncommitted attempt, restored committed behavior and reran7/7 API checks. No further local work is needed; receiving Root integration/installed acceptance is separate.
+
+Historical source record: API/CACHE SOURCE SLICE VERIFIED; normal-baker/closed-loader integration remains parent/BE1-owned. Implemented under C4 explicit18:03 GO; umbrella z1nd4/slice05fil, parent6364 ledger owner (worker READ ONLY). Checkpoint before consequential code, baseline228d7fd. Main selected-generation plan is parent-owned/read-only. No production/API-env/deploy/cloud/account/model/media/prototype changes.
 
 ## Current decision / next passing check
 

@@ -1,4 +1,6 @@
-# Selected-v1 natural-gap baker implementation
+# Selected-v1 natural and reserved-window baker implementation
+
+Status: COMPLETE SOURCE/LOCAL. Final product9daf92950287df71b42902e756db24a3ae029d79 and normalAA d5b207 are pushed. Independent QA bc3f18e/native21929 passes4/4 required source/local rows; oeqs5/z1nd4 closed normally. Natural51e and historical967 failure remain recorded. Root/C4 owns actual installed returned-song/native/physical acceptance and separate deployment/spend authorization. No further local source/test work is needed in this pass.
 
 Approved18:03 C4 GO; parent6364 owns z1nd4/oeqs5 and all ledger writes. Master selected-modifier-generation-014 plan is read-only. Base service main228d7fdb1ea552989d8639ab664ba94e00664e07; unrelated .tmp preserved. F1 owns DTO/API/cache/generate/README.
 
