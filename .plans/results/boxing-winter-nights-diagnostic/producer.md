@@ -84,6 +84,41 @@ const { chart, trace } = await reprocessBoxingChart(summary, actualOptions, 'vr'
 
 **Not executed.** Chart-only reconstruction would be converter-source evidence, not proof of actual headset bytes, cache selection or displayed heights. It needs already-existing permitted chart bytes and exact import options. Parent owns any data-acquisition decision. This lane acquired no provider/archive/audio data and changed no source/dependency/cache. All observed-song counts above remain UNKNOWN. For the fallback path, a future approved converter fix requires reimport/reprocess of the affected client collection, not merely server-cache reconversion; server identity changes cannot repair already browser-imported bytes.
 
+## Cached daily age follow-up — December6, 00:04ET
+
+Derrick now confirms BOTH runs were guest Playlist of the Day Winter Nights and all maps already cached. This confirms guest/cache use, **not which cache layer, import date or stored converter**. The actual Quest collection remains unobservable without its existing export/metadata.
+
+### Daily references are not published chart snapshots
+
+Current `src/domain/playlists.js:25–26` stores songs as `{provider,mapId,title?,bpm?,seconds?}`. `daily():77–88` reads settings/day/playlist stores, returning a scheduled playlist or released fallback. `src/api/handler.js:92–95,904–908` publishes these songs without attaching chartKey, selected difficulty, package hash, recipe or converter version. Thus playlist date is NOT chart-generation/import date; scheduling a daily does not freeze its playable charts. Root's earlier public daily observation binds Winter Nights order567→238a→16894→27306.
+
+One safe public daily GET was made after inspecting this store-only path: **2026-12-06T05:03:05.636678Z (00:03:05ET), HTTP200**. Daily had rolled over to `daily-2026-12-06`, title **Level Up**, date2026-12-06. It no longer identifies Winter Nights. This is a current rollover observation, not evidence that Winter Nights or its chart caches were absent during Quest play. No account/archive route was used.
+
+### Public chart GET is not a safe metadata-only cache inspection
+
+Do NOT call ordinary public `/v1/maps/beatsaver/:id` or `/package` under the no-provider-download restriction. Inspected `handler.js:391,461` calls `pipeline.lookup`; `generate.js:385–399` invokes `provider.resolve` before catalog lookup. Production Lambda composes `createBeatSaverProvider` (`aerobeat-vendor-aws/src/lambda.js:62–69`). Its `src/providers/beatsaver.js:84–96` requests provider metadata **and downloads the full source archive** to compute the digest. These GETs do not mutate charts, but they are not download-free. This lane did NOT call them. Root's earlier238a package404 at Dec5~21:45 remains a current-at-that-time observation, not historical Quest absence or a statement about all stored recipes.
+
+Existing catalog metadata lives in DynamoDB, not a discoverable S3 per-map catalog. `aerobeat-vendor-aws/src/index.js:209–211` implements a narrow read-only `Query` on table `aerobeat-catalog`, index `byMap`, `mapRef = beatsaver#<ID>`. This would provide exact per-map stored records without provider resolution. Requested parent confirmation for four narrowly scoped DynamoDB reads because the explicit external-storage permission named S3 GET/list. No catalog query or broad S3 scan was run pending that scope clarification. Already-inspected39-record local snapshot has none of these four maps.
+
+Per-map **stored createdAt/converterVersion/profile/hash metadata remains UNKNOWN** for567,238a,16894,27306. Server catalog supports `createdAt`, `converterVersion`, full recipe, generator/converter fingerprints, inputDigest, chartKey, packageSha256 and raw/final keys (`generate.js:183–206`). Converted bundle carries converterVersion; authored charts retain sourceHash, recipeHash, rulesetHash, contentHash and optional converterProfile. Native authored package has source version/info/difficulty hashes and spawn timing, but the converter source Git commit is not an automatic field of that strict package. Need actual cached record/export; a playlist's maprefs alone cannot answer age.
+
+### Fix revision history: frozen importer really is older, cache dates still unknown
+
+Immutable Git history finds these existing changes on `origin/review/musical-sidecar-real-store`, **not** in frozen AA8f345:
+
+| Change | Commit | Author date ET | Relevant condition |
+|---|---|---|---|
+| Singleton guard anchors | `55f98bf3c816b94e46dfa28ce8ff451c4e3b53f9` | Dec4 21:31:24 | `emitGuard` passes singleton semantic cues through canonical paired `[9,10]` anchors instead of duplicating the one source note for profile displacement checks. Original sourcePair remains provenance. |
+| Music-led straight heights | `c35f10937587386b1594b3c981c3fa654c7a23b4` | Dec4 22:51:47 | After ordinary conversion, adjusts straight rows using matched musical analysis/energy and safe adjacency. Only applies with matching audio/source/difficulty binding and analysis; no analysis leaves the historical path exact. |
+
+Both `git merge-base --is-ancestor <fix> 8f345...` checks returned1 (not ancestors, expected negative result). AA8f345 author date is Dec3 10:32:59ET. These facts establish the frozen importer lacks those fixes even for a fresh import; they **do not establish when the Quest cache was written**, or prove these changes were shipped anywhere. Frozen VR chart intentionally has no legacy knee strikes; newer musical knee annotations are a distinct opt-in contract, not something a cache date alone guarantees.
+
+### Answer and smallest014 proposal
+
+It is plausible already-cached content lacks later guard/height/knee authoring, and the identified public40 importer certainly predates the two named producer fixes. We cannot yet say the four published server records or actual Quest cache predate them because no per-map bound metadata/export is available. **Do not request model regeneration from this evidence.** First identify whether each actual cache is server-generated or locally imported. If an old server converter is confirmed, converter-only reconversion can reuse existing raw charts; if a native import is old, refresh/reimport only that collection with approved corrected014 sources and any required existing matched annotations. An unchanged public40 reimport cannot acquire fixes missing from its supplier tuple.
+
+Independently, latest parent plan records frozen native judge/render Y being replaced by upper-chest tuning with zero family offsets. **Producer fixes or cache refresh alone cannot repair that height flattening.** Private014 must preserve actual authored heights through that owning runtime boundary as well. No refresh/reimport/reconversion/source change was performed. Observed content counts remain UNKNOWN; no chart reconstruction or archive download was started for this age question.
+
 ## Debugging record
 
 Problem: Winter Nights Boxing content appears absent/flat.
