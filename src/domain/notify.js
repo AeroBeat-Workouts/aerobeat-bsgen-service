@@ -13,6 +13,11 @@
 import { randomInt, randomUUID, createHmac } from "node:crypto";
 import { renderNotificationEmail } from "./notify-email.js";
 
+const OPS_NIGHTLY_TO = "aerobeat.workouts@gmail.com";
+const OPS_NIGHTLY_SUBJECT = "AeroBeat nightly readiness needs attention";
+/** @param {any} m */
+const isOpsNightly = (m) => m.event === "ops-nightly" && m.tag === "ops-nightly" && m.channel === "email" && m.to === OPS_NIGHTLY_TO && m.subject === OPS_NIGHTLY_SUBJECT && !m.athleteId && !m.copyright && Boolean(m.notificationId);
+
 export const EVENTS = ["friend_request", "request_accepted", "reactions_digest", "weekly_digest", "referral_earned"];
 const EMAIL_DEFAULT = { friend_request: true, request_accepted: true, reactions_digest: false, weekly_digest: false, referral_earned: true };
 // Teens: email only for friend requests (plan §2); they can't earn referrals.
@@ -207,13 +212,23 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
       return { queued: ["email"], notificationId };
     },
 
+    /** Internal nightly controller only. No caller-controlled recipient, subject or tag.
+     * @param {{text: string}} m */
+    async opsNightly(m) {
+      if (!m || typeof m.text !== "string" || !m.text.trim() || Object.keys(m).some(k => k !== "text")) bad("invalid nightly operations notification");
+      const notificationId = randomUUID();
+      await social.put("notifydelivery", notificationId, { notificationId, tag: "ops-nightly", at: iso(), status: "queued" });
+      await social.put("notifyq", `email#${notificationId}`, { notificationId, tag: "ops-nightly", event: "ops-nightly", channel: "email", to: OPS_NIGHTLY_TO, subject: OPS_NIGHTLY_SUBJECT, text: m.text, at: iso(), notBefore: now() }, Math.floor(Date.now() / 1000) + 30 * 86_400);
+      return { queued: ["email"], notificationId };
+    },
+
     /** Internal provider seam only; never expose this through an unauthenticated API.
      * Immutable event rows avoid races with send acceptance and duplicate provider events.
      * @param {{notificationId: string, messageId: string, type: "Delivery" | "Bounce" | "Complaint", at: string}} e */
     async recordEmailEvent(e) {
       if (!e.notificationId || !e.messageId || !["Delivery", "Bounce", "Complaint"].includes(e.type) || !Number.isFinite(Date.parse(e.at))) bad("invalid email event");
       const receipt = await social.get("notifydelivery", e.notificationId);
-      if (!receipt?.copyright) return { recorded: false };
+      if (!receipt?.copyright && receipt?.tag !== "ops-nightly") return { recorded: false };
       await social.put("notifydelivery", `${e.notificationId}#${e.type}#${e.messageId}`, { notificationId: e.notificationId, messageId: e.messageId, type: e.type, at: e.at });
       return { recorded: true };
     },
@@ -234,9 +249,9 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
       const c = await conf();
       const out = { emailed: 0, texted: 0, held: 0, dropped: 0 };
       /** Known bounce/complaint suppression is permanent; other failures retain the queued row.
-       * @param {string} to @param {string} subject @param {string} text @param {string} unsub @param {string} postal @param {string} [notificationId] */
-      const sendEmail = async (to, subject, text, unsub, postal, notificationId) => {
-        const view = renderNotificationEmail({ subject, text, unsubscribeUrl: unsub, postalAddress: postal });
+       * @param {string} to @param {string} subject @param {string} text @param {string} unsub @param {string} postal @param {string} [notificationId] @param {boolean} [opsNightly] */
+      const sendEmail = async (to, subject, text, unsub, postal, notificationId, opsNightly = false) => {
+        const view = renderNotificationEmail({ subject, text, unsubscribeUrl: unsub, postalAddress: postal, opsNightly });
         try {
           const accepted = await /** @type {any} */ (email).send(to, subject, view.text, unsub, view.html, notificationId ? { notificationId } : undefined);
           if (notificationId) {
@@ -252,7 +267,18 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
       };
       for (const m of await social.query("notifyq", "")) {
         if (m.notBefore > now()) { out.held++; continue; }
-        // CAN-SPAM: no email goes out without the sender's postal address (setting notify.postalAddress).
+        // Only exact internal ops rows bypass global/postal gates; malformed tags never fall through.
+        if (m.event === "ops-nightly" || m.tag !== undefined) {
+          if (!isOpsNightly(m) || c["notify.opsNightly.email.enabled"] !== true || !email) { out.held++; continue; }
+          const receipt = await this.emailDelivery(m.notificationId);
+          if (receipt?.tag !== "ops-nightly") { out.held++; continue; }
+          if (!receipt.events.some(e => ["accepted", "Delivery", "Bounce", "Complaint", "suppressed"].includes(e.type))) {
+            await sendEmail(OPS_NIGHTLY_TO, OPS_NIGHTLY_SUBJECT, m.text, "", "", m.notificationId, true);
+          }
+          await social.del("notifyq", m.sk);
+          continue;
+        }
+        // Existing social/transactional mail still requires the sender's postal address.
         const postal = String(c["notify.postalAddress"] ?? "").trim();
         const copyright = m.event === "transactional" && m.copyright && m.notificationId;
         // The narrow copyright switch never enables social email or SMS. Provider events

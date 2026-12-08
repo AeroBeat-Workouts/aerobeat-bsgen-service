@@ -1,5 +1,26 @@
 # aerobeat-bsgen-service
 
+## Internal nightly operations email (source only)
+
+`createNotify().opsNightly({text})` queues only to `aerobeat.workouts@gmail.com`
+with a fixed readiness subject and `ops-nightly` queue/receipt tag. It accepts no
+recipient, subject or tag overrides and is not exposed by the public API.
+Only the actual boolean `notify.opsNightly.email.enabled: true` enables these
+messages, through the existing admin-only settings route with a reason. Default
+is off. Global email/SMS and DMCA switches remain independent; do not enable
+global email or drain historical untagged mail for nightly alerts.
+
+These internal nonmarketing messages use the existing provider and suppression
+checks, without a postal/unsubscribe/navigation footer. No postal setting is
+required for this precise ops path. `opsNightly` returns `notificationId`;
+`emailDelivery(notificationId)` reads the existing durable receipt/events. Send
+acceptance is `accepted`, not `delivered`; only the private provider event seam's
+`Delivery` yields `delivered` (recipient mail-server acceptance, not inbox proof).
+There is no new public sending or delivery-read endpoint. Authorized operators
+can use the existing internal method or read `notifydelivery` receipt/event rows.
+Deployment and one real approved alert/Delivery check belong to Backend2 after
+C4 GO; source tests are not installed-email acceptance.
+
 ## Opt-in numeric Friends ghosts (backend integration candidate)
 
 `createGhosts({social, blobs, files, graph})` reuses the existing social store,

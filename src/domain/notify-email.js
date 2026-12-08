@@ -37,10 +37,12 @@ function bodyHtml(value) {
 /**
  * BODY ONLY comes from the dispatcher. This view appends navigation and the legal footer.
  * Postal details are runtime-only; callers must never log the rendered result.
- * @param {{subject: string, text: string, unsubscribeUrl?: string, postalAddress: string}} message
+ * @param {{subject: string, text: string, unsubscribeUrl?: string, postalAddress: string, opsNightly?: boolean}} message
  * @returns {{text: string, html: string}}
  */
-export function renderNotificationEmail({ subject, text, unsubscribeUrl = "", postalAddress }) {
+export function renderNotificationEmail({ subject, text, unsubscribeUrl = "", postalAddress, opsNightly = false }) {
+  // Internal operational mail is not marketing: no navigation, postal or unsubscribe footer.
+  if (opsNightly) return { text, html: `<!doctype html><html lang="en"><head><meta charset="UTF-8"><title>${escape(subject)}</title></head><body><h1>${escape(subject)}</h1><div>${bodyHtml(text)}</div></body></html>` };
   const postal = mailingAddress(postalAddress);
   const unsub = webUrl(unsubscribeUrl);
   const plain = `${text}\n\nOpen AeroBeat: ${OPEN_URL}${unsubscribeUrl ? `\n\nUnsubscribe: ${unsubscribeUrl}` : ""}\n\n${COMPANY}\n${postal}`;

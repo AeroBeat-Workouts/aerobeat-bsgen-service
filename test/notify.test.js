@@ -302,6 +302,69 @@ test("copyright suppression is durable and provider failures stay queued", async
   }
 });
 
+test("ops-only flag sends fixed internal mail without footer and preserves legacy/social/copyright holds", async () => {
+  const h = await harness();
+  await h.setup("a");
+  await h.notify.notify(await h.id("a"), "friend_request");
+  await h.optIn("a");
+  await h.notify.notify(await h.id("a"), "referral_earned");
+  await h.notify.transactional({ to: "legacy@example.test", subject: "Old queue", text: "Held" });
+  await h.notify.transactional({ to: "legal@example.test", subject: "Notice", text: "Held", copyright: { noticeId: "n", kind: "notice" } });
+  const { notificationId } = await h.notify.opsNightly({ text: "Synthetic readiness failure <escaped>" });
+  assert.equal((await h.notify.deliver()).held, 5);
+  await h.settings.set({ "notify.opsNightly.email.enabled": "true" });
+  assert.equal((await h.notify.deliver()).emailed, 0, "only actual boolean true enables ops");
+  await h.settings.set({ "notify.opsNightly.email.enabled": true });
+  assert.deepEqual(await h.notify.deliver(), { emailed: 1, texted: 0, held: 4, dropped: 0 });
+  const m = h.sentEmail[0];
+  assert.equal(m.to, "aerobeat.workouts@gmail.com");
+  assert.equal(m.subject, "AeroBeat nightly readiness needs attention");
+  assert.equal(m.text, "Synthetic readiness failure <escaped>");
+  assert.match(m.html, /&lt;escaped&gt;/);
+  assert.doesNotMatch(m.html + m.text, /Unsubscribe|Open AeroBeat|Gambit Games|postal/i);
+  assert.equal(m.unsub, ""); assert.deepEqual(m.tracking, { notificationId });
+  assert.equal((await h.notify.emailDelivery(notificationId)).status, "accepted");
+  await h.notify.recordEmailEvent({ notificationId, messageId: "ses-1", type: "Delivery", at: "2026-12-01T17:01:00Z" });
+  const reloaded = createNotify({ social: h.social, athletes: { get: async () => null } });
+  assert.equal((await reloaded.emailDelivery(notificationId)).status, "delivered");
+  assert.equal((await h.notify.deliver()).emailed, 0);
+});
+
+test("ops rejects overrides and malformed persisted tags/recipients, even with global enabled", async () => {
+  const h = await harness();
+  for (const extra of [{ to: "other@example.test" }, { subject: "Other" }, { tag: "other" }]) {
+    await assert.rejects(h.notify.opsNightly({ text: "failure", ...extra }), { code: "invalid_request" });
+  }
+  for (const change of [{ to: "other@example.test" }, { tag: "wrong" }, { tag: undefined }, { channel: "sms" }, { event: "transactional" }]) {
+    const { notificationId } = await h.notify.opsNightly({ text: "failure" });
+    const sk = `email#${notificationId}`;
+    await h.social.put("notifyq", sk, { ...await h.social.get("notifyq", sk), ...change });
+  }
+  await h.settings.set({ "notify.email.enabled": true, "notify.sms.enabled": true, "notify.postalAddress": "Synthetic postal", "notify.opsNightly.email.enabled": true });
+  assert.equal((await h.notify.deliver()).held, 5);
+  assert.equal(h.sentEmail.length + h.sentSms.length, 0);
+  const valid = await h.notify.opsNightly({ text: "held when ops off" });
+  await h.settings.set({ "notify.opsNightly.email.enabled": false });
+  assert.equal((await h.notify.deliver()).emailed, 0, "global flag never enables ops");
+  assert.equal((await h.notify.emailDelivery(valid.notificationId)).status, "queued");
+  assert.equal((await h.call("POST", "/v1/notify/event", "a", { event: "ops-nightly" })).status >= 400, true);
+  await assert.rejects(h.notify.notify("a", "ops-nightly"), { code: "invalid_request" });
+});
+
+test("narrow ops setting uses existing admin-only boolean settings contract", async () => {
+  const h = await harness();
+  const api = createApi({ pipeline: /** @type {any} */ ({}), settings: h.settings,
+    resolveIdentity: async token => token ? { subject: token, tier: token === "admin" ? "admin" : "free", verified: true } : null });
+  const put = (token, value) => api.handle({ method: "PUT", path: "/v1/admin/settings", headers: token ? { authorization: `Bearer ${token}` } : {}, body: { reason: "Synthetic ops test", changes: { "notify.opsNightly.email.enabled": value } } });
+  assert.equal((await put(null, true)).status, 401);
+  assert.equal((await put("athlete", true)).status, 403);
+  for (const v of ["true", 1, null, {}]) assert.equal((await put("admin", v)).status, 400);
+  for (const v of [true, false]) {
+    assert.equal((await put("admin", v)).status, 200);
+    assert.equal((await h.settings.all())["notify.opsNightly.email.enabled"], v);
+  }
+});
+
 test("no postal address: email stays queued even when enabled", async () => {
   const h = await harness();
   await h.settings.set({ "notify.email.enabled": true });
