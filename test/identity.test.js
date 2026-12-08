@@ -24,6 +24,7 @@ import {
 const BASE_RECIPE = normalizeRecipe({
   bsgenVersion: "1.5.3",
   weightsHash: "a".repeat(64),
+  musicalAnalysisVersion: "1.0.0",
   stars: [2, 3, 4, 5, 6],
   seed: 42,
 });
@@ -75,10 +76,10 @@ test("invalid star values and formats are rejected", async () => {
   );
 });
 
-test("musical analysis defaults to the supported version while explicit null stays historical", () => {
+test("omitted musical analysis stays historical while explicit analysis remains opt-in", () => {
   assert.ok(RECIPE_FIELDS.includes("musicalAnalysisVersion"));
   assert.equal(BASE_RECIPE.musicalAnalysisVersion, "1.0.0");
-  assert.equal(normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: undefined }).musicalAnalysisVersion, "1.0.0");
+  assert.equal(normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: undefined }).musicalAnalysisVersion, null);
   assert.equal(normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: "1.0.0" }).musicalAnalysisVersion, "1.0.0");
   assert.equal(normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: null }).musicalAnalysisVersion, null);
 });
@@ -119,7 +120,7 @@ test("null and absent analysis versions preserve the exact legacy hash object", 
     seed: BASE_RECIPE.seed,
   };
   const { musicalAnalysisVersion, ...unannotated } = BASE_RECIPE;
-  for (const recipe of [unannotated, { ...BASE_RECIPE, musicalAnalysisVersion: undefined }, normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: null })]) {
+  for (const recipe of [unannotated, { ...BASE_RECIPE, musicalAnalysisVersion: undefined }, normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: undefined }), normalizeRecipe({ ...BASE_RECIPE, musicalAnalysisVersion: null })]) {
     assert.equal(generatorFingerprint(recipe), hashValue(legacyObject));
     const legacyKey = hashValue({ kind: "bs-intermediate", ...REF, generatorFingerprint: hashValue(legacyObject), inputDigest: DIGEST });
     assert.equal(bsIntermediateKey(recipe, REF, DIGEST), legacyKey);

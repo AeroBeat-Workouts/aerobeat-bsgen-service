@@ -113,7 +113,7 @@ export function normalizeRecipe(input) {
   }
 
   const musicalAnalysisVersion = input.musicalAnalysisVersion === undefined
-    ? "1.0.0"
+    ? null
     : input.musicalAnalysisVersion;
   if (musicalAnalysisVersion !== null && musicalAnalysisVersion !== "1.0.0") {
     throw Object.assign(new Error('recipe.musicalAnalysisVersion must be null or "1.0.0"'), { code: "invalid_request" });
