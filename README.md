@@ -1,6 +1,11 @@
 # aerobeat-bsgen-service
 
-## Internal nightly operations email (source only)
+## Internal nightly operations email
+
+Installed December7: the API and private SES receiver use the narrow ops patch.
+One approved fixed-recipient test has a matching SES Delivery receipt; global
+email and the historical queue were left unchanged. Delivery means recipient
+mail-server acceptance, not guaranteed inbox placement.
 
 `createNotify().opsNightly({text})` queues only to `aerobeat.workouts@gmail.com`
 with a fixed readiness subject and `ops-nightly` queue/receipt tag. It accepts no

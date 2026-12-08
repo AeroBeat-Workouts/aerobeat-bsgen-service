@@ -1,7 +1,11 @@
 # Narrow nightly operations email
 
-Status: C4 approved implementation (December 7, 20:23 ET); source-only scope.
-Owner: implementation child for neemr (child of 2yuve). Ledger read-only; parent owns updates.
+Status: COMPLETE, including separately approved installed delivery. Beadneemr (child2yuve) is ready for parent closure and archival.
+Owner: parent6364; source child stayed ledger-read-only and made no cloud changes. Backend2 performed the C4-approved API plus private SES receiver rollout.
+
+Installed result: parent read `.paired-014-recordings-aws/.tmp/nightly-release/ops-alert-result.json`. Fresh notification4a9d67de-0b5c-4be1-97ea-52b875cccda6 has tagops-nightly/statusdelivered; SESDelivery2026-12-08T02:12:52.314Z matches its accepted messageId010001a2536cd677-87eb51ac-f2cd-4b5e-bbb8-73c478414e3e-000000. Exactly one email, zeroSMS, fixed support recipient, global flags unchanged and old queue unsent. Service patchcef6926 was selectively applied to the paired service; its excluded canonical parent7e83 was not deployed. Receiver704o/rev3e341ccb is unchanged by the later nightly-only availability fix. No duplicate email test was run. This proves mail-server acceptance, not inbox placement. Parent native tracker keeps the ops row passing independently of the remaining worker shutdown proof. Morning maintenance owner remains6364.
+
+Source results below are historical and distinct from this installed result.
 
 ## Current decision
 Implement internal `notify.opsNightly({text})`, with fixed recipient aerobeat.workouts@gmail.com and fixed subject. Persist explicit `ops-nightly` tag and existing delivery receipts. Only this exact tag, email channel and recipient may use `notify.opsNightly.email.enabled === true`, independently of global email/postal settings. Ops stays narrowly gated even when global email is on. Preserve all social, SMS, copyright and public event controls. No new public sending endpoint or developer UI.
