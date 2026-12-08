@@ -385,6 +385,7 @@ function normalizeMapId(r) {
             const body = /** @type {any} */ (request.body) ?? {};
             if (typeof body.reason !== "string" || !body.reason.trim()) throw new ServiceError("invalid_request", "a reason is required");
             if (!body.changes || typeof body.changes !== "object") throw new ServiceError("invalid_request", "changes must be an object");
+            if (Object.hasOwn(body.changes, "notify.opsNightly.email.enabled") && typeof body.changes["notify.opsNightly.email.enabled"] !== "boolean") throw new ServiceError("invalid_request", "notify.opsNightly.email.enabled must be true or false");
             await settings.set(body.changes);
             return { status: 200, body: await settings.all() };
           }
