@@ -286,7 +286,8 @@ node scripts/stress.js --corpus /mnt/bsarchive/aerobeat-beatsaver-20261016 \
 
 ## Baked musical analysis
 
-New recipes default to `musicalAnalysisVersion: "1.0.0"`. Workers require
+Omitted `musicalAnalysisVersion` defaults to null for historical cached-map identity.
+Explicit `musicalAnalysisVersion: "1.0.0"` selects baked analysis. Those workers require
 `gambit-bsgen` source `261aef3ba8d1fe95ded771258b006e6e90090dcf`
 (`review/shared-musical-analysis`) and its existing Python environment with NumPy
 and SoundFile. The service invokes the pure `bsgen/musical_analysis.py` module
@@ -306,10 +307,10 @@ analyzer record.
 
 The analysis version participates in the **generation** fingerprint. Existing raw
 charts without analysis cannot be reconverted and relabeled as new analysis.
-Explicit `musicalAnalysisVersion: null` retains the exact historical identity;
+Omitted or explicit `musicalAnalysisVersion: null` retains the exact historical identity;
 old queued payloads without the field remain unannotated. Existing package-by-key
-reads remain byte-for-byte unchanged. Default map lookup now targets the new recipe
-and may miss until regenerated. Converter-only changes preserve baked annotations
+reads remain byte-for-byte unchanged. Explicit1.0.0 lookup targets a separate analyzed
+recipe and may miss until generated. Converter-only changes preserve baked annotations
 without analyzing again. No migration or fabricated annotation is performed.
 The genuine pre-storage intake gate and charts-only storage remain unchanged.
 

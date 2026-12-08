@@ -40,13 +40,17 @@ test("public Flow ignores obsolete song caps and preserves authenticated persona
 });
 test("explicit Boxing, Mixed and modifiers require Premium; defaults do not", async () => {
   const h = await harness();
-  const selection = { profile: "selected-v1", mode: "flow", lane: "off", knees: false };
-  for (const recipe of [{ modes: ["boxing"] }, { modes: ["future"] }, ...[{ mode: "boxing" }, { mode: "mixed" }, { lane: "90" }, { knees: true }].map(delta => ({ musicalVariants: { ...selection, ...delta } }))]) {
+  const selection = { version: "1.0.0", variants: ["mixed"],
+    policy: { cueLeadMs: 500, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 },
+    lateJudgementMs: 1000, activityIntervalsMs: [] };
+  for (const recipe of [{ modes: ["boxing"] }, { modes: ["future"] },
+    { musicalAnalysisVersion: "1.0.0", musicalVariants: selection }]) {
     for (const token of [undefined, "t-free"]) assert.equal((await h.pick(token, "abc", recipe)).status, 403);
     assert.equal((await h.pick("t-paid", "abc", recipe)).status, 200);
     assert.deepEqual(h.submissions.at(-1).recipe, recipe, "never coerce premium into Flow");
   }
-  for (const recipe of [undefined, {}, { modes: ["flow"] }, { modes: ["boxing", "flow"] }, { musicalVariants: null }, { musicalVariants: selection }]) assert.equal((await h.pick(undefined, "abc", recipe)).status, 200);
+  for (const recipe of [undefined, {}, { modes: ["flow"] }, { modes: ["boxing", "flow"] }, { musicalVariants: null }]) assert.equal((await h.pick(undefined, "abc", recipe)).status, 200);
+  assert.equal((await h.pick(undefined, "abc", { musicalVariants: { profile: "selected-v1", mode: "flow", lane: "off", knees: false } })).status, 400, "unsupported selected-v1 stays outside frozen source");
   assert.equal((await h.pick(undefined, "abc", { musicalVariants: { ...selection, knees: "false" } })).status, 400);
 });
 test("public packages do not need a pick; private uploads still do", async () => {

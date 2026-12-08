@@ -164,10 +164,13 @@ test("real HTTP guest uncached pick/request/poll/package and legacy admission ha
     }
     freshInfo = { available: true, nsfw: false };
     for (const token of [undefined, "free"]) {
-      const recipe = { ...RECIPE, musicalVariants: { profile: "selected-v1", mode: "boxing", lane: "off", knees: false } };
+      const recipe = { ...RECIPE, musicalAnalysisVersion: "1.0.0", musicalVariants: {
+        version: "1.0.0", variants: ["mixed"],
+        policy: { cueLeadMs: 500, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 },
+        lateJudgementMs: 1000, activityIntervalsMs: [] } };
       assert.equal((await call("POST", "/v1/requests", token, { ...body, recipe })).status, 403);
-      assert.equal((await call("GET", `/v1/maps/beatsaver/abc/package?${query}&musicalVariants=${encodeURIComponent(JSON.stringify(recipe.musicalVariants))}`, token)).status, 403);
-      assert.equal((await call("GET", `${first.location}?musicalVariants=${encodeURIComponent(JSON.stringify(recipe.musicalVariants))}`, token)).status, 403);
+      assert.equal((await call("GET", `/v1/maps/beatsaver/abc/package?${query}&musicalAnalysisVersion=1.0.0&musicalVariants=${encodeURIComponent(JSON.stringify(recipe.musicalVariants))}`, token)).status, 403);
+      assert.equal((await call("GET", `${first.location}?musicalAnalysisVersion=1.0.0&musicalVariants=${encodeURIComponent(JSON.stringify(recipe.musicalVariants))}`, token)).status, 403);
     }
     assert.equal((await call("GET", `/v1/maps/beatsaver/abc/package?${query}&modes=boxing`)).status, 403);
     assert.equal((await call("GET", `/v1/maps/beatsaver/abc/package?${query}&modes=flow,boxing`)).status, 200, "explicit default bundle is not a paid gameplay selection");

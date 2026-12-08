@@ -1156,5 +1156,10 @@ function recipeFromQuery(query) {
   if (query.weightsHash) recipe.weightsHash = query.weightsHash;
   if (query.seed) recipe.seed = Number(query.seed);
   if (query.format) recipe.format = query.format;
+  if (query.musicalAnalysisVersion) recipe.musicalAnalysisVersion = query.musicalAnalysisVersion === "null" ? null : query.musicalAnalysisVersion;
+  if (query.musicalVariants) {
+    try { recipe.musicalVariants = JSON.parse(query.musicalVariants); }
+    catch { throw new ServiceError("invalid_request", "musicalVariants must be valid JSON"); }
+  }
   return recipe;
 }
