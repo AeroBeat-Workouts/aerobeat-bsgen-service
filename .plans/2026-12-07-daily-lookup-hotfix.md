@@ -28,7 +28,7 @@ The read-only daily guard used the ACTUAL paired service root. It matched the De
 ## Worker timing and cost
 The normal existing overflow launched one on-demand g6.xlarge, i-07627eaaa7637df94, at19:52:51. Cloud-init started its worker at19:55:48. Its actual user data matched API version1.5.3, weights9616d0…958f235c, converter105a65b55f8c, MIN_PRIORITY1 and IDLE_MINUTES10. No manual worker, Spark service, launch-template, IAM or environment change was made.
 
-At the published$0.8048/hour compute rate, package-ready compute is approximately$0.13. Normal idle/shutdown should add roughly$0.14–0.16 if no other jobs arrive. These are estimates, not a final metered bill; storage, transfer and taxes are separate. The instance retains its normal production idle shutdown, not an always-on test service. Keep the useful generated seed43 cache entry.
+At the published$0.8048/hour compute rate, package-ready compute is approximately$0.13. The normal automatic idle/shutdown was actually observed at20:14:48: instance state shutting-down, with no manual stop command. Roughly22minutes from launch through shutdown is approximately$0.29 compute total. This is an estimate, not a final metered bill; storage, transfer and taxes are separate. The normal ten-minute idle policy plus shutdown delay worked; no always-on test service remains. Keep the useful generated seed43 cache entry.
 
 ## Evidence and follow-ups
 Native acceptance belongs to the owning Backend2 session, row keys p0-daily-default-cache-installed and public-guest-flow-installed. Both have actual installed results. Historical A16/full-recording/Kai rows remain separate and are not repinned to a new build without rerunning them. Screenshot N/A: API-only work. ui_fidelity: not_applicable.
