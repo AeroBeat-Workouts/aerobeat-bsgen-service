@@ -1,0 +1,64 @@
+// @ts-check
+// Normal selected-family edits. Keep raw/song/chart IDs; existing content/package
+// hashes bind changed beats and traces. No parallel provenance or export format.
+import { canonicalJson, prefixedSha256, validateAuthoredPackage } from '@aerobeat/web-content-authoring';
+
+const hash = value => prefixedSha256(canonicalJson(value));
+const ordinary = beat => ['note', 'arc', 'burst'].includes(beat.type) || /^(straight|hook|uppercut)_(left|right)$/.test(beat.type);
+const intersects = (a, b) => a.startMs <= b.endMs && b.startMs <= a.endMs;
+
+/** Edits address original chart IDs and full presentation/native spans. */
+export async function applySelectedMusicalEdits(entry, windows, additions, spanFor) {
+  const original = entry.package;
+  const pkg = { ...original, conversionTrace: structuredClone(original.conversionTrace), charts: [] };
+  for (const chart of original.charts) {
+    const declared = windows.filter(window => window.chartId === chart.chartId);
+    const added = additions.filter(addition => addition.chartId === chart.chartId).map(addition => addition.beat);
+    const removed = [], retained = [];
+    for (const beat of chart.beats) {
+      const overlap = declared.some(window => intersects(spanFor(beat), window));
+      if (ordinary(beat) && overlap) removed.push(beat);
+      else retained.push(beat);
+    }
+    if (!removed.length && !added.length) { pkg.charts.push(chart); continue; }
+    const next = { ...chart, beats: [...retained, ...added].sort((a, b) => a.start - b.start) };
+    const trace = chart.mode === 'flow' ? pkg.conversionTrace.flow[0] : pkg.conversionTrace.boxing.find(item => item.chartId === chart.chartId);
+    const reason = 'selected-v1 authored big-turn preparation and incoming visible grace';
+    const pending = [...removed];
+    if (chart.mode === 'flow') {
+      next.contentHash = await hash({ beats: next.beats, rulesetId: chart.rulesetId, rulesetVariants: chart.rulesetVariants, notePalette: chart.notePalette });
+      trace.events = trace.events.map(event => {
+        if (event.result?.action !== 'emit' || !event.result.beat) return event;
+        const index = pending.findIndex(beat => canonicalJson(beat) === canonicalJson(event.result.beat));
+        if (index < 0) return event;
+        pending.splice(index, 1);
+        return { ...event, result: { action: 'drop', reason } };
+      });
+      for (const beat of added) trace.events.push({ start: beat.start, sourceFamily: 'note', result: { action: 'emit', beat: structuredClone(beat), reason } });
+      trace.contentHash = next.contentHash;
+    } else {
+      const prototype = { ...chart.prototype };
+      prototype.contentHash = await hash({ beats: next.beats, sourceHash: prototype.sourceHash, rulesetId: prototype.rulesetId,
+        ...(prototype.recipeId ? { recipeId: prototype.recipeId } : {}), ...(prototype.converterProfile ? { converterProfile: prototype.converterProfile } : {}) });
+      prototype.modifiers = [...new Set([...prototype.modifiers, ...added.flatMap(beat => typeof beat.modifier === 'string' ? [beat.modifier] : [])])].sort();
+      next.prototype = prototype;
+      trace.events = trace.events.map(event => {
+        if (event.action !== 'emit') return event;
+        const index = pending.findIndex(beat => beat.eventId === event.eventId);
+        if (index < 0) return event;
+        const [beat] = pending.splice(index, 1);
+        return { sourceEventIds: event.sourceEventIds ?? [], start: event.start, ...(beat.end === undefined ? {} : { end: beat.end }), action: 'drop', reason };
+      });
+      for (const beat of added) {
+        const [family, hand] = beat.type.split('_');
+        trace.events.push({ sourceEventIds: beat.sourceEventIds, eventId: beat.eventId, start: beat.start, action: 'emit', kind: 'punch', family, hand, target: structuredClone(beat.spatialTarget), reason });
+      }
+      trace.contentHash = prototype.contentHash;
+    }
+    if (pending.length) throw new TypeError('Normal selected edit requires every replaced event in the original trace');
+    pkg.charts.push(next);
+  }
+  const validated = await validateAuthoredPackage(pkg);
+  if (!validated.valid) throw new TypeError(`Selected edited package invalid: ${JSON.stringify(validated.issues.slice(0, 4))}`);
+  return { ...entry, package: pkg, packageHash: validated.packageHash };
+}

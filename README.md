@@ -307,8 +307,9 @@ node scripts/stress.js --corpus /mnt/bsarchive/aerobeat-beatsaver-20261016 \
 
 ## Baked musical analysis
 
-Omitted `musicalAnalysisVersion` defaults to null for historical cached-map identity.
-Explicit `musicalAnalysisVersion: "1.0.0"` selects baked analysis. Those workers require
+Without a selected-v1 profile, omitted `musicalAnalysisVersion` defaults to null for
+historical cached-map identity. Explicit `musicalAnalysisVersion: "1.0.0"` or a
+selected-v1 profile selects baked analysis. Those workers require
 `gambit-bsgen` source `261aef3ba8d1fe95ded771258b006e6e90090dcf`
 (`review/shared-musical-analysis`) and its existing Python environment with NumPy
 and SoundFile. The service invokes the pure `bsgen/musical_analysis.py` module
@@ -349,11 +350,42 @@ The supplied nonzero lead is a controlled alignment input, not a claimed model l
 Archive replay is not new model inference, a claim that those charts match that
 original, or deployed/installed acceptance. Run only on approved CPU hardware.
 
+## Selected workout profiles
+
+The existing picks/requests API accepts exactly
+`recipe.musicalVariants: {profile:"selected-v1", mode:"flow"|"boxing"|"mixed",
+lane:"off"|"90"|"360", knees:boolean}`. Unknown fields and coerced booleans are
+rejected. Timing policy remains server-owned; clients do not supply it.
+Public Flow with lane off and knees false remains free. Mixed, Boxing, lanes and
+knees require paid/admin access, including package and poll reads.
+
+Selected requests automatically require baked analysis1.0.0. Matching analyzed
+raw charts serve all selected profiles through CPU-only conversion, with separate
+final keys bound to the selector and preset1.1.0. Historical unannotated raw is not
+a matching analyzed base; first use can queue generation. Omitted selection and
+ordinary/default cache identities remain unchanged.
+
+Keep the same selector as JSON in `musicalVariants` on metadata/package/audio GETs
+and polling; queued responses include it in Location. Ready responses return
+`selectedMusicalProfile`. Requested lanes with no safe route succeed with
+`laneChangesAvailable:false` and `no lane changes available for this song`, not a
+silent fallback. Flow lane-off knee-only output uses an empty, unselected carrier,
+not a positive full-circle route. Knees retain the canonical full phase plans.
+
+Use compatible normal authoring with closed typed-v3/v4 annotations; the frozen
+v2-only dependency is insufficient. The focused command is
+`node --test test/selected-api-cache.test.mjs`; `npm run check` also invokes this
+file explicitly because the regular runner discovers only `.test.js` files.
+The cache suite injects an annotation seam; the existing musical
+pipeline/baker suites also exercise real baking and strict export/load. Source
+checks are not deployed acceptance; actual returned-package/chart-start proof is
+owned by the receiving integration lane.
+
 ## Opt-in Mixed and heading annotations
 
-A recipe may explicitly select `musicalVariants`; omission/null changes no existing
-recipe hash, chart bytes or output fields. Selection requires current baked analysis
-and the following **complete** object (there are no safety-policy defaults):
+The historical full-selection recipe remains available. Omission/null changes no
+existing recipe hash, chart bytes or output fields. This form requires explicitly
+selected current baked analysis and the following **complete** object:
 
 - `version: "1.0.0"` and nonempty unique `variants`: `mixed`, `ninety`, `full-circle`.
 - `policy`: explicit `cueLeadMs`, `recoveryMs`, `maximumShiftMs`,

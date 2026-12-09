@@ -24,6 +24,21 @@ import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
 import { randomUUID, createHash } from "node:crypto";
 import { normalizeMusicalVariants } from "../domain/musical-variants.js";
 import { normalizeRecipe } from "../domain/identity.js";
+import { normalizeSelectedMusicalProfile } from "../domain/selected-musical-profile.js";
+
+function selectedProfile(recipe) {
+  const value = recipe?.musicalVariants;
+  return value && Object.hasOwn(value, "profile") ? normalizeSelectedMusicalProfile(value) : null;
+}
+function pollLocation(jobId, recipe) {
+  const selection = selectedProfile(recipe);
+  return `/v1/requests/${jobId}` + (selection ? `?musicalVariants=${encodeURIComponent(JSON.stringify(selection))}` : "");
+}
+function selectedResult(record) {
+  return record?.selectedMusicalProfile ? { selectedMusicalProfile: record.selectedMusicalProfile,
+    ...(typeof record.laneChangesAvailable === "boolean" ? { laneChangesAvailable: record.laneChangesAvailable } : {}),
+    ...(record.message ? { message: record.message } : {}) } : {};
+}
 
 // Inspect explicit selection, not the normalized default dual-mode bundle.
 function premiumRecipe(input = {}) {
@@ -32,7 +47,7 @@ function premiumRecipe(input = {}) {
   const selection = normalizeMusicalVariants(recipe.musicalVariants);
   const defaultBundle = recipe.modes?.length === 2 && recipe.modes.includes("flow") && recipe.modes.includes("boxing");
   return (recipe.modes != null && !defaultBundle && recipe.modes.some(mode => mode !== "flow")) ||
-    Boolean(selection);
+    Boolean(selection && (selection.profile !== "selected-v1" || selection.mode !== "flow" || selection.lane !== "off" || selection.knees));
 }
 
 function publicRef(ref) {
@@ -259,9 +274,9 @@ function normalizeMapId(r) {
           // Preserve authenticated Library history, not a song-admission quota.
           // Anonymous selection never reads or writes account picks.
           if (who && picks) await picks.add(who.subject, songKey(ref), ["daily", "playlist", "recommended"].includes(body.via) ? body.via : "pick");
-          if (submitted.state === "done") return { status: 200, body: { state: "done", counted: false, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars } };
+          if (submitted.state === "done") return { status: 200, body: { state: "done", counted: false, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars, ...selectedResult(submitted.record) } };
           if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
-          return { status: 202, headers: { location: `/v1/requests/${submitted.jobId}` }, body: { state: submitted.state, counted: false, jobId: submitted.jobId, chartKey: submitted.chartKey } };
+          return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted: false, jobId: submitted.jobId, chartKey: submitted.chartKey } };
         }
         if (ref.provider !== "upload") throw new ServiceError("invalid_request", "unsupported public song reference");
       }
@@ -510,6 +525,7 @@ function normalizeMapId(r) {
             bsgenVersion: result.record.bsgenVersion,
             packageSha256: result.record.packageSha256,
             createdAt: result.record.createdAt,
+            ...selectedResult(result.record),
           },
         };
       }
@@ -604,6 +620,7 @@ function normalizeMapId(r) {
         if (!principal) throw new ServiceError("unauthenticated", "Sign in to pick songs. The daily playlist works without an account.");
         const song = songKey(ref);
         const via = ["daily", "playlist", "recommended"].includes(body.via) ? body.via : "pick";
+        selectedProfile(body.recipe); // Reject malformed selected DTO before charging a pick.
         const cfg = await settings.all();
         let counted = false;
         if (!(await picks.has(principal.subject, song))) {
@@ -625,10 +642,10 @@ function normalizeMapId(r) {
         const priority = principal.tier === "admin" ? 3 : principal.tier === "paid" ? 2 : 1;
         const submitted = await pipeline.submit(ref, body.recipe ?? {}, { priority });
         if (submitted.state === "done") {
-          return { status: 200, body: { state: "done", counted, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars } };
+          return { status: 200, body: { state: "done", counted, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars, ...selectedResult(submitted.record) } };
         }
         if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
-        return { status: 202, headers: { location: `/v1/requests/${submitted.jobId}` }, body: { state: submitted.state, counted, jobId: submitted.jobId, chartKey: submitted.chartKey } };
+        return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted, jobId: submitted.jobId, chartKey: submitted.chartKey } };
       }
 
       // Account-owned readback only; awards enter through validated workout activity.
@@ -1086,12 +1103,12 @@ function normalizeMapId(r) {
 
         if (inline) {
           const result = await pipeline.generate(ref, body.recipe ?? {}, { priority: verdict.priority });
-          return { status: 200, body: { state: "done", chartKey: result.record.chartKey, skipped: result.skipped, packageSha256: result.record.packageSha256, stars: result.record.stars } };
+          return { status: 200, body: { state: "done", chartKey: result.record.chartKey, skipped: result.skipped, packageSha256: result.record.packageSha256, stars: result.record.stars, ...selectedResult(result.record) } };
         }
 
         const submitted = await pipeline.submit(ref, body.recipe ?? {}, { priority: verdict.priority });
         if (submitted.state === "done") {
-          return { status: 200, body: { state: "done", chartKey: submitted.record.chartKey, skipped: true, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars } };
+          return { status: 200, body: { state: "done", chartKey: submitted.record.chartKey, skipped: true, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars, ...selectedResult(submitted.record) } };
         }
         // Charge only for newly queued work. Joining work someone else already queued
         // is free, so two athletes asking for the same song do not both pay.
@@ -1100,21 +1117,22 @@ function normalizeMapId(r) {
         if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
         return {
           status: 202,
-          headers: { location: `/v1/requests/${submitted.jobId}` },
+          headers: { location: pollLocation(submitted.jobId, body.recipe) },
           body: { state: submitted.state, jobId: submitted.jobId, chartKey: submitted.chartKey },
         };
       }
 
       // GET /v1/requests/:id  — job status
       if (request.method === "GET" && parts[1] === "requests" && parts[2]) {
-        const status = await pipeline.jobStatus(parts[2]);
+        const recipe = recipeFromQuery(request.query ?? {});
+        const status = await pipeline.jobStatus(parts[2], selectedProfile(recipe) ? recipe : {});
         if (!status) throw new ServiceError("provider_not_found", "no such request");
         return {
           status: 200,
           body: {
             jobId: status.jobId, state: status.state, attempts: status.attempts,
             ...(status.state === "failed" ? { error: status.error } : {}),
-            ...(status.record ? { chartKey: status.record.chartKey, packageSha256: status.record.packageSha256, stars: status.record.stars } : {}),
+            ...(status.record ? { chartKey: status.record.chartKey, packageSha256: status.record.packageSha256, stars: status.record.stars, ...selectedResult(status.record) } : {}),
           },
         };
       }
@@ -1158,9 +1176,11 @@ function recipeFromQuery(query) {
   if (query.seed) recipe.seed = Number(query.seed);
   if (query.format) recipe.format = query.format;
   if (query.musicalAnalysisVersion) recipe.musicalAnalysisVersion = query.musicalAnalysisVersion === "null" ? null : query.musicalAnalysisVersion;
-  if (query.musicalVariants) {
-    try { recipe.musicalVariants = JSON.parse(query.musicalVariants); }
-    catch { throw new ServiceError("invalid_request", "musicalVariants must be valid JSON"); }
+  if (Object.hasOwn(query, "musicalVariants")) {
+    let value;
+    try { value = JSON.parse(query.musicalVariants); }
+    catch { throw new ServiceError("invalid_request", "musicalVariants query must be JSON"); }
+    recipe.musicalVariants = normalizeMusicalVariants(value);
   }
   return recipe;
 }

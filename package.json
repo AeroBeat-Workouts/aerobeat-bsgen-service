@@ -12,9 +12,12 @@
     ".": "./src/index.js"
   },
   "scripts": {
-    "test": "node scripts/run-tests.js && node --test test/recording-analysis-admission.test.mjs",
+    "test": "node scripts/run-tests.js && node --test test/recording-analysis-admission.test.mjs test/selected-api-cache.test.mjs",
     "check": "node scripts/check-seams.js && npm test",
     "precompute": "node scripts/precompute.js"
+  },
+  "devDependencies": {
+    "@aerobeat/web-content": "file:../aerobeat-web-content"
   },
   "dependencies": {
     "@aerobeat/web-content-authoring": "file:../aerobeat-web-content-authoring",

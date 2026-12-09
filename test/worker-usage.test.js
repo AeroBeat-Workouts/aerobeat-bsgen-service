@@ -164,16 +164,24 @@ test("real HTTP guest uncached pick/request/poll/package and legacy admission ha
     }
     freshInfo = { available: true, nsfw: false };
     for (const token of [undefined, "free"]) {
-      const recipe = { ...RECIPE, musicalAnalysisVersion: "1.0.0", musicalVariants: {
+      for (const musicalVariants of [{
         version: "1.0.0", variants: ["mixed"],
         policy: { cueLeadMs: 500, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 },
-        lateJudgementMs: 1000, activityIntervalsMs: [] } };
-      assert.equal((await call("POST", "/v1/requests", token, { ...body, recipe })).status, 403);
-      assert.equal((await call("GET", `/v1/maps/beatsaver/abc/package?${query}&musicalAnalysisVersion=1.0.0&musicalVariants=${encodeURIComponent(JSON.stringify(recipe.musicalVariants))}`, token)).status, 403);
-      assert.equal((await call("GET", `${first.location}?musicalAnalysisVersion=1.0.0&musicalVariants=${encodeURIComponent(JSON.stringify(recipe.musicalVariants))}`, token)).status, 403);
+        lateJudgementMs: 1000, activityIntervalsMs: [] },
+        { profile: "selected-v1", mode: "flow", lane: "off", knees: true },
+        { profile: "selected-v1", mode: "mixed", lane: "off", knees: false }]) {
+        const recipe = { ...RECIPE, musicalAnalysisVersion: "1.0.0", musicalVariants };
+        assert.equal((await call("POST", "/v1/requests", token, { ...body, recipe })).status, 403);
+        assert.equal((await call("GET", `/v1/maps/beatsaver/abc/package?${query}&musicalAnalysisVersion=1.0.0&musicalVariants=${encodeURIComponent(JSON.stringify(recipe.musicalVariants))}`, token)).status, 403);
+        assert.equal((await call("GET", `${first.location}?musicalAnalysisVersion=1.0.0&musicalVariants=${encodeURIComponent(JSON.stringify(recipe.musicalVariants))}`, token)).status, 403);
+      }
     }
     assert.equal((await call("GET", `/v1/maps/beatsaver/abc/package?${query}&modes=boxing`)).status, 403);
     assert.equal((await call("GET", `/v1/maps/beatsaver/abc/package?${query}&modes=flow,boxing`)).status, 200, "explicit default bundle is not a paid gameplay selection");
+    const legacySelection = { version: "1.0.0", variants: ["mixed"],
+      policy: { cueLeadMs: 500, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 },
+      lateJudgementMs: 1000, activityIntervalsMs: [] };
+    assert.equal((await call("GET", `${first.location}?musicalAnalysisVersion=1.0.0&musicalVariants=${encodeURIComponent(JSON.stringify(legacySelection))}`, "paid")).body.state, "done", "legacy full-selection query retains existing base-job polling behavior");
     legacy = true; api = makeApi();
     assert.equal((await call("POST", "/v1/requests", undefined, { ...body, mapId: "def" })).status, 202);
     assert.equal((await call("POST", "/v1/requests", "free", { ...body, mapId: "123" })).status, 202);
