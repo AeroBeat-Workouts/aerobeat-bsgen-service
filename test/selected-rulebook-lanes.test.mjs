@@ -36,7 +36,7 @@ test('moments use real RMS/strength and quarter-grid canonical timing; aligned l
   a.drops = [{ id: 'drop', sourceSeconds: 59.4, chartSeconds: 60, strength: 0.8 }];
   a.energy.bins = [{ start: { chartSeconds: 19 }, end: { chartSeconds: 21 }, rmsRelative: 0.3 }, { start: { chartSeconds: 39 }, end: { chartSeconds: 41 }, rmsRelative: 0.2 }];
   const before = structuredClone(b), m = readRulebookMoments(b, 270000);
-  assert.deepEqual(m.sections.map(x => [x.timeMs, x.authoredBeat, x.energy]), [[20000, 40, 0.3], [40000, 80, 0.5]]);
+  assert.deepEqual(m.sections.map(x => [x.timeMs, x.authoredBeat, x.energy]), [[20000, 40, 0.3], [40000, 80, 0.2]]);
   assert.equal(m.drops[0].energy, 0.8); assert.equal(m.drops[0].timeMs, 60000);
   assert.deepEqual(b, before);
   const timing = structuredClone(b.packages[0].package.song.timing); timing.stopSegments = [{ startBeat: 4, durationMs: 1000 }];
@@ -44,6 +44,17 @@ test('moments use real RMS/strength and quarter-grid canonical timing; aligned l
   assert.equal(snapped.authoredBeat * 4 % 1, 0); assert.equal(snapped.timeMs, map(snapped.authoredBeat));
   assert.ok(snapped.timeMs < 2000 || snapped.timeMs >= 3000, 'never interpolates inside the stop');
   b.audioManifest.musicalAnalysis.algorithmVersion = 'invented'; assert.throws(() => readRulebookMoments(b, 270000), /genuine/);
+});
+
+test('quiet current RMS overrides strong boundary change; strength is fallback only when energy bin is absent', async () => {
+  const b = await fixture(), a = b.audioManifest.musicalAnalysis;
+  a.sections = [20, 40, 60, 100].map(seconds => ({ id: `quiet-${seconds}`, start: { chartSeconds: seconds }, strength: 0.95 }));
+  a.energy.bins = [{ start: { chartSeconds: 0 }, end: { chartSeconds: 50 }, rmsRelative: 0.2 }];
+  const moments = readRulebookMoments(b, 270000);
+  assert.deepEqual(moments.sections.map(m => m.energy), [0.2, 0.2, 0.95, 0.95]);
+  const out = await run(b, moments);
+  assert.deepEqual(angles(out.plan).slice(0, 2), [30, 30], 'strong transitions INTO calm audio must not become high-energy90 jumps');
+  validate(b, out);
 });
 
 test('both lane profiles use closed v4 energy-sized jumps; start/end12 and final stretch; dense source remains immutable', async () => {
