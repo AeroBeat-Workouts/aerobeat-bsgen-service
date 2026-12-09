@@ -4,6 +4,7 @@ import { suite, test } from '../scripts/run-tests.js';
 import { annotateMusicalVariants, collectMusicalVariantReservations } from '../src/pipeline/musical-variants.js';
 import { selectedMusicalConfiguration } from '../src/pipeline/selected-musical-baker.js';
 import { selectedPresentationSpan } from '../src/pipeline/selected-musical-windows.js';
+import { applySelectedMusicalEdits } from '../src/pipeline/selected-musical-edits.js';
 import { convertDifficulty, deriveBeatSaberSpawnTiming, validateAuthoredPackage, exportConvertedPackages, createAeroWebContentAuthoringService, parseBeatMapDifficulty } from '@aerobeat/web-content-authoring';
 import { createAeroContentRuntime } from '@aerobeat/web-content';
 import { createAuthoredBeatToTimelineMs } from '@aerobeat/web-contracts/authored-timing';
@@ -59,6 +60,22 @@ function assertReplacedOriginals(before, derived, profile) {
 }
 
 suite('normal selected musical baker');
+test('Flow edit matching consumes equal duplicate beats once each and retains unmatched-event guard', async () => {
+  const b = await bundle(), entry = b.packages[0], flow = entry.package.charts.find(chart => chart.mode === 'flow');
+  const beat = flow.beats.find(beat => beat.type === 'note');
+  const trace = entry.package.conversionTrace.flow[0];
+  const event = trace.events.find(event => event.result?.action === 'emit' && JSON.stringify(event.result.beat) === JSON.stringify(beat));
+  assert.ok(event);
+  flow.beats.push(structuredClone(beat)); flow.beats.sort((a, b) => a.start - b.start);
+  trace.events.push(structuredClone(event));
+  const windows = [{ chartId: flow.chartId, startMs: beat.start, endMs: beat.start }];
+  const spanFor = beat => ({ startMs: beat.start, endMs: beat.end ?? beat.start });
+  const edited = await applySelectedMusicalEdits(entry, windows, [], spanFor);
+  assert.equal(edited.package.charts.find(chart => chart.mode === 'flow').beats.some(candidate => JSON.stringify(candidate) === JSON.stringify(beat)), false);
+  assert.equal(edited.package.conversionTrace.flow[0].events.filter(event => event.result.action === 'drop' && event.result.reason === 'selected-v1 derived song-modifier choreography').length, 2);
+  trace.events.pop();
+  await assert.rejects(applySelectedMusicalEdits(entry, windows, [], spanFor), { name: 'TypeError', message: 'Normal selected edit requires every replaced event in the original trace' });
+});
 test('rulebook preset1.2 invalidates only selected final identity, not the analyzed generator', async () => {
   const base = { bsgenVersion: 'fixture', weightsHash: 'a'.repeat(64), stars: [3], musicalAnalysisVersion: '1.0.0' };
   const selected = normalizeRecipe({ ...base, musicalVariants: selection('90', 'flow', true) });

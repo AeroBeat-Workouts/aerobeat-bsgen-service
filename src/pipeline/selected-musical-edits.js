@@ -25,13 +25,23 @@ export async function applySelectedMusicalEdits(entry, windows, additions, spanF
     const trace = chart.mode === 'flow' ? pkg.conversionTrace.flow[0] : pkg.conversionTrace.boxing.find(item => item.chartId === chart.chartId);
     const reason = 'selected-v1 derived song-modifier choreography';
     const pending = [...removed];
+    let remaining = removed.length;
     if (chart.mode === 'flow') {
+      // Preserve canonical equality and duplicate multiplicity without repeatedly
+      // serializing every pending beat for every trace emission.
+      const counts = new Map();
+      for (const beat of removed) {
+        const key = canonicalJson(beat);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
       next.contentHash = await hash({ beats: next.beats, rulesetId: chart.rulesetId, rulesetVariants: chart.rulesetVariants, notePalette: chart.notePalette });
       trace.events = trace.events.map(event => {
         if (event.result?.action !== 'emit' || !event.result.beat) return event;
-        const index = pending.findIndex(beat => canonicalJson(beat) === canonicalJson(event.result.beat));
-        if (index < 0) return event;
-        pending.splice(index, 1);
+        const key = canonicalJson(event.result.beat);
+        const count = counts.get(key) ?? 0;
+        if (!count) return event;
+        counts.set(key, count - 1);
+        remaining -= 1;
         return { ...event, result: { action: 'drop', reason } };
       });
       for (const beat of added) trace.events.push({ start: beat.start, sourceFamily: 'note', result: { action: 'emit', beat: structuredClone(beat), reason } });
@@ -57,7 +67,7 @@ export async function applySelectedMusicalEdits(entry, windows, additions, spanF
       }
       trace.contentHash = prototype.contentHash;
     }
-    if (pending.length) throw new TypeError('Normal selected edit requires every replaced event in the original trace');
+    if (chart.mode === 'flow' ? remaining > 0 : pending.length > 0) throw new TypeError('Normal selected edit requires every replaced event in the original trace');
     pkg.charts.push(next);
   }
   const validated = await validateAuthoredPackage(pkg);
