@@ -361,23 +361,28 @@ knees require paid/admin access, including package and poll reads.
 
 Selected requests automatically require baked analysis1.0.0. Matching analyzed
 raw charts serve all selected profiles through CPU-only conversion, with separate
-final keys bound to the selector and preset1.1.0. Historical unannotated raw is not
+final keys bound to the selector and preset1.2.0. Historical unannotated raw is not
 a matching analyzed base; first use can queue generation. Omitted selection and
 ordinary/default cache identities remain unchanged.
 
 Keep the same selector as JSON in `musicalVariants` on metadata/package/audio GETs
 and polling; queued responses include it in Location. Ready responses return
-`selectedMusicalProfile`. Requested lanes with no safe route succeed with
-`laneChangesAvailable:false` and `no lane changes available for this song`, not a
-silent fallback. Flow lane-off knee-only output uses an empty, unselected carrier,
-not a positive full-circle route. Knees retain the canonical full phase plans.
+`selectedMusicalProfile`. Requested modifiers also return their availability:
+`kneeStrikesAvailable`, `modeSwitchesAvailable`, or `laneChangesAvailable`.
+A song mathematically too short for a requested modifier reports its flag false
+and an explicit `Song is too short for ...` message; long songs never silently
+succeed with ON and zero moves. Flow lane-off knee-only output uses an empty,
+unselected carrier, not a positive full-circle route. Both lane choices use the
+existing version4 `lane-turns` plan; 90° stays in the front arc. Knees retain the
+full 2000/600/600/800ms preparation/hold/descent/recovery phases.
 
 ### Song-modifier rulebook v1
 
 **Approved by Derrick, December 9 at 11:59 ET.** This is the canonical producer
-contract for the next implementation. It replaces preset1.1.0's gap-only policy;
-it is not an assertion that the replacement is already deployed. Numbers may be
-tuned after playtesting, not silently changed by clients.
+contract implemented by selected preset1.2.0, replacing preset1.1.0's gap-only
+policy. Source implementation is not a deployment claim; the active release plan
+records installed status. Numbers may be tuned after playtesting, not silently
+changed by clients.
 
 #### Global rules
 

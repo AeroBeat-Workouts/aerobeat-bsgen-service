@@ -1,6 +1,6 @@
 // @ts-check
 // Versioned server preset. No policy/timing knobs are accepted from the client.
-export const selectedMusicalProfilePresetVersion = "1.1.0";
+export const selectedMusicalProfilePresetVersion = "1.2.0";
 
 /** @typedef {{profile:'selected-v1',mode:'flow'|'boxing'|'mixed',lane:'off'|'90'|'360',knees:boolean}} SelectedMusicalProfile */
 /** @param {unknown} value @returns {SelectedMusicalProfile} */

@@ -75,12 +75,22 @@ export function createPipeline(deps) {
   let selectedEnqueueTail = Promise.resolve();
   function selectedMetadata(bundle, recipe) {
     if (!isSelected(recipe)) return {};
-    const selection = recipe.musicalVariants;
-    if (selection.lane === "off") return { selectedMusicalProfile: selection };
-    const variant = selection.lane === "90" ? "lane-turns" : "full-circle";
-    const available = Boolean(bundle.musicalVariants?.plans?.find(p => p.variant === variant)?.transitions?.length);
-    return { selectedMusicalProfile: selection, laneChangesAvailable: available,
-      ...(!available ? { message: "no lane changes available for this song" } : {}) };
+    const selection = recipe.musicalVariants, annotations = bundle.musicalVariants;
+    const availability = {}, unavailable = [];
+    if (selection.knees) {
+      availability.kneeStrikesAvailable = Boolean(annotations?.kneePlans?.length && annotations.kneePlans.every(plan => plan.cues.length >= 3));
+      if (!availability.kneeStrikesAvailable) unavailable.push("knee strikes");
+    }
+    if (selection.mode === "mixed") {
+      availability.modeSwitchesAvailable = (annotations?.plans?.find(plan => plan.variant === "mixed")?.transitions?.length ?? 0) >= 2;
+      if (!availability.modeSwitchesAvailable) unavailable.push("mode switches");
+    }
+    if (selection.lane !== "off") {
+      availability.laneChangesAvailable = Boolean(annotations?.plans?.find(plan => plan.variant === "lane-turns")?.transitions?.length);
+      if (!availability.laneChangesAvailable) unavailable.push("lane changes");
+    }
+    return { selectedMusicalProfile: selection, ...availability,
+      ...(unavailable.length ? { message: `Song is too short for ${unavailable.join(", ")}` } : {}) };
   }
 
   /**
@@ -324,6 +334,8 @@ export function createPipeline(deps) {
     const inherited = { ...sibling };
     delete inherited.selectedMusicalProfile;
     delete inherited.laneChangesAvailable;
+    delete inherited.kneeStrikesAvailable;
+    delete inherited.modeSwitchesAvailable;
     delete inherited.message;
     const record = {
       ...inherited, chartKey: key, converterFingerprint: cfp, converterVersion: converter.converterVersion, packageBlobKey: packageKey, manifestBlobKey: packageKey,

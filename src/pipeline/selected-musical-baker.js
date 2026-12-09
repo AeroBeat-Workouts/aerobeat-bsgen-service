@@ -1,95 +1,68 @@
 // @ts-check
-// Selected-v1 CPU bake over the immutable analyzed base; only approved selected
-// big-turn windows produce a changed derived family. Raw/audio remain exact.
-import { bakeMusicalVariantPlan, bakeMusicalKneePlan } from '@aerobeat/web-content-authoring/musical-variant-planner';
+// Approved song-modifier rulebook v1. The producer makes real space in a derived
+// family; original charts/audio, native judgement and the public DTO are unchanged.
 import { validateMusicalVariantAnnotations } from '@aerobeat/web-content-authoring';
 import { musicalTransitionCueDurationsMs } from '../domain/musical-variants.js';
-import { fitSelectedBigTurnWindows, mapSelectedNinetyRoute, selectedBigTurnProtectedSpans } from './selected-musical-windows.js';
+import { applySelectedMusicalEdits } from './selected-musical-edits.js';
+import { selectedPresentationSpan } from './selected-musical-windows.js';
+import { readRulebookMoments } from './selected-rulebook-moments.js';
+import { bakeRulebookKnees, bakeRulebookMixed } from './selected-rulebook-body.js';
+import { bakeRulebookLanes } from './selected-rulebook-lanes.js';
 
-// Private generation policy, not request fields or runtime immunity. Normal renderer
-// defaultTestPresentationConfig uses prelude1000; native early180/late1000 remain.
-// Genuine90 warnings use71-approved4500ms below; old30degree cues stay600ms.
 export const selectedMusicalReservationPolicy = Object.freeze({ presentationPreludeMs: 1000, nativeEarlyMs: 180 });
 export function selectedMusicalConfiguration(selection) {
   return {
-    policy: { cueLeadMs: musicalTransitionCueDurationsMs.mode, recoveryMs: selection.lane === '90' ? 2500 : 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 },
+    // No fixed lane cadence. Each producer enforces its own complete windows;
+    // knee spacing is20s and Mixed dwell30s, not this shared lower bound.
+    policy: { cueLeadMs: 1500, recoveryMs: 1000, maximumShiftMs: 2000, minimumSpacingMs: 0, beatStep: 0.25 },
     lateJudgementMs: 1000, activityIntervalsMs: [],
     ...(selection.knees ? { knees: { profiles: [['left'], ['left', 'right'], ['right']], durations: { prepareMs: 2000, holdMs: 600, descentMs: 600, recoveryMs: 800 } } } : {}),
   };
 }
 
-/** Use the EXISTING musical candidate/grid/safety planner, then assign genuine
- * 90degree out/return states. No new timing search or mislabeled old ninety.
- * An unmatched trailing opportunity is omitted; no return is manufactured.
- */
-export function bakeSelectedNinetyPlan(input) {
-  const opportunities = bakeMusicalVariantPlan({ ...input, variant: 'mixed' });
-  return mapSelectedNinetyRoute(opportunities.transitions, input.durationMs);
-}
-
-/** Called only with the strict normalized DTO and complete normal reservations. */
+/** Private choreography windows are NOT a new transport or runtime immunity. */
 export async function bakeSelectedMusicalAnnotations(bundle, selection, configuration, reservations) {
-  const { timing, durationMs, occupiedIntervalsMs, handActivityIntervalsMs, chartBindings } = reservations;
-  const analysis = bundle.audioManifest.musicalAnalysis;
-  const kneePlans = configuration.knees?.profiles.map((hands) => bakeMusicalKneePlan({ analysis, durationMs, hands, durations: configuration.knees.durations, handActivityIntervalsMs }));
-  const globalReservations = [...occupiedIntervalsMs, ...(kneePlans ?? []).flatMap((plan) => plan.reservations.map(({ startMs, endMs }) => ({ startMs, endMs })))];
-  // When mode and heading coexist, share musical opportunities rather than let
-  // an all-candidate Mixed plan consume every lane opportunity. The existing
-  // planner still owns timing, bounded shifts and all safety admission.
-  let modeAnalysis = analysis, laneAnalysis = analysis;
-  if (selection.mode === 'mixed' && selection.lane !== 'off') {
-    const opportunities = bakeMusicalVariantPlan({ analysis, timing, durationMs, occupiedIntervalsMs: globalReservations,
-      policy: { ...configuration.policy, cueLeadMs: musicalTransitionCueDurationsMs.mode }, variant: 'mixed' });
-    const modeKeys = new Set(opportunities.transitions.filter((_, index) => index % 3 === 0).map((cut) => `${cut.sourceCandidateKind}:${cut.sourceCandidateId}`));
-    const subset = (mode) => ({ ...analysis,
-      sections: analysis.sections.filter((entry) => modeKeys.has(`section:${entry.id}`) === mode),
-      drops: analysis.drops.filter((entry) => modeKeys.has(`drop:${entry.id}`) === mode),
-    });
-    modeAnalysis = subset(true); laneAnalysis = subset(false);
-  }
+  if (!selection.knees && selection.mode !== 'mixed' && selection.lane === 'off') return undefined;
+  const { durationMs, chartBindings } = reservations;
+  const moments = readRulebookMoments(bundle, durationMs);
+  const knee = selection.knees
+    ? bakeRulebookKnees({ moments, durationMs, durations: configuration.knees.durations })
+    : { kneePlans: undefined, windows: [], unavailable: false };
+  if (selection.knees && !knee.unavailable && (!knee.kneePlans?.length || knee.kneePlans.some(plan => plan.cues.length < 3))) throw new TypeError('Rulebook requires at least three knee strikes');
+  const mixed = selection.mode === 'mixed'
+    ? bakeRulebookMixed({ moments, durationMs, blockedWindows: knee.windows, policy: configuration.policy })
+    : { plan: undefined, windows: [], unavailable: false };
+  if (selection.mode === 'mixed' && !mixed.unavailable && (mixed.plan?.transitions.length ?? 0) < 2) throw new TypeError('Rulebook requires at least two mode switches');
+  const lane = selection.lane !== 'off'
+    ? await bakeRulebookLanes({ bundle, selection, configuration, moments, durationMs, blockedWindows: [...knee.windows, ...mixed.windows], mixedPlan: mixed.plan })
+    : { plan: undefined, windows: [], editsByPackage: [], unavailable: false };
+  if (selection.lane !== 'off' && !lane.unavailable && (lane.plan?.transitions.length ?? 0) < 2) throw new TypeError('Rulebook requires a complete visible lane route');
+
+  const windows = [...knee.windows, ...mixed.windows, ...lane.windows];
+  const packages = await Promise.all(bundle.packages.map(async (entry, index) => {
+    const laneEdits = lane.editsByPackage[index];
+    const declared = entry.package.charts.flatMap(chart => windows.map(window => ({ chartId: chart.chartId, startMs: window.startMs, endMs: window.endMs })));
+    if (!declared.length && !laneEdits?.additions.length) return entry;
+    // Replacing a choreography window also removes conflicting original body or
+    // held activity as a whole. Never leave half an original action or waive a
+    // native collision check. Added preparation is authored after these removals.
+    return applySelectedMusicalEdits(entry, [...declared, ...(laneEdits?.windows ?? [])], laneEdits?.additions ?? [],
+      beat => selectedPresentationSpan(beat, entry.package, configuration), () => true);
+  }));
   const plans = [];
-  let selectedPackages = bundle.packages;
-  const add = (plan, cueDurationMs) => {
-    for (const cut of plan.transitions) globalReservations.push({ startMs: cut.cueTimeMs, endMs: cut.cutTimeMs + configuration.policy.recoveryMs });
-    plans.push(cueDurationMs === undefined ? plan : { ...plan, cueDurationMs });
-  };
-  if (selection.mode === 'mixed') {
-    const policy = { ...configuration.policy, cueLeadMs: musicalTransitionCueDurationsMs.mode };
-    add(bakeMusicalVariantPlan({ analysis: modeAnalysis, timing, durationMs, occupiedIntervalsMs: globalReservations, policy, variant: 'mixed' }), policy.cueLeadMs);
-  }
-  if (selection.lane !== 'off') {
-    const policy = { ...configuration.policy, cueLeadMs: selection.lane === '90' ? 4500 : musicalTransitionCueDurationsMs.turn };
-    const mixedPlan = plans.find(plan => plan.variant === 'mixed');
-    const occupied = selection.lane === '90' ? selectedBigTurnProtectedSpans(bundle, configuration, kneePlans, mixedPlan) : globalReservations;
-    const input = { analysis: laneAnalysis, timing, durationMs, occupiedIntervalsMs: occupied, policy };
-    let plan;
-    if (selection.lane === '90') {
-      const candidates = bakeSelectedNinetyPlan(input);
-      const fitted = await fitSelectedBigTurnWindows(bundle, selection, configuration, kneePlans, mixedPlan, candidates.transitions, durationMs);
-      plan = fitted.plan; selectedPackages = fitted.packages;
-    } else plan = bakeMusicalVariantPlan({ ...input, variant: 'full-circle' });
-    // Expected musical no-gap is a VALID negative result, not a failed base job.
-    // Keep a closed empty route and all accepted Mixed/knees. Existing pipeline
-    // selectedMetadata reports false + the exact unavailable message; hosts must
-    // not activate/count this empty route as positive or silently change intent.
-    add(plan, selection.lane === '90' ? undefined : policy.cueLeadMs);
-  }
-  if (!plans.length) {
-    if (!kneePlans) return undefined;
-    // 71-confirmed existing v3 carrier: annotations never auto-activate it.
-    // Flow/Boxing laneoff callers clear authored selection with null, then use
-    // normal selected-knee composition. This is NOT a positive360 route.
-    add({ variant: 'full-circle', initialState: { clockPosition: 12, headingDegrees: 0 }, transitions: [] }, musicalTransitionCueDurationsMs.turn);
-  }
-  const v4 = selection.lane === '90';
+  if (mixed.plan) plans.push({ ...mixed.plan, cueDurationMs: configuration.policy.cueLeadMs });
+  if (lane.plan) plans.push(lane.plan);
+  if (!plans.length) plans.push({ variant: 'full-circle', initialState: { clockPosition: 12, headingDegrees: 0 }, transitions: [], cueDurationMs: musicalTransitionCueDurationsMs.turn });
+  const v4 = selection.lane !== 'off';
   const { cueLeadMs: removedLead, ...v4Policy } = configuration.policy;
-  const annotation = { schema: 'aerobeat.musical-variants', schemaVersion: v4 ? 4 : 3, plannerVersion: v4 ? '4.0.0' : '3.0.0',
+  const annotation = {
+    schema: 'aerobeat.musical-variants', schemaVersion: v4 ? 4 : 3, plannerVersion: v4 ? '4.0.0' : '3.0.0',
     durationMs, policy: v4 ? v4Policy : { ...configuration.policy }, lateJudgementMs: configuration.lateJudgementMs,
-    activityIntervalsMs: configuration.activityIntervalsMs.map((span) => ({ ...span })), chartBindings: chartBindings.map(binding => ({ ...binding,
-      packageHash: selectedPackages.find(entry => entry.packageId === binding.packageId).packageHash })), plans,
-    stanceActions: [], ...(kneePlans ? { kneePlans } : {}),
+    activityIntervalsMs: configuration.activityIntervalsMs.map(span => ({ ...span })),
+    chartBindings: chartBindings.map(binding => ({ ...binding, packageHash: packages.find(entry => entry.packageId === binding.packageId).packageHash })),
+    plans, stanceActions: [], ...(knee.kneePlans ? { kneePlans: knee.kneePlans } : {}),
   };
   validateMusicalVariantAnnotations(annotation);
-  bundle.packages = selectedPackages;
+  bundle.packages = packages;
   return annotation;
 }

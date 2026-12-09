@@ -8,7 +8,7 @@ const ordinary = beat => ['note', 'arc', 'burst'].includes(beat.type) || /^(stra
 const intersects = (a, b) => a.startMs <= b.endMs && b.startMs <= a.endMs;
 
 /** Edits address original chart IDs and full presentation/native spans. */
-export async function applySelectedMusicalEdits(entry, windows, additions, spanFor) {
+export async function applySelectedMusicalEdits(entry, windows, additions, spanFor, replaceable = ordinary) {
   const original = entry.package;
   const pkg = { ...original, conversionTrace: structuredClone(original.conversionTrace), charts: [] };
   for (const chart of original.charts) {
@@ -17,13 +17,13 @@ export async function applySelectedMusicalEdits(entry, windows, additions, spanF
     const removed = [], retained = [];
     for (const beat of chart.beats) {
       const overlap = declared.some(window => intersects(spanFor(beat), window));
-      if (ordinary(beat) && overlap) removed.push(beat);
+      if (replaceable(beat) && overlap) removed.push(beat);
       else retained.push(beat);
     }
     if (!removed.length && !added.length) { pkg.charts.push(chart); continue; }
     const next = { ...chart, beats: [...retained, ...added].sort((a, b) => a.start - b.start) };
     const trace = chart.mode === 'flow' ? pkg.conversionTrace.flow[0] : pkg.conversionTrace.boxing.find(item => item.chartId === chart.chartId);
-    const reason = 'selected-v1 authored big-turn preparation and incoming visible grace';
+    const reason = 'selected-v1 derived song-modifier choreography';
     const pending = [...removed];
     if (chart.mode === 'flow') {
       next.contentHash = await hash({ beats: next.beats, rulesetId: chart.rulesetId, rulesetVariants: chart.rulesetVariants, notePalette: chart.notePalette });
@@ -44,7 +44,9 @@ export async function applySelectedMusicalEdits(entry, windows, additions, spanF
       next.prototype = prototype;
       trace.events = trace.events.map(event => {
         if (event.action !== 'emit') return event;
-        const index = pending.findIndex(beat => beat.eventId === event.eventId);
+        const index = pending.findIndex(beat => event.eventId !== undefined ? beat.eventId === event.eventId
+          : event.kind === 'obstacle_checkpoint' && beat.type === event.type && beat.start === event.start && beat.end === event.end
+            && canonicalJson(beat.sourceEventIds) === canonicalJson(event.sourceEventIds));
         if (index < 0) return event;
         const [beat] = pending.splice(index, 1);
         return { sourceEventIds: event.sourceEventIds ?? [], start: event.start, ...(beat.end === undefined ? {} : { end: beat.end }), action: 'drop', reason };

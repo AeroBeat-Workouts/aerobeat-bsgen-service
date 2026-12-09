@@ -37,6 +37,8 @@ function pollLocation(jobId, recipe) {
 function selectedResult(record) {
   return record?.selectedMusicalProfile ? { selectedMusicalProfile: record.selectedMusicalProfile,
     ...(typeof record.laneChangesAvailable === "boolean" ? { laneChangesAvailable: record.laneChangesAvailable } : {}),
+    ...(typeof record.kneeStrikesAvailable === "boolean" ? { kneeStrikesAvailable: record.kneeStrikesAvailable } : {}),
+    ...(typeof record.modeSwitchesAvailable === "boolean" ? { modeSwitchesAvailable: record.modeSwitchesAvailable } : {}),
     ...(record.message ? { message: record.message } : {}) } : {};
 }
 
