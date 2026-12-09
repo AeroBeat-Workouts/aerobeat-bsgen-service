@@ -239,17 +239,52 @@ test('Boxing has600ms rest and canonical hook with full native bounds before eve
   }
   assertReplacedOriginals(before, b, profile);
 });
-test('approved producer replaces conflicting whole body and held events, retaining trace validation and outside events', async () => {
-  const { obstacles } = parseBeatMapDifficulty(JSON.stringify({ version: '3.3.0', colorNotes: [{ b: 2, x: 0, y: 0, c: 0, d: 1 }], obstacles: [{ b: 115, d: 10, x: 0, y: 0, w: 1, h: 3 }] }), 'v3');
+test('approved producer replaces no-eventId body checkpoint traces and whole held conflicts without skipping activity', async () => {
+  const { obstacles } = parseBeatMapDifficulty(JSON.stringify({ version: '3.3.0', colorNotes: [{ b: 2, x: 0, y: 0, c: 0, d: 1 }], obstacles: [
+    { b: 123, d: 2, x: 0, y: 2, w: 1, h: 3 }, // weave-right intersects first knee preparation
+    { b: 203, d: 2, x: 3, y: 2, w: 1, h: 3 }, // weave-left intersects second knee preparation
+    { b: 283, d: 2, x: 0, y: 2, w: 4, h: 3 }, // squat intersects third knee preparation
+  ] }), 'v3');
   const b = await bundle(120, {
     obstacles,
     sliders: [{ start: 120, end: 150, cell: 0, tailCell: 1, hand: 'left', direction: 1, tailDirection: 1, headCurveMultiplier: 1, tailCurveMultiplier: 1, midAnchorMode: 0 }],
   });
-  const before = structuredClone(b), profile = selection('off', 'mixed', true);
-  const bodyOrHeld = before.packages[0].package.charts.flatMap(chart => chart.beats.filter(beat => beat.end !== undefined));
-  assert.ok(bodyOrHeld.length > 0, 'fixture genuinely contains whole timed activity');
+  const originalPackages = b.packages, before = structuredClone(b), profile = selection('off', 'mixed', true);
+  const original = before.packages[0].package;
+  const checkpoints = original.conversionTrace.boxing.flatMap(trace => {
+    const events = trace.events.filter(event => event.action === 'emit' && event.kind === 'obstacle_checkpoint');
+    assert.equal(events.length, 3, 'each Boxing variant genuinely emits all three source body checkpoints');
+    return events.map(event => {
+      assert.equal(Object.hasOwn(event, 'eventId'), false, 'real canonical checkpoint trace shape has NO beat eventId');
+      const chart = original.charts.find(chart => chart.chartId === trace.chartId);
+      const beat = chart.beats.find(beat => beat.type === event.type && beat.start === event.start && beat.end === event.end && JSON.stringify(beat.sourceEventIds) === JSON.stringify(event.sourceEventIds));
+      assert.equal(typeof beat?.eventId, 'string', 'authored body beat has an ID even though its trace omits it');
+      return { chartId: trace.chartId, event, beat };
+    });
+  });
+  assert.deepEqual([...new Set(checkpoints.map(item => item.beat.type))].sort(), ['squat', 'weave_left', 'weave_right']);
+  const held = original.charts.find(chart => chart.mode === 'flow').beats.filter(beat => beat.type === 'arc' && beat.end > beat.start);
+  assert.ok(held.length > 0, 'fixture contains a real converted held arc, not a hand-written authored beat');
   await annotateMusicalVariants(b, profile);
+  const replaced = windows(b.musicalVariants), config = selectedMusicalConfiguration(profile), final = b.packages[0].package;
+  for (const { chartId, event, beat } of checkpoints) {
+    assert.ok(replaced.some(window => overlaps(selectedPresentationSpan(beat, original, config), window)));
+    assert.equal(final.charts.find(chart => chart.chartId === chartId).beats.some(next => next.eventId === beat.eventId), false);
+    const events = final.conversionTrace.boxing.find(trace => trace.chartId === chartId).events;
+    const sameSource = next => next.start === event.start && next.end === event.end && JSON.stringify(next.sourceEventIds) === JSON.stringify(event.sourceEventIds);
+    assert.ok(events.some(next => sameSource(next) && next.action === 'drop' && next.reason.startsWith('selected-v1')), 'checkpoint emission becomes an existing normal trace drop');
+    assert.equal(events.some(next => sameSource(next) && next.action === 'emit' && next.kind === 'obstacle_checkpoint'), false);
+  }
+  for (const beat of held) {
+    assert.ok(replaced.some(window => overlaps(selectedPresentationSpan(beat, original, config), window)));
+    assert.equal(final.charts.find(chart => chart.mode === 'flow').beats.some(next => next.type === beat.type && next.start === beat.start && next.end === beat.end), false, 'remove entire held event, never a partial remnant');
+  }
   assertReplacedOriginals(before, b, profile);
-  for (const entry of b.packages) assert.equal((await validateAuthoredPackage(entry.package)).packageHash, entry.packageHash);
+  for (const entry of b.packages) {
+    const checked = await validateAuthoredPackage(entry.package);
+    assert.equal(checked.valid, true); assert.equal(checked.packageHash, entry.packageHash);
+    assert.notEqual(entry.packageHash, before.packages.find(old => old.packageId === entry.packageId).packageHash);
+  }
+  assert.deepEqual(originalPackages, before.packages);
   assert.deepEqual(b.audioManifest, before.audioManifest);
 });
