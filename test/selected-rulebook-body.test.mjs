@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { validateMusicalKneePlan } from '@aerobeat/web-content-authoring/musical-variant-annotations';
+import { validateMusicalVariantAnnotations } from '@aerobeat/web-content-authoring';
+import { bakeRulebookKnees, bakeRulebookMixed } from '../src/pipeline/selected-rulebook-body.js';
+
+// Producer scheduling fixtures, not claims about the genuine installed songs.
+const durations = { prepareMs: 2000, holdMs: 600, descentMs: 600, recoveryMs: 800 };
+const policy = { cueLeadMs: 2400, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 };
+const moment = (kind, seconds, id = `${kind}-${seconds}`) => ({ id, kind, timeMs: seconds * 1000, authoredBeat: seconds * 2, energy: 0.7 });
+const moments = (drops = [], sections = []) => ({ drops: drops.map(s => moment('drop', s)), sections: sections.map(s => moment('section', s)) });
+const knee = (m, durationMs = 270000) => bakeRulebookKnees({ moments: m, durationMs, durations });
+const mixed = (m, blockedWindows = [], durationMs = 270000) => bakeRulebookMixed({ moments: m, durationMs, blockedWindows, policy });
+const touching = (a, b) => a.startMs <= b.endMs && b.startMs <= a.endMs;
+
+test('knees schedule three to six genuine drop anchors, twenty-second spacing and all native hand profiles', () => {
+  const input = moments([1, 10, 15, 30, 50, 70, 90, 110, 130, 150]);
+  const out = knee(input);
+  assert.equal(out.unavailable, false);
+  assert.equal(out.windows.length, 6);
+  assert.deepEqual(out.kneePlans.map(p => p.hands), [['left'], ['left', 'right'], ['right']]);
+  for (const plan of out.kneePlans) {
+    validateMusicalKneePlan(plan, 270000);
+    assert.equal(plan.cues.length, 6);
+    assert.deepEqual(plan.durations, durations);
+    for (const [index, cue] of plan.cues.entries()) {
+      assert.ok(input.drops.some(m => m.id === cue.sourceCandidateId && m.timeMs === cue.phases.contactMs));
+      assert.deepEqual(Object.values(cue.phases).slice(1).map((v, i) => v - Object.values(cue.phases)[i]), [2000, 600, 600, 800]);
+      if (index) assert.ok(cue.phases.contactMs - plan.cues[index - 1].phases.contactMs >= 20000);
+      assert.deepEqual(plan.reservations[index], { eventId: cue.eventId, hands: plan.hands, startMs: cue.phases.prepareStartMs, endMs: cue.phases.recoveryEndMs });
+    }
+  }
+  assert.deepEqual(out.kneePlans[1].cues.map(c => c.endpointSide), ['left', 'right', 'left', 'right', 'left', 'right']);
+  assert.ok(out.windows.every(w => w.kind === 'knee' && w.endMs - w.startMs === 4000));
+});
+
+test('minimum knee song fits exactly three complete phases; only shorter duration is unavailable', () => {
+  const m = moments([3.2, 23.2, 43.2]);
+  const short = knee(m, 43999);
+  assert.equal(short.unavailable, true);
+  assert.deepEqual(short.windows, []);
+  assert.ok(short.kneePlans.every(p => p.cues.length === 0 && p.reservations.length === 0));
+  for (const p of short.kneePlans) validateMusicalKneePlan(p, 43999);
+  assert.equal(knee(m, 44000).kneePlans[0].cues.length, 3);
+  assert.throws(() => knee(moments([5, 10, 15])), /3 eligible real drop anchors; found 1/);
+});
+
+test('Mixed uses actual section anchors, begins Flow and alternates after thirty-second dwell', () => {
+  const m = moments([], [0, 10, 29, 30, 40, 59, 60, 89, 90, 120, 150]);
+  const out = mixed(m);
+  assert.equal(out.unavailable, false);
+  assert.deepEqual(out.plan.initialState, { mode: 'flow' });
+  assert.deepEqual(out.plan.transitions.map(t => t.cutTimeMs), [30000, 60000, 90000, 120000, 150000]);
+  assert.deepEqual(out.plan.transitions.map(t => t.state.mode), ['boxing', 'flow', 'boxing', 'flow', 'boxing']);
+  assert.equal(out.plan.cueDurationMs, 2400);
+  let last = 0;
+  for (const [index, cut] of out.plan.transitions.entries()) {
+    assert.ok(cut.cutTimeMs - last >= 30000); last = cut.cutTimeMs;
+    const source = m.sections.find(m => m.id === cut.sourceCandidateId);
+    assert.equal(cut.sourceCandidateKind, 'section');
+    assert.equal(cut.authoredBeat, source.authoredBeat);
+    assert.equal(cut.cutTimeMs, source.timeMs);
+    assert.equal(cut.cutTimeMs - cut.cueTimeMs, 2400);
+    assert.deepEqual(out.windows[index], { startMs: cut.cueTimeMs, endMs: cut.cutTimeMs + 500, kind: 'mixed', sourceCandidateId: cut.sourceCandidateId });
+  }
+});
+
+test('higher-priority knee windows win, including touching endpoints, without moving or inventing a section', () => {
+  const m = moments([], [30, 60, 90, 120]);
+  const blocked = [{ startMs: 20000, endMs: 27600, kind: 'knee', sourceCandidateId: 'drop-a' }];
+  const out = mixed(m, blocked);
+  assert.deepEqual(out.plan.transitions.map(t => t.cutTimeMs), [60000, 90000, 120000]);
+  assert.ok(out.windows.every(w => !blocked.some(b => touching(w, b))));
+  assert.throws(() => mixed(m, [{ startMs: 0, endMs: 270000 }]), /2 eligible real section anchors after knee priority; found 0/);
+});
+
+test('Mixed only marks a too-short song unavailable; minimum duration includes recovery after second switch', () => {
+  const m = moments([], [30, 60]);
+  const short = mixed(m, [], 60499);
+  assert.equal(short.unavailable, true);
+  assert.deepEqual(short.plan.transitions, []);
+  assert.deepEqual(short.windows, []);
+  assert.equal(mixed(m, [], 60500).plan.transitions.length, 2);
+  assert.throws(() => mixed(moments([], [10, 20, 30])), /2 eligible real section anchors/);
+});
+
+test('joint knees and Mixed remain closed native schema3 annotations with no private window fields', () => {
+  const m = moments([10, 35, 55, 75, 110, 135, 160, 185, 210, 235, 260], [0, 20, 30, 40, 60, 90, 120, 150, 180, 210, 240]);
+  const k = knee(m), x = mixed(m, k.windows);
+  assert.ok(k.kneePlans.every(p => p.cues.length >= 3));
+  assert.ok(x.plan.transitions.length >= 2);
+  assert.ok(x.windows.every(w => !k.windows.some(k => touching(w, k))));
+  const annotation = { schema: 'aerobeat.musical-variants', schemaVersion: 3, plannerVersion: '3.0.0', durationMs: 270000,
+    policy, lateJudgementMs: 1000, activityIntervalsMs: [], stanceActions: [],
+    chartBindings: [{ packageId: 'fixture-package', packageHash: `sha256:${'a'.repeat(64)}`, chartIds: ['fixture-chart'] }],
+    plans: [x.plan], kneePlans: k.kneePlans };
+  assert.equal(validateMusicalVariantAnnotations(annotation), annotation);
+  assert.equal(Object.hasOwn(annotation, 'windows'), false);
+  assert.equal(Object.hasOwn(annotation, 'unavailable'), false);
+});
+
+test('scheduling is deterministic, input-immutable and preserves already-snapped times without another lead', () => {
+  const m = moments([10, 30, 50, 70], [30, 60, 90]);
+  m.drops.reverse(); m.sections.reverse();
+  const before = structuredClone(m);
+  for (const a of [m.drops, m.sections]) { a.forEach(Object.freeze); Object.freeze(a); }
+  Object.freeze(m);
+  const a = knee(m), b = knee(before);
+  assert.deepEqual(a, b);
+  assert.deepEqual(m, before);
+  assert.equal(a.kneePlans[0].cues[0].phases.contactMs, 10000);
+  const blocked = Object.freeze([]);
+  assert.deepEqual(mixed(m, blocked), mixed(before));
+  a.kneePlans[0].durations.holdMs = 999;
+  assert.equal(a.kneePlans[1].durations.holdMs, 600);
+  assert.equal(durations.holdMs, 600);
+});
+
+test('invalid moments, durations, phase shortening and blocked-window inputs are rejected explicitly', () => {
+  const m = moments([10, 30, 50], [30, 60]);
+  assert.throws(() => knee(m, NaN), /duration/);
+  assert.throws(() => knee(m, -1), /duration/);
+  assert.throws(() => bakeRulebookKnees({ moments: m, durationMs: 270000, durations: { ...durations, prepareMs: 1000 } }), /full 2000/);
+  assert.throws(() => knee({ drops: [{ ...m.drops[0], timeMs: Infinity }], sections: [] }), /Invalid/);
+  assert.throws(() => knee({ drops: [m.drops[0], m.drops[0]], sections: [] }), /duplicate/);
+  assert.throws(() => mixed({ sections: [{ ...m.sections[0], kind: 'drop' }], drops: [] }), /Invalid/);
+  assert.throws(() => mixed(m, [{ startMs: 10, endMs: 0 }]), /blocked windows/);
+  assert.throws(() => bakeRulebookMixed({ moments: m, durationMs: 270000, blockedWindows: [], policy: { ...policy, cueLeadMs: -1 } }), /policy/);
+});
