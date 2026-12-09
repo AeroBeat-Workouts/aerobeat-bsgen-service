@@ -372,6 +372,32 @@ and polling; queued responses include it in Location. Ready responses return
 silent fallback. Flow lane-off knee-only output uses an empty, unselected carrier,
 not a positive full-circle route. Knees retain the canonical full phase plans.
 
+### Current placement rules (preset1.1.0)
+
+Music supplies section starts and drops, with audio lead applied once. Valid
+candidates need positive strength/confidence; there is no extra confidence cutoff.
+Source-start is excluded, equal times are deduplicated, and candidates are tried
+in time order.
+
+- Knees use drops only, at their exact time. Each involved hand must be free for
+  2s preparation, 0.6s hold and 0.6s descent before contact, then 0.8s recovery.
+  This is a four-second protected window; contacts are not shifted or beat-snapped.
+- Mixed uses sections/drops on a forward quarter-beat grid, shifted at most 2s.
+  It needs 2.4s warning and 0.5s recovery, with at least 8s between switches.
+- 360 uses that grid/shift/spacing with 0.6s warning and 0.5s recovery; incomplete
+  cycles are omitted. Genuine90 uses 4.5s warning, 2.5s recovery and complete
+  out/return pairs, plus bounded preparation edits in derived charts.
+
+Safety includes every chart's full approach, presentation prelude, held activity
+and late-judgement span, not just hit instants. Knee checks use involved-hand
+activity; mode/heading checks use global activity. Touching a reserved span is a
+conflict. Dense charts can therefore leave no eligible window even when musical
+analysis finds many drops. Current lane-off Knee/Mixed generation does not clear
+ordinary notes to create gaps and does not promise a minimum event count. An ON
+selector can consequently produce a valid empty plan; this is not positive-event
+proof. Clients must not fabricate placements. These placement rules are separate
+from runtime hit-judgement tolerances.
+
 Use compatible normal authoring with closed typed-v3/v4 annotations; the frozen
 v2-only dependency is insufficient. The focused command is
 `node --test test/selected-api-cache.test.mjs`; `npm run check` also invokes this
