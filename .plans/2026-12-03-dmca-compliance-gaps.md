@@ -18,6 +18,9 @@ December 9 01:05:35.983Z (December 8 20:05 ET), no new IDs, six incoming IDs tot
 No coverage is claimed for the subsequent provider interruption. Keep the existing
 900-second timer unchanged; perform the next authorized check without catch-up
 polls. Setup remains complete. No pending alert or acknowledgment is recorded.
+Timer inspection at 22:38 ET reports ARMED but held by `recovery-owner`.
+The goal is resumed; this native timer hold is not cleared or bypassed here.
+Next: authorized recovery owner releases the hold, then normal timed polling resumes.
 
 ## December 4 bounded read-only served35 QA
 Coordinator434 approved at13:11 ET under existing Ops6z14i: check the actual
