@@ -372,31 +372,70 @@ and polling; queued responses include it in Location. Ready responses return
 silent fallback. Flow lane-off knee-only output uses an empty, unselected carrier,
 not a positive full-circle route. Knees retain the canonical full phase plans.
 
-### Current placement rules (preset1.1.0)
+### Song-modifier rulebook v1
 
-Music supplies section starts and drops, with audio lead applied once. Valid
-candidates need positive strength/confidence; there is no extra confidence cutoff.
-Source-start is excluded, equal times are deduplicated, and candidates are tried
-in time order.
+**Approved by Derrick, December 9 at 11:59 ET.** This is the canonical producer
+contract for the next implementation. It replaces preset1.1.0's gap-only policy;
+it is not an assertion that the replacement is already deployed. Numbers may be
+tuned after playtesting, not silently changed by clients.
 
-- Knees use drops only, at their exact time. Each involved hand must be free for
-  2s preparation, 0.6s hold and 0.6s descent before contact, then 0.8s recovery.
-  This is a four-second protected window; contacts are not shifted or beat-snapped.
-- Mixed uses sections/drops on a forward quarter-beat grid, shifted at most 2s.
-  It needs 2.4s warning and 0.5s recovery, with at least 8s between switches.
-- 360 uses that grid/shift/spacing with 0.6s warning and 0.5s recovery; incomplete
-  cycles are omitted. Genuine90 uses 4.5s warning, 2.5s recovery and complete
-  out/return pairs, plus bounded preparation edits in derived charts.
+#### Global rules
 
-Safety includes every chart's full approach, presentation prelude, held activity
-and late-judgement span, not just hit instants. Knee checks use involved-hand
-activity; mode/heading checks use global activity. Touching a reserved span is a
-conflict. Dense charts can therefore leave no eligible window even when musical
-analysis finds many drops. Current lane-off Knee/Mixed generation does not clear
-ordinary notes to create gaps and does not promise a minimum event count. An ON
-selector can consequently produce a valid empty plan; this is not positive-event
-proof. Clients must not fabricate placements. These placement rules are separate
-from runtime hit-judgement tolerances.
+1. The server writes a **derived chart for each selected modifier set**. Original
+   charts and audio never change; changed derived packages get regenerated hashes.
+2. Moves **replace ordinary notes in their own choreography window**. They do not
+   wait for a naturally quiet gap. Existing native movement and hit checks remain
+   real; the producer makes room rather than giving runtime immunity.
+3. Moves anchor on genuine analysis1.0 musical moments—section starts and drops—
+   snapped to the beat grid. Apply audio lead exactly once. Do not invent analysis
+   or insert events in the UI.
+4. **ON guarantees visible moves.** An enabled modifier meets its minimum count.
+   Only a song too short for that minimum is explicitly marked unavailable for
+   that modifier; never silently return ON with zero.
+5. Overlapping windows use this priority: **knee > mode switch > lane change**.
+6. Every song ends facing **12 o'clock**.
+
+#### Knee strikes
+
+- Place them at drops, replacing about four seconds of notes with preparation,
+  hold, strike and recovery.
+- Minimum **three per song**, up to about **six for longer songs**.
+- At least **20 seconds between strikes**.
+
+#### Mode switches: Mixed
+
+- Place them at section changes, replacing about **2.5 seconds** of notes with a
+  transition.
+- Minimum **two switches per song**.
+- Stay in each mode at least **30 seconds** before switching; alternate Flow and
+  Boxing.
+
+#### Lane changes: 90° and 360°
+
+- There is **no fixed cadence**. Jump size follows song energy: small **30°** steps
+  in calmer sections, larger jumps up to **90°** at high-energy moments and drops.
+- **No quiet gap is required; notes keep playing.** Replace only a short
+  choreography window for each change.
+- Flow prepares with **four double-arm swings toward the new lane**. Boxing uses
+  a short rest, then a hook toward the new lane. Allow about **one second of pivot
+  grace** before the new lane's notes.
+- Before a big drop, make a few rapid changes with few notes each, then hold one
+  lane through the drop.
+- Keep the sign and new lane in view. Return to **12 o'clock for the final stretch**.
+
+#### Required checks
+
+Use the three existing genuine analyzed bases **751f, 6b55 and 6932**, CPU-only:
+
+- Knee count meets its minimum and 20-second spacing.
+- Mixed meets its minimum, alternates, and respects 30-second dwell.
+- Lanes start/end at 12 o'clock and jump size follows energy.
+- No ordinary notes remain inside any replaced window.
+- Original charts remain unchanged; derived package hashes are regenerated.
+
+Then exercise the installed API and real receiving client. A source fixture or
+empty packet is not positive-event acceptance. Placement rules above are separate
+from runtime knee hit-judgement tolerances.
 
 Use compatible normal authoring with closed typed-v3/v4 annotations; the frozen
 v2-only dependency is insufficient. The focused command is
