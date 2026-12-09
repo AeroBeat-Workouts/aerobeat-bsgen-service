@@ -10,6 +10,15 @@ Owner: DMCA Lead session-8f8f563e-547b-49b1-ab48-49ff357f5109.
 Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8.
 Parent Bead: aerobeat-web-assembly-kk1j.
 
+## December 8 watchdog recovery checkpoint
+At 22:37 ET, Derrick requested a blocker recheck. The goal had been blocked by
+an expired provider sign-in. Current provider status now reports an eligible active
+account and can start now; resume the same watchdog goal. Last successful poll:
+December 9 01:05:35.983Z (December 8 20:05 ET), no new IDs, six incoming IDs total.
+No coverage is claimed for the subsequent provider interruption. Keep the existing
+900-second timer unchanged; perform the next authorized check without catch-up
+polls. Setup remains complete. No pending alert or acknowledgment is recorded.
+
 ## December 4 bounded read-only served35 QA
 Coordinator434 approved at13:11 ET under existing Ops6z14i: check the actual
 `https://www.aerobeat-workouts.com/review/integration/integration.html` legal/footer
