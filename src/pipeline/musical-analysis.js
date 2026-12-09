@@ -8,8 +8,8 @@ const run = promisify(execFile);
 export const MUSICAL_ANALYSIS_VERSION = "1.0.0";
 export const MUSICAL_ANALYSIS_SOURCE = "261aef3ba8d1fe95ded771258b006e6e90090dcf";
 
-/** @param {{audioPath: string, bsgenRoot: string, python: string}} options */
-export async function analyzeOriginalAudio({ audioPath, bsgenRoot, python }) {
+/** @param {{audioPath: string, bsgenRoot: string, python: string, analyzerPath?: string}} options */
+export async function analyzeOriginalAudio({ audioPath, bsgenRoot, python, analyzerPath }) {
   // Match the pure analyzer's approved input: native-rate float32 PCM, channel
   // mean, no resampling, padding, gain or generator imports.
   const script = `import json, runpy, sys
@@ -18,7 +18,7 @@ module = runpy.run_path(sys.argv[1])
 samples, rate = sf.read(sys.argv[2], dtype='float32', always_2d=True)
 result = module['analyze_audio'](samples.mean(axis=1), rate)
 print(json.dumps(result, allow_nan=False))`;
-  const { stdout } = await run(python, ["-c", script, join(bsgenRoot, "bsgen", "musical_analysis.py"), audioPath], { maxBuffer: 8 * 1024 * 1024 });
+  const { stdout } = await run(python, ["-c", script, analyzerPath ?? join(bsgenRoot, "bsgen", "musical_analysis.py"), audioPath], { maxBuffer: 8 * 1024 * 1024 });
   const result = JSON.parse(stdout);
   assertOriginalAnalysis(result);
   return result;

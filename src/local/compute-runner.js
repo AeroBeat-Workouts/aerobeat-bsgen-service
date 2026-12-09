@@ -31,6 +31,7 @@ import { analyzeOriginalAudio } from "../pipeline/musical-analysis.js";
  * @typedef {object} ComputeOptions
  * @property {string} bsgenRoot      Path to the bsgen checkout.
  * @property {string} python         Interpreter with bsgen installed.
+ * @property {string} [analyzerPath]  Explicit pure analyzer file; defaults to bsgenRoot/bsgen/musical_analysis.py.
  * @property {"cuda" | "cpu"} device
  * @property {string | null} [weightsDir]  Local weights folder; omit to let bsgen fetch.
  * @property {string} [modelRevision]  HF revision bsgen loads (default "v1.5").
@@ -40,7 +41,7 @@ import { analyzeOriginalAudio } from "../pipeline/musical-analysis.js";
  * @param {ComputeOptions} options
  */
 export function createLocalComputeRunner(options) {
-  const { bsgenRoot, python, device, weightsDir = null, modelRevision = "v1.5" } = options;
+  const { bsgenRoot, python, device, analyzerPath, weightsDir = null, modelRevision = "v1.5" } = options;
 
   /** @type {Promise<string> | null} */
   let weightsCache = null;
@@ -48,7 +49,7 @@ export function createLocalComputeRunner(options) {
   return {
     /** @param {{audioPath: string, outDir: string}} request */
     async analyzeAudio(request) {
-      return analyzeOriginalAudio({ ...request, bsgenRoot, python });
+      return analyzeOriginalAudio({ ...request, bsgenRoot, python, analyzerPath });
     },
     /** @param {GenerationRequest} request */
     async run(request) {
