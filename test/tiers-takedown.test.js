@@ -2,7 +2,11 @@
 // Version tiers and takedown, through the real API handler and local stores.
 
 import assert from "node:assert/strict";
-import { suite, test, expectCode } from "../scripts/run-tests.js";
+import { silentWav } from "./helpers/silent-wav.js";
+const { suite, test, expectCode } = process.argv[1]?.endsWith("/tiers-takedown.test.js")
+  ? { suite() {}, test: (await import("node:test")).test,
+      expectCode: (fn, code) => assert.rejects(async () => fn(), { code }) }
+  : await import("../scripts/run-tests.js");
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -37,7 +41,7 @@ async function harness(options = {}) {
       const dir = join(root, "audio", ref.mapId);
       await mkdir(dir, { recursive: true });
       await writeFile(join(dir, "Info.dat"), JSON.stringify({ _songFilename: "song.egg" }));
-      await writeFile(join(dir, "song.egg"), "a");
+      await writeFile(join(dir, "song.egg"), silentWav());
       const zip = join(root, "audio", `${ref.mapId}.zip`);
       await run("zip", ["-qr", zip, "Info.dat", "song.egg"], { cwd: dir });
       return { path: zip, sha256: "c".repeat(64), async dispose() {} };
@@ -131,7 +135,9 @@ test("takedown removes every tier's charts, tombstones, and blocks regeneration"
   const { api, request, runs, blobs } = await harness();
   await request("paid", "a1");
   await request("paid", "a1", { version: "preview" });
-  assert.equal((await blobs.list("converted/")).length, 2);
+  const convertedBefore = await blobs.list("converted/");
+  assert.equal(new Set(convertedBefore.map(blob => blob.key.slice("converted/".length).split(".")[0])).size, 2,
+    "both tiers have converted charts; immutable delivery can retain superseded versions");
   assert.equal((await blobs.list("raw/")).length, 2, "raw bsgen charts kept per tier");
 
   const res = await admin(api, "admin", "DELETE", "/v1/admin/maps/beatsaver/a1", { reason: "rights holder request" });

@@ -8,7 +8,10 @@
 
 import assert from "node:assert/strict";
 import { writeFakePackage, fakeOriginalAnalysis } from "./helpers/fake-package.js";
-import { suite, test } from "../scripts/run-tests.js";
+import { silentWav } from "./helpers/silent-wav.js";
+const { suite, test } = process.argv[1]?.endsWith("/api.test.js")
+  ? { suite() {}, test: (await import("node:test")).test }
+  : await import("../scripts/run-tests.js");
 import { createApi } from "../src/api/handler.js";
 import { mkdtemp, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -47,7 +50,7 @@ async function harness(options = {}) {
       const stage = join(dir, "stage");
       await mkdir(stage, { recursive: true });
       await writeFile(join(stage, "Info.dat"), JSON.stringify({ _songFilename: "song.egg" }));
-      await writeFile(join(stage, "song.egg"), "audio");
+      await writeFile(join(stage, "song.egg"), silentWav());
       const zip = join(dir, `${ref.mapId}.zip`);
       const { execFile } = await import("node:child_process");
       const { promisify } = await import("node:util");

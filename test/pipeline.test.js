@@ -124,6 +124,54 @@ test("a cold request generates, gates, stores, and then hits cache", async () =>
   assert.equal(runs.count, 1, "a cache hit must not run compute");
 });
 
+test("audio delivery failure retains accepted generation and normal lookup repairs it without another model run", async () => {
+  const { pipeline, runs, deps } = await harness();
+  const put = deps.blobs.put.bind(deps.blobs);
+  deps.blobs.put = async (key, bytes) => {
+    if (key.startsWith("transient-audio/")) throw new Error("synthetic final-audio storage outage");
+    return put(key, bytes);
+  };
+  await expectCode(() => pipeline.generate(REF, RECIPE), "generation_failed");
+  assert.equal(runs.count, 1);
+  const accepted = await deps.catalog.listByMap(REF.provider, REF.mapId);
+  assert.equal(accepted.length, 1, "accepted catalog row survives delivery failure");
+  assert.ok(await deps.blobs.get(accepted[0].rawChartsKey));
+  assert.ok(await deps.blobs.get(accepted[0].packageBlobKey));
+  await assert.rejects(pipeline.lookup(REF, RECIPE), /synthetic final-audio storage outage/, "lookup must await final delivery, not report unready hit");
+  deps.blobs.put = put;
+  const repaired = await pipeline.lookup(REF, RECIPE);
+  assert.equal(repaired.hit, true);
+  assert.ok(repaired.record.audioBlobKey);
+  const bundle = JSON.parse(new TextDecoder().decode(await pipeline.fetchPackage(repaired.record)));
+  assert.deepEqual(bundle.audioManifest.edits, { leadSeconds: 0, gainDb: 0 });
+  assert.equal(bundle.audioManifest.source.serverDelivered, true);
+  assert.equal((await pipeline.generate(REF, RECIPE)).skipped, true);
+  assert.equal(runs.count, 1, "retry repairs audio only; no model rerun");
+});
+
+test("reconversion delivery failure persists converted row and retries CPU/audio only, never the model", async () => {
+  const h = await harness();
+  const first = await h.pipeline.generate(REF, RECIPE);
+  const raw = await h.deps.blobs.get(first.record.rawChartsKey);
+  const upgraded = createPipeline({ ...h.deps, converter: { converterVersion: "fixture-upgrade", profileHash: "p1" } });
+  const put = h.deps.blobs.put.bind(h.deps.blobs);
+  h.deps.blobs.put = async (key, bytes) => {
+    if (key.startsWith("transient-audio/")) throw new Error("synthetic reconversion audio outage");
+    return put(key, bytes);
+  };
+  await assert.rejects(upgraded.generate(REF, RECIPE), /synthetic reconversion audio outage/);
+  const records = await h.deps.catalog.listByMap(REF.provider, REF.mapId);
+  assert.equal(records.length, 2, "new converted row is stored before final delivery");
+  assert.equal(h.runs.count, 1);
+  h.deps.blobs.put = put;
+  const repaired = await upgraded.lookup(REF, RECIPE);
+  assert.equal(repaired.hit, true);
+  assert.equal(repaired.record.converterVersion, "fixture-upgrade");
+  assert.ok(repaired.record.audioBlobKey);
+  assert.equal(h.runs.count, 1);
+  assert.deepEqual(await h.deps.blobs.get(first.record.rawChartsKey), raw);
+});
+
 test("lookup reports a hit only for a stored artifact", async () => {
   const { pipeline } = await harness();
   const before = await pipeline.lookup(REF, RECIPE);

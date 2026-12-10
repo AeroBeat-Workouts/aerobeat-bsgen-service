@@ -2,7 +2,10 @@
 // Queued path, worker, job status, and usage accounting through the real API.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { suite, test } from "../scripts/run-tests.js";
+import { silentWav } from "./helpers/silent-wav.js";
+const { suite, test } = process.argv[1]?.endsWith("/worker-usage.test.js")
+  ? { suite() {}, test: (await import("node:test")).test }
+  : await import("../scripts/run-tests.js");
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,7 +28,7 @@ async function harness({ failCompute = false } = {}) {
   const runs = { count: 0 };
   const audioFor = async (/** @type {any} */ ref) => {
     const dir = join(root, "audio", ref.mapId); await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, "Info.dat"), JSON.stringify({ _songFilename: "song.egg" })); await writeFile(join(dir, "song.egg"), "a");
+    await writeFile(join(dir, "Info.dat"), JSON.stringify({ _songFilename: "song.egg" })); await writeFile(join(dir, "song.egg"), silentWav());
     const zip = join(root, "audio", `${ref.mapId}.zip`); await run("zip", ["-qr", zip, "Info.dat", "song.egg"], { cwd: dir });
     return { path: zip, sha256: "c", async dispose() {} };
   };
