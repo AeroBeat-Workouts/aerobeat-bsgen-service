@@ -5,8 +5,10 @@
 Ordinary BeatSaver packages, including daily and selected profiles, now prepare
 final Ogg Vorbis on the server. The existing v1 delivery manifest declares
 `source.serverDelivered: true`, the final byte SHA and zero remaining lead/gain
-edits. `/audio` returns those final bytes as `audio/ogg`; the package keeps its
-existing song filename. Headsets must not replay the original audio edits.
+edits. `/audio` delivers those final bytes as `audio/ogg`; the installed API uses
+the existing signed-file redirect (five minutes or less) to avoid Lambda's response
+size limit. Fetch follows the redirect normally. The package keeps its existing
+song filename. Headsets must not replay the original audio edits.
 
 Existing cached packages upgrade on their normal next request. The service reuses
 an available final rendition from the same generation and retains audio for24h.

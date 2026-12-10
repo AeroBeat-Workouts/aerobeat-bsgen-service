@@ -88,7 +88,7 @@ function publicRef(ref) {
  *   Retains private/legacy pick entitlements; public Flow uses normal provider
  *   intake without account pick counts.
  * @param {{get: (a: string) => Promise<any>, put: (a: string, rec: any) => Promise<void>}} [deps.ratings]  Athlete rating records.
- * @param {{presignPut: (key: string, maxBytes: number) => Promise<string>, presignGet: (key: string) => Promise<string>}} [deps.captures]  Capture file storage.
+ * @param {{presignPut: (key: string, maxBytes: number) => Promise<string>, presignGet: (key: string, options?: {expiresIn?: number, responseContentType?: string}) => Promise<string>}} [deps.captures] Existing signed file storage.
  * @param {ReturnType<typeof import("../domain/device-auth.js").createDeviceAuth>} [deps.deviceAuth]  Device-code sign-in (headsets).
  * @param {() => Promise<Array<{provider: string, mapId: string}>>} [deps.catalogMaps]  Maps with stored charts (for the offline mirror).
  * @param {ReturnType<typeof import("../domain/dmca.js").createDmca>} [deps.dmca]  DMCA notices, strikes, inbox.
@@ -569,6 +569,13 @@ function normalizeMapId(r) {
           if (who.tier !== "admin" && !(await picks.has(who.subject, songKey(ref)))) throw new ServiceError("forbidden_tier", "Only the athlete who requested this song can download its audio.");
         }
         await checkPublicEligibility(ref);
+        // Real b769 final Ogg is5.7MB (>7.5MB base64), above Lambda's6MiB
+        // response limit. Reuse the existing signed-file path after all guards.
+        if (ref.provider === "beatsaver" && captures?.presignGet && result.record.audioBlobKey && Date.parse(result.record.audioExpiresAt) > Date.now()) {
+          const expiresIn = Math.max(1, Math.min(300, Math.floor((Date.parse(result.record.audioExpiresAt) - Date.now()) / 1000)));
+          const url = await captures.presignGet(result.record.audioBlobKey, { expiresIn, responseContentType: "audio/ogg" });
+          return { status: 302, body: null, headers: { location: url, "cache-control": "no-store", "x-aerobeat-expires": String(result.record.audioExpiresAt) } };
+        }
         const bytes = await pipeline.fetchDeliveredAudio(result.record);
         if (!bytes) {
           throw new ServiceError("audio_unavailable", "the service does not hold audio for this map (fetch it from the source, or it has expired)");

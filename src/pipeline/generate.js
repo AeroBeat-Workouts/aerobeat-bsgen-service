@@ -562,7 +562,11 @@ export function createPipeline(deps) {
       );
       if (!by.retain) for (const record of records) {
         await blobs.delete(record.packageBlobKey);
+        // Final delivery publishes immutable versions; remove superseded versions
+        // too. The DMCA retain branch above intentionally never enters this loop.
+        for (const blob of await blobs.list(`converted/${record.chartKey}.`)) await blobs.delete(blob.key);
         if (record.audioBlobKey) await blobs.delete(record.audioBlobKey);
+        for (const blob of await blobs.list(`transient-audio/${record.chartKey}/`)) await blobs.delete(blob.key);
         if (record.rawChartsKey) await blobs.delete(record.rawChartsKey);
         await catalog.deleteChart(record.chartKey);
       }
