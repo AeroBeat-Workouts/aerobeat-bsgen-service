@@ -509,6 +509,7 @@ function normalizeMapId(r) {
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
 
         const recipe = recipeFromQuery(request.query ?? {});
+        await checkPublicEligibility(ref); // Lookup can now prepare final audio.
         const result = await pipeline.lookup(ref, recipe);
         if (!result.hit) {
           // A cache miss is not an error for a reader; the caller may then POST a
@@ -559,6 +560,7 @@ function normalizeMapId(r) {
           if (request.query?.as === "url") return { status: 200, body: { url, expiresIn: 3600 } };
           return { status: 302, body: null, headers: { location: url, "cache-control": "no-store" } };
         }
+        await checkPublicEligibility(ref); // Do not prepare rejected public audio.
         const result = await pipeline.lookup(ref, recipeFromQuery(request.query ?? {}));
         if (!result.hit) throw new ServiceError("provider_not_found", "no charts are cached for this map");
         // Public provider audio keeps its existing delivery/expiry behavior.
@@ -568,7 +570,6 @@ function normalizeMapId(r) {
           if (!who) throw new ServiceError("unauthenticated", "Sign in to get this song's audio.");
           if (who.tier !== "admin" && !(await picks.has(who.subject, songKey(ref)))) throw new ServiceError("forbidden_tier", "Only the athlete who requested this song can download its audio.");
         }
-        await checkPublicEligibility(ref);
         // Real b769 final Ogg is5.7MB (>7.5MB base64), above Lambda's6MiB
         // response limit. Reuse the existing signed-file path after all guards.
         if (ref.provider === "beatsaver" && captures?.presignGet && result.record.audioBlobKey && Date.parse(result.record.audioExpiresAt) > Date.now()) {
@@ -588,6 +589,7 @@ function normalizeMapId(r) {
         const ref = parseMapPath(parts);
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
         const recipe = recipeFromQuery(request.query ?? {});
+        await checkPublicEligibility(ref); // Lookup can now prepare final audio.
         const result = await pipeline.lookup(ref, recipe);
         if (!result.hit) {
           throw new ServiceError("provider_not_found", "no package is cached for this map");
@@ -602,7 +604,6 @@ function normalizeMapId(r) {
               && await isKnownPublicSong({ provider: "beatsaver", mapId: normalizeMapId(ref) }));
           if (!ok) throw new ServiceError("forbidden_tier", "Pick this song first (POST /v1/picks), or play it from a playlist.");
         }
-        await checkPublicEligibility(ref);
         const bytes = await pipeline.fetchPackage(result.record);
         if (!bytes) throw new ServiceError("internal", "artifact record exists but its package is missing");
         return {

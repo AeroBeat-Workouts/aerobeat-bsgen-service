@@ -166,8 +166,10 @@ test("actual handler never presigns before selected, private ownership, missing 
     assert.equal(foreign.status, 403, "another athlete's private source cannot get a signed final URL");
     const missing = await api.handle({ method: "GET", path: "/v1/maps/beatsaver/ffff/audio" });
     assert.equal(missing.status, 404);
+    const beforeRejected = lookups;
     eligible = false;
-    assert.equal((await api.handle({ method: "GET", path })).status, 403);
+    for (const suffix of ["", "/package", "/audio"]) assert.equal((await api.handle({ method: "GET", path: "/v1/maps/beatsaver/abc123" + suffix })).status, 403);
+    assert.equal(lookups, beforeRejected, "rejected public requests never start lazy audio preparation");
     eligible = true; takenDown = true;
     assert.equal((await api.handle({ method: "GET", path })).status, 410);
     assert.equal(signed, 0);
