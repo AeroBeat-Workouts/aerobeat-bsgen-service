@@ -1,7 +1,11 @@
 // @ts-check
 import assert from "node:assert/strict";
-import { suite, test } from "../scripts/run-tests.js";
-import { mkdtemp, writeFile } from "node:fs/promises";
+const { suite, test } = process.argv[1]?.endsWith("/extract-audio.test.js")
+  ? { suite() {}, test: (await import("node:test")).test }
+  : await import("../scripts/run-tests.js");
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { zipSync } from "fflate";
+import { silentWav } from "./helpers/silent-wav.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
@@ -21,3 +25,18 @@ for (const [label, info] of [["v2", { _songFilename: "song.egg" }], ["v4", { ver
     assert.ok(out.endsWith(".egg") || out.endsWith(".ogg"), out);
   });
 }
+
+test("Lambda extraction needs no system unzip and retains lowercase/v3 source bytes", async () => {
+  const root = await mkdtemp(join(tmpdir(), "xa-no-binaries-")), source = silentWav(1);
+  const archive = join(root, "source.zip");
+  await writeFile(archive, zipSync({ "info.dat": Buffer.from(JSON.stringify({ songFilename: "source.wav" })), "source.wav": source }));
+  const path = process.env.PATH;
+  try {
+    process.env.PATH = root; // No executables: reproduces the actual Lambda failure.
+    const out = await extractAudio(archive, join(root, "out"));
+    assert.deepEqual(await readFile(out), source);
+  } finally {
+    if (path === undefined) delete process.env.PATH;
+    else process.env.PATH = path;
+  }
+});
