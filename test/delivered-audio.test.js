@@ -132,6 +132,13 @@ test("actual audio handler redirects final key with bounded lease and Ogg MIME, 
     assert.equal(calls[1].key, current.audioBlobKey);
     assert.equal(calls[1].options.responseContentType, "audio/ogg");
     assert.ok(calls[1].options.expiresIn > 0 && calls[1].options.expiresIn <= before && calls[1].options.expiresIn < 300);
+    const json = await api.handle({ method: "GET", path: "/v1/maps/beatsaver/abc123/audio", query: { as: "url" } });
+    assert.equal(json.status, 200);
+    assert.deepEqual(json.body, { url: "https://signed.invalid/final.ogg", expiresIn: calls[2].options.expiresIn });
+    assert.equal(json.headers["cache-control"], "no-store");
+    assert.equal(calls[2].key, current.audioBlobKey);
+    assert.equal(calls[2].options.responseContentType, "audio/ogg");
+    assert.ok(json.body.expiresIn > 0 && json.body.expiresIn <= before && json.body.expiresIn < 300);
     assert.equal(inlineReads, 0);
     // Local server without captures keeps its existing real inline-byte response.
     const local = createApi({ pipeline: { ...pipeline, async fetchDeliveredAudio(r) { return blobs.get(r.audioBlobKey); } },
@@ -140,6 +147,49 @@ test("actual audio handler redirects final key with bounded lease and Ogg MIME, 
     assert.equal(inline.status, 200);
     assert.equal(inline.headers["content-type"], "audio/ogg");
     assert.equal(sha256(inline.body), bundle.audioManifest.verify.sha256);
+  });
+});
+
+test("paid selected as=url signs its actual final fixture with unchanged default redirect and private3600 option", async () => {
+  await harness(async ({ delivery, seed, blobs, load }) => {
+    const { record, bundle } = await seed("selected-json", { selected: true });
+    const final = await delivery.ensure(record);
+    await assertBound(bundle, await load(final), await blobs.get(final.audioBlobKey));
+    const selection = { profile: "selected-v1", mode: "mixed", lane: "90", knees: false };
+    const calls = [];
+    const pipeline = {
+      async lookup(ref, recipe) {
+        assert.deepEqual(ref, { provider: "beatsaver", mapId: "abc123" });
+        assert.deepEqual(recipe.musicalVariants, selection);
+        return { hit: true, record: final };
+      },
+      async isTakenDown() { return false; },
+      async fetchDeliveredAudio() { throw new Error("JSON URL must not load final bytes into Lambda response"); },
+    };
+    const api = createApi({ pipeline, resolveIdentity: async token => token === "paid" ? { subject: "owner", tier: "paid", verified: true } : null,
+      fetchSongInfo: async () => ({ available: true }),
+      captures: { async presignGet(key, options) { calls.push({ key, options }); return "https://signed.invalid/selected.ogg"; } },
+      music: { async audioUrl(subject) { assert.equal(subject, "owner"); return "https://private.invalid/original.wav"; } } });
+    const request = { method: "GET", path: "/v1/maps/beatsaver/abc123/audio", headers: { authorization: "Bearer paid" },
+      query: { as: "url", musicalVariants: JSON.stringify(selection) } };
+    const json = await api.handle(request);
+    assert.equal(json.status, 200);
+    assert.deepEqual(json.body, { url: "https://signed.invalid/selected.ogg", expiresIn: 300 });
+    assert.equal(json.headers["cache-control"], "no-store");
+    assert.deepEqual(calls[0], { key: final.audioBlobKey, options: { expiresIn: 300, responseContentType: "audio/ogg" } });
+    const redirect = await api.handle({ ...request, query: { musicalVariants: JSON.stringify(selection) } });
+    assert.equal(redirect.status, 302);
+    assert.equal(redirect.headers.location, json.body.url);
+    assert.equal(redirect.headers["cache-control"], "no-store");
+    assert.deepEqual(calls[1], calls[0]);
+    const privateRequest = { method: "GET", path: "/v1/maps/upload/foreign-song/audio", headers: request.headers, query: { as: "url" } };
+    const privateJson = await api.handle(privateRequest);
+    assert.equal(privateJson.status, 200);
+    assert.deepEqual(privateJson.body, { url: "https://private.invalid/original.wav", expiresIn: 3600 });
+    const privateRedirect = await api.handle({ ...privateRequest, query: {} });
+    assert.equal(privateRedirect.status, 302);
+    assert.equal(privateRedirect.headers.location, privateJson.body.url);
+    assert.equal(calls.length, 2, "private original audio never goes through public final signer");
   });
 });
 
@@ -172,6 +222,17 @@ test("actual handler never presigns before selected, private ownership, missing 
     assert.equal(lookups, beforeRejected, "rejected public requests never start lazy audio preparation");
     eligible = true; takenDown = true;
     assert.equal((await api.handle({ method: "GET", path })).status, 410);
+    takenDown = false;
+    const beforeJsonDenied = lookups;
+    assert.equal((await api.handle({ method: "GET", path, query: { as: "url", musicalVariants: "not-json" } })).status, 400);
+    assert.equal((await api.handle({ method: "GET", path, query: { as: "url", musicalVariants: JSON.stringify({ profile: "selected-v1", mode: "mixed", lane: "90", knees: false }) } })).status, 403);
+    assert.equal(lookups, beforeJsonDenied, "as=url cannot bypass malformed or unpaid selected admission");
+    assert.equal((await api.handle({ method: "GET", path: "/v1/maps/upload/foreign-song/audio", query: { as: "url" }, headers: { authorization: "Bearer paid" } })).status, 403);
+    assert.equal((await api.handle({ method: "GET", path: "/v1/maps/beatsaver/ffff/audio", query: { as: "url" } })).status, 404);
+    eligible = false;
+    assert.equal((await api.handle({ method: "GET", path, query: { as: "url" } })).status, 403);
+    eligible = true; takenDown = true;
+    assert.equal((await api.handle({ method: "GET", path, query: { as: "url" } })).status, 410);
     assert.equal(signed, 0);
   });
 });
