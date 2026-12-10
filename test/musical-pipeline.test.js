@@ -7,7 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { unzipSync, zipSync } from "fflate";
 import { createApi } from "../src/api/handler.js";
-import { suite, test, expectCode } from "../scripts/run-tests.js";
+const { suite, test, expectCode } = process.argv[1]?.endsWith("/musical-pipeline.test.js")
+  ? { suite() {}, test: (await import("node:test")).test,
+      expectCode: (fn, code) => assert.rejects(async () => fn(), { code }) }
+  : await import("../scripts/run-tests.js");
 import { writeFakePackage } from "./helpers/fake-package.js";
 import { createPipeline } from "../src/pipeline/generate.js";
 import { alignMusicalAnalysis } from "../src/pipeline/musical-analysis.js";
@@ -70,6 +73,29 @@ async function harness(gate = createPermissiveGate()) {
 }
 
 suite("musical generate/export");
+test("My Music stays on unchanged source edits and authorized original-audio redirect outside public finalization", async () => {
+  const h = await harness();
+  try {
+    const uploadRef = { provider: "upload", mapId: "a".repeat(64) };
+    h.deps.providers.upload = h.deps.providers.beatsaver;
+    const pipeline = createPipeline(h.deps);
+    const generated = await pipeline.generate(uploadRef, recipe);
+    const bundle = JSON.parse(new TextDecoder().decode(await pipeline.fetchPackage(generated.record)));
+    assert.deepEqual(bundle.audioManifest.edits, { leadSeconds: 1.75, gainDb: 3 });
+    assert.equal(bundle.audioManifest.source.serverDelivered, false);
+    const authorized = [];
+    const api = createApi({ pipeline, resolveIdentity: async token => token === "owner" ? { subject: "owner", tier: "paid", verified: true } : null,
+      music: { async audioUrl(subject) { authorized.push(subject); return "https://original.invalid/source.wav"; } } });
+    const query = { bsgenVersion: recipe.bsgenVersion, weightsHash: recipe.weightsHash, stars: "3", musicalAnalysisVersion: "1.0.0" };
+    const anonymous = await api.handle({ method: "GET", path: `/v1/maps/upload/${uploadRef.mapId}/audio`, query });
+    assert.equal(anonymous.status, 401);
+    assert.deepEqual(authorized, []);
+    const reply = await api.handle({ method: "GET", path: `/v1/maps/upload/${uploadRef.mapId}/audio`, query, headers: { authorization: "Bearer owner" } });
+    assert.deepEqual(authorized, ["owner"], "existing music owner/share seam remains required");
+    assert.equal(reply.status, 302, "private original-audio delivery contract remains unchanged");
+    assert.equal(reply.headers.location, "https://original.invalid/source.wav");
+  } finally { await rm(h.root, { recursive: true, force: true }); }
+});
 test("bakes nonzero lead exactly once into raw manifest, converted and cached responses", async () => {
   const h = await harness();
   try {
@@ -78,8 +104,8 @@ test("bakes nonzero lead exactly once into raw manifest, converted and cached re
     assert.equal(first.record.recipe.musicalAnalysisVersion, "1.0.0");
     const bundle = JSON.parse(new TextDecoder().decode(await h.pipeline.fetchPackage(first.record)));
     const m = bundle.audioManifest;
-    assert.equal(m.edits.leadSeconds, 1.75);
-    assert.equal(m.edits.gainDb, 3);
+    assert.deepEqual(m.edits, { leadSeconds: 0, gainDb: 0 });
+    assert.equal(m.source.serverDelivered, true);
     assert.equal(m.musicalAnalysis.sections[0].start.chartSeconds, 1.75);
     assert.equal(m.musicalAnalysis.drops[0].sourceSeconds, 4);
     assert.equal(m.musicalAnalysis.drops[0].chartSeconds, 5.75);
@@ -87,7 +113,11 @@ test("bakes nonzero lead exactly once into raw manifest, converted and cached re
     assert.equal(m.musicalAnalysis.drops[0].beat, null);
     const raw = unzipSync(await h.deps.blobs.get(first.record.rawChartsKey));
     assert.ok(!raw[bundle.songFilename], "stored raw zip must not retain a song master");
-    assert.deepEqual(JSON.parse(new TextDecoder().decode(raw[MANIFEST_ENTRY])), m);
+    const rawManifest = JSON.parse(new TextDecoder().decode(raw[MANIFEST_ENTRY]));
+    assert.deepEqual(rawManifest.edits, { leadSeconds: 1.75, gainDb: 3 });
+    assert.equal(rawManifest.source.serverDelivered, false);
+    assert.deepEqual(rawManifest.musicalAnalysis, m.musicalAnalysis, "delivery never realigns raw chart timing");
+    const rawBytes = await h.deps.blobs.get(first.record.rawChartsKey);
     const second = await h.pipeline.generate(ref, recipe);
     assert.equal(second.skipped, true);
     assert.deepEqual(h.events, ["analyze-original", "generate"]);
@@ -96,7 +126,8 @@ test("bakes nonzero lead exactly once into raw manifest, converted and cached re
     const reconverted = await reconverter.generate(ref, recipe);
     assert.equal(reconverted.reconverted, true);
     const again = JSON.parse(new TextDecoder().decode(await reconverter.fetchPackage(reconverted.record)));
-    assert.deepEqual(again.audioManifest, m, "reconversion must preserve baked alignment byte values");
+    assert.deepEqual(again.audioManifest, m, "reconversion preserves final delivery and baked alignment");
+    assert.deepEqual(await h.deps.blobs.get(first.record.rawChartsKey), rawBytes, "CPU reconversion must not rewrite raw manifest or charts");
     assert.deepEqual(h.events, ["analyze-original", "generate"]);
   } finally { await rm(h.root, { recursive: true, force: true }); }
 });
@@ -375,6 +406,13 @@ test('actual selected handler/pipeline uses REAL baker for90/360 and laneoff flo
       const reply = await api.handle({ method: 'GET', headers: { authorization: 'Bearer local-paid' }, path: `/v1/maps/beatsaver/${ref.mapId}/package`, query: query(profile) });
       assert.equal(reply.status, 200, JSON.stringify(reply));
       const packet = JSON.parse(new TextDecoder().decode(reply.body)); packets.push(packet);
+      const audio = await api.handle({ method: 'GET', headers: { authorization: 'Bearer local-paid' }, path: `/v1/maps/beatsaver/${ref.mapId}/audio`, query: query(profile) });
+      assert.equal(audio.status, 200, JSON.stringify(audio));
+      assert.deepEqual(packet.audioManifest.edits, { leadSeconds: 0, gainDb: 0 });
+      assert.equal(packet.audioManifest.source.serverDelivered, true);
+      const { sha256 } = await import('../src/pipeline/manifest.js');
+      assert.equal(sha256(audio.body), packet.audioManifest.verify.sha256, 'selected API audio exactly matches delivered manifest');
+      for (const entry of packet.packages) assert.equal(entry.package.song.audio.contentHash, `sha256:${packet.audioManifest.verify.sha256}`);
       const a = packet.musicalVariants;
       if (profile.lane === 'off' && profile.mode === 'flow' && !profile.knees) {
         assert.equal(Object.hasOwn(packet, 'musicalVariants'), false, 'Flow/off/kneesOFF keeps ordinary transport without an annotation carrier');

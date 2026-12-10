@@ -1,0 +1,168 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync, gunzipSync } from "node:zlib";
+import { zipSync, unzipSync } from "fflate";
+import { createFinalAudioDelivery } from "../src/pipeline/delivered-audio.js";
+import { convertGeneratedPackage } from "../src/pipeline/convert.js";
+import { buildManifest, sha256 } from "../src/pipeline/manifest.js";
+import { annotateMusicalVariants } from "../src/pipeline/musical-variants.js";
+import { validateAuthoredPackage, validateMusicalVariantAnnotations } from "@aerobeat/web-content-authoring";
+import { createLocalBlobStore } from "../src/local/blob-store.js";
+import { createLocalCatalogStore } from "../src/local/catalog-store.js";
+import { silentWav } from "./helpers/silent-wav.js";
+
+const { suite, test } = process.argv[1]?.endsWith("/delivered-audio.test.js")
+  ? { suite() {}, test: (await import("node:test")).test }
+  : await import("../scripts/run-tests.js");
+const fixtureBytes = await readFile(new URL("./fixtures/bsgen-two-diff.zip", import.meta.url));
+let converted;
+async function harness(fn) {
+  const root = await mkdtemp(join(tmpdir(), "aerobeat-delivered-audio-"));
+  try {
+    converted ??= await convertGeneratedPackage(fixtureBytes, {
+      provider: "beatsaver", mapId: "fixture", sourceVersionHash: "a".repeat(40),
+    });
+    const sourceAudioPath = join(root, "source.wav");
+    await writeFile(sourceAudioPath, silentWav());
+    const manifest = await buildManifest({ ref: { provider: "beatsaver", mapId: "fixture" },
+      archiveSha256: "a".repeat(64), sourceEntry: "source.wav", sourceAudioPath,
+      songFilename: converted.songFilename, edits: { leadSeconds: 0.15, gainDb: 3 } });
+    manifest.musicalAnalysis = { schema: "bsgen.musical-analysis", schemaVersion: 1,
+      algorithmVersion: "1.0.0", timing: { audioLeadInSeconds: 0.15, beatCount: 0 },
+      sections: [], drops: [], energy: { bins: [] } };
+    const blobs = createLocalBlobStore({ root: join(root, "blobs") });
+    const catalog = createLocalCatalogStore({ root: join(root, "catalog") });
+    const counts = { audio: 0, disposed: 0 };
+    const providers = { beatsaver: { async audio() {
+      counts.audio++;
+      return { kind: "audio", path: sourceAudioPath, async dispose() { counts.disposed++; } };
+    } } };
+    const delivery = createFinalAudioDelivery({ blobs, catalog, providers, workDir: join(root, "work"), retentionMs: 86400000 });
+    async function seed(key, { selected = false, intermediateKey = "same-generation" } = {}) {
+      const bundle = { ...structuredClone(converted), audioManifest: structuredClone(manifest) };
+      delete bundle.audioContentHash;
+      if (selected) await annotateMusicalVariants(bundle, { version: "1.0.0", variants: ["mixed", "ninety"],
+        policy: { cueLeadMs: 500, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 },
+        lateJudgementMs: 1000, activityIntervalsMs: [] });
+      const rawChartsKey = `raw/${intermediateKey}.zip`;
+      const rawEntries = unzipSync(fixtureBytes);
+      delete rawEntries[converted.songFilename];
+      rawEntries["aerobeat-generation.json"] = new TextEncoder().encode(JSON.stringify(manifest));
+      const raw = zipSync(rawEntries);
+      await blobs.put(rawChartsKey, raw);
+      const packageBlobKey = `converted/${key}.json.gz`;
+      const stored = await blobs.put(packageBlobKey, gzipSync(Buffer.from(JSON.stringify(bundle))));
+      const record = { chartKey: key, intermediateKey, provider: "beatsaver", mapId: "fixture",
+        rawChartsKey, packageBlobKey, manifestBlobKey: packageBlobKey, packageSha256: stored.sha256,
+        inputDigest: "a".repeat(64), recipe: { musicalAnalysisVersion: "1.0.0" } };
+      await catalog.putChart(record);
+      return { record, bundle, raw };
+    }
+    async function load(record) {
+      return JSON.parse(gunzipSync(await blobs.get(record.packageBlobKey)).toString("utf8"));
+    }
+    await fn({ blobs, catalog, delivery, seed, load, counts, manifest });
+  } finally { await rm(root, { recursive: true, force: true }); }
+}
+
+async function assertBound(before, after, bytes) {
+  assert.equal(after.audioManifest.source.serverDelivered, true);
+  assert.deepEqual(after.audioManifest.edits, { leadSeconds: 0, gainDb: 0 });
+  assert.equal(after.audioManifest.verify.sha256, sha256(bytes));
+  assert.ok(Math.abs(after.audioManifest.sourceDurationSeconds - 200.15) < 0.01);
+  assert.deepEqual(after.audioManifest.musicalAnalysis, before.audioManifest.musicalAnalysis);
+  assert.equal(after.songFilename, before.songFilename);
+  for (let i = 0; i < before.packages.length; i++) {
+    const old = before.packages[i], current = after.packages[i];
+    assert.equal(current.packageId, old.packageId);
+    assert.deepEqual(current.package.charts, old.package.charts, "no chart IDs, notes, timing or chart hashes change");
+    const expected = structuredClone(old.package);
+    expected.song.audio = { filePath: before.songFilename, contentHash: `sha256:${sha256(bytes)}` };
+    assert.deepEqual(current.package, expected, "only strict song audio binding changes");
+    const validation = await validateAuthoredPackage(current.package);
+    assert.equal(validation.valid, true);
+    assert.equal(validation.packageHash, current.packageHash);
+    assert.notEqual(current.packageHash, old.packageHash);
+    if (after.musicalVariants) {
+      const binding = after.musicalVariants.chartBindings.find(b => b.packageId === current.packageId);
+      assert.equal(binding.packageHash, current.packageHash);
+      assert.deepEqual(binding.chartIds, current.package.charts.map(c => c.chartId).sort());
+    }
+  }
+  if (after.musicalVariants) {
+    validateMusicalVariantAnnotations(after.musicalVariants);
+    const expected = structuredClone(before.musicalVariants);
+    for (const binding of expected.chartBindings) binding.packageHash = after.packages.find(p => p.packageId === binding.packageId).packageHash;
+    assert.deepEqual(after.musicalVariants, expected, "selected plans/timing unchanged; only package hashes rebind");
+  }
+}
+
+suite("lazy delivered audio with real local stores and native converted packages");
+test("upgrades legacy cache once, preserves raw bytes and native charts, and repeats without provider work", async () => {
+  await harness(async ({ blobs, catalog, delivery, seed, load, counts }) => {
+    const { record, bundle, raw } = await seed("legacy");
+    const updated = await delivery.ensure(record);
+    const bytes = await blobs.get(updated.audioBlobKey);
+    await assertBound(bundle, await load(updated), bytes);
+    assert.notEqual(updated.packageBlobKey, record.packageBlobKey);
+    assert.equal(sha256(await blobs.get(updated.packageBlobKey)), updated.packageSha256);
+    assert.deepEqual(await blobs.get(record.rawChartsKey), raw);
+    assert.deepEqual(await delivery.ensure(record), updated, "stale caller reloads current catalog");
+    assert.deepEqual(await catalog.getChart(record.chartKey), updated);
+    assert.deepEqual(counts, { audio: 1, disposed: 1 });
+  });
+});
+
+test("concurrent requests coalesce through actual provider and real codec", async () => {
+  await harness(async ({ delivery, seed, counts, load, blobs }) => {
+    const { record, bundle } = await seed("concurrent", { selected: true });
+    const results = await Promise.all(Array.from({ length: 5 }, () => delivery.ensure(record)));
+    for (const result of results) assert.deepEqual(result, results[0]);
+    assert.deepEqual(counts, { audio: 1, disposed: 1 });
+    await assertBound(bundle, await load(results[0]), await blobs.get(results[0].audioBlobKey));
+  });
+});
+
+test("expired final audio replays immutable RAW edits, not zero final edits, and preserves selected binding/timing", async () => {
+  await harness(async ({ delivery, seed, counts, catalog, blobs, load }) => {
+    const { record, bundle, raw } = await seed("expired", { selected: true });
+    const first = await delivery.ensure(record);
+    const bytes = await blobs.get(first.audioBlobKey);
+    await blobs.delete(first.audioBlobKey);
+    await catalog.putChart({ ...first, audioExpiresAt: "2000-01-01T00:00:00.000Z" });
+    const renewed = await delivery.ensure(first);
+    assert.deepEqual(await blobs.get(renewed.audioBlobKey), bytes, "same source edits regenerate byte-identical final audio");
+    await assertBound(bundle, await load(renewed), bytes);
+    assert.deepEqual(await blobs.get(record.rawChartsKey), raw);
+    assert.deepEqual(counts, { audio: 2, disposed: 2 });
+    assert.ok(Date.parse(renewed.audioExpiresAt) > Date.now());
+  });
+});
+
+test("converter/selected sibling reuses live final audio without provider fetch and rebinds its own native packages", async () => {
+  await harness(async ({ delivery, seed, counts, blobs, load }) => {
+    const base = await seed("ordinary");
+    const selected = await seed("selected", { selected: true });
+    const first = await delivery.ensure(base.record);
+    const sibling = await delivery.ensure(selected.record);
+    assert.equal((await load(sibling)).audioManifest.verify.sha256, (await load(first)).audioManifest.verify.sha256);
+    assert.deepEqual(await blobs.get(sibling.audioBlobKey), await blobs.get(first.audioBlobKey));
+    await assertBound(selected.bundle, await load(sibling), await blobs.get(sibling.audioBlobKey));
+    assert.deepEqual(counts, { audio: 1, disposed: 1 });
+  });
+});
+
+test("corrupt cached audio is regenerated rather than served under a mismatching manifest SHA", async () => {
+  await harness(async ({ delivery, seed, counts, blobs, load }) => {
+    const { record, bundle } = await seed("corrupt");
+    const first = await delivery.ensure(record);
+    const original = await blobs.get(first.audioBlobKey);
+    await blobs.put(first.audioBlobKey, new Uint8Array([1, 2, 3]));
+    const restored = await delivery.ensure(first);
+    assert.deepEqual(await blobs.get(restored.audioBlobKey), original);
+    await assertBound(bundle, await load(restored), original);
+    assert.deepEqual(counts, { audio: 2, disposed: 2 });
+  });
+});

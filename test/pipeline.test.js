@@ -7,7 +7,11 @@
 
 import assert from "node:assert/strict";
 import { writeFakePackage, fakeOriginalAnalysis } from "./helpers/fake-package.js";
-import { suite, test, expectCode } from "../scripts/run-tests.js";
+import { silentWav } from "./helpers/silent-wav.js";
+const { suite, test, expectCode } = process.argv[1]?.endsWith("/pipeline.test.js")
+  ? { suite() {}, test: (await import("node:test")).test,
+      expectCode: (fn, code) => assert.rejects(async () => fn(), { code }) }
+  : await import("../scripts/run-tests.js");
 import { mkdtemp, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -57,7 +61,7 @@ async function harness(options = {}) {
         join(stage, "Info.dat"),
         JSON.stringify({ _songFilename: "song.egg", _songName: "Fake Song" }),
       );
-      await writeFile(join(stage, "song.egg"), "fake audio bytes");
+      await writeFile(join(stage, "song.egg"), silentWav());
       const { execFile } = await import("node:child_process");
       const { promisify } = await import("node:util");
       await promisify(execFile)("zip", ["-qr", zip, "Info.dat", "song.egg"], { cwd: stage });
