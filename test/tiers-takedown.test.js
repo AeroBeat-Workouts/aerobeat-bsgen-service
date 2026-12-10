@@ -83,7 +83,7 @@ async function harness(options = {}) {
     assert.equal((await pipeline.processNext())?.ok, true);
     return api.handle(req);
   };
-  return { api, runs, blobs, takedowns, request };
+  return { api, pipeline, runs, blobs, takedowns, request };
 }
 
 suite("version tiers");
@@ -153,6 +153,47 @@ test("takedown removes every tier's charts, tombstones, and blocks regeneration"
   const again = await request("admin", "a1");
   assert.equal(again.status, 410, "even an admin request cannot regenerate a tombstoned map");
   assert.equal(runs.count, 2, "no compute after takedown");
+});
+
+test("ordinary takedown deletes old audio/hash aliases without touching an unrelated record or similar key prefix", async () => {
+  const { api, request, blobs } = await harness();
+  const target = await request("paid", "a1");
+  const other = await request("paid", "b1");
+  const key = target.body.chartKey, otherKey = other.body.chartKey;
+  const oldAudio = `transient-audio/${key}/old-final-sha.ogg`;
+  const oldConverted = `converted/${key}.old-final-sha.json.gz`;
+  const similarAudio = `transient-audio/${key}foreign/keep.ogg`;
+  const similarConverted = `converted/${key}foreign.keep.json.gz`;
+  const marker = new Uint8Array([12, 34, 56]);
+  for (const name of [oldAudio, oldConverted, similarAudio, similarConverted]) await blobs.put(name, marker);
+  const otherBefore = [...await blobs.list(`converted/${otherKey}.`), ...await blobs.list(`transient-audio/${otherKey}/`)];
+  const otherBytes = await Promise.all(otherBefore.map(blob => blobs.get(blob.key)));
+  const result = await admin(api, "admin", "DELETE", "/v1/admin/maps/beatsaver/a1", { reason: "ordinary deletion" });
+  assert.equal(result.status, 200);
+  assert.equal((await blobs.list(`converted/${key}.`)).length, 0);
+  assert.equal((await blobs.list(`transient-audio/${key}/`)).length, 0);
+  assert.equal(await blobs.get(oldAudio), null);
+  assert.equal(await blobs.get(oldConverted), null);
+  assert.deepEqual(await blobs.get(similarAudio), marker);
+  assert.deepEqual(await blobs.get(similarConverted), marker);
+  for (let i = 0; i < otherBefore.length; i++) assert.deepEqual(await blobs.get(otherBefore[i].key), otherBytes[i]);
+  const otherRead = await api.handle({ method: "GET", path: "/v1/maps/beatsaver/b1", query: { stars: "4" } });
+  assert.equal(otherRead.status, 200, "unrelated catalog record still serves normally");
+});
+
+test("retained takedown keeps final and superseded audio/chart bytes unchanged", async () => {
+  const { pipeline, request, blobs } = await harness();
+  const generated = await request("paid", "a1");
+  const key = generated.body.chartKey;
+  await blobs.put(`transient-audio/${key}/old-final.ogg`, new Uint8Array([1, 2, 3]));
+  await blobs.put(`converted/${key}.old-final.json.gz`, new Uint8Array([4, 5, 6]));
+  const before = [...await blobs.list("converted/"), ...await blobs.list("transient-audio/"), ...await blobs.list("raw/")];
+  const bytes = await Promise.all(before.map(blob => blobs.get(blob.key)));
+  await pipeline.takedown({ provider: "beatsaver", mapId: "a1" }, { actor: "admin", reason: "legal retention", retain: true });
+  const after = [...await blobs.list("converted/"), ...await blobs.list("transient-audio/"), ...await blobs.list("raw/")];
+  assert.deepEqual(after, before);
+  for (let i = 0; i < before.length; i++) assert.deepEqual(await blobs.get(before[i].key), bytes[i]);
+  await expectCode(() => pipeline.lookup({ provider: "beatsaver", mapId: "a1" }, { stars: [4] }), "taken_down");
 });
 
 test("takedown needs an admin and a reason", async () => {

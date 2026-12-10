@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { zipSync, unzipSync } from "fflate";
 import { createFinalAudioDelivery } from "../src/pipeline/delivered-audio.js";
+import { createApi } from "../src/api/handler.js";
 import { convertGeneratedPackage } from "../src/pipeline/convert.js";
 import { buildManifest, sha256 } from "../src/pipeline/manifest.js";
 import { annotateMusicalVariants } from "../src/pipeline/musical-variants.js";
@@ -22,11 +23,11 @@ async function harness(fn) {
   const root = await mkdtemp(join(tmpdir(), "aerobeat-delivered-audio-"));
   try {
     converted ??= await convertGeneratedPackage(fixtureBytes, {
-      provider: "beatsaver", mapId: "fixture", sourceVersionHash: "a".repeat(40),
+      provider: "beatsaver", mapId: "abc123", sourceVersionHash: "a".repeat(40),
     });
     const sourceAudioPath = join(root, "source.wav");
     await writeFile(sourceAudioPath, silentWav());
-    const manifest = await buildManifest({ ref: { provider: "beatsaver", mapId: "fixture" },
+    const manifest = await buildManifest({ ref: { provider: "beatsaver", mapId: "abc123" },
       archiveSha256: "a".repeat(64), sourceEntry: "source.wav", sourceAudioPath,
       songFilename: converted.songFilename, edits: { leadSeconds: 0.15, gainDb: 3 } });
     manifest.musicalAnalysis = { schema: "bsgen.musical-analysis", schemaVersion: 1,
@@ -54,7 +55,7 @@ async function harness(fn) {
       await blobs.put(rawChartsKey, raw);
       const packageBlobKey = `converted/${key}.json.gz`;
       const stored = await blobs.put(packageBlobKey, gzipSync(Buffer.from(JSON.stringify(bundle))));
-      const record = { chartKey: key, intermediateKey, provider: "beatsaver", mapId: "fixture",
+      const record = { chartKey: key, intermediateKey, provider: "beatsaver", mapId: "abc123",
         rawChartsKey, packageBlobKey, manifestBlobKey: packageBlobKey, packageSha256: stored.sha256,
         inputDigest: "a".repeat(64), recipe: { musicalAnalysisVersion: "1.0.0" } };
       await catalog.putChart(record);
@@ -100,6 +101,79 @@ async function assertBound(before, after, bytes) {
 }
 
 suite("lazy delivered audio with real local stores and native converted packages");
+test("actual audio handler redirects final key with bounded lease and Ogg MIME, without loading Lambda response bytes", async () => {
+  await harness(async ({ delivery, seed, catalog, blobs, load }) => {
+    const { record } = await seed("redirect");
+    let current = await delivery.ensure(record);
+    const calls = [];
+    let inlineReads = 0;
+    const pipeline = {
+      async lookup(ref) { assert.deepEqual(ref, { provider: "beatsaver", mapId: "abc123" }); return { hit: true, record: current }; },
+      async isTakenDown() { return false; },
+      async fetchDeliveredAudio() { inlineReads++; throw new Error("signed delivery must not read/encode final bytes in Lambda"); },
+    };
+    const api = createApi({ pipeline, resolveIdentity: async () => null,
+      fetchSongInfo: async () => ({ available: true }),
+      captures: { async presignGet(key, options) { calls.push({ key, options }); return "https://signed.invalid/final.ogg"; } } });
+    const response = await api.handle({ method: "GET", path: "/v1/maps/beatsaver/abc123/audio" });
+    assert.equal(response.status, 302);
+    assert.equal(response.body, null);
+    assert.equal(response.headers.location, "https://signed.invalid/final.ogg");
+    assert.equal(response.headers["cache-control"], "no-store");
+    assert.equal(response.headers["x-aerobeat-expires"], current.audioExpiresAt);
+    assert.deepEqual(calls[0], { key: current.audioBlobKey, options: { expiresIn: 300, responseContentType: "audio/ogg" } });
+    const bundle = await load(current);
+    assert.equal(sha256(await blobs.get(calls[0].key)), bundle.audioManifest.verify.sha256, "redirect names the exact final audio, not source bytes");
+    current = { ...current, audioExpiresAt: new Date(Date.now() + 120000).toISOString() };
+    await catalog.putChart(current);
+    const before = Math.floor((Date.parse(current.audioExpiresAt) - Date.now()) / 1000);
+    const short = await api.handle({ method: "GET", path: "/v1/maps/beatsaver/abc123/audio" });
+    assert.equal(short.status, 302);
+    assert.equal(calls[1].key, current.audioBlobKey);
+    assert.equal(calls[1].options.responseContentType, "audio/ogg");
+    assert.ok(calls[1].options.expiresIn > 0 && calls[1].options.expiresIn <= before && calls[1].options.expiresIn < 300);
+    assert.equal(inlineReads, 0);
+    // Local server without captures keeps its existing real inline-byte response.
+    const local = createApi({ pipeline: { ...pipeline, async fetchDeliveredAudio(r) { return blobs.get(r.audioBlobKey); } },
+      resolveIdentity: async () => null, fetchSongInfo: async () => ({ available: true }) });
+    const inline = await local.handle({ method: "GET", path: "/v1/maps/beatsaver/abc123/audio" });
+    assert.equal(inline.status, 200);
+    assert.equal(inline.headers["content-type"], "audio/ogg");
+    assert.equal(sha256(inline.body), bundle.audioManifest.verify.sha256);
+  });
+});
+
+test("actual handler never presigns before selected, private ownership, missing cache or public eligibility guards", async () => {
+  await harness(async ({ delivery, seed }) => {
+    const { record } = await seed("redirect-guards");
+    const final = await delivery.ensure(record);
+    let signed = 0, lookups = 0, eligible = true, takenDown = false;
+    const pipeline = {
+      async lookup(ref) { lookups++; return ref.mapId === "ffff" ? { hit: false } : { hit: true, record: final }; },
+      async isTakenDown() { return takenDown; },
+      async fetchDeliveredAudio() { throw new Error("denied requests must not fetch bytes"); },
+    };
+    const captures = { async presignGet() { signed++; return "https://signed.invalid/forbidden.ogg"; } };
+    const api = createApi({ pipeline, captures, resolveIdentity: async token => token === "paid" ? { subject: "other-athlete", tier: "paid", verified: true } : null,
+      picks: { async has() { return false; } }, fetchSongInfo: async () => ({ available: eligible }) });
+    const path = "/v1/maps/beatsaver/abc123/audio";
+    const malformed = await api.handle({ method: "GET", path, query: { musicalVariants: "not-json" } });
+    assert.equal(malformed.status, 400);
+    const selected = await api.handle({ method: "GET", path, query: { musicalVariants: JSON.stringify({ profile: "selected-v1", mode: "mixed", lane: "90", knees: false }) } });
+    assert.equal(selected.status, 403);
+    assert.equal(lookups, 0, "bad/unpaid selected requests denied before lookup or presign");
+    const foreign = await api.handle({ method: "GET", path: "/v1/maps/upload/foreign-song/audio", headers: { authorization: "Bearer paid" } });
+    assert.equal(foreign.status, 403, "another athlete's private source cannot get a signed final URL");
+    const missing = await api.handle({ method: "GET", path: "/v1/maps/beatsaver/ffff/audio" });
+    assert.equal(missing.status, 404);
+    eligible = false;
+    assert.equal((await api.handle({ method: "GET", path })).status, 403);
+    eligible = true; takenDown = true;
+    assert.equal((await api.handle({ method: "GET", path })).status, 410);
+    assert.equal(signed, 0);
+  });
+});
+
 test("upgrades legacy cache once, preserves raw bytes and native charts, and repeats without provider work", async () => {
   await harness(async ({ blobs, catalog, delivery, seed, load, counts }) => {
     const { record, bundle, raw } = await seed("legacy");
