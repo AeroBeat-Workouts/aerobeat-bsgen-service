@@ -1,40 +1,48 @@
 # Deliver final audio from the server
 
-Status: IN PROGRESS. C4 approved speed-plan step3 at December10 01:19 ET.
-Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb; Coordinator pico/session-43415b9f-d800-4133-977e-393b093a76a8.
-Bead: aerobeat-web-assembly-pap66 in the assembly ledger. Existing branch target: review/paired-014-recordings; start18edced.
-ui_fidelity: not_applicable; nonvisual audio producer/API change. Integration467 owns receiving-client checks.
+Status: COMPLETE — installed December10, 2026. C4 approved speed-plan step3 at01:19ET and the existing JSON URL flow at02:54ET.
+Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
+Coordinator: pico/session-43415b9f-d800-4133-977e-393b093a76a8.
+Bead: aerobeat-web-assembly-pap66; helpers2pyrt/xjm80/bcesy in the assembly ledger.
+Branch target: review/paired-014-recordings. ui_fidelity: not_applicable; nonvisual API/audio work.
 
-## Decision and next check
+## Outcome
 
-Bake the existing lead/gain on the server once, using the existing Node renderSong/FFmpeg behavior. Deliver immutable final Ogg Vorbis bytes and a v1 manifest with the final SHA, serverDelivered=true and zero remaining edits. Upgrade existing cached ordinary packages lazily on their normal next request; cover daily and selected flows. Preserve source/raw/default identities, chart timing, selection bindings and access controls. Do not run model jobs or a bulk backfill. Existing audio retention/access rules remain unless C4 approves a change.
+Ordinary BeatSaver packages, daily picks and selected profiles now deliver final Ogg Vorbis. The existing v1 manifest contains the final SHA, serverDelivered=true and zero remaining edits. Existing packages upgrade on their normal next request. No model analysis or bulk backfill was run.
 
-Next check: finish the C4-approved existing `/audio?as=url` browser download flow with Integration467, then close the installed acceptance rows. The live final bytes and decoded lead are already proven; the real browser exposed a redirect-origin failure that this last transport fix must resolve.
+Keep the original raw manifest for planning, reconversion and expired-audio repair. Its original timing is not the zero-edit delivery manifest. Raw archives, analysis, chart/default identities and timing remain unchanged. Only final audio fields and necessary native package/selection hashes change. Private upload, library and YouTube contracts remain unchanged.
 
-## Diagnosis before edits
+## Completed milestones
 
-Observed: Integration467 reports ordinary b769 package audioManifest.source.serverDelivered=false, original song.egg and edits={leadSeconds:0.15,gainDb:0}; Quest consequently downloads32MB FFmpeg WASM and encodes locally (~20s Quest2/~10s Quest3).
-Expected: ordinary package/audio endpoint already supplies final Ogg with zero client edits and a matching digest.
-Execution: generate.runClaimed builds a source-audio manifest and strips the generated song; provider deliverAudio controls the serverDelivered flag. BeatSaver does not set it. cachedOrReconverted immediately returns cached legacy records. Handler/audio reads transient source audio, not rendered final bytes. Node client/renderSong already implements the required lead/gain replay.
-Root cause: server output intentionally retains the old client-rebuild model; no final-audio stage or lazy cache migration exists. This is not a WASM download bug.
-Alternatives: stale deployment alone cannot explain it because current source explicitly emits source-audio manifests. Codec packaging may prevent Lambda execution; inspect it before release. No fixes attempted for this new objective.
-Unknowns: Lambda-compatible codec packaging, existing private-provider audio-route interaction, how final audio bindings affect strict native hashes. Resolve through current source and focused real-codec/package tests.
-Minimal reproduction: real ordinary b769 package + audio; inspect serverDelivered/edits and decode bytes. Verification must compare /audio SHA with manifest and demonstrate150ms decoded lead, not just inspect source flags.
-Selected safety: audio analysis and charts are already aligned. Preserve the original raw manifest for CPU reconversion/planning; do not shift analysis/cues again when delivery edits become zero. Regenerate only necessary audio/native package bindings and update selected annotation bindings consistently.
+1. Diagnosed the intentional legacy client-rebuild producer path and checkpointed the approved plan before implementation.
+2. Added the final-audio helper and deterministic output. Five real-codec tests cover lead, gain, limiter, source/final SHA, passthrough, idempotence and concurrent equality.
+3. Integrated normal generation, lazy cached delivery, expiry repair and selected native bindings. Public eligibility stays before mutating lookup. Ordinary takedown removes superseded same-chart files; retained DMCA files remain untouched.
+4. Packaged static ARM64 FFmpeg/FFprobe and licenses inside the existing Lambda ZIP, with process-local PATH. Actual QEMU encode/probe/decode and Node22 entry smoke pass. The first deployment exposed absent system unzip; it was immediately rolled back, then Info.dat extraction was changed to the already-used JS ZIP reader. The empty-PATH regression and34affected tests pass.
+5. Guarded code-only deployment and real installed checks pass. The final artifact is50,134,478 bytes,104,691,360 extracted, from service5eba6da/AWSf3fa935. Lambda SHA is khW+fuWeolWExNmcrUhlZuQgjXjiqsckv6YkskIlL18=, revision3d414da1-2889-4ce2-a4b8-2ee217829e87. Configuration, worker and launch template64 are unchanged.
+6. Documented the delivered contract and handed the live example to Integration467/C4. Native acceptance owns the results; Git and the owning Beads carry final settlement.
 
-## Tasks
+## Actual product checks
 
-1. DONE — diagnosed the legacy client rebuild path, claimed parent/helper Beads and checkpointed the approved plan before code.
-2. DONE — final Ogg helper and deterministic concurrent bytes; five real-codec tests pass. Packaged ARM64 FFmpeg7/FFprobe4 also encode/probe/decode correctly under QEMU.
-3. DONE — public BeatSaver generation and lazy legacy/expired upgrades preserve raw timing, native/selected bindings and private-provider contracts. Superseded-file ordinary takedown is fixed; retained DMCA bytes remain unchanged. Independent64/64 QA passed.
-4. DONE — actual50,134,462-byte ARM Lambda built and guarded code-only deployment IozF0eiZlXMFBmu9UjXeWFAllxvCarZeke4jalWVFcs=/b90952a1 completed from service de098f8/AWSf3fa935. Normal source516PASS/5known referral-clock FAIL/521; AWS217/217 (external emulators explicitly unavailable). The first attempt exposed missing Lambda unzip, was immediately rolled back, then fixed with the already-used JS ZIP reader. Empty-PATH and affected tests34/34 pass. Worker, LT64, configuration, IAM and bucket controls are unchanged.
-5. IN PROGRESS — installed8ordinary+4selected packets preserve raw bytes and all non-audio fields. Real b769 delivers5,694,704-byte Ogg, final SHA647ff106179a1dcad8ea9c82bcf55a6c668643a4830de84790b7af8f5ac772b8, zero edits and decoded150ms lead (correlation0.999628). Native/selected hashes, repeats/24h and guest403/malformed400 pass. Nightly dry inspects128 with0failures and0submissions. A real www-root browser proved cross-origin302 changes Origin to null and fails existing CORS. C4 approved the existing MyMusic-style `/audio?as=url` flow at02:54; Backend2 adds it and467 changes BeatSaver to a separate no-bearer fetch. No manifest or bucket/CORS changes. Focused ordinary/selected/private/denial tests18/18 pass (73236ba). Final transport build/deploy and actual browser digest check are next.
-6. PENDING — hand467 the working live example, update README/native tracker/Beads, push/readback and land only after the actual browser transport passes.
+Real b769 is5,694,704 bytes of final Ogg Vorbis. Its SHA is647ff106179a1dcad8ea9c82bcf55a6c668643a4830de84790b7af8f5ac772b8. The normal package, downloaded audio and five native package bindings agree. Actual decoded duration changes243.861429→244.011429 seconds. Waveform comparison proves150.000ms lead, correlation0.999628 and silence during the first125ms.
 
-## Acceptance
+Eight ordinary packets and four genuine selected packets preserve actual raw SHA and the complete bundle after excluding only intended audio delivery fields/hashes. All20selected native packages and20annotation bindings validate. Repeated normal reads preserve the immutable key, expiry and object modification time. Guest selected requests remain403; malformed selections remain400.
 
-Live required rows belong to Backend2: server-final-audio-ordinary, server-final-audio-selected, server-final-audio-lazy-cache. Add them to the native acceptance tracker; preserve all historical rows and their levels. API/audio evidence is nonvisual, screenshot N/A. Client physical-device performance is owned by467 and is not inferred from server checks.
+The final installed nightly dry check inspected128:83ready,45excluded,0failures,0pending and0queued/submitted. It launched no model work. The last full service suite, before the final transport-only patch, was516PASS/5known referral-clock FAIL/521. AWS was217PASS/0FAIL, with unavailable external emulators explicitly skipped. Independent pipeline QA was64/64; the final affected ordinary/selected/private/denial transport checks were18/18.
 
-## Boundaries
+## Browser download decision
 
-Source/archive identities and chart timing do not change. Only intended audio delivery fields and their necessary hashes/bindings change. Existing raw charts remain untouched. Protect private upload ownership and paid selected admission. Preserve frozen Cognito/Stripe/worker/LT/default identity/nightly controls and predeploy guard. No extra model analysis, wider backfill or unrelated song-naming/clock-test cleanup.
+The real b769 payload exceeds Lambda's6MiB synchronous limit after base64. Reuse the existing private signed-file mechanism, capped at300seconds and the remaining24h audio lease. Plain /audio retains302 for HTTP clients.
+
+A genuine public www-origin browser demonstrated that following API→S3 redirects changes Origin to null and fails existing CORS. C4 approved reusing the My Music-style /audio?as=url response. It returns200{url,expiresIn}, no-store. Fetch that URL separately with no bearer token. The real browser now gets200/audio/ogg/cors without a redirect and computes the exact final SHA. Four paid selected URL downloads also match full byte SHA; their guest requests remain403. No bucket, CORS, role or manifest change was needed.
+
+## Acceptance and evidence
+
+Backend2's native tracker owns server-final-audio-ordinary, server-final-audio-selected and server-final-audio-lazy-cache on the actual installed build. All historical rows, required flags, references and levels are preserved; they are not silently re-attested. Screenshot N/A for these nonvisual functional checks.
+
+Local evidence is under the paired AWS checkout's .tmp/server-final-audio/: before.json and before-*.json, guard-result.json, installed-proof.json, browser-download.json, selected-signed-proof.json, nightly-dry.json and deployed.json. Private signed URLs and tokens are never included in results or shared documents.
+
+## Handoff and remaining scope
+
+Integration467 received the working public b769/audio?as=url example and confirmed consumer source5a66b61c with306tests passing. C4/467 own client publication and R8/headset performance measurements. This backend plan does not claim those results.
+
+No new backend follow-up is required. Existing unrelated referral-clock failures stay in aerobeat-web-assembly-04b6y; the earlier reconversion naming issue remains c3l72. Neither was changed or hidden by this P0. Frozen Cognito, Stripe, worker, launch-template, admission and raw-data boundaries remain intact.

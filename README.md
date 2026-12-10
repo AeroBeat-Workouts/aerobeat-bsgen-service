@@ -1,6 +1,6 @@
 # aerobeat-bsgen-service
 
-## Server-final BeatSaver audio (P0 source candidate)
+## Server-final BeatSaver audio (installed 2026-12-10)
 
 Ordinary BeatSaver packages, including daily and selected profiles, now prepare
 final Ogg Vorbis on the server. The existing v1 delivery manifest declares
@@ -23,8 +23,12 @@ selected-binding hashes change. Planning/reconversion always reads the original
 raw manifest so the audio lead is never counted twice.
 
 This P0 targets the reported public BeatSaver path. Private library/upload and
-YouTube ownership, copy and redirect contracts are unchanged. Local codec tests
-are not deployed-product acceptance; installed status lives in Backend2's native
+YouTube ownership, copy and redirect contracts are unchanged. The installed
+2026-12-10 check verified b769's final5,694,704 bytes, matching manifest/native
+hashes and exactly150ms added decoded lead. A real public-origin browser downloaded
+the same bytes through the JSON URL flow. These are API/audio checks, not a claim
+about headset performance or client publication. Local codec tests alone are not
+deployed-product acceptance; installed status lives in Backend2's native
 tracker rows `server-final-audio-ordinary`, `server-final-audio-selected` and
 `server-final-audio-lazy-cache`. See `.plans/2026-12-10-server-final-audio.md`.
 
