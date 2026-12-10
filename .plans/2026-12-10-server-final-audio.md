@@ -9,7 +9,7 @@ ui_fidelity: not_applicable; nonvisual audio producer/API change. Integration467
 
 Bake the existing lead/gain on the server once, using the existing Node renderSong/FFmpeg behavior. Deliver immutable final Ogg Vorbis bytes and a v1 manifest with the final SHA, serverDelivered=true and zero remaining edits. Upgrade existing cached ordinary packages lazily on their normal next request; cover daily and selected flows. Preserve source/raw/default identities, chart timing, selection bindings and access controls. Do not run model jobs or a bulk backfill. Existing audio retention/access rules remain unless C4 approves a change.
 
-Next check: implement a focused real-codec regression proving150ms decoded lead, final SHA and no second edit; inspect how Lambda ships FFmpeg while parent integrates normal pipeline/cache/audio routes.
+Next check: finish the C4-approved existing `/audio?as=url` browser download flow with Integration467, then close the installed acceptance rows. The live final bytes and decoded lead are already proven; the real browser exposed a redirect-origin failure that this last transport fix must resolve.
 
 ## Diagnosis before edits
 
@@ -24,12 +24,12 @@ Selected safety: audio analysis and charts are already aligned. Preserve the ori
 
 ## Tasks
 
-1. IN PROGRESS — claim parent Bead, inspect current producer/routes/codec build and checkpoint plan before code.
-2. DONE SOURCE — codec helper7fe2f9e + deterministic test542e957, real codec5/5 PASS. Parent renderSong adds bitexact output for concurrent SHA equality.
-3. IN PROGRESS — parent integrated public BeatSaver new generation/lazy cache/native final hashes and raw-manifest reconversion. Private library/upload/YouTube contracts remain unchanged. QA Beadbcesy owned by f493188a covers focused owning normal tests; initial frozen suite482PASS/26FAIL:5known clocks,1old delivery-edit expectation, fake-audio fixture failures and5private expectations now preserved by narrowing to the reported public path. No installed claim.
-4. IN PROGRESS — actual paired ARM64 ZIP50,134,550B/Node22 import PASS; service613515c/AWSf3fa935 code-only deployed with exact revision/config/worker/LT guards. Source normal515PASS/5knownclockFAIL/520; AWS217/217 (external emulators SKIP); independent QA64/64. Real b769 final5.69MB exceeds Lambda6MiB after base64, so existing signed-file download is reused (<=300s/lease; root/www GET CORS already configured). Superseded-file ordinary takedown fixed, DMCA retain unchanged. First installed751f guard422 exposed system-unzip dependency in Info.dat extraction; nightly dry also reported8affected reads, zero submissions. Immediately restored verifiedhP code (ActiveSuccessful/revision2108878d) and rechecked all12legacy packets/rawSHA, cloudWritesfalse. Parent replaced only Info.dat shell extraction with the existing JS ZIP reader, preserving casing/8MiB/error controls; no-binary-PATH regression plus affected pipeline/selected/delivery34/34PASS. Rebuild/redeploy next, then real SHA/decode/nightly. No model jobs, bulk backfill, worker, LT, IAM, bucket or configuration changes.
-5. PENDING — actual real-song package/server audio SHA/decoded150ms lead; selected bindings/admission/normal lazy reuse. Hand467 confirmed format/readiness/live example.
-6. PENDING — update README/evidence tracker/Beads, commit/push/readback and land only after actual acceptance.
+1. DONE — diagnosed the legacy client rebuild path, claimed parent/helper Beads and checkpointed the approved plan before code.
+2. DONE — final Ogg helper and deterministic concurrent bytes; five real-codec tests pass. Packaged ARM64 FFmpeg7/FFprobe4 also encode/probe/decode correctly under QEMU.
+3. DONE — public BeatSaver generation and lazy legacy/expired upgrades preserve raw timing, native/selected bindings and private-provider contracts. Superseded-file ordinary takedown is fixed; retained DMCA bytes remain unchanged. Independent64/64 QA passed.
+4. DONE — actual50,134,462-byte ARM Lambda built and guarded code-only deployment IozF0eiZlXMFBmu9UjXeWFAllxvCarZeke4jalWVFcs=/b90952a1 completed from service de098f8/AWSf3fa935. Normal source516PASS/5known referral-clock FAIL/521; AWS217/217 (external emulators explicitly unavailable). The first attempt exposed missing Lambda unzip, was immediately rolled back, then fixed with the already-used JS ZIP reader. Empty-PATH and affected tests34/34 pass. Worker, LT64, configuration, IAM and bucket controls are unchanged.
+5. IN PROGRESS — installed8ordinary+4selected packets preserve raw bytes and all non-audio fields. Real b769 delivers5,694,704-byte Ogg, final SHA647ff106179a1dcad8ea9c82bcf55a6c668643a4830de84790b7af8f5ac772b8, zero edits and decoded150ms lead (correlation0.999628). Native/selected hashes, repeats/24h and guest403/malformed400 pass. Nightly dry inspects128 with0failures and0submissions. A real www-root browser proved cross-origin302 changes Origin to null and fails existing CORS. C4 approved the existing MyMusic-style `/audio?as=url` flow at02:54; Backend2 adds it and467 changes BeatSaver to a separate no-bearer fetch. No manifest or bucket/CORS changes. Focused ordinary/selected/private/denial tests18/18 pass (73236ba). Final transport build/deploy and actual browser digest check are next.
+6. PENDING — hand467 the working live example, update README/native tracker/Beads, push/readback and land only after the actual browser transport passes.
 
 ## Acceptance
 

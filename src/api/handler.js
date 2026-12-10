@@ -575,6 +575,9 @@ function normalizeMapId(r) {
         if (ref.provider === "beatsaver" && captures?.presignGet && result.record.audioBlobKey && Date.parse(result.record.audioExpiresAt) > Date.now()) {
           const expiresIn = Math.max(1, Math.min(300, Math.floor((Date.parse(result.record.audioExpiresAt) - Date.now()) / 1000)));
           const url = await captures.presignGet(result.record.audioBlobKey, { expiresIn, responseContentType: "audio/ogg" });
+          // As with My Music, browsers fetch this URL separately so redirects do
+          // not replace the allowed site Origin with null. Never forward a bearer.
+          if (request.query?.as === "url") return { status: 200, body: { url, expiresIn }, headers: { "cache-control": "no-store" } };
           return { status: 302, body: null, headers: { location: url, "cache-control": "no-store", "x-aerobeat-expires": String(result.record.audioExpiresAt) } };
         }
         const bytes = await pipeline.fetchDeliveredAudio(result.record);
