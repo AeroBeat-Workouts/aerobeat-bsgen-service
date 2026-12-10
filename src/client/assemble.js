@@ -84,7 +84,9 @@ export async function renderSong(manifest, audioPath, outPath) {
   await run("ffmpeg", [
     "-v", "error", "-y", "-i", audioPath, "-vn",
     ...(filters.length ? ["-af", filters.join(",")] : []),
-    "-c:a", "libvorbis", "-q:a", String(manifest.encode.quality), "-f", "ogg", outPath,
+    // Stable Ogg stream identifiers let concurrent lazy finalizers publish the
+    // same audio hash. This changes container metadata, not decoded timing/gain.
+    "-fflags", "+bitexact", "-c:a", "libvorbis", "-q:a", String(manifest.encode.quality), "-f", "ogg", outPath,
   ]);
 }
 

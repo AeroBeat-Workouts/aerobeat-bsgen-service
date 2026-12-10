@@ -546,7 +546,7 @@ function normalizeMapId(r) {
         return { status: 201, body: { provider: "upload", ...staged } };
       }
 
-      // GET /v1/maps/:provider/:mapId/audio  — server-delivered audio (YouTube), ≤24 h
+      // GET /v1/maps/:provider/:mapId/audio — final BeatSaver Ogg; existing private delivery, ≤24h
       if (request.method === "GET" && parts[1] === "maps" && parts[4] === "audio") {
         const ref = parseMapPath(parts);
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
@@ -573,7 +573,7 @@ function normalizeMapId(r) {
         if (!bytes) {
           throw new ServiceError("audio_unavailable", "the service does not hold audio for this map (fetch it from the source, or it has expired)");
         }
-        return { status: 200, body: bytes, headers: { "content-type": "application/octet-stream", "x-aerobeat-expires": String(result.record.audioExpiresAt) } };
+        return { status: 200, body: bytes, headers: { "content-type": ref.provider === "beatsaver" ? "audio/ogg" : "application/octet-stream", "x-aerobeat-expires": String(result.record.audioExpiresAt) } };
       }
 
       // GET /v1/maps/:provider/:mapId/package  — the artifact itself

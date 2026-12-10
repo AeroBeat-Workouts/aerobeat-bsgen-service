@@ -5,10 +5,11 @@
 // up to 2 s of silence before songs that start at once, and raises quiet songs to a
 // target loudness. Every note is timed against that edited audio.
 //
-// The service keeps no songs. It stores the package minus the song file, plus a
-// manifest describing (a) where the client gets the original audio, (b) how to check
-// it is the right file, and (c) the exact edits to replay. The client applies the
-// edits and rebuilds an importable package. One design, every provider.
+// Raw chart archives retain the original source manifest and omit the song.
+// Ordinary BeatSaver delivery now bakes these edits once into final Ogg and sends
+// a delivery-only manifest with the final SHA and zero remaining edits. Keep the
+// raw manifest unchanged for later planning. Private provider contracts still use
+// their existing source-audio assembly path.
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";

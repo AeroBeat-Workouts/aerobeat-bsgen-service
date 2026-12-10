@@ -14,6 +14,7 @@ import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
 import { annotateMusicalVariants } from "./musical-variants.js";
+import { createFinalAudioDelivery } from "./delivered-audio.js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { trimPastAudio } from "../domain/chart-sanity.js";
 import { unzipSync, zipSync } from "fflate";
@@ -70,6 +71,7 @@ import {
 export function createPipeline(deps) {
   const { blobs, catalog, queue, compute, providers, gate, workDir, converter, takedowns, versions } = deps;
   const annotate = deps.annotateMusicalVariants ?? annotateMusicalVariants;
+  const finalAudio = createFinalAudioDelivery({ blobs, catalog, providers, workDir, retentionMs: AUDIO_RETENTION_MS });
   const isSelected = recipe => recipe?.musicalVariants?.profile === "selected-v1";
   let selectedConversionTail = Promise.resolve();
   let selectedEnqueueTail = Promise.resolve();
@@ -179,12 +181,10 @@ export function createPipeline(deps) {
           const packageKey = `converted/${key}.json.gz`;
           const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
 
-          // Server-delivered audio (YouTube): keep the source audio briefly so it can be
-          // sent once with the charts. Expires after 24 h; the sweeper deletes it.
-          /** @type {{audioBlobKey: string, audioExpiresAt: string} | Record<string, never>} */
+          // BeatSaver final delivery below uses the same24h audio retention.
+          // Existing private/library and YouTube source-copy rules are unchanged.
           let delivered = {};
-          // A library song (keepCopy false) is already stored per athlete; no transient copy.
-          if (audio.deliverAudio && /** @type {any} */ (audio).keepCopy !== false) {
+          if (ref.provider !== "beatsaver" && audio.deliverAudio && /** @type {any} */ (audio).keepCopy !== false) {
             const audioBlobKey = `transient-audio/${key}`;
             await blobs.put(audioBlobKey, new Uint8Array(await readFile(audioPath)));
             delivered = { audioBlobKey, audioExpiresAt: new Date(Date.now() + AUDIO_RETENTION_MS).toISOString() };
@@ -214,9 +214,12 @@ export function createPipeline(deps) {
             ...selectedMetadata(bundle, recipe),
             ...delivered,
           };
+          // Keep the accepted raw/conversion reusable even if audio delivery fails;
+          // a retry must not launch the model again just to repair an audio cache.
           await catalog.putChart(record);
+          const ready = await finalAudio.ensure(record, bundle, audioPath);
           await queue.complete(claimed.id, leaseId);
-          return { skipped: false, record };
+          return { skipped: false, record: ready };
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           await queue.fail(claimed.id, leaseId, message).catch(() => {
@@ -261,7 +264,7 @@ export function createPipeline(deps) {
   /** @param {Awaited<ReturnType<typeof prepare>>} p */
   async function cachedOrReconverted(p) {
     const cached = await catalog.getChart(p.key);
-    if (cached) return { skipped: true, record: cached };
+    if (cached) return { skipped: true, record: await finalAudio.ensure(cached) };
     // Same generation, different converter: re-run conversion on the stored raw bsgen
     // charts. CPU only, about a second; never touches the GPU or the song.
     const sibling = (await catalog.listByIntermediate(p.intermediate)).find((r) => r.rawChartsKey);
@@ -301,7 +304,7 @@ export function createPipeline(deps) {
   function deriveSelected(sibling, key, cfp, recipe) {
     const pending = selectedConversionTail.then(async () => {
       const cached = await catalog.getChart(key);
-      return cached ?? reconvert(sibling, key, cfp, recipe);
+      return cached ? finalAudio.ensure(cached) : reconvert(sibling, key, cfp, recipe);
     });
     selectedConversionTail = pending.then(() => undefined, () => undefined);
     return pending;
@@ -315,6 +318,9 @@ export function createPipeline(deps) {
     // The converter never reads audio, but intake requires the declared song file to
     // exist; a placeholder gives byte-identical packages (verified 2026-11-29).
     const entries = unzipSync(raw);
+    // Delivery has zero remaining edits; planning still uses the immutable raw
+    // manifest so aligned analysis and audio lead are never shifted a second time.
+    const sourceManifest = JSON.parse(new TextDecoder().decode(entries[MANIFEST_ENTRY]));
     delete entries[MANIFEST_ENTRY];
     entries[prior.songFilename] = new TextEncoder().encode("placeholder");
     const converted = await convertGeneratedPackage(zipSync(entries), {
@@ -322,12 +328,12 @@ export function createPipeline(deps) {
       converterVersion: converter.converterVersion,
     });
     const { audioContentHash: _placeholder, ...convertedCharts } = converted;
-    const bundle = { ...convertedCharts, audioManifest: prior.audioManifest, rawChartsKey: sibling.rawChartsKey };
+    const bundle = { ...convertedCharts, audioManifest: sourceManifest, rawChartsKey: sibling.rawChartsKey };
     // Small overshoots past the audio end are trimmed; anything still wrong is refused
     // (the song could never finish, or a difficulty would be empty).
     const sane = trimPastAudio(bundle);
     if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
-    if (isSelected(requestedRecipe) && prior.audioManifest?.musicalAnalysis?.algorithmVersion !== "1.0.0") throw new ServiceError("generation_failed", "selected-v1 requires an analyzed raw base; no automatic backfill");
+    if (isSelected(requestedRecipe) && sourceManifest?.musicalAnalysis?.algorithmVersion !== "1.0.0") throw new ServiceError("generation_failed", "selected-v1 requires an analyzed raw base; no automatic backfill");
     await annotate(bundle, requestedRecipe?.musicalVariants);
     const packageKey = `converted/${key}.json.gz`;
     const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
@@ -343,7 +349,7 @@ export function createPipeline(deps) {
       ...(isSelected(requestedRecipe) || isSelected(sibling.recipe) ? { recipe: requestedRecipe, ...selectedMetadata(bundle, requestedRecipe) } : {}),
     };
     await catalog.putChart(record);
-    return record;
+    return finalAudio.ensure(record, bundle);
   }
 
   /** @param {import("../seams/contracts.js").ArtifactRecord} record */
@@ -409,7 +415,7 @@ export function createPipeline(deps) {
       const intermediate = bsIntermediateKey(recipe, ref, meta.archiveDigest);
       const cfp = recipeConverterFingerprint(converter, recipe);
       const key = chartKey(intermediate, cfp);
-      const record = await catalog.getChart(key); // GET remains read-only; submit/poll derives selected results.
+      const record = await catalog.getChart(key); // No chart generation on GET; only lazy audio delivery.
       if (!record) return { hit: false, reason: "miss" };
 
       // A stored artifact whose recorded input digest no longer matches the
@@ -423,7 +429,7 @@ export function createPipeline(deps) {
           currentDigest: meta.archiveDigest,
         });
       }
-      return { hit: true, record };
+      return { hit: true, record: await finalAudio.ensure(record) };
     },
 
     /**
@@ -533,6 +539,7 @@ export function createPipeline(deps) {
           record = await deriveSelected(record, chartKeyValue, cfp, requested);
         }
       }
+      if (record) record = await finalAudio.ensure(record);
       return { jobId: item.id, state: item.state, attempts: item.attempts, error: item.lastError, chartKey: chartKeyValue, record };
     },
 
@@ -597,7 +604,7 @@ export function createPipeline(deps) {
     async sweepTransientAudio(now = Date.now()) {
       let deleted = 0;
       for (const ref of await blobs.list("transient-audio/")) {
-        const key = ref.key.slice("transient-audio/".length);
+        const key = ref.key.slice("transient-audio/".length).split("/")[0];
         const record = await catalog.getChart(key);
         if (!record || !record.audioExpiresAt || Date.parse(record.audioExpiresAt) <= now) {
           await blobs.delete(ref.key);

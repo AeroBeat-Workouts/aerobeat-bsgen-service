@@ -25,9 +25,9 @@ Selected safety: audio analysis and charts are already aligned. Preserve the ori
 ## Tasks
 
 1. IN PROGRESS — claim parent Bead, inspect current producer/routes/codec build and checkpoint plan before code.
-2. PENDING — bounded ordinary coder: final-audio render/manifest primitive and real-codec tests; parent owns pipeline/cache/routes.
-3. PENDING — integrate new generation, lazy existing cache, daily/selected paths and strict access; run affected normal tests and selected regressions.
-4. PENDING — bundle compatible codec, build actual Lambda, run guarded P0 deployment; keep nightly green. No bulk/model compute.
+2. DONE SOURCE — codec helper7fe2f9e + deterministic test542e957, real codec5/5 PASS. Parent renderSong adds bitexact output for concurrent SHA equality.
+3. IN PROGRESS — parent integrated public BeatSaver new generation/lazy cache/native final hashes and raw-manifest reconversion. Private library/upload/YouTube contracts remain unchanged. QA Beadbcesy owned by f493188a covers focused owning normal tests; initial frozen suite482PASS/26FAIL:5known clocks,1old delivery-edit expectation, fake-audio fixture failures and5private expectations now preserved by narrowing to the reported public path. No installed claim.
+4. IN PROGRESS — AWS codec packagingcd36ed2 source pushed; actual ARM64 FFmpeg7/FFprobe4 QEMU encode/probe/decode150.020833ms PASS. Full paired build waits only for coherent service checkpoint; deployment still pending guarded P0. No bulk/model compute.
 5. PENDING — actual real-song package/server audio SHA/decoded150ms lead; selected bindings/admission/normal lazy reuse. Hand467 confirmed format/readiness/live example.
 6. PENDING — update README/evidence tracker/Beads, commit/push/readback and land only after actual acceptance.
 

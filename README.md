@@ -1,5 +1,27 @@
 # aerobeat-bsgen-service
 
+## Server-final BeatSaver audio (P0 source candidate)
+
+Ordinary BeatSaver packages, including daily and selected profiles, now prepare
+final Ogg Vorbis on the server. The existing v1 delivery manifest declares
+`source.serverDelivered: true`, the final byte SHA and zero remaining lead/gain
+edits. `/audio` returns those final bytes as `audio/ogg`; the package keeps its
+existing song filename. Headsets must not replay the original audio edits.
+
+Existing cached packages upgrade on their normal next request. The service reuses
+an available final rendition from the same generation and retains audio for24h.
+Expired audio is recreated from the immutable raw source manifest, without model
+analysis or chart regeneration. Raw archives, chart IDs, chart timing and aligned
+analysis stay unchanged. Only final audio fields and necessary native package and
+selected-binding hashes change. Planning/reconversion always reads the original
+raw manifest so the audio lead is never counted twice.
+
+This P0 targets the reported public BeatSaver path. Private library/upload and
+YouTube ownership, copy and redirect contracts are unchanged. Local codec tests
+are not deployed-product acceptance; installed status lives in Backend2's native
+tracker rows `server-final-audio-ordinary`, `server-final-audio-selected` and
+`server-final-audio-lazy-cache`. See `.plans/2026-12-10-server-final-audio.md`.
+
 ## Private recording-analysis compute admission (source candidate)
 
 `createRecordingAnalysisAdmission` in `src/domain/recording-analysis-admission.js`
