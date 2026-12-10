@@ -82,6 +82,18 @@ suite("server final audio");
     });
   });
 
+  test("concurrent renders of the same source and nonzero edits produce identical final bytes and SHA", async () => {
+    await fixture(async ({ dir, audio, manifest }) => {
+      const edited = { ...manifest, edits: { leadSeconds: 0.15, gainDb: 6 } };
+      const [first, second] = await Promise.all(["render-a", "render-b"].map(name =>
+        renderFinalAudio({ manifest: edited, sourceAudioPath: audio, workDir: join(dir, name) })));
+      assert.equal(digest(first.bytes), digest(second.bytes));
+      assert.deepEqual(first.bytes, second.bytes);
+      assert.deepEqual(first.manifest.verify, second.manifest.verify);
+      assert.equal(first.manifest.verify.sha256, digest(first.bytes));
+    });
+  });
+
   test("reuses bsgen gain in dB and its limiter, including attenuation", async () => {
     await fixture(async ({ dir, audio, manifest }) => {
       const original = await decode(audio);
