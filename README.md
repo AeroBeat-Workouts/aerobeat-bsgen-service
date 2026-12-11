@@ -52,11 +52,15 @@ have separate cache identities. Compatibility repair is tracked separately.
 
 The December 10 investigation verified an existing ordinary Linkin Park/5E
 conversion after 9m5s, then valid Expert charts and final Ogg through GETs. This
-recipe had null musical analysis and no selected-profile selector. It does NOT
-prove a cached/no-model `selected-v1` Preview POST. Selected recipes use analyzed
-raw charts and a different identity, even with lane changes and knees off. The
-current Preview explicitly requests selection; the ordinary cache alone is not a
-safe normal-Preview test fixture. No signed-in pick POST was exercised here.
+recipe had null musical analysis and no selected-profile selector. Current Preview
+omits the API selector for Flow or Boxing with lane changes and knees off. Mixed,
+lane-turning or knees-on choices send `selected-v1` and require analysis1.0.0.
+The ordinary cache can serve a matching ordinary request; it does NOT prove a
+cached/no-model selected POST. Paid native setup can enable knees, so inspect the
+actual captured choices. No signed-in pick POST was exercised here, and the live
+POST QA hold is unchanged. See `.plans/2026-12-10-beatsaver-spark-prebake.md` for
+the corrected client contract and planned charts-only/source-audio migration.
+No product behavior is changed by this documentation correction.
 
 The user's historical job is not confirmed. Integration owns the pending-state UI
 fix and full Search-to-Play proof. No new backend release or model run was needed

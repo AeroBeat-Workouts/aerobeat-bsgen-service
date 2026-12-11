@@ -1,0 +1,135 @@
+# BeatSaver ready-chart catalog on Spark
+
+**Date:** 2026-12-10
+**Status:** Phase 1 plan ready for C4 review; implementation not authorized yet.
+**Owner:** Backend2, session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
+**Coordinator:** pico/session-43415b9f-d800-4133-977e-393b093a76a8.
+**Beads:** aerobeat-web-assembly-m3i4e; casing fix aerobeat-web-assembly-t6ntf.
+**Current decision:** Prepare commonly searched BeatSaver charts on Spark before athletes ask for them. Serve compatible ready charts without starting EC2. Store charts, not BeatSaver audio.
+**Next check:** C4 reviews this pushed plan and assigns the paired client/audio slice and Spark window before execution.
+**Dependencies:** API/catalog changes; Integration467 and Content/SDK audio contract; Spark Center assignment through C4.
+**Execution hold:** No bulk Spark work, live EC2/model runs, backend deployment, credentials/IAM changes or audio-storage migration in Phase 1.
+
+## Goal and overview
+
+Make ready BeatSaver songs load without a new model run. Use Spark for advance chart preparation and a small metadata watchdog to keep the public catalog current. EC2 remains the fallback for unprepared long-tail requests. Paying-athlete uploads retain their existing conversion, audio/chart storage, ownership and DMCA protections.
+
+Derrick approved this architecture through C4 on December10. C4 requested a source-grounded, pushed plan first. This document proposes the smallest implementation; it is not product delivery or permission to start bulk work.
+
+Only derived BeatSaver charts and necessary source/analysis metadata belong in AeroBeat storage. The browser obtains the matching song from BeatSaver. Workers may temporarily decode audio for generation and must clean up their temporary files. Do not retain source songs in published raw zips, converted packages or audio objects. Do not silently delete existing accepted data during this planning phase.
+
+## Important source correction: two actual client paths
+
+Integration467 corrected its earlier source interpretation on December10 at22:02ET. Backend2 independently read the called functions, not just the run snapshot:
+
+- The run snapshot always contains selected-v1, but app.js106 calls selectedApiRecipe before prepare.
+- Ordinary Flow OR Boxing, lanesOff, kneesOff omits the API recipe. This is a genuine ordinary/null-analysis request, not selected-v1.
+- Mixed mode, any lane turning, OR kneesOn sends the exact four-key selected-v1 selector. Paid native setup can make kneesOn the default unless Preview overrides it. These selected requests require analysis1.0.0.
+- Root sends no generator/version/weights/stars/seed/BPM/offset/NJS/NPS overrides. Backend defaults matter. Normal signed-in ordinary preparation can still POST a pick; a cache-only POST option does not exist.
+
+Therefore prepare BOTH the analyzed ordinary base and selected derivatives. Keep the current conditional client recipe contract; do not change Root to always-selected merely to fit the first draft. An ordinary5E GET is evidence only for its recipe/time. It neither proves a selected cache hit nor authorizes the held live POST QA. The prior diagnosis stays closed.
+
+## Proposed design
+
+### 1. Canonical map identity without invalidating accepted charts — t6ntf
+
+Lowercase valid BeatSaver hexadecimal IDs at the provider boundary. Use the same helper for new generation/queue identity, metadata and tombstones. Do not lowercase YouTube or upload identity as part of this fix.
+
+Keep historical mapId, chart/intermediate keys, package IDs/hashes and raw bytes unchanged. Reuse existing byMap/byIntermediate catalog indexes; no new cache table. Canonicalize only the catalog's mapRef index attribute to provider#lowercase and paginate its reads. New catalog writes must maintain that attribute.
+
+After C4 authorizes implementation, run a resumable metadata-only backfill of mapRef, with conditional updates that cannot overwrite concurrent chart data. Original/lower/upper probes cover the known forms during transition, NOT every mixed-case historical row. Complete/check index coverage before calling the canonical rollout complete or allowing it to regenerate supposedly missing legacy content. No runtime catalog Scan and no bulk artifact rewrite are needed.
+
+Before enqueue, inspect canonical-map candidates for a genuinely reusable artifact/raw generation. Include direct legacy artifact fetches and takedown enumeration, not just map lookup. Concurrent case variants must converge on one new intermediate and retain lease fencing.
+
+### 2. Compatible ready lookup, separate from new generation — m3i4e
+
+Current lookup computes one current generator/converter key. Separate that exact-key path from serving compatible accepted charts. Prefer an exact current hit, then a deterministic compatible ready candidate. Return the candidate's REAL chart key, version, recipe and hash; never relabel old output as a new generator.
+
+Unpinned default requests can reuse an accepted older producer's output when the current source archive and requested chart/content contract still match. A producer version or weights change alone must not hide otherwise compatible ready content. Explicit generator-version requests remain strict; cache serving is not permission to generate with an inactive producer.
+
+Compatibility must preserve star ladder, seed, format, BPM/offset/NJS/NPS behavior, modes, selected axes/preset, analysis requirement and supported converter/native schema. Unknown/incomplete historical recipe details cannot be guessed. Do not use listByMap()[0] or cross stale source versions/removals.
+
+The analyzed base already has NO selected annotations: annotateMusicalVariants returns immediately when selection is absent. Test and permit this richer ordinary base to satisfy an unselected ordinary request without pretending its analysis-bearing intermediate has a null-analysis identity. This provides normal Flow/Boxing and selected families from one model run. A null-analysis legacy raw cannot satisfy a selected request requiring analysis1.0.0.
+
+The initial casing slice can keep exact-generation matching. The later ready-lookup slice deliberately introduces the approved cross-producer serving policy, with focused compatibility tests; it is not an accidental side effect of casing repair.
+
+### 3. Bake the actual recipes once — m3i4e
+
+Use one analyzed generation per exact source/model recipe: musicalAnalysisVersion1.0.0, current approved production generator/weights, default stars2–6, seed42, v3, default timing/NJS/NPS and both ordinary modes. Current paired service selected preset is1.2.0; pin actual paired source versions at execution, not a stale shell-script label.
+
+Publish its ordinary Flow/Boxing base and CPU-derived selected-v1 families. Selected requests use exactly {profile,mode,lane,knees}; modes are flow/boxing/mixed and lanes off/90/360. Begin with the normal ordinary base and a small approved high-use selected set, not an unmeasured Cartesian batch. Additional selected choices can derive from the same analyzed raw without a new model run. Preserve requested knees/turning/mixed features and exact response echo.
+
+Reuse the real compute runner, gate, native validator, annotation baker, blobs and catalog. Publish charts before their ready record and recheck source/removal state before readiness. No parallel acceptance, receipt or provenance framework is needed.
+
+### 4. Metadata watchdog and safe background queue — m3i4e
+
+Run a restartable CPU-only metadata reconciler. Reuse the existing chart bucket for a small cursor/version-state object under the existing narrow worker access, or an equivalent existing project-owned state file; no new table or IAM grant is proposed. Metadata watching must not import models or imply a permanent GPU claim. Model work runs only in assigned Spark Center windows.
+
+Interleave genuinely popular/downloaded, highly rated and recent maps; deduplicate and retain room for new maps. Use real counts and no invented votes. Start with a bounded batch and persistent cursor. Source examples exist for rated download/search and weekly mirroring, but no reusable continuous BeatSaver poller was found in the inspected repositories.
+
+Start conservatively: one metadata request at a time with a configured minimum interval, bounded pagination and a shared CDN/download concurrency limit. Honor Retry-After,429 and transient-error backoff with jitter. Measure provider load and throughput before increasing concurrency; do not invent an official quota.
+
+Current provider resolve downloads the entire source archive even on cache lookup. Avoid that repeated warm-read cost: associate the published BeatSaver version hash with the once-verified archive SHA256 and matching ready records. These are different hashes. A metadata-only freshness check can then identify the correct ready artifact without fetching the whole zip again. Bound freshness, select an actually published/available version and retain the exact version for browser audio.
+
+A new source version queues replacement charts; it must not attach new audio to old charts. Confirmed deletion or NSFW makes the map ineligible. Existing DMCA tombstones override discovery, serving and publication. A timeout/429 is unknown, not deletion. Later provider metadata may restore provider availability, but only the existing explicit restore process may lift a manual/legal hold.
+
+Use the current fenced queue, not a second queue. Spark claims must be restricted to public BeatSaver background work and must never claim paid/private uploads. Keep background priority0. The normal API launcher already excludes priority0, but the separate nightly launcher counts ALL queued rows; change that eligibility so unattended Spark work cannot start EC2. Preserve unrelated nightly maintenance.
+
+Also fix the concrete join case: queue.enqueue currently returns an existing queued priority0 row without promotion. When an athlete asks for an unprepared song already queued for a later Spark window, atomically promote eligible unleased work for the ordinary EC2 fallback. If Spark already holds a valid lease, join that work without a duplicate model run or stealing its lease. Test both races and ensure cache/CPU hits never call the launcher.
+
+### 5. BeatSaver source audio requires a paired client migration — m3i4e
+
+This is NOT a drop-in Spark deployment. Current API generation/lookup calls finalAudio.ensure, which uploads final BeatSaver Ogg to S3. Current Root api-content.js380–424 requests that audio and REJECTS manifests unless serverDelivered is true with zero edits. R18b has no source-audio fallback on its API-generated song path.
+
+Replace that BeatSaver-only server/lazy-audio policy together with Root/SDK loading; leave uploads/My Music protected delivery untouched. The vendor already has acquireVersion for a pinned BeatSaver archive and extraction. Full workout audio is inside that archive; the inspected provider does not establish a standalone full-song streaming URL. Never substitute the short preview clip.
+
+Reuse source version/archive/entry verification and the existing manifest timing contract. SDK applyGeneratedAudioEdits exists, but its limiter is not identical to bsgen and Root does not currently supply the required decoder/encoder. The paired slice must settle lead/gain/encoding and native/selected package rebinding explicitly. Do not flip serverDelivered, omit edits, apply them twice or restore an unverified generic fallback.
+
+Prove one real direct-BeatSaver Preview-to-Play flow and Quest2-budget performance before switching the delivery policy or bulk-publishing this recipe. Plan the removal/expiry of old BeatSaver transient audio after successful migration; preserve derived charts and legal holds. No existing audio objects are deleted by Phase1.
+
+## Execution order after C4 review
+
+1. **t6ntf:** canonical map lookup, paginated adapter tests and controlled index-attribute migration. Exact legacy artifacts remain readable.
+2. **m3i4e / Backend2:** ready-candidate compatibility, verified source-version association and zero-enqueue cache/CPU reuse. Cover ordinary and explicit selected requests.
+3. **m3i4e / Integration467 + Content/SDK + Backend2:** paired source-audio contract and real one-song playback/timing/performance proof. C4 assigns the client owner; Backend2 does not edit foreign trees.
+4. **m3i4e / Backend2:** bounded analyzed Spark driver, background-only claim isolation, priority promotion and both launcher paths. Ship the separately packaged analyzer and coherent converter graph. One controlled map precedes any batch.
+5. **m3i4e / Backend2:** continuous metadata watch, bounded priority lanes, updates/removals/backoff, then measured bounded batches. No full-catalog cold start.
+6. **m3i4e / assigned owners:** actual normal Search → Preview → Play proof, long-tail EC2 fallback and paid-upload regression; update service/AWS READMEs, Spark/nightly runbooks and the client audio contract. C4 authorizes deployment/bulk expansion separately.
+
+## Acceptance, tests and gates
+
+Phase1 is a document deliverable. No source test, actual build, live API, provider, Spark or model check was run for it. Product acceptance remains unproven.
+
+Backend2's native acceptance tracker is authoritative (session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb). Add scoped rows after executable scope approval without removing historical requirements. Proposed keys: spark-case-compatibility; spark-version-tolerant-ready; spark-analyzed-base-and-selected; spark-watchdog-updates-removals; beatsaver-source-audio; spark-normal-preview-no-ec2. Nonvisual backend rows need real functional evidence, screenshot N/A. Integration owns actual journey/performance evidence and unchanged visual goldens; this plan proposes no new UI.
+
+Reuse existing service tests: identity, pipeline, selected-api-cache, musical-pipeline, selected-musical-baker, tiers-takedown and beatsaver-budget. Reuse AWS nightly-backfill tests. Add focused adapter/flow regressions for mixed-case legacy coverage, GSI pagination, old/default producer reuse, incompatible/pinned rejection, analyzed ordinary base reuse, watcher checkpoints/429/source replacement/deletion-vs-error/NSFW/tombstones, background claim filters and priority promotion. Test no queue/model/EC2 call on ready/CPU-only paths.
+
+After separate authorization, prove the real installed recipe, returned package/native hashes, direct source audio and actual browser workout. Test an unprepared long-tail request and unchanged paying-upload playback/removal. Record warm chart/API time separately from source-audio download/decode. C4 sets the practical timing acceptance from the real flow; do not promise universal instant playback of unbaked songs. Existing live POST QA remains HELD until its owner releases it.
+
+Keep existing auth, paid access, removal, lease and native validation controls. No added security mechanism or generic proof framework. The new checks address observed casing, cache/version, queue-routing and audio-contract mismatches in this scope.
+
+## References and inspected constraints
+
+- Service src/domain/identity.js90–218; src/domain/selected-musical-profile.js3–16; src/seams/contracts.js33–63: recipe, identities and actual preset.
+- Service src/pipeline/generate.js147–220,247–352,404–487,546–630; src/pipeline/musical-variants.js78–85: reusable chart/base/selected paths, reads and removals.
+- Service src/providers/beatsaver.js78–143; src/pipeline/manifest.js152–169; src/pipeline/delivered-audio.js52–104; src/api/handler.js550–618: source version/audio and current hosted-audio boundary.
+- AWS src/index.js191–221,258–318: case-sensitive index, one-page reads, queued dedup without promotion and current claim behavior.
+- AWS src/lambda.js108–112,207–238; src/worker.js34–65: normal versus nightly launcher, analyzer dependency and converter drift logging.
+- AWS ops/enqueue-backfill.mjs1–32: defaults to1300, eight concurrent resolves and recipe{}; NOT selected pre-bake and not a safe new batch default.
+- AWS ops/spark-backfill.sh1–46; ops/spark-worker-policy.json: old manual rsync/install wrapper, canonical sibling paths, broad pkill and narrow queue/catalog/takedown/bucket access. The wrapper omits the separately shipped analyzer. Do not run unchanged.
+- Service ops/setup-gpu-worker.sh8–23,45–47: historical slow network, aarch64/native/CUDA setup and mandatory Center GPU window. Actual host capacity/runtime is unverified; historical four-process guidance is not current capacity.
+- AWS ops/beatsaver-mirror.mjs: metadata pacing precedent only; it retains original audio archives and is NOT the approved derived-chart publication path.
+- Root /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-integration/src/integration/app.js100–110,1005–1020; run-recipe.js12–35; api-content.js251–326,380–424: actual conditional API recipe and final-audio-only client. Source handoff from Integration467; independently verified called recipe/audio functions.
+- Root pinned vendor .tmp/theme-snapshots/aerobeat-web-vendor-beatsaver/src/service.js91–106 and Content authoring generated-assembly.js97–109,183–191: source retrieval and optional SDK reconstruction, not a wired API fallback. Owning Content repo is /home/derrick/.dsh/projects/aerobeat/aerobeat-web-content-authoring.
+- Assembly .plans/2026-11-30-aerobeat-verification-standard.md: real affected-build/journey evidence, not source-only acceptance.
+
+## Phase1 checkpoint and continuation
+
+- COMPLETE: two bounded source inspections; helper jzzb2/childd2f47172-d156-4359-8a98-99401e237e4f and helper4og28/child846bb988-6a8a-487f-8ca0-d7424cb8a244. Both verified at launch, reported source-only findings and closed only their helper Beads. No code, external calls, tests or compute jobs.
+- COMPLETE: Backend2 source reconciliation and Integration contract handoff. No extra audit chain. Source correction incorporated before plan handoff.
+- COMPLETE: final source/contract review. README and the closed diagnosis record now distinguish the actual ordinary and selected API paths; the existing POST hold is unchanged. This is documentation only.
+- HANDOFF CONDITION: commit/push/read back these three explicit documentation files, then append the exact checkpoint to m3i4e/t6ntf and the closed paobm correction. The umbrella implementation Beads stay open. Exact Git refs belong in those Bead records rather than a self-referential commit claim here.
+- NEXT: C4 reviews the pushed plan and assigns executable scope/client dependency/Spark window. Hold execution until that decision. Do not repeatedly poll unchanged live state.
+- Goal: goal-ab3c6309-5099-4918-ba94-c714b46c9ede; C4 assigned objective69, Backend2 refreshed visible Phase1 milestones at revision70. Maximum safe-integer rounds. Task-list mirror tracks inspection, draft, review and pushed handoff.
+- Timer51 remains armed hourly while work/review is open. No running owned jobs or workers remain. No Spark claim/window is assigned and no installed readiness is claimed.
+- Memory search: local-vector,1686 indexed,0stale/missing. It supports prior lessons, not authority for hardware/release actions.
