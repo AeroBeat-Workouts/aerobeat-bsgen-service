@@ -61,6 +61,22 @@ export const RECIPE_FIELDS = Object.freeze([
  * @property {import("./musical-variants.js").MusicalVariants} [musicalVariants] Opt-in conversion annotations
  */
 
+/**
+ * Canonical identity for NEW work only. Non-hex legacy/test IDs and other
+ * providers are intentionally unchanged; stored keys/artifacts are never rewritten.
+ * @param {string} provider
+ * @param {string} mapId
+ */
+export function canonicalMapId(provider, mapId) {
+  return provider === "beatsaver" && typeof mapId === "string" && /^[0-9a-f]+$/i.test(mapId)
+    ? mapId.toLowerCase() : mapId;
+}
+
+/** @template {{provider: string, mapId: string}} T @param {T} ref */
+export function canonicalSongRef(ref) {
+  return { ...ref, mapId: canonicalMapId(ref.provider, ref.mapId) };
+}
+
 /** Stable JSON: sorted keys, no whitespace, so hashing is deterministic. */
 export function canonicalJson(value) {
   /** @param {unknown} v @returns {unknown} */
@@ -212,7 +228,7 @@ export function bsIntermediateKey(recipe, ref, inputDigest) {
   return hashValue({
     kind: "bs-intermediate",
     provider: ref.provider,
-    mapId: ref.mapId,
+    mapId: canonicalMapId(ref.provider, ref.mapId),
     generatorFingerprint: generatorFingerprint(recipe),
     inputDigest,
   });

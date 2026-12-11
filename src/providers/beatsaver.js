@@ -14,6 +14,7 @@ import { mkdir, writeFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
+import { canonicalSongRef } from "../domain/identity.js";
 
 const API = "https://api.beatsaver.com";
 
@@ -24,10 +25,20 @@ const API = "https://api.beatsaver.com";
  */
 
 /**
- * @param {{fetchImpl?: typeof fetch, timeoutMs?: number, attempts?: number, resolveTimeoutMs?: number}} [options]
+ * @typedef {{provider: string, mapId: string, inputDigest?: string, archiveDigest?: string, sourceVersionHash?: string, sourceDownloadUrl?: string, sourceVersionVerifiedAt?: string}} KnownArchive
  */
-export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000, attempts = 3, resolveTimeoutMs } = {}) {
+
+/**
+ * archiveVerificationMaxAgeMs bounds time since a full zip verification; zero
+ * disables association reuse. A fresh metadata read never extends this window.
+ * @param {{fetchImpl?: typeof fetch, timeoutMs?: number, attempts?: number, resolveTimeoutMs?: number, now?: () => number, archiveVerificationMaxAgeMs?: number}} [options]
+ */
+export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000, attempts = 3, resolveTimeoutMs,
+  now = Date.now, archiveVerificationMaxAgeMs = 30 * 60_000 } = {}) {
   if (!Number.isInteger(attempts) || attempts < 1) throw new RangeError("attempts must be a positive integer");
+  if (!Number.isFinite(archiveVerificationMaxAgeMs) || archiveVerificationMaxAgeMs < 0) {
+    throw new RangeError("archiveVerificationMaxAgeMs must be finite and nonnegative");
+  }
   /**
    * Consume the body inside the attempt: its download shares the fetch deadline,
    * and body errors follow the same retry policy as connection errors.
@@ -74,27 +85,57 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
   }
 
   return {
-    /** @param {SongRef} ref @returns {Promise<SongMetadata>} */
-    async resolve(ref) {
+    /**
+     * Associations are trusted catalog/provider metadata, never caller-supplied
+     * archive hashes from a public request. Metadata is always fetched fresh.
+     * @param {SongRef} ref
+     * @param {{knownArchives?: KnownArchive[]}} [options]
+     * @returns {Promise<SongMetadata & {sourceVersionHash: string|null, sourceDownloadUrl: string, sourceVersionVerifiedAt: string}>}
+     */
+    async resolve(ref, { knownArchives = [] } = {}) {
       if (ref.provider !== "beatsaver") {
         throw Object.assign(new Error(`not a BeatSaver ref: ${ref.provider}`), { code: "invalid_request" });
       }
+      ref = canonicalSongRef(ref);
       // One deadline per lookup, not per attempt or per provider instance.
       const resolveSignal = resolveTimeoutMs === undefined ? undefined : AbortSignal.timeout(resolveTimeoutMs);
       const detail = await get(`${API}/maps/id/${encodeURIComponent(ref.mapId)}`, (res) => res.json(), resolveSignal);
 
       const versions = Array.isArray(detail?.versions) ? detail.versions : [];
-      const downloadURL = versions[0]?.downloadURL;
-      if (typeof downloadURL !== "string") {
-        throw Object.assign(new Error(`map ${ref.mapId} has no downloadable archive`), {
+      const downloadable = (v) => typeof v?.downloadURL === "string" && v.downloadURL.trim().length > 0;
+      // Never choose an unpublished version just because it is first. Old local
+      // fixtures omitted both state and hash; keep their full-download behavior.
+      const version = versions.find((v) => v?.state === "Published" && downloadable(v))
+        ?? versions.find((v) => v?.state == null && v?.hash == null && downloadable(v));
+      if (!version) {
+        throw Object.assign(new Error(`map ${ref.mapId} has no published downloadable archive`), {
           code: "provider_payload",
         });
       }
-
-      // Digest the archive now: it is the cache identity input, and it is the only
-      // way to notice a mapper replaced their upload under the same key.
-      const bytes = new Uint8Array(await get(downloadURL, (res) => res.arrayBuffer(), resolveSignal));
-      const digest = createHash("sha256").update(bytes).digest("hex");
+      const downloadURL = version.downloadURL;
+      // BeatSaver's version hash is NOT the zip's SHA256. Only a full fetch can
+      // establish that association, and metadata-only hits must not renew its age.
+      const sourceVersionHash = typeof version.hash === "string" && /^[0-9a-f]{40}$/i.test(version.hash)
+        ? version.hash.toLowerCase() : null;
+      const checkedAt = now();
+      const known = sourceVersionHash && version.state === "Published" && Array.isArray(knownArchives)
+        ? knownArchives.find((candidate) => {
+          if (!candidate || candidate.provider !== ref.provider || canonicalSongRef(candidate).mapId !== ref.mapId) return false;
+          const digest = candidate.inputDigest ?? candidate.archiveDigest;
+          const verifiedAt = typeof candidate.sourceVersionVerifiedAt === "string" ? Date.parse(candidate.sourceVersionVerifiedAt) : NaN;
+          return typeof candidate.sourceVersionHash === "string" && candidate.sourceVersionHash.toLowerCase() === sourceVersionHash
+            && candidate.sourceDownloadUrl === downloadURL && typeof digest === "string" && /^[0-9a-f]{64}$/i.test(digest)
+            && Number.isFinite(verifiedAt) && verifiedAt <= checkedAt && checkedAt - verifiedAt < archiveVerificationMaxAgeMs;
+        }) : undefined;
+      let digest, sourceVersionVerifiedAt;
+      if (known) {
+        digest = (known.inputDigest ?? known.archiveDigest).toLowerCase();
+        sourceVersionVerifiedAt = known.sourceVersionVerifiedAt;
+      } else {
+        const bytes = new Uint8Array(await get(downloadURL, (res) => res.arrayBuffer(), resolveSignal));
+        digest = createHash("sha256").update(bytes).digest("hex");
+        sourceVersionVerifiedAt = new Date(now()).toISOString();
+      }
 
       const md = detail.metadata ?? {};
       return {
@@ -103,10 +144,13 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
         artist: String(md.songAuthorName ?? "unknown"),
         bpm: typeof md.bpm === "number" ? md.bpm : null,
         durationSeconds: typeof md.duration === "number" ? md.duration : null,
-        difficulties: Array.isArray(versions[0]?.diffs)
-          ? versions[0].diffs.map((d) => String(d.difficulty ?? d.characteristic ?? "unknown"))
+        difficulties: Array.isArray(version.diffs)
+          ? version.diffs.map((d) => String(d.difficulty ?? d.characteristic ?? "unknown"))
           : [],
         archiveDigest: digest,
+        sourceVersionHash,
+        sourceDownloadUrl: downloadURL,
+        sourceVersionVerifiedAt,
       };
     },
 
