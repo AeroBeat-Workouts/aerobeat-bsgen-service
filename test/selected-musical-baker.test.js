@@ -82,7 +82,7 @@ test('rulebook preset1.2 invalidates only selected final identity, not the analy
   assert.equal(generatorFingerprint(selected), generatorFingerprint(normalizeRecipe(base)));
   const converter = { converterVersion: 'selected-rulebook-test', profileHash: 'original-normal-converter' };
   const old = converterFingerprint({ ...converter, profileHash: hashValue({ baseProfileHash: converter.profileHash, selectedMusicalProfilePresetVersion: '1.1.0', selection: selected.musicalVariants }) });
-  assert.equal(selectedMusicalProfilePresetVersion, '1.2.0');
+  assert.equal(selectedMusicalProfilePresetVersion, '1.2.1');
   assert.notEqual(recipeConverterFingerprint(converter, selected), old);
 });
 test('both lane routes use closed v4 energy30/60/90 turns and end at12 without a natural quiet gap', async () => {
@@ -165,6 +165,84 @@ test('short40s body modifiers are explicitly empty; long songs with insufficient
   await assert.rejects(() => annotateMusicalVariants(missingDrops, selection('off', 'flow', true)), /3 eligible real drop anchors/);
   const missingSections = await bundle(); missingSections.audioManifest.musicalAnalysis.sections.length = 1;
   await assert.rejects(() => annotateMusicalVariants(missingSections, selection('off', 'mixed', false)), /2 eligible real section anchors/);
+});
+test('SYNTHETIC Mixed retains a genuine section beyond the shortest native chart within aligned source audio', async () => {
+  // Real-shaped a83b section timing only: these native charts/audio bytes are
+  // SYNTHETIC, not actual-song or installed-generation evidence.
+  const b = await bundle(120, {}, 294), profile = selection('off', 'mixed', false);
+  const sourceDurationSeconds = 301.011973, leadSeconds = 0.05;
+  const alignedPoint = sourceSeconds => ({ sourceSeconds, chartSeconds: sourceSeconds + leadSeconds, beat: null });
+  const starts = [0, 2, 11, 228.5, 238, 294.5];
+  b.audioManifest.sourceDurationSeconds = sourceDurationSeconds;
+  b.audioManifest.edits.leadSeconds = leadSeconds;
+  b.audioManifest.musicalAnalysis = {
+    ...analysis(sourceDurationSeconds),
+    timing: { audioLeadInSeconds: leadSeconds, beatCount: 0 },
+    sections: starts.map((seconds, index) => ({
+      id: `section-${String(index).padStart(4, '0')}`,
+      start: alignedPoint(seconds), end: alignedPoint(starts[index + 1] ?? sourceDurationSeconds),
+      strength: 1, confidence: 1, reasons: [index ? 'sustained_spectral_band_change' : 'source_start'],
+    })),
+    drops: [], energy: { bins: [] },
+  };
+  const originalPackages = b.packages, before = structuredClone(b);
+  const config = selectedMusicalConfiguration(profile);
+  assert.equal(config.useAudioEndpoint, true);
+  assert.equal(Object.hasOwn(config, 'knees'), false);
+  assert.equal(collectMusicalVariantReservations(b, config).durationMs, 301061.973);
+  const { useAudioEndpoint, ...legacyConfig } = config;
+  assert.equal(collectMusicalVariantReservations(b, legacyConfig).durationMs, 294000);
+  for (const durationSec of [0, -1, NaN, Infinity]) {
+    const invalid = structuredClone(b); invalid.packages[0].package.song.durationSec = durationSec;
+    for (const configuration of [config, legacyConfig]) {
+      assert.throws(() => collectMusicalVariantReservations(invalid, configuration), { name: 'RangeError', message: 'Invalid authored song duration' });
+    }
+  }
+  const original = before.packages[0].package, map = createAuthoredBeatToTimelineMs(original.song.timing);
+  const lastNoteMs = Math.max(...original.charts.flatMap(chart => chart.beats.map(beat => map(beat.end ?? beat.start))));
+  assert.equal(lastNoteMs, 293000);
+  await annotateMusicalVariants(b, profile);
+  const annotation = b.musicalVariants, mixed = annotation.plans[0];
+  assert.equal(annotation.durationMs, 301061.973);
+  assert.deepEqual(annotation.plans.map(plan => plan.variant), ['mixed'], 'no silent Flow or invented lane fallback');
+  assert.deepEqual(mixed.initialState, { mode: 'flow' });
+  assert.deepEqual(mixed.transitions.map(cut => [cut.id, cut.sourceCandidateId, cut.sourceCandidateKind, cut.cutTimeMs, cut.state.mode]), [
+    ['mixed:section:section-0003', 'section-0003', 'section', 228500, 'boxing'],
+    ['mixed:section:section-0005', 'section-0005', 'section', 294500, 'flow'],
+  ]);
+  for (const [index, cut] of mixed.transitions.entries()) {
+    assert.ok(cut.cutTimeMs - (mixed.transitions[index - 1]?.cutTimeMs ?? 0) >= 30000);
+    assert.equal(cut.cueTimeMs, cut.cutTimeMs - 1500);
+    assert.ok(cut.cutTimeMs + annotation.policy.recoveryMs <= annotation.durationMs);
+  }
+  assert.ok(mixed.transitions.at(-1).cutTimeMs > original.song.durationSec * 1000);
+  assert.ok(mixed.transitions.at(-1).cutTimeMs > lastNoteMs);
+  assert.equal(Object.hasOwn(annotation, 'kneePlans'), false);
+  assert.deepEqual(annotation.activityIntervalsMs, []);
+  assert.deepEqual(annotation.stanceActions, []);
+  assert.deepEqual(originalPackages, before.packages);
+  assert.deepEqual(b.audioManifest, before.audioManifest);
+  assertReplacedOriginals(before, b, profile);
+  for (const [index, entry] of b.packages.entries()) {
+    assert.equal(entry.package.song.durationSec, 294, 'do not extend native song duration to manufacture an anchor');
+    const checked = await validateAuthoredPackage(entry.package);
+    assert.equal(checked.valid, true); assert.equal(checked.packageHash, entry.packageHash);
+    assert.notEqual(entry.packageHash, before.packages[index].packageHash);
+  }
+  // Exercise the normal exporter and receiving authoring path: annotations after
+  // the last native note remain legal while their full window fits source audio.
+  const song = new TextEncoder().encode('SYNTHETIC audio-tail transport bytes, not music');
+  const [exported] = await exportConvertedPackages({ bundle: b, song });
+  const authoring = createAeroWebContentAuthoringService(), content = createAeroContentRuntime({ persistenceResolver: authoring });
+  try {
+    const imported = await authoring.importPackage(exported.bytes), handle = imported.defaultPackage.handle;
+    await content.loadPersistenceHandle(handle);
+    assert.equal(content.getSnapshot().state, 'ready');
+    assert.deepEqual(JSON.parse(JSON.stringify(content.getMusicalVariants().plans)), annotation.plans);
+    assert.equal(content.getMusicalVariants().durationMs, 301061.973);
+    assert.equal(Object.hasOwn(content.getMusicalVariants(), 'kneePlans'), false);
+    assert.deepEqual((await authoring.exportPackage(handle)).bytes, exported.bytes);
+  } finally { content.destroy(); authoring.destroy(); }
 });
 test('selected collection still reserves full sky/native/body spans without changing legacy collection', async () => {
   const b = await bundle(), config = selectedMusicalConfiguration(selection());
