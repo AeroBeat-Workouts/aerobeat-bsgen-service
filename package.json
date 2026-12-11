@@ -12,7 +12,7 @@
     ".": "./src/index.js"
   },
   "scripts": {
-    "test": "node scripts/run-tests.js && node --test test/recording-analysis-admission.test.mjs test/selected-api-cache.test.mjs test/selected-rulebook-body.test.mjs test/selected-rulebook-lanes.test.mjs",
+    "test": "node scripts/run-tests.js && node --test test/recording-analysis-admission.test.mjs test/selected-api-cache.test.mjs test/selected-rulebook-body.test.mjs test/selected-rulebook-lanes.test.mjs test/beatsaver-source-audio.test.mjs",
     "check": "node scripts/check-seams.js && npm test",
     "precompute": "node scripts/precompute.js"
   },

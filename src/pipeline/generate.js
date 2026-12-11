@@ -14,14 +14,11 @@ import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
 import { annotateMusicalVariants } from "./musical-variants.js";
-import { createFinalAudioDelivery } from "./delivered-audio.js";
+import { createBeatSaverSourceDelivery } from "./source-audio-delivery.js";
 import { compatibleCandidates, isProducerPinned, recipeForStoredGeneration } from "../domain/ready-chart.js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { trimPastAudio } from "../domain/chart-sanity.js";
 import { unzipSync, zipSync } from "fflate";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-const run = promisify(execFile);
 import { MANIFEST_ENTRY } from "../client/assemble.js";
 import { readFile, rm, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -73,7 +70,7 @@ import {
 export function createPipeline(deps) {
   const { blobs, catalog, queue, compute, providers, gate, workDir, converter, takedowns, versions } = deps;
   const annotate = deps.annotateMusicalVariants ?? annotateMusicalVariants;
-  const finalAudio = createFinalAudioDelivery({ blobs, catalog, providers, workDir, retentionMs: AUDIO_RETENTION_MS });
+  const sourceAudio = createBeatSaverSourceDelivery({ blobs, catalog, providers });
   const isSelected = recipe => recipe?.musicalVariants?.profile === "selected-v1";
   let selectedConversionTail = Promise.resolve();
   let selectedEnqueueTail = Promise.resolve();
@@ -114,7 +111,7 @@ export function createPipeline(deps) {
 
         try {
           await mkdir(runDir, { recursive: true });
-          audio = await provider.audio({ provider: ref.provider, mapId: ref.mapId });
+          audio = await provider.audio({ provider: ref.provider, mapId: ref.mapId }, meta);
 
           // The provider hands back an archive; bsgen needs a decodable audio file.
           const { extractAudio } = await import("./extract-audio.js");
@@ -154,7 +151,9 @@ export function createPipeline(deps) {
             const manifest = await buildManifest({
               ref,
               archiveSha256: meta.archiveDigest,
-              sourceEntry: audioPath,
+              sourceEntry: audio.entry ?? audioPath,
+              sourceVersionHash: meta.sourceVersionHash,
+              sourceDownloadUrl: meta.sourceDownloadUrl,
               sourceAudioPath: audioPath,
               songFilename,
               edits,
@@ -162,17 +161,19 @@ export function createPipeline(deps) {
             });
             if (musicalAnalysis) manifest.musicalAnalysis = musicalAnalysis;
             return { [MANIFEST_ENTRY]: JSON.stringify(manifest, null, 2) };
-          });
+          }, { stripMedia: ref.provider === "beatsaver" });
           // Raw bsgen charts are kept so a converter change re-runs conversion only.
           const rawKey = `raw/${intermediate}.zip`;
           await blobs.put(rawKey, chartsZip);
 
-          // Convert on the server (standard for every provider): the client only attaches
-          // the song. The same manifest describes the song for the converted packages.
+          // Keep the historical generated-chart source stamp for native identity.
+          // It is NOT the Published provider version: the audio manifest/catalog carry
+          // that separately verified real40hex association.
+          // Convert on the server; the client renders/attaches the described song.
           const converted = await convertGeneratedPackage(new Uint8Array(await readFile(generated.packagePath)), {
             provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.archiveDigest.slice(0, 40), title: meta.title !== "unknown" ? meta.title : undefined, converterVersion: converter.converterVersion,
           });
-          const manifestJson = JSON.parse((await run("unzip", ["-p", join(runDir, "charts.zip"), MANIFEST_ENTRY])).stdout);
+          const manifestJson = JSON.parse(new TextDecoder().decode(unzipSync(chartsZip)[MANIFEST_ENTRY]));
           const { audioContentHash: _bsgenSongHash, ...convertedCharts } = converted;
           const bundle = { ...convertedCharts, audioManifest: manifestJson, rawChartsKey: rawKey };
           // Small overshoots past the audio end are trimmed; anything still wrong is refused
@@ -220,7 +221,7 @@ export function createPipeline(deps) {
           // Keep the accepted raw/conversion reusable even if audio delivery fails;
           // a retry must not launch the model again just to repair an audio cache.
           await catalog.putChart(record);
-          const ready = await finalAudio.ensure(record, bundle, audioPath);
+          const ready = await sourceAudio.ensure(record, bundle);
           await queue.complete(claimed.id, leaseId);
           return { skipped: false, record: ready };
         } catch (error) {
@@ -286,11 +287,12 @@ export function createPipeline(deps) {
     if (!checkFreshness({ storedDigest: record.inputDigest, currentDigest: p.meta.archiveDigest }).valid) {
       throw new ServiceError("input_stale", "the map changed since these charts were generated", { mapId: p.ref.mapId, storedDigest: record.inputDigest, currentDigest: p.meta.archiveDigest });
     }
-    const ready = await finalAudio.ensure(record);
     const association = sourceFields(p.meta);
-    if (ready.provider !== "beatsaver" || !association.sourceVersionHash || !catalog.associateSourceVersion ||
-        Object.entries(association).every(([key, value]) => ready[key] === value)) return ready;
-    return await catalog.associateSourceVersion(ready.chartKey, { inputDigest: ready.inputDigest, ...association }) ?? ready;
+    if (record.provider === "beatsaver" && association.sourceVersionHash && catalog.associateSourceVersion &&
+        !Object.entries(association).every(([key, value]) => record[key] === value)) {
+      record = await catalog.associateSourceVersion(record.chartKey, { inputDigest: record.inputDigest, ...association }) ?? record;
+    }
+    return sourceAudio.ensure(record);
   }
 
   /** Exact current hit first, then compatible READY output, then CPU-only raw reuse. */
@@ -375,7 +377,7 @@ export function createPipeline(deps) {
   function deriveSelected(sibling, key, cfp, recipe) {
     const pending = selectedConversionTail.then(async () => {
       const cached = await catalog.getChart(key);
-      return cached ? finalAudio.ensure(cached) : reconvert(sibling, key, cfp, recipe);
+      return cached ? sourceAudio.ensure(cached) : reconvert(sibling, key, cfp, recipe);
     });
     selectedConversionTail = pending.then(() => undefined, () => undefined);
     return pending;
@@ -389,14 +391,14 @@ export function createPipeline(deps) {
     // The converter never reads audio, but intake requires the declared song file to
     // exist; a placeholder gives byte-identical packages (verified 2026-11-29).
     const entries = unzipSync(raw);
-    // Delivery has zero remaining edits; planning still uses the immutable raw
-    // manifest so aligned analysis and audio lead are never shifted a second time.
+    // Legacy server-final delivery may have zero edits; planning always uses the
+    // immutable raw manifest so source edits/aligned analysis are never lost or shifted.
     const sourceManifest = JSON.parse(new TextDecoder().decode(entries[MANIFEST_ENTRY]));
     delete entries[MANIFEST_ENTRY];
     entries[prior.songFilename] = new TextEncoder().encode("placeholder");
     const converted = await convertGeneratedPackage(zipSync(entries), {
       provider: sibling.provider, mapId: sibling.mapId, sourceVersionHash: sibling.inputDigest.slice(0, 40),
-      converterVersion: converter.converterVersion,
+      converterVersion: converter.converterVersion, chartsOnly: sibling.provider === "beatsaver",
     });
     const { audioContentHash: _placeholder, ...convertedCharts } = converted;
     const bundle = { ...convertedCharts, audioManifest: sourceManifest, rawChartsKey: sibling.rawChartsKey };
@@ -420,7 +422,7 @@ export function createPipeline(deps) {
       recipe: { ...requestedRecipe }, ...selectedMetadata(bundle, requestedRecipe),
     };
     await catalog.putChart(record);
-    return finalAudio.ensure(record, bundle);
+    return sourceAudio.ensure(record, bundle);
   }
 
   /** @param {import("../seams/contracts.js").ArtifactRecord} record */
@@ -593,7 +595,7 @@ export function createPipeline(deps) {
           record = await deriveSelected(record, chartKeyValue, cfp, requested);
         }
       }
-      if (record) record = await finalAudio.ensure(record);
+      if (record) record = await sourceAudio.ensure(record);
       return { jobId: item.id, state: item.state, attempts: item.attempts, error: item.lastError, chartKey: chartKeyValue, record };
     },
 
@@ -650,6 +652,7 @@ export function createPipeline(deps) {
      */
     async fetchDeliveredAudio(record, now = Date.now()) {
       await assertNotTakenDown(record);
+      if (record.provider === "beatsaver") return null;
       if (!record.audioBlobKey || !record.audioExpiresAt) return null;
       if (Date.parse(record.audioExpiresAt) <= now) return null;
       return blobs.get(record.audioBlobKey);
@@ -680,6 +683,7 @@ export function createPipeline(deps) {
      */
     async fetchPackage(record) {
       await assertNotTakenDown(record);
+      record = await sourceAudio.ensure(record);
       const bytes = await blobs.get(record.packageBlobKey);
       if (!bytes) return null;
       return record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;

@@ -509,7 +509,7 @@ function normalizeMapId(r) {
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
 
         const recipe = recipeFromQuery(request.query ?? {});
-        await checkPublicEligibility(ref); // Lookup can now prepare final audio.
+        await checkPublicEligibility(ref); // Lookup may recover the original source manifest.
         const result = await pipeline.lookup(ref, recipe);
         if (!result.hit) {
           // A cache miss is not an error for a reader; the caller may then POST a
@@ -547,7 +547,7 @@ function normalizeMapId(r) {
         return { status: 201, body: { provider: "upload", ...staged } };
       }
 
-      // GET /v1/maps/:provider/:mapId/audio — final BeatSaver Ogg; existing private delivery, ≤24h
+      // GET /v1/maps/:provider/:mapId/audio — existing private delivery; BeatSaver source-only.
       if (request.method === "GET" && parts[1] === "maps" && parts[4] === "audio") {
         const ref = parseMapPath(parts);
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
@@ -560,7 +560,8 @@ function normalizeMapId(r) {
           if (request.query?.as === "url") return { status: 200, body: { url, expiresIn: 3600 } };
           return { status: 302, body: null, headers: { location: url, "cache-control": "no-store" } };
         }
-        await checkPublicEligibility(ref); // Do not prepare rejected public audio.
+        await checkPublicEligibility(ref); // Preserve the existing eligibility guards.
+        if (ref.provider === "beatsaver") throw new ServiceError("audio_unavailable", "BeatSaver audio is not hosted here; fetch the verified source from BeatSaver using the package audio manifest");
         const result = await pipeline.lookup(ref, recipeFromQuery(request.query ?? {}));
         if (!result.hit) throw new ServiceError("provider_not_found", "no charts are cached for this map");
         // Public provider audio keeps its existing delivery/expiry behavior.
@@ -569,16 +570,6 @@ function normalizeMapId(r) {
           const who = principalFromClaims(await checkedIdentity(token));
           if (!who) throw new ServiceError("unauthenticated", "Sign in to get this song's audio.");
           if (who.tier !== "admin" && !(await picks.has(who.subject, songKey(ref)))) throw new ServiceError("forbidden_tier", "Only the athlete who requested this song can download its audio.");
-        }
-        // Real b769 final Ogg is5.7MB (>7.5MB base64), above Lambda's6MiB
-        // response limit. Reuse the existing signed-file path after all guards.
-        if (ref.provider === "beatsaver" && captures?.presignGet && result.record.audioBlobKey && Date.parse(result.record.audioExpiresAt) > Date.now()) {
-          const expiresIn = Math.max(1, Math.min(300, Math.floor((Date.parse(result.record.audioExpiresAt) - Date.now()) / 1000)));
-          const url = await captures.presignGet(result.record.audioBlobKey, { expiresIn, responseContentType: "audio/ogg" });
-          // As with My Music, browsers fetch this URL separately so redirects do
-          // not replace the allowed site Origin with null. Never forward a bearer.
-          if (request.query?.as === "url") return { status: 200, body: { url, expiresIn }, headers: { "cache-control": "no-store" } };
-          return { status: 302, body: null, headers: { location: url, "cache-control": "no-store", "x-aerobeat-expires": String(result.record.audioExpiresAt) } };
         }
         const bytes = await pipeline.fetchDeliveredAudio(result.record);
         if (!bytes) {
@@ -592,7 +583,7 @@ function normalizeMapId(r) {
         const ref = parseMapPath(parts);
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
         const recipe = recipeFromQuery(request.query ?? {});
-        await checkPublicEligibility(ref); // Lookup can now prepare final audio.
+        await checkPublicEligibility(ref); // Lookup may recover the original source manifest.
         const result = await pipeline.lookup(ref, recipe);
         if (!result.hit) {
           throw new ServiceError("provider_not_found", "no package is cached for this map");
