@@ -1,6 +1,33 @@
 # aerobeat-bsgen-service
 
-## Server-final BeatSaver audio (installed 2026-12-10)
+## BeatSaver source audio (Phase2B local candidate, not deployed)
+
+The local candidate stores derived charts, not BeatSaver audio or covers. The v1
+package audio manifest identifies a verified Published version, its download URL,
+exact archive SHA256 and full original audio entry/SHA256. The browser obtains the
+ZIP directly from BeatSaver and applies the recorded lead/gain once before native
+export. Published40hex hashes are not archive64hex or audio64hex SHA256 values.
+
+Legacy ready charts recover their original edits and aligned analysis from the
+immutable raw manifest, never from the zero-edits server-final manifest. Generation,
+producer and accepted native/chart identities stay unchanged. Changed delivery bytes
+get a new content-addressed object and genuine package SHA; old objects are untouched.
+Native export must replace any legacy final-audio reference with the browser's actual
+rendered audio hash and recompute native/selected bindings.
+
+All BeatSaver publishers use this path, including normal/Spark workers and CPU
+selection/reconversion. Both `/audio` forms return `audio_unavailable`, without
+signing an old S3 URL or recreating audio. New BeatSaver raw ZIPs omit audio and
+covers; reconversion accepts missing covers and converted bundles have no inline
+media. Upload, My Music, YouTube, ownership and DMCA paths remain unchanged.
+
+This is LOCAL source/unit/adapter/build work only. No backend/client deployment,
+live backfill, S3 cleanup, IAM/credential change or model/Spark/bulk run occurred.
+Existing stored media is not deleted by this migration. C4 owns paired SDK/Root
+release, worker drain and real browser/headset acceptance. See
+`.plans/2026-12-10-beatsaver-source-audio-contract.md` for the contract and results.
+
+## Historical installed server-final BeatSaver audio (2026-12-10)
 
 Ordinary BeatSaver packages, including daily and selected profiles, now prepare
 final Ogg Vorbis on the server. The existing v1 delivery manifest declares
@@ -44,12 +71,12 @@ families. Ready hits do not enqueue or wake a launcher. Ordinary requests can jo
 or promote queued analyzed background work; valid active leases stay untouched.
 Spark pool filters and both normal launcher exclusions are covered locally.
 
-This does **not** remove the installed server-final BeatSaver audio path above.
-Derrick chose paired source-audio migration before bulk pre-baking. See
-`.plans/2026-12-10-beatsaver-source-audio-contract.md` for the exact backend/SDK/Root
-handoff and actual three-record storage sample. Audio migration, live metadata
-backfill, backend deployment and bulk Spark remain outside this local patch.
-Paying uploads and YouTube behavior are unchanged.
+Phase2A alone did **not** remove the installed server-final BeatSaver path.
+Phase2B above implements the LOCAL source alternative, with the paired SDK/Root
+work owned separately by467. See
+`.plans/2026-12-10-beatsaver-source-audio-contract.md` for the contract and actual
+three-record storage sample. Live metadata backfill, deployment, cleanup and bulk
+Spark remain held. Paying uploads and YouTube behavior are unchanged.
 
 ## Cold searched-song conversion
 
@@ -65,7 +92,9 @@ The client's 120-second foreground wait is not a server generation deadline.
 Stopping the workout wait does not cancel the server job. Keep pending distinct
 from failure and allow later re-entry without blindly submitting another job.
 Ready-song activation is separate from the initial GPU conversion. The first
-ready read can also prepare final audio through the installed lazy path.
+ready read on the historical installed path can prepare final audio. Phase2B's
+local source candidate instead recovers source instructions without rendering or
+hosting BeatSaver audio.
 The installed path described here can still have separate uppercase/lowercase
 identities. The local Phase2A candidate above repairs new identity and compatible
 legacy reuse; no installed metadata backfill or deployment is claimed.
