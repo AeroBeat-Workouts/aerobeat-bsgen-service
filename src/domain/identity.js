@@ -235,6 +235,24 @@ export function bsIntermediateKey(recipe, ref, inputDigest) {
 }
 
 /**
+ * Historical case-sensitive identity, ONLY for probing active jobs during
+ * migration. New generation must use bsIntermediateKey, never this helper.
+ * No caller-facing recipe/API option selects this formula.
+ * @param {Recipe} recipe
+ * @param {MapRef} ref
+ * @param {string} inputDigest
+ */
+export function legacyBsIntermediateKey(recipe, ref, inputDigest) {
+  return hashValue({
+    kind: "bs-intermediate",
+    provider: ref.provider,
+    mapId: ref.mapId,
+    generatorFingerprint: generatorFingerprint(recipe),
+    inputDigest,
+  });
+}
+
+/**
  * @param {string} intermediateKey
  * @param {string} converterFp
  */

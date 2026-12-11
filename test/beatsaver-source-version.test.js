@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { suite, test } from "../scripts/run-tests.js";
-import { canonicalMapId, canonicalSongRef, bsIntermediateKey, normalizeRecipe, hashValue, generatorFingerprint } from "../src/domain/identity.js";
+import { canonicalMapId, canonicalSongRef, bsIntermediateKey, legacyBsIntermediateKey, normalizeRecipe, hashValue, generatorFingerprint } from "../src/domain/identity.js";
 import { createBeatSaverProvider } from "../src/providers/beatsaver.js";
 
 suite("BeatSaver canonical source version");
@@ -42,6 +42,22 @@ test("canonical refs and new intermediates converge only for valid BeatSaver hex
   // Historical keys remain distinct values, not rewritten/relabelled artifacts.
   const oldKey = hashValue({ kind: "bs-intermediate", ...REF, generatorFingerprint: generatorFingerprint(recipe), inputDigest: DIGEST });
   assert.notEqual(bsIntermediateKey(recipe, REF, DIGEST), oldKey);
+});
+
+test("legacy active-job probes retain exact historical case-sensitive intermediate formula", () => {
+  const recipe = normalizeRecipe({ bsgenVersion: "1.5.3", weightsHash: "b".repeat(64) });
+  for (const mapId of ["5ab", "5AB", "5aB", "LegacyFixture"]) {
+    const ref = { ...REF, mapId };
+    assert.equal(legacyBsIntermediateKey(recipe, ref, DIGEST), hashValue({
+      kind: "bs-intermediate", provider: ref.provider, mapId,
+      generatorFingerprint: generatorFingerprint(recipe), inputDigest: DIGEST,
+    }));
+  }
+  const lower = { ...REF, mapId: "5ab" }, upper = { ...REF, mapId: "5AB" };
+  assert.notEqual(legacyBsIntermediateKey(recipe, lower, DIGEST), legacyBsIntermediateKey(recipe, upper, DIGEST));
+  assert.equal(bsIntermediateKey(recipe, lower, DIGEST), bsIntermediateKey(recipe, upper, DIGEST));
+  assert.equal(bsIntermediateKey(recipe, lower, DIGEST), legacyBsIntermediateKey(recipe, lower, DIGEST));
+  assert.notEqual(bsIntermediateKey(recipe, upper, DIGEST), legacyBsIntermediateKey(recipe, upper, DIGEST));
 });
 
 test("full resolve returns canonical ref and separate version/zip hashes", async () => {
