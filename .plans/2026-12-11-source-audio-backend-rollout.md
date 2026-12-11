@@ -23,6 +23,16 @@ one GPU and DONE/attempt1. The owning AWS plan
 `../.paired-014-recordings-aws/.plans/2026-12-11-worker-launch-race.md` records that
 follow-on rollout and exact GPU cleanup. It did not resubmit93 or run467's UI lane.
 
+The current Lambda is now1370c90b9ade, installed09:40:27ET by the separately
+approved Daily readiness/terminal-priority fixes (AWS e63b8b1). Configuration,
+published worker3ced4533/template64 and this source-audio behavior remain unchanged.
+Actual installed nightly dry checks pass both calendar days without new jobs;
+see the AWS `.plans/2026-12-11-daily-readiness.md` and
+`.plans/2026-12-11-terminal-priority.md`. Spark's owner took the exact one-line
+priority adapter overlay into its separate source bundle, not a worker publication.
+Today's currentrc1 client still fails first63ea at PCM validation; packageGET200
+is not browser-playback acceptance. Root/SDK owners handle that separate client fix.
+
 - API: https://api.aerobeat-workouts.com. Lambda CodeSha256 `QagInN0A5mWEbc74o/W+kVD0dnQa4g9pwPo57+nGwZk=`, revision `0163e2f3-bc32-4a9f-8366-72e147fe70a7`, Active/Successful.
 - ZIP SHA256 `41a8089cdd00e665846dcef8a3f5be9150f476741ae20f69c0fa39efe9c6c199`,50,130,456 bytes. Module `4e8c8dcce541be485cb583608678fe53ca7cbe4004fdde2882df643bd581f629` is byte-identical to the approved local module.707 inputs; source delivery included, obsolete publisher excluded.
 - Approved product source is service0410278/AWS707531d. Actual build used service873209f (only this rollout plan added; src/package.json diff empty), AWS707531d and unchanged frozen Cognito/Stripe/selected dependencies. Documentation successors do not change deployed product bytes.
