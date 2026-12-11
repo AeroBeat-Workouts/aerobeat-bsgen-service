@@ -1,12 +1,12 @@
 # BeatSaver ready-chart catalog on Spark
 
 **Date:** 2026-12-10
-**Status:** Phase2A local implementation IN PROGRESS — C4 approved steps1/2/queue safety at22:15ET. Phase1 checkpoint249d5ff is pushed and reviewed.
+**Status:** Phase2A local code/unit/build COMPLETE; source candidate only. C4 approved this slice at22:15ET. Broader watchdog, paired source-audio migration, deployment and bulk Spark remain separate held work.
 **Owner:** Backend2, session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
 **Coordinator:** pico/session-43415b9f-d800-4133-977e-393b093a76a8.
 **Beads:** aerobeat-web-assembly-m3i4e; casing fix aerobeat-web-assembly-t6ntf.
 **Current decision:** Prepare commonly searched BeatSaver charts on Spark before athletes ask for them. Serve compatible ready charts without starting EC2. Store charts, not BeatSaver audio.
-**Next check:** Finish the AWS adapter checkpoint and actual local Node22 Lambda build/import smoke, then send C4 the paired tested source handoff. Service cache/runtime checkpointa026936 is pushed/read back;38focused local checks pass. No installed-product claim.
+**Next check:** C4 reviews service runtimee5cf942 + AWS1d800a5 and the source-audio handoff. Then authorize/assign the paired backend/Content/Root migration and real playback check before any controlled Spark bake. No installed-product claim; no live work authorized here.
 **Dependencies:** API/catalog changes; later Integration467 and Content/SDK audio contract; Spark Center assignment through C4.
 **Execution boundary:** C4 approved local code/unit tests for casing, ready lookup/source association and queue safety at22:15ET. At22:22ET C4 relayed exclusive Spark availability and467's live EC2 QA authorization, but kept OUR Phase2A local-only. No live AWS backfill, bulk Spark/model work, backend deploy, IAM/credential or audio migration/deletion for this slice.
 
@@ -35,9 +35,11 @@ C4 reviewed249d5ff and authorized local code plus unit/adapter tests for casing/
 
 Parallel ownership: helperu72lo / childd2f47172 owns AWS adapters, migration script and queue/launcher/worker tests; helper6ba56 / child846bb988 owns service canonical identity and version-aware provider resolver/tests. Parent owns service ready lookup, local adapter parity, seam contracts, API regressions, documentation and integration checks. Child IDs verified running. Pre-code checkpoint249d5ff. No extra audit chain.
 
-Current tasks: [complete] service canonical/provider lane5226a36+781415a and parent ready/local-store checkpointa026936, pushed/read back; [in progress] AWS adapter/queue laneu72lo final tests/commit; [complete] final broad JS source run545pass/5fail550cases, exact same five inherited referral failures as baseline; [complete] focused pipeline/API/local stores38/38; [complete] local Node22 Lambda build/import seven existing offline assertions, zero transport attempts, helperik0zy; [complete] read-only three-record inventoryluemz and source-audio handoff below; [pending] final paired commit/acceptance/Bead documentation and C4 report. Product installed acceptance remains pending.
+Completed Phase2A: provider/identity5226a36+781415a; service ready/local-storea026936 and final exact-index integrationfixe5cf942; AWS1d800a5. All pushed with exact remote readbacks. Parent final checks: focused API/pipeline/local stores39/39; new AWS catalog/queue16/16, migration12/12, pool9/9 and nightly34/34 (71/71total); actual local Node22 built import7/7 with0transport attempts. Full JS545pass/5fail550cases reproduces the exact five inherited referral failures on untouched249d5ff517pass/5fail522cases. Helpersu72lo/6ba56/luemz/ik0zy closed. Native tracker holds the five local Phase2A results; historical installed rows are preserved, not re-attested. Umbrella m3i4e/t6ntf remain open for later authorized rollout.
 
-Phase2A code checkpointa026936 preserves old accepted keys/producer/recipe/native bytes, reuses analyzed ordinary and selected CPU families, and joins/promotes exact compatible analyzed/legacy-case active jobs. The real Node22 build used that service commit plus the AWS owner's uncommitted Phase2A runtime snapshot, NOT clean AWSc1ec52e. ZIP SHA25658932b128672c928914db702e18f44f57e3e2e9fd770959ac8a821e70856b672;50,137,425bytes. Built smoke covers import, OPTIONS, five protected401s and unconfigured private Batch—not authenticated ready flow or live AWS. It does not replace the separate source API tests.
+The candidate preserves accepted keys/actual producer/recipe/native bytes, reuses analyzed ordinary and selected CPU families, and joins/promotes compatible active work. Final alias ownership is SERVICE-side bounded canonical/original/uppercase union/deduplication; AWS exact index reads paginate and preserve tombstone helper semantics. An exact-spelling handler regression first reproduced202instead200, then passed aftere5cf942. A stale queued child follow-on edit was stopped/reconciled; no duplicate alias layer remains.
+
+Final actual Node22 build at04:41:49–04:41:57UTC uses committed servicee5cf942 + CLEAN AWS1d800a5 runtime. Service had only documentation/untracked scratch dirt. ZIP SHA256a52439ea81ca9017205170739603e0dbc0f3ed152daa8ba327804eeda2baf6e2;50,137,529bytes, extracted104,704,572bytes;708inputs. Evidence: AWS `.tmp/phase2a-ik0zy/final-build.log`, `lambda/artifact.json`, `smoke.log`. This supersedes the earlier58932 dirty-AWS build. Existing smoke covers import, OPTIONS204, five protected401s and unconfigured private Batch;0network attempts. It does NOT prove authenticated ready flow, real AWS, ARM codec execution or installed acceptance. No release-builder clean-source guard or deployment is claimed.
 
 The read-only inventory and exact paired source-audio handoff are in `.plans/2026-12-10-beatsaver-source-audio-contract.md`. Actual sampled S3 audio exists, raw covers are retained with unknown origin, generated `.dat` files are ours, and sampled raw ZIPs contain no audio. Paired migration/bulk work remains held. Full pre-code249d5ff baseline has517pass/5fail522cases at the exact same referral assertions as the helper source run; unrelated follow-up4kyqg, no speculative business fix. See the triage note. New runtime code is committed; remaining edits are documentation or other owners' work.
 
@@ -49,7 +51,7 @@ Lowercase valid BeatSaver hexadecimal IDs at the provider boundary. Use the same
 
 Keep historical mapId, chart/intermediate keys, package IDs/hashes and raw bytes unchanged. Reuse existing byMap/byIntermediate catalog indexes; no new cache table. Canonicalize only the catalog's mapRef index attribute to provider#lowercase and paginate its reads. New catalog writes must maintain that attribute.
 
-After C4 authorizes implementation, run a resumable metadata-only backfill of mapRef, with conditional updates that cannot overwrite concurrent chart data. Original/lower/upper probes cover the known forms during transition, NOT every mixed-case historical row. Complete/check index coverage before calling the canonical rollout complete or allowing it to regenerate supposedly missing legacy content. No runtime catalog Scan and no bulk artifact rewrite are needed.
+Only after C4 separately authorizes LIVE metadata backfill, run the resumable metadata-only mapRef migration module, with conditional updates that cannot overwrite concurrent chart data. Original/lower/upper probes cover the known forms during transition, NOT every mixed-case historical row. Complete/check index coverage before calling the canonical rollout complete or allowing it to regenerate supposedly missing legacy content. No runtime catalog Scan and no bulk artifact rewrite are needed.
 
 Before enqueue, inspect canonical-map candidates for a genuinely reusable artifact/raw generation. Include direct legacy artifact fetches and takedown enumeration, not just map lookup. Concurrent case variants must converge on one new intermediate and retain lease fencing.
 
@@ -145,3 +147,37 @@ Keep existing auth, paid access, removal, lease and native validation controls. 
 - Goal: goal-ab3c6309-5099-4918-ba94-c714b46c9ede; C4 assigned objective69, Backend2 refreshed visible Phase1 milestones at revision70. Maximum safe-integer rounds. Task-list mirror tracks inspection, draft, review and pushed handoff.
 - Timer51 remains armed hourly while work/review is open. No running owned jobs or workers remain. No Spark claim/window is assigned and no installed readiness is claimed.
 - Memory search: local-vector,1686 indexed,0stale/missing. It supports prior lessons, not authority for hardware/release actions.
+
+## Final integration diagnosis — exact map-index seam
+
+### Exact observed failure
+AWS1d800a5 `src/index.js:239–248` queries the exact supplied spelling; servicea026936 `prepare:256` issues only one query. A lowercase default cannot discover an old uppercase index row. This is demonstrated source-path incompatibility, not an installed incident claim.
+### Expected behavior
+Known canonical/original/uppercase aliases must yield the same accepted legacy chart without enqueueing. Arbitrary unknown mixed-case still needs the held backfill.
+### Execution path
+Lowercase API request → prepare → exact lowercase byMap Query → no uppercase row → compatible candidates empty → cold enqueue despite existing ready chart.
+### Most likely root cause
+The service assumes the adapter unions aliases; the adapter deliberately preserves exact reads. The delegated decision was queued behind a native routine wait and was not incorporated. Local catalog's case-insensitive read masked this seam mismatch.
+### Alternative hypotheses
+Digest/producer rejection is less likely: the same ready fixture passes the existing API test with the canonical-tolerant local adapter. Provider failure is not involved; source metadata is unchanged.
+### Why previous fixes failed
+No attempted repair yet. Existing local-store tests proved a different read contract; adapter tests proved exact reads, not their composition.
+### Unknowns
+No installed result is known or authorized. A focused actual-handler test using the exact-spelling catalog seam distinguishes missing probes from recipe rejection.
+### Minimal reproduction
+Seed an accepted analyzed old-producer record indexed under A014; request a014 using an exact-spelling listByMap seam.
+### Proposed verification
+Run that new regression before and after the change. Assert200, unchanged chart/hash, canonical plus uppercase probes, deduped source associations and zero enqueue/launcher.
+### Recommended fix
+Retain the tested exact AWS seam. Add one bounded service helper querying canonical/original/uppercase aliases and deduping by chartKey. Reuse it for initial prepare, selected completion recheck and takedown enumeration. Do not change tombstone keys or scan the catalog.
+### Debugging record
+Problem: case compatibility at service/AWS seam. Observed symptom: one exact query misses legacy opposite-case index. Root cause: mismatched alias ownership. Evidence: returned AWS1d800a5 source versus servicea026936 and local-store implementation. Failed approaches: none; initial test seam masked mismatch. Corrective action: service-owned bounded alias union. Verification test: exact-spelling actual-handler regression and existing focused/AWS suites/build. Related components: generate.prepare/recheck/takedown and Dynamo catalog. Remaining uncertainty: installed GSI timing and arbitrary mixed-case coverage remain untested/backfill-dependent.
+
+## Phase2A final handoff and resume point
+
+- Exact-index regression first returned202instead200; servicee5cf942 fixes it. Final focused39/39, AWS71/71 and actual built import7/7 pass. Full JS still exits1 solely for the same five inherited referral failures;4kyqg tracks them separately.
+- AWS1d800a5 is pushed and runtime-clean. A stopped worker's obsolete queued alias edit was removed without touching other work. Final source owns the single alias union; the adapter retains its tested exact seam.
+- All required Phase2A native rows carry actual source/local-built evidence at build `phase2a-local-zipa52439ea81ca-servicee5cf942-aws1d800a5`. The tracker remains authoritative; no installed result was re-attested.
+- No owned live jobs/coders or hardware claim remain after collection. Timer51 was disarmed at revision2. Helpersu72lo,6ba56,luemz andik0zy are closed; broaderm3i4e/t6ntf remain open. Do not archive this broader plan yet.
+- Next executable scope belongs to C4: paired backend/Content/Root source-audio migration and actual normal browser/playback timing proof. Then a separately authorized controlled Spark map using the packaged analyzer/converter and Center window, before any batch. Continuous watchdog/discovery and provider-scoped full cleanup inventory are later work, not implemented or authorized here.
+- Existing production final audio stays unchanged until paired cutover. No live metadata migration, deployment, IAM/credentials, model/Spark/bulk, deletion or client implementation occurred in Phase2A. Paying uploads remain untouched.

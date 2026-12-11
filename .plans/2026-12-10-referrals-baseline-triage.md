@@ -35,4 +35,6 @@ Failed approaches: baseline lacked an ignored generated fixture; no product fix 
 Corrective action: supply existing synthetic fixture files and rerun untouched249d5ff.
 Verification test: compare exact baseline and current source failures.
 Related files/components: referrals.test.js, Friends request/claim, accounts/API checkout, referral runner.
-Remaining uncertainty: setup response, eligibility/clock cause, and regression attribution.
+Remaining uncertainty: setup response and eligibility/clock cause. Regression attribution is resolved by matching baseline.
+
+Final verification: servicee5cf942 full JS suite545pass/5fail550cases at `.tmp/phase2a-service-final.log:421–449,579`. Exact same five names/assertions as untouched249d5ff baseline517pass/5fail522cases. Follow-up4kyqg remains open; BeatSaver focused39/39, AWS71/71 and local-built import7/7 pass. No claim that the broad JS suite is green; no referral behavior or assertions changed.
