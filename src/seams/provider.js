@@ -36,14 +36,20 @@
  * @property {boolean} [deliverAudio]  True when the client cannot fetch this audio
  *   itself (YouTube in a browser). The pipeline then keeps the audio, under a 24 h
  *   expiry, so it can be sent once alongside the charts.
- * @property {string} sha256
+ * @property {string} sha256          Archive digest for archive handles, audio digest for audio handles.
+ * @property {string} [entry]         Full original Info-declared audio entry for BeatSaver.
+ * @property {string} [audioSha256]   Original audio entry digest, distinct from archive sha256.
+ * @property {string} [sourceVersionHash] Actual Published BeatSaver40hex version hash.
+ * @property {string} [sourceDownloadUrl]
+ * @property {string} [sourceVersionVerifiedAt] Time of last full archive verification.
  * @property {() => Promise<void>} dispose  Caller must dispose when the job ends.
  */
 
 /**
  * @typedef {object} Provider
  * @property {(ref: SongRef) => Promise<SongMetadata>} resolve
- * @property {(ref: SongRef) => Promise<AudioHandle>} audio
+ * @property {(ref: SongRef, metadata?: object) => Promise<AudioHandle>} audio
+ * @property {(ref: SongRef, options: {archiveSha256: string, entry: string, audioSha256: string, knownArchives?: object[]}) => Promise<{sourceVersionHash: string, sourceDownloadUrl: string, sourceVersionVerifiedAt: string, entry: string}>} [resolveSource] BeatSaver immutable source recovery; source mismatch throws input_stale.
  */
 
 /**
