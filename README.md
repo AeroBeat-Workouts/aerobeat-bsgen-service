@@ -50,11 +50,17 @@ ready read can also prepare final audio through the installed lazy path.
 Preserve map-ID casing across requests for now: uppercase and lowercase IDs can
 have separate cache identities. Compatibility repair is tracked separately.
 
-The December 10 investigation verified an existing Linkin Park/5E conversion that
-finished successfully after 9m5s, then served valid Expert charts and final Ogg.
-It is a candidate, not confirmation of the user's exact failed song. Integration
-owns the pending-state UI fix and full Search-to-Play proof. No new backend release
-or model run was needed. See `.plans/2026-12-10-search-conversion-failure.md`.
+The December 10 investigation verified an existing ordinary Linkin Park/5E
+conversion after 9m5s, then valid Expert charts and final Ogg through GETs. This
+recipe had null musical analysis and no selected-profile selector. It does NOT
+prove a cached/no-model `selected-v1` Preview POST. Selected recipes use analyzed
+raw charts and a different identity, even with lane changes and knees off. The
+current Preview explicitly requests selection; the ordinary cache alone is not a
+safe normal-Preview test fixture. No signed-in pick POST was exercised here.
+
+The user's historical job is not confirmed. Integration owns the pending-state UI
+fix and full Search-to-Play proof. No new backend release or model run was needed
+for the ordinary check. See `.plans/2026-12-10-search-conversion-failure.md`.
 
 ## Private recording-analysis compute admission (source candidate)
 
