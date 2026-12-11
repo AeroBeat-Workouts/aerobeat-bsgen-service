@@ -1,11 +1,11 @@
 # Investigate searched BeatSaver conversion loading
 
-Status: Backend diagnosis and installed ready-song API check complete. Exact user incident and corrected client flow remain open with C4/Integration467. This is not whole-P0 completion.
+Status: DELIVERED — C4 authorized closure of the bounded backend diagnosis at20:15ET on December10. Exact user incident correlation and the client pending-state fix/end-to-end test remain with C4/Integration467. The whole incident is NOT closed or claimed fixed.
 
 Owner: Backend2, session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
 Coordinator: pico/session-43415b9f-d800-4133-977e-393b093a76a8.
 Client integration: pico/session-4672642e-3b18-4eaa-b364-1df9269fb221.
-Parent Bead: aerobeat-web-assembly-paobm (in progress). Read-only helper: aerobeat-web-assembly-yvmj4 (closed by its actual owner).
+Bounded diagnosis Bead: aerobeat-web-assembly-paobm (closed as delivered, with explicit dependency handoff). Read-only helper: aerobeat-web-assembly-yvmj4 (closed by its actual owner). C4 retains the overall incident.
 Owning repos: paired-014-recordings-service and paired-014-recordings-aws. Push target: review/paired-014-recordings.
 ui_fidelity: not_applicable (backend API). Integration owns the genuine menu flow and screenshots.
 
@@ -21,8 +21,8 @@ C4 is requesting the user's exact song/time. Map5E is a matching candidate, NOT 
 
 1. DONE — Inspect existing API/queue/worker/cache evidence and trace the ordinary Expert contract. Candidate5E completed successfully; no correlated producer exception. Exact incident identity remains a C4 dependency.
 2. DONE — Exercise the actual ready-song backend boundary. No backend source patch, deployment or new model run was necessary. Preserve the separate source findings below rather than changing identity or worker policy speculatively.
-3. IN PROGRESS — Support Integration's approved pending/cancel/re-entry change and genuine menu regression. Full client/physical performance acceptance is NOT supplied by the API check.
-4. DONE — README, diagnosis, native acceptance and Beads checkpointed. Documentation commit3c11eba was pushed and exact remote HEAD read back; the final status-only checkpoint is recorded in paobm. Parent stays open until C4 disposes the incident/integration dependency.
+3. DONE (handoff only) — Integration received the real job/package/audio contract, safe cached uppercase5E fixture, cold-versus-ready latency and casing warning. C4 explicitly retained exact incident correlation; Integration467 retains the pending/cancel/re-entry fix and genuine menu regression. Neither client nor physical performance acceptance is supplied by the backend API check.
+4. DONE — README, diagnosis, native acceptance, Beads and pushed source checkpoints are recorded. Final closure commit/readback is recorded in paobm. Closing this bounded diagnosis does not close the whole incident.
 
 ## Diagnostic record
 
@@ -66,4 +66,12 @@ Backend2 native tracker owns row search-expert-ready-contract. It is installed P
 
 API remains Lambda khW+fuWeolWExNmcrUhlZuQgjXjiqsckv6YkskIlL18=/revision3d414da1, runtime service5eba6da/AWSf3fa935. Worker artifact, generator/converter, template64, configuration, bucket/CORS, auth/admission and private contracts are unchanged. New tracked edits are documentation only. Existing private .tmp/dependencies stay untracked; assembly's unrelated Git work is untouched.
 
-Plan checkpoint9e1f5b7 was pushed before any consequential source edit (none followed). C4 edited and reopened the existing native goal for this assignment (rev63 active); Backend refreshed its milestone text atrev64 without changing phase. Prior audio completion remains preserved in its completed plan/results. With the native goal active, the redundant hourly timer schedule-49 was disarmed atrev1. Use a bounded scheduled wait while awaiting C4's exact incident tuple or Integration's E2E result; leave the goal active, not terminal-blocked, and do not repeat passed checks or launch models. All finished diagnostic jobs and the helper result have been collected; no background server or paid worker was started by this lane.
+Plan checkpoint9e1f5b7 was pushed before any consequential source edit (none followed). C4 edited and reopened the existing native goal for this assignment (rev63 active); Backend refreshed its milestone text atrev64 without changing phase. Prior audio completion remains preserved in its completed plan/results. The redundant hourly timer schedule-49 was disarmed atrev1. Scheduled dependency wait50 was cancelled for C4's authorized bounded closure. All finished diagnostic jobs and the helper result have been collected; no background server or paid worker was started by this lane. Final goal revision is sent to C4 for native closure after bookkeeping.
+
+## Dependency handoff — whole incident remains open
+
+- C4: obtain the exact user's song/time and correlate the actual request. Both healthy Linkin Park jobs are candidates only.
+- Integration467: ship and test truthful pending/cancel/re-entry while retaining the120-second client budget. Cold conversions observed9–10 minutes; worker startup alone139–168 seconds. Do not label running work failed.
+- Actual normal-route Play fixture: known cached uppercase5E with its matching ordinary recipe. Lower4dab0 is read-only evidence, NOT a safe normal Search fixture because the client uppercases it.
+- Genuine current pending-state proof is unavailable from these now-completed jobs. Label local fixtures honestly. No new model submissions or case migration are authorized.
+- Future backend work: t6ntf for costly case-split duplicates;1hdax for conditional abandoned-lease recovery; wf98q at a future AMI preparation. None is the demonstrated cause of these successful jobs.
