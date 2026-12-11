@@ -1,6 +1,6 @@
 // BeatSaver catalog watchdog for Spark pre-baking. CPU only; never loads a model.
 //
-// Every cycle (default 10 minutes):
+// Every cycle (default 10 minutes; popular backlog fed every FEED_MINUTES):
 //  1. New maps: page /maps/latest?sort=FIRST_PUBLISHED newer than the saved cursor,
 //     keep eligible ones (not NSFW, <= 8 minutes, Published) and enqueue them.
 //  2. Popular backlog: enqueue the next BATCH ids from the popularity list.
@@ -12,10 +12,12 @@
 // State lives in STATE (JSON): cursor, popularity offset, baked ids, removal offset.
 // Enqueue uses the deployed STABLE_VERSION; compatible older charts count as ready, so
 // a new bsgen release cooks new songs and never replaces existing caches by itself.
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync, existsSync } from "node:fs";
 import { spawn, execFileSync } from "node:child_process";
 
-const env = process.env, SRC = String(env.SRC), HOME = String(env.HOME);
+const env = process.env, HOME = String(env.HOME);
+for (const k of ["SRC", "STABLE_WEIGHTS", "CONVERTER_VERSION"]) if (!env[k]) { console.error(`missing ${k}`); process.exit(2); }
+const SRC = String(env.SRC);
 const STATE = env.STATE ?? `${HOME}/aerobeat-prebake/watchdog-state.json`;
 const IDS = env.IDS ?? `${HOME}/aerobeat-prebake/backfill-ids.txt`;
 const BATCH = Number(env.BATCH ?? 100), PROCS = Number(env.PROCS ?? 4), CYCLE_MS = Number(env.CYCLE_MINUTES ?? 10) * 60_000;
@@ -37,7 +39,8 @@ const pipeline = createPipeline({ ...stores,
 
 const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8"))
   : { cursor: new Date().toISOString(), popularOffset: Number(env.POPULAR_OFFSET ?? 0), baked: [], removalOffset: 0 };
-const save = () => writeFileSync(STATE, JSON.stringify(state));
+state.retry ??= [];
+const save = () => { writeFileSync(`${STATE}.tmp`, JSON.stringify(state)); renameSync(`${STATE}.tmp`, STATE); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Polite GET: one request at a time, Retry-After/429/5xx backoff. Returns null on 404. */
@@ -60,8 +63,13 @@ async function enqueue(mapId) {
   try {
     const r = await pipeline.submit({ provider: "beatsaver", mapId }, { musicalAnalysisVersion: "1.0.0" }, { priority: 0, purpose: "backfill" });
     if (!state.baked.includes(mapId)) state.baked.push(mapId);
+    state.retry = state.retry.filter((id) => id !== mapId);
     return r.state === "done" ? "done" : r.fresh === false ? "joined" : "queued";
-  } catch (e) { return `failed:${e?.code ?? "error"}`; }
+  } catch (e) {
+    // Resolve/provider errors are retried next cycle; never silently skipped.
+    if (!state.retry.includes(mapId)) state.retry.push(mapId);
+    return `failed:${e?.code ?? "error"}`;
+  }
 }
 
 async function discoverNew() {
@@ -75,10 +83,11 @@ async function discoverNew() {
       if (at > newest) newest = at;
       if (eligible(d)) { await enqueue(d.id.toLowerCase()); added++; }
     }
-    if (fresh.length < docs.length || !docs.length) break;
+    if (fresh.length < docs.length || !docs.length) { state.cursor = newest; return added; }
     before = docs.at(-1).lastPublishedAt ?? docs.at(-1).createdAt;
   }
-  state.cursor = newest;
+  // Backlog larger than 20 pages: keep the old cursor so nothing is skipped; the
+  // already-enqueued maps simply join/hit next cycle.
   return added;
 }
 
@@ -113,26 +122,37 @@ async function checkRemovals() {
   return removed;
 }
 
-async function ensureWorkers() {
-  const queued = (await stores.queue.list()).filter((j) => j.state === "queued" && (j.priority ?? 0) === 0 && j.payload?.purpose === "backfill").length;
+// No queue table scan: top up to PROCS workers; idle workers exit on their own.
+function ensureWorkers() {
   let running = 0;
   try { running = Number(execFileSync("pgrep", ["-fc", "^node src/worker.js"]).toString().trim()); } catch { running = 0; }
-  for (let i = running; queued > 0 && i < PROCS; i++) {
-    spawn("bash", [`${HOME}/aerobeat-prebake/start-worker.sh`, `w${Date.now()}-${i}`], { detached: true, stdio: "ignore" }).unref();
+  for (let i = running; i < PROCS; i++) {
+    spawn("bash", [`${HOME}/aerobeat-prebake/start-worker.sh`, `w${i}`], { detached: true, stdio: "ignore" }).unref();
   }
-  return { queued, running };
+  return { running };
 }
+
+async function retryFailed() {
+  const ids = state.retry.splice(0, 50);
+  let ok = 0;
+  for (const id of ids) { if (!(await enqueue(id)).startsWith("failed")) ok++; await sleep(250); }
+  return ok;
+}
+
+// Popular backlog is fed by elapsed time instead of queue depth: about BATCH maps per
+// FEED_MINUTES per Spark host running workers (default 100 per 20 minutes = 2 hosts x ~140/h).
+let lastFeed = 0;
+const FEED_MS = Number(env.FEED_MINUTES ?? 20) * 60_000;
 
 for (;;) {
   try {
     const added = await discoverNew(); save();
-    // Only feed the popular backlog when the Spark queue is nearly drained.
-    const before = await ensureWorkers();
-    const popular = before.queued < BATCH / 2 && state.popularOffset < 1e9 ? await popularBatch() : {};
-    save();
+    const retried = await retryFailed(); save();
+    let popular = {};
+    if (Date.now() - lastFeed >= FEED_MS) { popular = await popularBatch(); lastFeed = Date.now(); save(); }
     const removed = await checkRemovals(); save();
-    const after = await ensureWorkers();
-    log(`cycle new=${added} popular=${JSON.stringify(popular)} offset=${state.popularOffset} removed=${removed} queued=${after.queued} workers=${after.running} baked=${state.baked.length}`);
+    const after = ensureWorkers();
+    log(`cycle new=${added} retried=${retried} retry=${state.retry.length} popular=${JSON.stringify(popular)} offset=${state.popularOffset} removed=${removed} workers=${after.running} baked=${state.baked.length}`);
   } catch (e) { log(`cycle error ${e?.code ?? ""} ${e?.message ?? e}`); }
   if (env.ONCE === "1") break;
   await sleep(CYCLE_MS);
