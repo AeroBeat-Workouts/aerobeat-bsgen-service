@@ -42,6 +42,9 @@ async function harness(options = {}) {
         durationSeconds: 100,
         difficulties: ["Expert"],
         archiveDigest: "b".repeat(64),
+        sourceVersionHash: "e".repeat(40),
+        sourceDownloadUrl: "https://cdn.test/api-fixture.zip",
+        sourceVersionVerifiedAt: "2026-12-10T21:00:00.000Z",
       };
     },
     async audio(ref) {
@@ -55,7 +58,7 @@ async function harness(options = {}) {
       const { execFile } = await import("node:child_process");
       const { promisify } = await import("node:util");
       await promisify(execFile)("zip", ["-qr", zip, "Info.dat", "song.egg"], { cwd: stage });
-      return { path: zip, sha256: "c".repeat(64), async dispose() {} };
+      return { path: zip, entry: "song.egg", sha256: "c".repeat(64), async dispose() {} };
     },
   };
 

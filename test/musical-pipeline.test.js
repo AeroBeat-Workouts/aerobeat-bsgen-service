@@ -21,6 +21,13 @@ import { createLocalCatalogStore } from "../src/local/catalog-store.js";
 import { createLocalQueueStore } from "../src/local/queue-store.js";
 import { createPermissiveGate, createRejectingGate } from "../src/pipeline/gate.js";
 import { MANIFEST_ENTRY } from "../src/client/assemble.js";
+import { sha256 } from "../src/pipeline/manifest.js";
+
+const SOURCE_VERSION = "0123456789abcdef0123456789abcdef01234567";
+const SOURCE_URL = `https://cdn.beatsaver.com/${SOURCE_VERSION}.zip`;
+const SOURCE_VERIFIED_AT = "2026-12-10T23:00:00.000Z";
+const SOURCE_ENTRY = "source/original.wav";
+const GENERATION_LOG = "song: starts at 0.25 s; 1.75 s of silence put before it\nsong: -20 LUFS, quieter than target; raised 3.0 dB";
 
 const point = (s) => ({ sourceSeconds: s, chartSeconds: s, beat: null });
 const original = () => ({ schema: "bsgen.musical-analysis", schemaVersion: 1,
@@ -52,8 +59,18 @@ async function harness(gate = createPermissiveGate()) {
     catalog: createLocalCatalogStore({ root: join(root, "c") }),
     queue: createLocalQueueStore({ root: join(root, "q") }),
     providers: { beatsaver: {
-      async resolve(r) { return { ref: r, archiveDigest: "b".repeat(64), title: "Fixture" }; },
-      async audio() { return { kind: "audio", path: audioPath, async dispose() {} }; },
+      async resolve(r) { return { ref: r, archiveDigest: "b".repeat(64), title: "Fixture",
+        ...(r.provider === "beatsaver" ? { sourceVersionHash: SOURCE_VERSION,
+          sourceDownloadUrl: SOURCE_URL, sourceVersionVerifiedAt: SOURCE_VERIFIED_AT } : {}) }; },
+      async resolveSource(r, expected) {
+        assert.equal(r.provider, "beatsaver");
+        assert.equal(expected.archiveSha256, "b".repeat(64));
+        assert.equal(expected.entry, SOURCE_ENTRY);
+        assert.equal(expected.audioSha256, sha256(pcm));
+        return { sourceVersionHash: SOURCE_VERSION, sourceDownloadUrl: SOURCE_URL,
+          sourceVersionVerifiedAt: SOURCE_VERIFIED_AT, entry: SOURCE_ENTRY };
+      },
+      async audio() { return { kind: "audio", path: audioPath, entry: SOURCE_ENTRY, async dispose() {} }; },
     } },
     compute: {
       async analyzeAudio(request) {
@@ -64,7 +81,7 @@ async function harness(gate = createPermissiveGate()) {
         assert.equal(request.audioPath, audioPath);
         events.push("generate");
         return { packagePath: await writeFakePackage(request.outDir, "model-fixture"),
-          log: "song: starts at 0.25 s; 1.75 s of silence put before it\nsong: -20 LUFS, quieter than target; raised 3.0 dB",
+          log: GENERATION_LOG,
           elapsedMs: 1, bsgenVersion: "1.5.3" };
       },
     }, gate, workDir: join(root, "w"), converter: { converterVersion: "fixture-v1", profileHash: "p" },
@@ -104,8 +121,13 @@ test("bakes nonzero lead exactly once into raw manifest, converted and cached re
     assert.equal(first.record.recipe.musicalAnalysisVersion, "1.0.0");
     const bundle = JSON.parse(new TextDecoder().decode(await h.pipeline.fetchPackage(first.record)));
     const m = bundle.audioManifest;
-    assert.deepEqual(m.edits, { leadSeconds: 0, gainDb: 0 });
-    assert.equal(m.source.serverDelivered, true);
+    assert.deepEqual(m.edits, { leadSeconds: 1.75, gainDb: 3 });
+    assert.deepEqual(m.source, { provider: "beatsaver", mapId: ref.mapId,
+      archiveSha256: "b".repeat(64), entry: SOURCE_ENTRY, serverDelivered: false,
+      sourceVersionHash: SOURCE_VERSION, sourceDownloadUrl: SOURCE_URL });
+    assert.deepEqual(m.verify, { kind: "sha256", sha256: sha256(await readFile(join(h.root, "original.wav"))) });
+    assert.equal(first.record.sourceVersionVerifiedAt, SOURCE_VERIFIED_AT);
+    assert.equal(first.record.audioBlobKey, undefined);
     assert.equal(m.musicalAnalysis.sections[0].start.chartSeconds, 1.75);
     assert.equal(m.musicalAnalysis.drops[0].sourceSeconds, 4);
     assert.equal(m.musicalAnalysis.drops[0].chartSeconds, 5.75);
@@ -126,7 +148,7 @@ test("bakes nonzero lead exactly once into raw manifest, converted and cached re
     const reconverted = await reconverter.generate(ref, recipe);
     assert.equal(reconverted.reconverted, true);
     const again = JSON.parse(new TextDecoder().decode(await reconverter.fetchPackage(reconverted.record)));
-    assert.deepEqual(again.audioManifest, m, "reconversion preserves final delivery and baked alignment");
+    assert.deepEqual(again.audioManifest, m, "reconversion preserves original source edits and baked alignment");
     assert.deepEqual(await h.deps.blobs.get(first.record.rawChartsKey), rawBytes, "CPU reconversion must not rewrite raw manifest or charts");
     assert.deepEqual(h.events, ["analyze-original", "generate"]);
   } finally { await rm(h.root, { recursive: true, force: true }); }
@@ -373,7 +395,7 @@ test('actual selected handler/pipeline uses REAL baker for90/360 and laneoff flo
       entries[name] = new TextEncoder().encode(JSON.stringify(map));
     }
     await writeFile(packagePath, zipSync(entries));
-    return { packagePath, log: '', elapsedMs: 1, bsgenVersion: '1.5.3' };
+    return { packagePath, log: GENERATION_LOG, elapsedMs: 1, bsgenVersion: '1.5.3' };
   };
   const api = createApi({ pipeline: h.pipeline, options: { inline: false }, resolveIdentity: async token => token === 'local-paid' ? { subject: 'selected-natural-test', tier: 'paid', verified: true } : null });
   // All selected profiles derive guaranteed moves by replacing source activity.
@@ -407,13 +429,25 @@ test('actual selected handler/pipeline uses REAL baker for90/360 and laneoff flo
       assert.equal(reply.status, 200, JSON.stringify(reply));
       const packet = JSON.parse(new TextDecoder().decode(reply.body)); packets.push(packet);
       const audio = await api.handle({ method: 'GET', headers: { authorization: 'Bearer local-paid' }, path: `/v1/maps/beatsaver/${ref.mapId}/audio`, query: query(profile) });
-      assert.equal(audio.status, 200, JSON.stringify(audio));
-      assert.deepEqual(packet.audioManifest.edits, { leadSeconds: 0, gainDb: 0 });
-      assert.equal(packet.audioManifest.source.serverDelivered, true);
-      const { sha256 } = await import('../src/pipeline/manifest.js');
-      assert.equal(sha256(audio.body), packet.audioManifest.verify.sha256, 'selected API audio exactly matches delivered manifest');
-      for (const entry of packet.packages) assert.equal(entry.package.song.audio.contentHash, `sha256:${packet.audioManifest.verify.sha256}`);
+      assert.equal(audio.status, 422, JSON.stringify(audio));
+      assert.equal(audio.body.code, 'audio_unavailable', 'BeatSaver audio route cannot recreate or serve hosted audio');
+      assert.equal(audio.headers?.location, undefined);
+      assert.deepEqual(packet.audioManifest.edits, { leadSeconds: 1.75, gainDb: 3 });
+      assert.deepEqual(packet.audioManifest.source, { provider: 'beatsaver', mapId: ref.mapId,
+        archiveSha256: 'b'.repeat(64), entry: SOURCE_ENTRY, serverDelivered: false,
+        sourceVersionHash: SOURCE_VERSION, sourceDownloadUrl: SOURCE_URL });
+      assert.deepEqual(packet.audioManifest.verify, { kind: 'sha256', sha256: sha256(await readFile(join(h.root, 'original.wav'))) });
       const a = packet.musicalVariants;
+      for (const entry of packet.packages) {
+        assert.equal(entry.package.song.audio, undefined, 'source delivery does not bind hosted audio into native charts');
+        const checked = await validateAuthoredPackage(entry.package);
+        assert.equal(checked.valid, true); assert.equal(checked.packageHash, entry.packageHash);
+        if (a) {
+          const binding = a.chartBindings.find(binding => binding.packageId === entry.packageId);
+          assert.equal(binding.packageHash, entry.packageHash);
+          assert.deepEqual(binding.chartIds, entry.package.charts.map(chart => chart.chartId).sort());
+        }
+      }
       if (profile.lane === 'off' && profile.mode === 'flow' && !profile.knees) {
         assert.equal(Object.hasOwn(packet, 'musicalVariants'), false, 'Flow/off/kneesOFF keeps ordinary transport without an annotation carrier');
         assert.deepEqual(packet.packages, JSON.parse(new TextDecoder().decode(baseBefore)).packages);

@@ -35,7 +35,8 @@ async function harness(options = {}) {
   const runs = { count: 0 };
   const provider = {
     async resolve(ref) {
-      return { ref, title: "T", artist: "A", bpm: 120, durationSeconds: 60, difficulties: [], archiveDigest: "b".repeat(64) };
+      return { ref, title: "T", artist: "A", bpm: 120, durationSeconds: 60, difficulties: [], archiveDigest: "b".repeat(64),
+        sourceVersionHash: "e".repeat(40), sourceDownloadUrl: "https://cdn.test/tiers-fixture.zip", sourceVersionVerifiedAt: "2026-12-10T21:00:00.000Z" };
     },
     async audio(ref) {
       const dir = join(root, "audio", ref.mapId);
@@ -44,7 +45,7 @@ async function harness(options = {}) {
       await writeFile(join(dir, "song.egg"), silentWav());
       const zip = join(root, "audio", `${ref.mapId}.zip`);
       await run("zip", ["-qr", zip, "Info.dat", "song.egg"], { cwd: dir });
-      return { path: zip, sha256: "c".repeat(64), async dispose() {} };
+      return { path: zip, entry: "song.egg", sha256: "c".repeat(64), async dispose() {} };
     },
   };
   const blobs = createLocalBlobStore({ root: join(root, "blobs") });

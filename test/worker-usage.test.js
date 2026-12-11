@@ -2,6 +2,7 @@
 // Queued path, worker, job status, and usage accounting through the real API.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { createHash } from "node:crypto";
 import { silentWav } from "./helpers/silent-wav.js";
 const { suite, test } = process.argv[1]?.endsWith("/worker-usage.test.js")
   ? { suite() {}, test: (await import("node:test")).test }
@@ -30,9 +31,11 @@ async function harness({ failCompute = false } = {}) {
     const dir = join(root, "audio", ref.mapId); await mkdir(dir, { recursive: true });
     await writeFile(join(dir, "Info.dat"), JSON.stringify({ _songFilename: "song.egg" })); await writeFile(join(dir, "song.egg"), silentWav());
     const zip = join(root, "audio", `${ref.mapId}.zip`); await run("zip", ["-qr", zip, "Info.dat", "song.egg"], { cwd: dir });
-    return { path: zip, sha256: "c", async dispose() {} };
+    return { path: zip, entry: "song.egg", sha256: "c".repeat(64), async dispose() {} };
   };
-  const provider = { async resolve(ref) { return { ref, title: "T", artist: "A", bpm: 120, durationSeconds: 60, difficulties: [], archiveDigest: `d-${ref.mapId}`.padEnd(64, "0") }; }, audio: audioFor };
+  const provider = { async resolve(ref) { return { ref, title: "T", artist: "A", bpm: 120, durationSeconds: 60, difficulties: [],
+    archiveDigest: createHash("sha256").update(`fixture:${ref.mapId}`).digest("hex"), sourceVersionHash: "e".repeat(40),
+    sourceDownloadUrl: "https://cdn.test/worker-fixture.zip", sourceVersionVerifiedAt: "2026-12-10T21:00:00.000Z" }; }, audio: audioFor };
   const youtube = { async resolve(ref) { return { ref, title: "Y", artist: "A", bpm: null, durationSeconds: 60, difficulties: [], archiveDigest: `y-${ref.mapId}`.padEnd(64, "0") }; },
     async audio(ref) { const h = await audioFor(ref); return h; } };
   const pipeline = createPipeline({
