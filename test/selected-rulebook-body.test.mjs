@@ -71,17 +71,24 @@ test('higher-priority knee windows win, including touching endpoints, without mo
   const out = mixed(m, blocked);
   assert.deepEqual(out.plan.transitions.map(t => t.cutTimeMs), [60000, 90000, 120000]);
   assert.ok(out.windows.every(w => !blocked.some(b => touching(w, b))));
-  assert.throws(() => mixed(m, [{ startMs: 0, endMs: 270000 }]), /2 eligible real section anchors after knee priority; found 0/);
+  assert.throws(() => mixed(m, [{ startMs: 0, endMs: 270000 }]), /1 eligible real section anchor after knee priority; found 0/);
 });
 
-test('Mixed only marks a too-short song unavailable; minimum duration includes recovery after second switch', () => {
-  const m = moments([], [30, 60]);
-  const short = mixed(m, [], 60499);
+test('Mixed accepts one genuine switch; minimum duration includes its full cue and recovery', () => {
+  const m = moments([], [10, 20, 30]);
+  const short = mixed(m, [], 30499);
   assert.equal(short.unavailable, true);
   assert.deepEqual(short.plan.transitions, []);
   assert.deepEqual(short.windows, []);
-  assert.equal(mixed(m, [], 60500).plan.transitions.length, 2);
-  assert.throws(() => mixed(moments([], [10, 20, 30])), /2 eligible real section anchors/);
+  for (const durationMs of [30500, 270000]) {
+    const out = mixed(m, [], durationMs);
+    assert.equal(out.unavailable, false);
+    assert.deepEqual(out.plan.initialState, { mode: 'flow' });
+    assert.deepEqual(out.plan.transitions, [{ id: 'mixed:section:section-30', sourceCandidateId: 'section-30', sourceCandidateKind: 'section',
+      cueTimeMs: 27600, cutTimeMs: 30000, authoredBeat: 60, state: { mode: 'boxing' } }]);
+    assert.deepEqual(out.windows, [{ startMs: 27600, endMs: 30500, kind: 'mixed', sourceCandidateId: 'section-30' }]);
+  }
+  assert.throws(() => mixed(moments([], [10, 20])), /1 eligible real section anchor after knee priority; found 0/);
 });
 
 test('joint knees and Mixed remain closed native schema3 annotations with no private window fields', () => {

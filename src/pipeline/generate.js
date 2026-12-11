@@ -83,7 +83,7 @@ export function createPipeline(deps) {
       if (!availability.kneeStrikesAvailable) unavailable.push("knee strikes");
     }
     if (selection.mode === "mixed") {
-      availability.modeSwitchesAvailable = (annotations?.plans?.find(plan => plan.variant === "mixed")?.transitions?.length ?? 0) >= 2;
+      availability.modeSwitchesAvailable = (annotations?.plans?.find(plan => plan.variant === "mixed")?.transitions?.length ?? 0) >= 1;
       if (!availability.modeSwitchesAvailable) unavailable.push("mode switches");
     }
     if (selection.lane !== "off") {

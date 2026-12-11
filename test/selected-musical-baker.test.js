@@ -82,7 +82,7 @@ test('rulebook preset1.2 invalidates only selected final identity, not the analy
   assert.equal(generatorFingerprint(selected), generatorFingerprint(normalizeRecipe(base)));
   const converter = { converterVersion: 'selected-rulebook-test', profileHash: 'original-normal-converter' };
   const old = converterFingerprint({ ...converter, profileHash: hashValue({ baseProfileHash: converter.profileHash, selectedMusicalProfilePresetVersion: '1.1.0', selection: selected.musicalVariants }) });
-  assert.equal(selectedMusicalProfilePresetVersion, '1.2.1');
+  assert.equal(selectedMusicalProfilePresetVersion, '1.2.2');
   assert.notEqual(recipeConverterFingerprint(converter, selected), old);
 });
 test('both lane routes use closed v4 energy30/60/90 turns and end at12 without a natural quiet gap', async () => {
@@ -155,8 +155,28 @@ test('laneoff keeps ordinary transport when no move is requested, and carries po
   assert.deepEqual(b.musicalVariants.plans.map(p => p.variant), ['mixed']); assert.ok(b.musicalVariants.plans[0].transitions.length >= 2);
   assert.equal(Object.hasOwn(b.musicalVariants, 'kneePlans'), false);
 });
-test('short40s body modifiers are explicitly empty; long songs with insufficient real anchors throw instead of ONzero', async () => {
-  const short = await bundle(120, {}, 40), before = structuredClone(short);
+test('SYNTHETIC Mixed accepts exactly one genuine section switch without a Flow fallback', async () => {
+  const b = await bundle(), profile = selection('off', 'mixed', false);
+  b.audioManifest.musicalAnalysis.sections = b.audioManifest.musicalAnalysis.sections.filter(section => section.id === 's2');
+  const before = structuredClone(b);
+  await annotateMusicalVariants(b, profile);
+  const annotation = b.musicalVariants, mixed = annotation.plans[0];
+  assert.deepEqual(annotation.plans.map(plan => plan.variant), ['mixed']);
+  assert.deepEqual(mixed.initialState, { mode: 'flow' });
+  assert.equal(mixed.transitions.length, 1);
+  const [cut] = mixed.transitions;
+  assert.deepEqual([cut.id, cut.sourceCandidateId, cut.sourceCandidateKind, cut.cutTimeMs, cut.state.mode],
+    ['mixed:section:s2', 's2', 'section', 30000, 'boxing']);
+  assert.equal(cut.cueTimeMs, 28500);
+  assert.ok(cut.cutTimeMs + annotation.policy.recoveryMs <= annotation.durationMs);
+  assert.equal(Object.hasOwn(annotation, 'kneePlans'), false);
+  assert.deepEqual(b.audioManifest, before.audioManifest);
+  assertReplacedOriginals(before, b, profile);
+  const entry = b.packages[0], checked = await validateAuthoredPackage(entry.package);
+  assert.equal(checked.valid, true); assert.equal(checked.packageHash, entry.packageHash);
+});
+test('short30s body modifiers are explicitly empty; long songs with insufficient real anchors throw instead of ONzero', async () => {
+  const short = await bundle(120, {}, 30), before = structuredClone(short);
   await annotateMusicalVariants(short, selection('off', 'mixed', true));
   assert.deepEqual(short.musicalVariants.plans[0].transitions, []);
   assert.ok(short.musicalVariants.kneePlans.every(p => !p.cues.length));
@@ -164,7 +184,7 @@ test('short40s body modifiers are explicitly empty; long songs with insufficient
   const missingDrops = await bundle(); missingDrops.audioManifest.musicalAnalysis.drops.length = 1;
   await assert.rejects(() => annotateMusicalVariants(missingDrops, selection('off', 'flow', true)), /3 eligible real drop anchors/);
   const missingSections = await bundle(); missingSections.audioManifest.musicalAnalysis.sections.length = 1;
-  await assert.rejects(() => annotateMusicalVariants(missingSections, selection('off', 'mixed', false)), /2 eligible real section anchors/);
+  await assert.rejects(() => annotateMusicalVariants(missingSections, selection('off', 'mixed', false)), /1 eligible real section anchor after knee priority; found 0/);
 });
 test('SYNTHETIC Mixed retains a genuine section beyond the shortest native chart within aligned source audio', async () => {
   // Real-shaped a83b section timing only: these native charts/audio bytes are

@@ -77,8 +77,7 @@ export function bakeRulebookMixed({ moments, durationMs, blockedWindows, policy 
       !Number.isFinite(window.endMs) || window.endMs < window.startMs)) throw new TypeError('Valid higher-priority blocked windows required');
   const sections = orderedMoments(moments, 'section');
   const firstCutMs = Math.max(mixedDwellMs, policy.cueLeadMs);
-  const betweenCutsMs = Math.max(mixedDwellMs, policy.cueLeadMs + policy.recoveryMs);
-  const tooShort = durationMs < firstCutMs + betweenCutsMs + policy.recoveryMs;
+  const tooShort = durationMs < firstCutMs + policy.recoveryMs;
   const transitions = [], windows = [];
   let previousCutMs = 0;
   if (!tooShort) {
@@ -92,7 +91,7 @@ export function bakeRulebookMixed({ moments, durationMs, blockedWindows, policy 
       windows.push({ startMs: cueTimeMs, endMs, kind: 'mixed', sourceCandidateId: moment.id });
       previousCutMs = cutTimeMs;
     }
-    if (transitions.length < 2) throw new RangeError(`Rulebook Mixed needs 2 eligible real section anchors after knee priority; found ${transitions.length}`);
+    if (transitions.length < 1) throw new RangeError(`Rulebook Mixed needs 1 eligible real section anchor after knee priority; found ${transitions.length}`);
   }
   return { plan: { variant: 'mixed', initialState: { mode: 'flow' }, transitions, cueDurationMs: policy.cueLeadMs }, windows, unavailable: tooShort };
 }

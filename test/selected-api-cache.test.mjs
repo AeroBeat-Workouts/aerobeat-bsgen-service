@@ -12,6 +12,7 @@ import {zipSync,unzipSync} from 'fflate';
 import {normalizeSelectedMusicalProfile} from '../src/domain/selected-musical-profile.js';
 import {normalizeRecipe,generatorFingerprint,recipeConverterFingerprint,legacyBsIntermediateKey,chartKey} from '../src/domain/identity.js';
 import {createPipeline} from '../src/pipeline/generate.js';
+import {annotateMusicalVariants} from '../src/pipeline/musical-variants.js';
 import {createApi} from '../src/api/handler.js';
 import {createLocalBlobStore} from '../src/local/blob-store.js';
 import {createLocalCatalogStore} from '../src/local/catalog-store.js';
@@ -94,6 +95,28 @@ test('explicit short Mixed availability reaches ready API and never leaks into a
   const reply=await h.api.handle(h.request(mixed));assert.equal(reply.status,200);assert.equal(reply.body.modeSwitchesAvailable,false);assert.equal(reply.body.message,'Song is too short for mode switches');assert.equal(Object.hasOwn(reply.body,'kneeStrikesAvailable'),false);
   const off={...mixed,mode:'flow'};const normal=await h.api.handle(h.request(off));assert.equal(normal.status,200);assert.equal(Object.hasOwn(normal.body,'modeSwitchesAvailable'),false);assert.equal(Object.hasOwn(normal.body,'kneeStrikesAvailable'),false);assert.equal(Object.hasOwn(normal.body,'message'),false);assert.deepEqual([h.calls.analyze,h.calls.model],[1,1]);
  }finally{await h.close();}
+});
+test('one genuine synthetic section switch is available through the actual Mixed API',async()=>{
+  const h=await harness();try{
+    h.deps.compute.analyzeAudio=async()=>{
+      h.calls.analyze++;
+      return{...analysis(),sections:[0,70].map((seconds,index)=>({
+        id:`section-${index}`,start:point(seconds),end:point(index?200:70),
+        strength:1,confidence:1,reasons:[index?'sustained_spectral_band_change':'source_start'],
+      }))};
+    };
+    const pipeline=createPipeline({...h.deps,annotateMusicalVariants});
+    const mixed={profile:'selected-v1',mode:'mixed',lane:'off',knees:false};
+    const generated=await pipeline.generate(ref,{...base,musicalVariants:mixed});
+    const bundle=JSON.parse(new TextDecoder().decode(await pipeline.fetchPackage(generated.record)));
+    assert.equal(bundle.musicalVariants.plans[0].transitions.length,1);
+    assert.equal(bundle.musicalVariants.plans[0].transitions[0].sourceCandidateId,'section-1');
+    const api=createApi({pipeline,options:{inline:false},resolveIdentity:async()=>({subject:'fixture-athlete',tier:'paid',verified:true})});
+    const reply=await api.handle(h.request(mixed));
+    assert.equal(reply.status,200);assert.equal(reply.body.modeSwitchesAvailable,true);
+    assert.equal(Object.hasOwn(reply.body,'message'),false);
+    assert.deepEqual([h.calls.analyze,h.calls.model],[1,1]);
+  }finally{await h.close();}
 });
 function currentDefault(h) {
   return createPipeline({...h.deps,versions:{stable:{version:base.bsgenVersion,weightsHash:base.weightsHash},preview:null,legacy:null}});

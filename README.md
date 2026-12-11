@@ -503,8 +503,9 @@ full 2000/600/600/800ms preparation/hold/descent/recovery phases.
 ### Song-modifier rulebook v1
 
 **Approved by Derrick, December 9 at 11:59 ET.** This is the canonical producer
-contract implemented by selected preset1.2.1, replacing preset1.1.0's gap-only
-policy. Preset1.2.1 corrects the selected song endpoint; it does not change the move rules. Source implementation is not a deployment claim; the active release plan
+contract implemented by selected preset1.2.2, replacing preset1.1.0's gap-only
+policy. Preset1.2.1 corrected the selected song endpoint. Derrick's December11
+policy update in1.2.2 allows one genuine Mixed switch instead of requiring two. Source implementation is not a deployment claim; the active release plan
 records installed status. Numbers may be tuned after playtesting, not silently
 changed by clients.
 
@@ -535,7 +536,9 @@ changed by clients.
 
 - Place them at section changes, replacing about **2.5 seconds** of notes with a
   transition.
-- Minimum **two switches per song**.
+- Minimum **one genuine switch per song**; start in Flow and switch to Boxing.
+  Further eligible sections keep alternating. A song only needs room for one full
+  cue/switch/recovery window; the30second pre-switch dwell still applies.
 - Stay in each mode at least **30 seconds** before switching; alternate Flow and
   Boxing.
 - Selected choreography uses the original audio duration plus its one recorded

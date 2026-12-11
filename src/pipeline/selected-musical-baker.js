@@ -35,7 +35,7 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
   const mixed = selection.mode === 'mixed'
     ? bakeRulebookMixed({ moments, durationMs, blockedWindows: knee.windows, policy: configuration.policy })
     : { plan: undefined, windows: [], unavailable: false };
-  if (selection.mode === 'mixed' && !mixed.unavailable && (mixed.plan?.transitions.length ?? 0) < 2) throw new TypeError('Rulebook requires at least two mode switches');
+  if (selection.mode === 'mixed' && !mixed.unavailable && (mixed.plan?.transitions.length ?? 0) < 1) throw new TypeError('Rulebook requires at least one mode switch');
   const lane = selection.lane !== 'off'
     ? await bakeRulebookLanes({ bundle, selection, configuration, moments, durationMs, blockedWindows: [...knee.windows, ...mixed.windows], mixedPlan: mixed.plan })
     : { plan: undefined, windows: [], editsByPackage: [], unavailable: false };
