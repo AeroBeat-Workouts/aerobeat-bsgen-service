@@ -1,7 +1,17 @@
 # BeatSaver source-audio migration — paired handoff
 
 **Decision:** Derrick chose Option A through C4 on December10: migrate the backend, Content SDK and Root together **before bulk pre-baking**.
-**Status:** contract handoff, NOT implemented by the Phase2A cache patch. No audio deletion or deployment authorized here. Paying-athlete uploads and YouTube keep their existing audio, ownership and retention paths.
+**Status:** Phase2B LOCAL backend implementation IN PROGRESS, explicitly assigned by C4 December11 00:23ET. Phase2A did not implement the migration. No deployment/live AWS backfill/S3 deletion/IAM or credential changes/model/Spark/bulk authorized. Paying-athlete uploads and YouTube keep their existing audio, ownership and retention paths.
+
+## Phase2B execution
+
+Decision: implement the existing v1 source contract below with the smallest provider/pipeline changes. Parent Backend2 owns legacy raw-manifest recovery, source representation publication and all publisher/audio-route bypasses. Two independent coder lanes:5ew30 owns provider verified archive/version/full-entry recovery;rey78 owns manifest/raw media stripping and coverless conversion.467 concurrently owns SDK/Root; no client source edits here.
+
+Next acceptance check: actual pipeline/API tests migrate a legacy final-audio record from its immutable raw manifest, retain accepted generation/producer/native identity, expose real source fields/original edits and publish true new delivery hash with zero model/enqueue/audio writes. All publishers and /audio must refuse BeatSaver media persistence; uploads/YouTube remain unchanged. Then focused service/AWS tests and actual Node22 Lambda build/import only.
+
+Tasks: [in progress]1 source/Bead/checkpoint and two bounded lanes; [pending]2 provider strict40hex version versus64hex archive/audio proof and Info-declared legacy entry; [pending]3 recover raw original manifest and publish source without regeneration; [pending]4 every publisher/audio bypass and media-free raw/converted outputs/provider isolation; [pending]5 focused unit/adapter plus actual local build; [pending]6 docs, native acceptance rows, Beads, scoped commits/push/readback and C4 handoff. Existing delivery content-addressed update mechanism is reused; no new cache/provenance layer or installed acceptance gate.
+
+Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Bead:m3i4e; helpers5ew30 andrey78. Native tracker row keys for this slice:source-audio-legacy-recovery,source-audio-all-publishers,source-audio-media-free,source-audio-provider-isolation,source-audio-phase2b-built. Backend2 owns these source/local-built rows; screenshots N/A nonvisual API. Goal uses Maximum safe integer rounds; timer52hourly active. Complete after verified code/docs and Beads are pushed and exact results reach C4. Bulk, cleanup, watchdog and installed paired acceptance remain separate.
 **Owners:** Backend2 supplies charts/source metadata; Content supplies source verification, audio rendering and native export; Integration467 wires the normal Root prepare/play flow. C4 owns paired release and installed acceptance.
 
 ## Outcome
