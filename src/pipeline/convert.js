@@ -12,7 +12,8 @@
 // a no-audio package with audio attached validates and parses in aerobeat-web-content.
 
 import { readFile } from "node:fs/promises";
-import { inspectBeatSaverArchive } from "@aerobeat/web-vendor-beatsaver";
+import { inspectBeatSaverArchive, rebuildSourceFromEntries } from "@aerobeat/web-vendor-beatsaver";
+import { unzipSync } from "fflate";
 import {
   prepareAllStandardSourceMaterials,
   executeWorkerConversion,
@@ -56,13 +57,17 @@ export async function converterSourceHash(root) {
  *
  * @param {Uint8Array} packageBytes  bsgen zip (charts + song); the song is read only
  *   for its hash and filename, never stored.
- * @param {{provider: string, mapId: string, sourceVersionHash: string, title?: string, converterProfile?: Record<string, unknown> | null, converterVersion?: string}} source
+ * @param {{provider: string, mapId: string, sourceVersionHash: string, title?: string, converterProfile?: Record<string, unknown> | null, converterVersion?: string, chartsOnly?: boolean}} source
+ *   chartsOnly uses native cached-entry intake for BeatSaver reconversion without
+ *   a cover. The caller still supplies its temporary declared-song placeholder.
  * @returns {Promise<{schema: string, version: 1, songFilename: string, audioContentHash: string, packages: Array<{difficulty: string, packageId: string, packageHash: string, package: Record<string, unknown>}>}>}
  */
 export async function convertGeneratedPackage(packageBytes, source) {
   let inspected;
   try {
-    inspected = await inspectBeatSaverArchive(packageBytes);
+    inspected = source.provider === "beatsaver" && source.chartsOnly
+      ? await rebuildSourceFromEntries(Object.entries(unzipSync(packageBytes)).map(([path, bytes]) => ({ path, bytes })))
+      : await inspectBeatSaverArchive(packageBytes);
   } catch (error) {
     throw Object.assign(new Error(`generated package failed intake: ${/** @type {Error} */ (error).message}`), {
       code: /** @type {{code?: string}} */ (error).code === "archive" ? "archive_invalid" : "generation_failed",

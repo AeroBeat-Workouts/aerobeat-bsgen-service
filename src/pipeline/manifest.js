@@ -6,16 +6,15 @@
 // target loudness. Every note is timed against that edited audio.
 //
 // Raw chart archives retain the original source manifest and omit the song.
-// Ordinary BeatSaver delivery now bakes these edits once into final Ogg and sends
-// a delivery-only manifest with the final SHA and zero remaining edits. Keep the
-// raw manifest unchanged for later planning. Private provider contracts still use
-// their existing source-audio assembly path.
+// BeatSaver additionally keeps only generated chart/manifest data, without covers
+// or other media. Private provider stripping and delivery remain unchanged.
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rm } from "node:fs/promises";
 import { join, basename } from "node:path";
+import { unzipSync, zipSync } from "fflate";
 
 const run = promisify(execFile);
 
@@ -32,7 +31,7 @@ export const MANIFEST_VERSION = 1;
  * @typedef {object} AudioManifest
  * @property {string} schema
  * @property {number} version
- * @property {{provider: string, mapId: string, archiveSha256: string | null, entry: string | null}} source
+ * @property {{provider: string, mapId: string, archiveSha256: string | null, entry: string | null, serverDelivered: boolean, sourceVersionHash?: string, sourceDownloadUrl?: string}} source
  *   Where the original audio comes from. For archive providers, `entry` is the song
  *   file inside the provider archive.
  * @property {{kind: "sha256", sha256: string} | {kind: "duration", seconds: number, toleranceSeconds: number}} verify
@@ -104,20 +103,36 @@ export async function probeDuration(path) {
 }
 
 /**
- * Split a generated package into a charts-only zip. The song file is dropped; every
- * other entry is kept flat at the archive root, which is what intake requires.
+ * Split a generated package into a charts-only zip. By default only the declared
+ * song is dropped. BeatSaver stripMedia retains .dat/.json chart/manifest data only.
  *
  * @param {string} packagePath
  * @param {string} workDir
  * @param {(songFilename: string) => Promise<Record<string, string>>} [extraFiles]
  *   Files to add at the root, computed once the song name is known.
+ * @param {{stripMedia?: boolean}} [options] BeatSaver keeps only .dat/.json data;
+ *   generated Info/difficulty bytes are preserved, not inferred or rewritten.
  * @returns {Promise<{chartsZip: Uint8Array, songFilename: string, entries: string[]}>}
  */
-export async function stripSong(packagePath, workDir, extraFiles) {
+export async function stripSong(packagePath, workDir, extraFiles, { stripMedia = false } = {}) {
   const { info } = await readInfo(packagePath);
   const songFilename = declaredSongFilename(info);
   if (!songFilename) {
     throw Object.assign(new Error("generated package declares no song file"), { code: "generation_failed" });
+  }
+  if (stripMedia) {
+    const data = unzipSync(new Uint8Array(await readFile(packagePath)));
+    // Keep all chart data, including unrecognized generated difficulty names.
+    // Do not use a media-extension denylist: previews/other media must not leak.
+    for (const name of Object.keys(data)) {
+      if (name === songFilename || !/\.(dat|json)$/i.test(name)) delete data[name];
+    }
+    if (extraFiles) {
+      for (const [name, text] of Object.entries(await extraFiles(songFilename))) {
+        data[name] = new TextEncoder().encode(text);
+      }
+    }
+    return { chartsZip: zipSync(data), songFilename, entries: Object.keys(data).sort() };
   }
   const dir = join(workDir, "charts-split");
   await rm(dir, { recursive: true, force: true });
@@ -142,6 +157,8 @@ export async function stripSong(packagePath, workDir, extraFiles) {
  * @param {{provider: string, mapId: string}} input.ref
  * @param {string | null} input.archiveSha256
  * @param {string | null} input.sourceEntry
+ * @param {string} [input.sourceVersionHash] Verified Published BeatSaver version.
+ * @param {string} [input.sourceDownloadUrl] That version's metadata downloadURL.
  * @param {string} input.sourceAudioPath  The exact file bsgen was given.
  * @param {string} input.songFilename
  * @param {AudioEdits} input.edits
@@ -149,17 +166,24 @@ export async function stripSong(packagePath, workDir, extraFiles) {
  * @param {boolean} [input.serverDelivered]  True when the service sends the audio.
  * @returns {Promise<AudioManifest>}
  */
-export async function buildManifest({ ref, archiveSha256, sourceEntry, sourceAudioPath, songFilename, edits, exactAudio, serverDelivered = false }) {
+export async function buildManifest({ ref, archiveSha256, sourceEntry, sourceVersionHash, sourceDownloadUrl, sourceAudioPath, songFilename, edits, exactAudio, serverDelivered = false }) {
   const audioBytes = new Uint8Array(await readFile(sourceAudioPath));
   const seconds = await probeDuration(sourceAudioPath);
   // Every provider now hands the client byte-identical audio: BeatSaver and uploads by
   // nature, YouTube because the service sends the exact file it used. So an exact hash
   // works. Duration is kept only for a future on-device extractor (`exact: false`).
-  const exact = exactAudio ?? true;
+  const beatsaver = ref.provider === "beatsaver";
+  const exact = beatsaver || (exactAudio ?? true);
   return {
     schema: MANIFEST_SCHEMA,
     version: MANIFEST_VERSION,
-    source: { provider: ref.provider, mapId: ref.mapId, archiveSha256, entry: sourceEntry ? basename(sourceEntry) : null, serverDelivered },
+    source: {
+      provider: ref.provider, mapId: ref.mapId, archiveSha256,
+      entry: sourceEntry ? (beatsaver ? sourceEntry : basename(sourceEntry)) : null,
+      serverDelivered: beatsaver ? false : serverDelivered,
+      ...(beatsaver && sourceVersionHash !== undefined ? { sourceVersionHash } : {}),
+      ...(beatsaver && sourceDownloadUrl !== undefined ? { sourceDownloadUrl } : {}),
+    },
     verify: exact || seconds === null
       ? { kind: "sha256", sha256: sha256(audioBytes) }
       : { kind: "duration", seconds, toleranceSeconds: 0.25 },
