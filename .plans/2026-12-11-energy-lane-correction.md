@@ -12,9 +12,23 @@ C4 relayed Derrick's real90-degree Flow workout findings on December11,2026. He 
 
 ## Current state and diagnosis
 
-This is a new observed playtest regression, not accepted by the old v1 source result. Ordinary worker8fc is locating the existing rulebook, actual generation and any quarter-turn clamp, and the smallest genuine Daily regeneration path. No lane code has been changed yet. Renderer source versus generated chart behavior is not yet established; do not guess.
+This follows a new playtest and a clarified cue requirement. Read-only8fc source diagnosis is complete. Parent's actual CPU baseline on all four real December11 analyzed originals produced8 selected packets/40 valid charts with unchanged originals/audio. Every final cue still had only2 notes on its final beat. BAD APPLE!!360 used only90/180/270/0; other baseline routes already contained some intermediate headings. Do not claim every current route is cardinal-only.
 
-The shortened C19 address supplied by C4 was rejected by native messaging. Resolve the exact existing address before coordination; do not invent an owner or create a peer.
+C19's resolved address is pico/session-c19cd218-3f85-4a64-bfcb-ac617b1fc6bc. C19 and8fc inspected exact-yaw consumers without finding a90-degree snap. Root retains no actual human workout packet/profile/preset, so its old packet versus renderer attribution is unknown. C19 is not making a speculative renderer patch. Root's separate first-difficulty and playlist-stop bugs are outside this lane slice.
+
+### Diagnostic record before implementation
+
+- **Observed failure:** Derrick saw only12/3/9 and four repeated doubles. Independently reproduced producer cue shape2notes on each of4beats; actual all4Daily baseline includes a cardinal-only BAD APPLE!!360 route. Baseline artifacts: `/tmp/aerobeat-lanes-w4hsi-20261211/baseline/`.
+- **Expectation:** energy-driven30-degree grid with actual intermediate bearings; retain permitted60/90 larger jumps and final12. One final same-beat4-note swing, not four repeats.
+- **Execution path:** normal CPU converter → selected musical baker → readRulebookMoments → bakeRulebookLanes → native edits/hash/annotations → public runtime → exact-yaw consumer. No frontend-generated choreography.
+- **Most likely cause:** the cue producer literally requires four increasing beats and emits8notes, matching the old README but not the new clarification. For route bias, all3 authored pre-drop opportunities clone kind=drop and the drop's energy; jump() therefore forces90 even24/16seconds before the drop. Genuine analysis has calmer bins there. This is a demonstrated producer bias, not a proven renderer defect.
+- **Alternatives:** actual old client may have consumed an older cached/cardinal packet; attribution remains unknown without that missing packet. The inactive legacy cardinal mapper has no active caller and is not the current baker. Current consumers do not show90 quantization.
+- **Prior work:** v1 intentionally followed the former four-SWING wording and source checks locked8notes/4beats. Those checks must change, not be treated as acceptance of the new four-NOTE requirement. No failed repair loop or speculative renderer fix has been attempted.
+- **Unknowns at diagnosis:** exact human run packet was unavailable and corrected real routes/public-runtime cues had not run. The built checks below now cover those generated artifacts; the old human packet and installed video remain unavailable.
+- **Minimal reproduction:** run normal selected Flow90/360 baking on retained genuine analyzed BAD APPLE!! and inspect native headings/final cue counts. The all4Daily baseline also establishes40chart controls, not a parallel simulated policy.
+- **Discriminating check/fix:** sample each early buildup's actual local RMS instead of treating all3 as the drop; retain a large final drop lead. Compare actual real routes before/after. Replace the old helper with one directed4-note same-beat swing at the existing final cue beat; use the existing full-presentation edit window, validation and rehashing. Keep its existing applicability to Flow turns instead of inventing a new small/large threshold.
+
+The focused producer pass is implemented. Flow now emits one four-note same-beat swing. Early buildup reads its own song-energy bin; the final drop lead retains90 degrees. Selected preset1.2.3 invalidates only derived selected outputs. Canonical README wording and focused checks changed with it. No authoring schema or base converter/model identity changed. Source/native checks are not an installed-video claim.
 
 ## Execution
 
@@ -29,6 +43,15 @@ The shortened C19 address supplied by C4 was rejected by native messaging. Resol
 
 Preserve held backend f3/ZIP741/2048MB and Root's live client/index/SDK while its hold remains. The optional raw guard is not a reason to deploy. No paid model/GPU, worker publication, cache-wide migration, historical chart rewrite, unrelated API/schema work or unsolicited UI addition. Prepare an isolated source/artifact handoff if necessary; C4/Root own intake timing.
 
-The native acceptance tracker in owning Backend2 session is the live matrix. Add separate source, genuine native/public-runtime and installed/video rows once the executable surface is known. Plans do not duplicate that matrix. No new visual design is proposed; real visible lane behavior/video is still required. Existing approved UI fidelity is unchanged.
+The native acceptance tracker in owning Backend2 session is the live matrix. Required row keys are `lane-rulebook-source`, `lane-90-native-built`, `lane-360-native-built`, `lane-90-root-video` and `lane-360-root-video`. Plans do not duplicate that matrix. No new visual design is proposed; real visible lane behavior/video is still required. Existing approved UI fidelity is unchanged.
 
-Next: collect8fc findings, inspect the cited source/rulebook, resolve C19 address, and attempt the smallest reproducing real chart before choosing the fix. Calibration cleanup2nwc5 is complete and does not need more writes.
+## Actual checks and handoff
+
+- Both normal producer runs completed: four genuine December11 Daily songs,90/360, five difficulties each. Corrected outputs are `/tmp/aerobeat-lanes-w4hsi-20261211/corrected/`; baseline is beside it. Existing native validation/bindings pass, recovered raw bytes and original audio/analysis stay unchanged, and no model or cloud mutation occurred.
+- All eight corrected routes contain intermediate headings and finish at12. Primo Victoria90 reaches hours1,2,10 and11. BAD APPLE!!360 changes from cardinal-only90/180/270/0 to90/120/210/300/0. The normal producer, not a separate angle simulator, made these routes.
+- Actual packaged SDK e9f5500/package6a9fbb12 and Root's normal in-memory preparation consumed all40 baseline and all40 corrected XR streams. Exact native events and lane annotation values survive. All360 corrected final cues are4notes on1beat with2perhand; baseline final beats had2notes. Actual accepted public source archives/audio were verified and used, never placeholders. Audio playback and browser rendering were not exercised. Drivers and both runtime summaries are beside the artifacts.
+- Isolated lane/API-cache suites pass36/36. All13 normal baker cases pass in the normal full runner. That full runner is NOT green:562pass/5known inherited referral failures, exactly the prior baseline recorded in the Flow-chain plan. Complete output: `/tmp/aerobeat-w4hsi-full-suite.log`. The misleading combined node-test invocation auto-started that full runner and exited1; the proper direct runner and isolated checks now make the result explicit.
+- The lane helper test no longer imports the optional raw guard. Its actual two adjacent directed cells are checked directly, so the lane leaf can be integrated without that undeployed feature. Existing full-presentation and hash checks remain.
+- Fresh independent reviewer07042c15 reports GO for source/native and actual packaged SDK handoff, no actionable in-scope defect. It independently checked all8routes/40charts/360corrected cues, both runtime summaries, source changes and suite limits. Report: `/tmp/aerobeat-lanes-w4hsi-20261211/REVIEW.md`. This is not installed or visual acceptance.
+
+Next: commit/push the coherent lane leaf and hand off genuine corrected packets/audio to C4/Root467 for exact-build faux-VR90/360 video after its P0 work. Integrate the lane leaf only; do not deploy this branch's optional raw-guard ancestor. Held backend tuple remains unchanged. Calibration cleanup2nwc5 is complete and needs no more reads or writes.

@@ -2,7 +2,7 @@
 // Bounded normal big-turn preparation. The public musical planner still chooses
 // candidates/grid times; these helpers only fit/edit the approved preparation.
 import { createAuthoredBeatToTimelineMs } from '@aerobeat/web-contracts/authored-timing';
-import { canonicalHookTemplates, createFlowTurnPairs, createBoxingTurnHook } from '../prototype/turn-gestures.js';
+import { canonicalHookTemplates, createFlowTurnSwing, createBoxingTurnHook } from '../prototype/turn-gestures.js';
 import { applySelectedMusicalEdits } from './selected-musical-edits.js';
 
 const ordinary = beat => ['note', 'arc', 'burst'].includes(beat.type) || /^(straight|hook|uppercut)_(left|right)$/.test(beat.type);
@@ -66,9 +66,8 @@ export async function fitSelectedBigTurnWindows(bundle, selection, configuration
         if (chart.mode !== mode) continue;
         let notes;
         if (mode === 'flow') {
-          const beats = Array.from({ length: 4 }, (_, index) => lastBeat - (3 - index) * 2);
-          if (beats[0] < 0) return null;
-          notes = createFlowTurnPairs({ direction, beats });
+          if (lastBeat < 0) return null;
+          notes = createFlowTurnSwing({ direction, beat: lastBeat });
         } else notes = [createBoxingTurnHook(hooks[packageIndex], { direction, beat: lastBeat,
           eventId: `selected-turn:${chartIndex}:${ordinal}:${direction}`, sourceEventIds: [`selected-turn:${ordinal}:${cut.sourceCandidateKind}`] })];
         for (const beat of notes) {
