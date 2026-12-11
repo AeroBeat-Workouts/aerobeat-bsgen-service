@@ -1,46 +1,67 @@
-# Repair searched BeatSaver conversion loading
+# Investigate searched BeatSaver conversion loading
 
-Status: IN PROGRESS; C4 assigned December10,19:08ET after Derrick's failed webcam workout.
-Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
-Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8.
-Parent Bead: aerobeat-web-assembly-paobm. Source-contract helper: aerobeat-web-assembly-yvmj4.
-Repo: paired-014-recordings-service; AWS adapter in paired-014-recordings-aws. Preserve current branch target review/paired-014-recordings and unrelated work.
-ui_fidelity: not_applicable (backend); Integration467 owns actual menu flow and its existing E2E runner.
+Status: Backend diagnosis and installed ready-song API check complete. Exact user incident and corrected client flow remain open with C4/Integration467. This is not whole-P0 completion.
 
-## Current decision and next check
+Owner: Backend2, session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
+Coordinator: pico/session-43415b9f-d800-4133-977e-393b093a76a8.
+Client integration: pico/session-4672642e-3b18-4eaa-b364-1df9269fb221.
+Parent Bead: aerobeat-web-assembly-paobm (in progress). Read-only helper: aerobeat-web-assembly-yvmj4 (closed by its actual owner).
+Owning repos: paired-014-recordings-service and paired-014-recordings-aws. Push target: review/paired-014-recordings.
+ui_fidelity: not_applicable (backend API). Integration owns the genuine menu flow and screenshots.
 
-Diagnose existing failed work before changing code or launching another model run. Correlate the map/job/timestamp with live queue records, worker state/logs and API behavior. The prior cached b769 audio acceptance does not cover cold searched conversion. No exact song/map/job is known yet.
+## Decision and next action
 
-Observed user sequence: webcam Search "Linkin Park" > select BeatSaver song > playlist preview > Expert > Workout. Loading lasts minutes, then "Couldn't load the next song". Server timeout/producer failure versus client identity/difficulty/poll mismatch are hypotheses, not findings.
+No backend product-code fix is justified by the current evidence. An existing Linkin Park conversion succeeded after about nine minutes. Its worker did not start within the client's two-minute foreground budget. The client must not call a still-running server job a song-loading failure.
 
-Current installed API remains khW/3d414da1 (the previous accepted final-audio release). Source tracked state is clean except intentional service test dependencies/private evidence. Recent API logs have normal request reports; no correlated failing invocation identified. Worker conversion is EC2 via the existing launcher, not the unrelated recording Batch group.
+C4 approved preserving the 120-second foreground budget while showing truthful pending state, cancellation of waiting, and later re-entry. Integration467 owns that implementation and Search > Select > Preview > Workout > Play proof. Stopping the client wait does not cancel the server job. Cold generation time and activation of an already-ready song are separate measurements.
+
+C4 is requesting the user's exact song/time. Map5E is a matching candidate, NOT confirmed as Derrick's request. Resume at that correlation or Integration's actual E2E result. If the exact map differs, inspect its existing job and records before any new model submission. Do not duplicate the other actor's current4dab0 conversion.
 
 ## Tasks
 
-1. IN PROGRESS — Correlate actual failure and preserve a concise diagnostic record. Parent reads live API/queue/worker/cache. Read-only helper traces uppercase IDs, ordinary selector omission, POST/job polling and wake conditions. Do not guess from historical unzip or redirect defects.
-2. PENDING — Reproduce and implement the smallest demonstrated owning backend fix. Preserve identity, admission, raw timing, source/audio contracts and existing safety gates. Add focused regression coverage in the existing suite.
-3. PENDING — Validate the real built backend boundary, then support Integration467's genuine Search > Select > Preview > Workout > Play regression. Separate source/built/installed evidence; no headset claims. Coordinate exact map, auth, recipe, difficulty and job Location.
-4. PENDING — Update affected docs, native acceptance, Beads and this plan; commit/push explicit owned changes and verify remote state; report exact outcome/gaps to C4.
-
-## Scope and gates
-
-Use existing logs/stores/tools and current paired loader. No new proof framework or speculative hardening. No changes to paid compute/model submissions, worker/launch template/config/IAM/bucket or public deployment without the existing approval boundary being satisfied. No live conversion retries just to obtain an ID while existing failures can be inspected. Source tests alone are not release acceptance. C4 owns release/test-environment assignment.
-
-Native goal requested from C4 for this new assignment; the previous audio goal is complete and must not be silently reopened. Timer schedule-49 is armed hourly. The native tracker will receive only affected required rows once the failure and executable acceptance are identified; historical rows remain intact.
-
-## References
-
-- C4 assignment and Integration467 contract handoff at19:08–19:12ET.
-- Previous final-audio plan: .plans/2026-12-10-server-final-audio.md (completed; not evidence of the new searched flow).
-- Existing source: src/api/handler.js, src/pipeline/generate.js, AWS src/index.js, src/launcher.js and worker bootstrap.
+1. DONE — Inspect existing API/queue/worker/cache evidence and trace the ordinary Expert contract. Candidate5E completed successfully; no correlated producer exception. Exact incident identity remains a C4 dependency.
+2. DONE — Exercise the actual ready-song backend boundary. No backend source patch, deployment or new model run was necessary. Preserve the separate source findings below rather than changing identity or worker policy speculatively.
+3. IN PROGRESS — Support Integration's approved pending/cancel/re-entry change and genuine menu regression. Full client/physical performance acceptance is NOT supplied by the API check.
+4. IN PROGRESS — Checkpoint README, diagnosis, native acceptance and Beads; push/read back intended documentation only. Keep parent open until C4 disposes the incident/integration dependency.
 
 ## Diagnostic record
 
-Problem: searched Expert workout fails after server-loading wait.
-Observed symptom: user-facing "Couldn't load the next song"; exact map/job/time unknown.
-Root cause: UNKNOWN; inspection underway.
-Evidence: live API is prior khW release, no new conversion initiated by these lanes; actual queue/worker evidence being correlated.
-Failed approaches: none for this incident. Historical missing-unzip/302 findings are not assumed to apply.
-Corrective action: pending demonstrated cause.
-Verification test: exact failed tuple plus existing backend regression and genuine menu Search-to-Play flow.
-Remaining uncertainty: exact song, recipe, difficulty, request/error/state, worker outcome and elapsed conversion/poll behavior.
+Problem: webcam Search "Linkin Park" > select BeatSaver song > preview > Expert > Workout waits minutes, then reports "Couldn't load the next song".
+
+Observed candidate: map5E, "Linkin Park - What I've Done", originally Standard/Expert. Guest job dc07efbf-17e2-457f-acb6-f0d238f07811 is DONE, attempts1, lastError null. Ordinary recipe is seed42, stars2–6, Flow+Boxing, null musical analysis. All generated difficulties, including Expert, exist. No selected-v1 selector is required for this ordinary recipe.
+
+### Actual timeline (UTC, December10)
+
+-23:26:30.460: job enqueued.
+-23:26:35: EC2 i-0e109b160fb6acba0 launched with existing template64.
+-23:28:50–23:29:18: console bounds the worker-service start. That is approximately139–168 seconds after enqueue, already beyond the client's120 seconds. Boot/setup and source overlay occur before this start.
+-23:35:32: immutable raw chart archive published; actual S3 head recorded64,504 bytes.
+-23:35:35.054: converted catalog record created. Total544.594 seconds. Worker fetch/model/gate/publish phase is bounded at approximately377–405 seconds; individual GPU stages are not observable from the retained boot console.
+
+Current runtime worker file logs were unavailable through existing routes: no SSM-managed instance entry; SSH port22 timed out. No security-group, key, IAM, service or workload change was made to gain access. The terminated candidate worker's console remains sufficient to establish startup exceeded the client budget. Historical Dec7 cold guest proof also took587,816ms; it is corroborating old evidence, not a current-build re-attestation.
+
+Cause supported for this candidate: the client budget ends before a healthy conversion completes. This is not a demonstrated producer failure, difficulty mismatch, missing Expert package, or casing mismatch. The exact user's cause remains unconfirmed pending song/time.
+
+### Actual installed ready-song result
+
+Normal UUID GET returned200/done with chartKey and package SHA. It took19.134s while the already-installed lazy path prepared final audio. The next ordinary package GET returned200 in1.464s. All five real authored packages and hashes validate. Expert contains real Flow and Boxing charts. Final audio is server-delivered with zero remaining edits; normal JSON signing then a separate no-bearer S3 GET returned200 and3,858,894 Ogg bytes. Full SHA matches manifest/native bindings: ce591532c3faec109ad351c5d7922792f257b026d21eeb9af6b0221ff28e7cae.
+
+Chart key remains0fd0bfeb58b37c6c4bf427a85abdf5bb0b24254c6959d240b649c5fbb871d7e0. Installed lazy finalization changed only the normal delivery package hash to ce8deee58117c1d2734102d25e22e05754498e545db19f54e6a9ab2108b9a6e2. No model submission was made. This proves API readiness, not client playback or the exact incident.
+
+A private checker initially treated curl-preserved gzip as plain JSON and failed. It was corrected to decode the actual wire gzip; final real native/audio validation exited0. A later offline assertion incorrectly compared HTTP-compressed bytes with the stored-artifact SHA. Source explains the difference: storage uses gzip level9; fetchPackage decodes it; Lambda can recompress at its default level. Reconstructing the documented stored encoding exactly matches the job SHA; actual Expert Flow and Boxing chart selection also passes. Both were checker assumptions, not product defects.
+
+Evidence in paired-014-recordings-aws/.tmp: rc-5E-request.json; rc-5E-package.json (gzip wire bytes despite suffix); rc-5E-ready.mjs; rc-5E-ready-proof.json; rc-5E-worker-console.txt; rc-conversion-api.json. Signed URLs/tokens were not persisted. Historical corroboration: .tmp/guest-flow/cold-result.json.
+
+## Separate findings and disposition
+
+- t6ntf, P2: BeatSaver map-ID casing splits cache/generation identity. History/tombstones lowercase, provider and generation identity do not. Normal cross-entry requests can duplicate expensive work. Same-case package/audio/POST remain consistent; UUID polling is unaffected. Actual lowercase5e has no catalog or queue entry, so this was not duplicate cached work for candidate5E. Fix separately with deliberate compatibility handling; do not blindly invalidate accepted legacy keys.
+-1hdax, P2: conditional expired-lease recovery hole if the only foreground worker exits. GET does not wake; POST joins leased work; launcher counts queued only. Not observed in successful5E. Recommended bounded follow-up using the existing lease/launcher seam, not an incident redesign.
+- wf98q, P3: future AMI containing zip but no unzip skips the bootstrap install. Current conversion succeeded, so safe to defer to the next approved AMI preparation.
+
+## Acceptance and preserved boundaries
+
+Backend2 native tracker owns row search-expert-ready-contract. It is installed PASS for the existing candidate's actual job/package/native Expert/final audio. Historical required rows and the previous three server-final-audio rows remain intact; no unrelated scope was re-attested. This plan is not a duplicate live matrix.
+
+API remains Lambda khW+fuWeolWExNmcrUhlZuQgjXjiqsckv6YkskIlL18=/revision3d414da1, runtime service5eba6da/AWSf3fa935. Worker artifact, generator/converter, template64, configuration, bucket/CORS, auth/admission and private contracts are unchanged. New tracked edits are documentation only. Existing private .tmp/dependencies stay untracked; assembly's unrelated Git work is untouched.
+
+Plan checkpoint9e1f5b7 was pushed before any consequential source edit (none followed). Parent native goal still refers to the prior completed audio task; a new assigned-lane goal was requested from C4, not manufactured from peer authority. Hourly timer schedule-49 remains armed while integration is pending. All finished diagnostic jobs and the helper result have been collected; no background server or paid worker was started by this lane.

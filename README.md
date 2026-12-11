@@ -32,6 +32,30 @@ deployed-product acceptance; installed status lives in Backend2's native
 tracker rows `server-final-audio-ordinary`, `server-final-audio-selected` and
 `server-final-audio-lazy-cache`. See `.plans/2026-12-10-server-final-audio.md`.
 
+## Cold searched-song conversion
+
+A cache miss can take several minutes, including starting the GPU worker. A `202`
+from `POST /v1/picks` supplies the existing request `Location`. Poll that exact
+location: `queued` and `leased` mean work is pending, not failed. A completed
+request supplies `chartKey` and `packageSha256`. That SHA identifies the stored
+gzip artifact, not necessarily a recompressed HTTP response. The ordinary package
+contains the full difficulty ladder, including Expert. Ordinary Flow/Boxing with lane changes
+and knees off does not require a selected-profile selector.
+
+The client's 120-second foreground wait is not a server generation deadline.
+Stopping the workout wait does not cancel the server job. Keep pending distinct
+from failure and allow later re-entry without blindly submitting another job.
+Ready-song activation is separate from the initial GPU conversion. The first
+ready read can also prepare final audio through the installed lazy path.
+Preserve map-ID casing across requests for now: uppercase and lowercase IDs can
+have separate cache identities. Compatibility repair is tracked separately.
+
+The December 10 investigation verified an existing Linkin Park/5E conversion that
+finished successfully after 9m5s, then served valid Expert charts and final Ogg.
+It is a candidate, not confirmation of the user's exact failed song. Integration
+owns the pending-state UI fix and full Search-to-Play proof. No new backend release
+or model run was needed. See `.plans/2026-12-10-search-conversion-failure.md`.
+
 ## Private recording-analysis compute admission (source candidate)
 
 `createRecordingAnalysisAdmission` in `src/domain/recording-analysis-admission.js`
