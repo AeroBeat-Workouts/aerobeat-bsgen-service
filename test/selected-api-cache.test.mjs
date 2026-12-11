@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {normalizeSelectedMusicalProfile} from '../src/domain/selected-musical-profile.js';
-import {normalizeRecipe,generatorFingerprint,recipeConverterFingerprint} from '../src/domain/identity.js';
+import {normalizeRecipe,generatorFingerprint,recipeConverterFingerprint,legacyBsIntermediateKey,chartKey} from '../src/domain/identity.js';
 import {createPipeline} from '../src/pipeline/generate.js';
 import {createApi} from '../src/api/handler.js';
 import {createLocalBlobStore} from '../src/local/blob-store.js';
@@ -91,6 +91,125 @@ test('explicit short Mixed availability reaches ready API and never leaks into a
   const off={...mixed,mode:'flow'};const normal=await h.api.handle(h.request(off));assert.equal(normal.status,200);assert.equal(Object.hasOwn(normal.body,'modeSwitchesAvailable'),false);assert.equal(Object.hasOwn(normal.body,'kneeStrikesAvailable'),false);assert.equal(Object.hasOwn(normal.body,'message'),false);assert.deepEqual([h.calls.analyze,h.calls.model],[1,1]);
  }finally{await h.close();}
 });
+function currentDefault(h) {
+  return createPipeline({...h.deps,versions:{stable:{version:base.bsgenVersion,weightsHash:base.weightsHash},preview:null,legacy:null}});
+}
+async function backgroundBase(h,mapId='A014') {
+  const recipe=normalizeRecipe({...base,stars:undefined,musicalAnalysisVersion:'1.0.0'});
+  const intermediate=legacyBsIntermediateKey(recipe,{...ref,mapId},'b'.repeat(64));
+  const key=chartKey(intermediate,recipeConverterFingerprint(h.deps.converter,recipe));
+  const item=await h.queue.enqueue({intermediateKey:intermediate,...ref,mapId,inputDigest:'b'.repeat(64),priority:0,payload:{recipe,chartKey:key,purpose:'backfill'}});
+  return {recipe,intermediate,key,item};
+}
+test('Phase2A ordinary default promotes an analyzed legacy-case background job instead of queuing a second generation',async()=>{
+  const h=await harness();try{
+    const work=await backgroundBase(h),pipeline=currentDefault(h);
+    const reply=await pipeline.submit(ref,{}, {priority:1});assert.equal(reply.jobId,work.item.id);assert.equal(reply.chartKey,work.key);assert.equal(reply.fresh,false);
+    const stored=await h.queue.get(reply.jobId);assert.equal(stored.priority,1);assert.equal(stored.mapId,'A014');assert.equal((await h.queue.list()).length,1);
+    assert.equal(await h.queue.claim({provider:'beatsaver',purpose:'backfill',minPriority:0,maxPriority:0}),null);
+    const lease=await h.queue.claim({minPriority:1,leaseMs:60000});
+    const selected=await pipeline.submit(ref,{musicalVariants:A},{priority:2});assert.equal(selected.state,'leased');assert.equal(selected.jobId,lease.id);
+    assert.equal(selected.chartKey,chartKey(work.intermediate,recipeConverterFingerprint(h.deps.converter,normalizeRecipe({...work.recipe,musicalVariants:A}))));
+    assert.equal((await h.queue.get(lease.id)).leaseId,lease.leaseId);assert.equal((await h.queue.get(lease.id)).priority,1);assert.equal(h.calls.model,0);
+  }finally{await h.close();}
+});
+test('Phase2A actual API joins a valid Spark lease without enqueue, launcher wake or lease/priority theft',async()=>{
+  const h=await harness();try{
+    const work=await backgroundBase(h),pipeline=currentDefault(h),lease=await h.queue.claim({provider:'beatsaver',purpose:'backfill',minPriority:0,maxPriority:0,leaseMs:60000});
+    h.queue.enqueue=async()=>{throw Error('leased base must be joined, not enqueued');};let launch=0;
+    const api=createApi({pipeline,options:{inline:false},resolveIdentity:async()=>({subject:'fixture-athlete',tier:'paid',verified:true}),onQueued:async()=>{launch++;}});
+    for(const recipe of [{},{musicalVariants:A}]){
+      const reply=await api.handle({method:'POST',path:'/v1/requests',headers:{authorization:'Bearer paid'},body:{...ref,recipe}});assert.equal(reply.status,202);assert.equal(reply.body.state,'leased');assert.equal(reply.body.jobId,work.item.id);
+    }
+    const after=await h.queue.get(lease.id);assert.equal(after.leaseId,lease.leaseId);assert.equal(after.priority,0);assert.equal(launch,0);assert.equal(h.calls.model,0);
+  }finally{await h.close();}
+});
+test('Phase2A inline processing honors the joined analyzed job recipe and actual legacy key',async()=>{
+  const h=await harness();try{
+    const work=await backgroundBase(h),pipeline=currentDefault(h),done=await pipeline.generate(ref,{});
+    assert.equal(done.record.intermediateKey,work.intermediate);assert.equal(done.record.chartKey,work.key);assert.equal(done.record.recipe.musicalAnalysisVersion,'1.0.0');assert.equal(done.record.generatorFingerprint,generatorFingerprint(work.recipe));
+    assert.deepEqual([h.calls.analyze,h.calls.model,h.calls.bake.length],[1,1,0]);assert.equal((await h.queue.list()).length,1);
+  }finally{await h.close();}
+});
+test('Phase2A legacy base completing during selected probes returns the real derived key without a duplicate enqueue',async()=>{
+  const h=await harness();try{
+    const work=await backgroundBase(h),pipeline=currentDefault(h),find=h.queue.findByKey;let published=false;
+    h.queue.findByKey=async key=>{const item=await find(key);if(!published&&key===work.intermediate&&item?.state==='queued'){published=true;assert.equal((await pipeline.processNext({provider:'beatsaver',purpose:'backfill',minPriority:0,maxPriority:0})).ok,true);return{...item,state:'done'};}return item;};
+    const reply=await pipeline.submit(ref,{musicalVariants:A},{priority:2});assert.equal(reply.state,'done');assert.equal(reply.record.chartKey,chartKey(work.intermediate,recipeConverterFingerprint(h.deps.converter,normalizeRecipe({...work.recipe,musicalVariants:A}))));
+    assert.equal((await h.queue.list()).length,1);assert.equal((await h.queue.get(work.item.id)).state,'done');assert.deepEqual([h.calls.analyze,h.calls.model],[1,1]);
+  }finally{await h.close();}
+});
+
+function upgradedDefault(h) {
+  const pipeline=createPipeline({...h.deps,versions:{stable:{version:'1.5.4',weightsHash:'c'.repeat(64)},preview:null,legacy:{version:base.bsgenVersion,weightsHash:base.weightsHash}}});
+  const calls={enqueue:0,launcher:0},enqueue=h.queue.enqueue;
+  h.queue.enqueue=(...args)=>{calls.enqueue++;return enqueue(...args);};
+  const api=createApi({pipeline,options:{inline:false},resolveIdentity:async()=>({subject:'fixture-athlete',tier:'paid',verified:true}),onQueued:async()=>{calls.launcher++;}});
+  const request=(recipe={},mapId=ref.mapId)=>({method:'POST',path:'/v1/requests',headers:{authorization:'Bearer paid'},body:{provider:'beatsaver',mapId,recipe}});
+  return {pipeline,api,calls,request};
+}
+const ordinaryBase={...base,stars:undefined,musicalAnalysisVersion:'1.0.0'};
+
+test('Phase2A actual API ordinary default reuses analyzed legacy-case ready chart across producer bump; zero enqueue/launcher',async()=>{
+  const h=await harness();try{
+    const seeded=(await h.pipeline.generate({...ref,mapId:'A014'},ordinaryBase)).record;
+    const intermediate=legacyBsIntermediateKey(normalizeRecipe(seeded.recipe),{...ref,mapId:'A014'},seeded.inputDigest);
+    const legacy={...seeded,chartKey:chartKey(intermediate,seeded.converterFingerprint),intermediateKey:intermediate};
+    await h.catalog.putChart(legacy);await h.catalog.deleteChart(seeded.chartKey);
+    const bytes=await h.pipeline.fetchPackage(legacy),next=upgradedDefault(h);
+    for(const mapId of ['a014','A014']){
+      const reply=await next.api.handle(next.request({},mapId));assert.equal(reply.status,200);assert.equal(reply.body.chartKey,legacy.chartKey);
+      const hit=await next.pipeline.lookup({...ref,mapId},{});assert.equal(hit.hit,true);assert.equal(hit.record.bsgenVersion,'1.5.3');assert.deepEqual(hit.record.recipe,legacy.recipe);assert.equal(hit.record.packageSha256,legacy.packageSha256);
+      assert.deepEqual(await next.pipeline.fetchPackage(hit.record),bytes);
+    }
+    assert.deepEqual(next.calls,{enqueue:0,launcher:0});assert.deepEqual([h.calls.analyze,h.calls.model,h.calls.bake.length],[1,1,0]);
+  }finally{await h.close();}
+});
+
+test('Phase2A explicit producer pin and changed source/recipe stay strict instead of arbitrary ready fallback',async()=>{
+  const h=await harness();try{
+    await h.pipeline.generate(ref,ordinaryBase);const next=upgradedDefault(h);
+    for(const recipe of [{version:'stable'},{seed:7},{offsetMs:10},{stars:[3]},{modes:['flow']}]) assert.equal((await next.pipeline.lookup(ref,recipe)).hit,false);
+    assert.equal((await next.pipeline.lookup(ref,{version:'legacy',musicalAnalysisVersion:'1.0.0'})).hit,true);
+    h.deps.providers.beatsaver.resolve=async r=>({ref:r,archiveDigest:'d'.repeat(64)});
+    assert.equal((await next.pipeline.lookup(ref,{})).hit,false);assert.deepEqual(next.calls,{enqueue:0,launcher:0});assert.equal(h.calls.model,1);
+  }finally{await h.close();}
+});
+
+test('Phase2A selected CPU families reuse the old analyzed ordinary producer and keep its real recipe; no queue/launcher',async()=>{
+  const h=await harness();try{
+    const source=(await h.pipeline.generate(ref,ordinaryBase)).record,next=upgradedDefault(h);
+    for(const selection of [A,B,A]){
+      const reply=await next.api.handle(next.request({musicalVariants:selection}));assert.equal(reply.status,200);
+      const hit=await next.pipeline.lookup(ref,{musicalVariants:selection});assert.equal(hit.hit,true);assert.equal(hit.record.intermediateKey,source.intermediateKey);
+      assert.equal(hit.record.bsgenVersion,'1.5.3');assert.equal(hit.record.recipe.weightsHash,base.weightsHash);assert.deepEqual(hit.record.selectedMusicalProfile,selection);
+    }
+    assert.deepEqual(next.calls,{enqueue:0,launcher:0});assert.deepEqual([h.calls.analyze,h.calls.model,h.calls.bake.length],[1,1,2]);
+    const ordinary=await next.pipeline.lookup(ref,{});assert.equal(ordinary.record.chartKey,source.chartKey);assert.equal(Object.hasOwn(ordinary.record,'selectedMusicalProfile'),false);
+  }finally{await h.close();}
+});
+
+test('Phase2A null-analysis legacy raw cannot silently satisfy selected-v1 after a producer bump',async()=>{
+  const h=await harness();try{
+    await h.pipeline.generate(ref,{...base,stars:undefined});const next=upgradedDefault(h);
+    assert.equal((await next.pipeline.lookup(ref,{musicalVariants:A})).hit,false);
+    const reply=await next.api.handle(next.request({musicalVariants:A}));assert.equal(reply.status,202);assert.deepEqual(next.calls,{enqueue:1,launcher:1});assert.deepEqual([h.calls.analyze,h.calls.model,h.calls.bake.length],[0,1,0]);
+  }finally{await h.close();}
+});
+
+test('Phase2A lookup supplies and conditionally binds verified source association without rewriting native/audio fields or renewing it',async()=>{
+  const h=await harness();try{
+    const source=(await h.pipeline.generate(ref,ordinaryBase)).record,next=upgradedDefault(h);
+    const association={sourceVersionHash:'e'.repeat(40),sourceDownloadUrl:'https://cdn.test/chart.zip',sourceVersionVerifiedAt:'2026-12-10T21:00:00.000Z'};
+    const seen=[];h.deps.providers.beatsaver.resolve=async(r,options)=>{seen.push(options.knownArchives);return{ref:r,archiveDigest:source.inputDigest,...association};};
+    let binds=0;const bind=h.catalog.associateSourceVersion;h.catalog.associateSourceVersion=(...args)=>{binds++;return bind(...args);};
+    const first=await next.pipeline.lookup(ref,{}),second=await next.pipeline.lookup(ref,{});
+    assert.equal(first.hit,true);assert.equal(second.hit,true);assert.equal(binds,1);assert.equal(seen[0][0].sourceVersionHash,undefined);assert.equal(seen[1][0].sourceVersionHash,association.sourceVersionHash);
+    for(const [key,value] of Object.entries(association))assert.equal(second.record[key],value);
+    assert.equal(second.record.packageSha256,source.packageSha256);assert.equal(second.record.audioBlobKey,source.audioBlobKey);assert.deepEqual(next.calls,{enqueue:0,launcher:0});
+  }finally{await h.close();}
+});
+
 test('selected inline path still derives requested final profile after base generation',async()=>{
  const h=await harness();try{const result=await h.pipeline.generate(ref,{...base,musicalVariants:A});assert.deepEqual(result.record.selectedMusicalProfile,A);assert.deepEqual([h.calls.analyze,h.calls.model,h.calls.bake.length],[1,1,1]);assert.deepEqual(JSON.parse(new TextDecoder().decode(await h.pipeline.fetchPackage(result.record))).selectedApiFixtureProfile,A);}finally{await h.close();}
 });

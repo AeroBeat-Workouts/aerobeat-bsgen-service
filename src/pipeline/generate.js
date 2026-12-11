@@ -15,6 +15,7 @@ import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
 import { annotateMusicalVariants } from "./musical-variants.js";
 import { createFinalAudioDelivery } from "./delivered-audio.js";
+import { compatibleCandidates, isProducerPinned, recipeForStoredGeneration } from "../domain/ready-chart.js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { trimPastAudio } from "../domain/chart-sanity.js";
 import { unzipSync, zipSync } from "fflate";
@@ -31,6 +32,7 @@ import { resolveVersion, assertGenerationAllowed } from "../domain/versions.js";
 export const AUDIO_RETENTION_MS = 24 * 60 * 60 * 1000;
 import {
   bsIntermediateKey,
+  legacyBsIntermediateKey,
   chartKey,
   converterFingerprint,
   recipeConverterFingerprint,
@@ -197,6 +199,7 @@ export function createPipeline(deps) {
             provider: ref.provider,
             mapId: ref.mapId,
             inputDigest: meta.archiveDigest,
+            ...sourceFields(meta),
             generatorFingerprint: generatorFingerprint(recipe),
             converterFingerprint: cfp,
             packageBlobKey: packageKey,
@@ -207,7 +210,7 @@ export function createPipeline(deps) {
             createdAt: new Date().toISOString(),
             bsgenVersion: recipe.bsgenVersion,
             // Full recipe, so a stored chart says exactly how it was made.
-            recipe: { bsgenVersion: recipe.bsgenVersion, weightsHash: recipe.weightsHash, stars: recipe.stars, seed: recipe.seed, format: recipe.format, modes: recipe.modes, bpmOverride: recipe.bpmOverride, offsetMs: recipe.offsetMs, musicalAnalysisVersion: recipe.musicalAnalysisVersion ?? null, ...(recipe.musicalVariants ? { musicalVariants: recipe.musicalVariants } : {}) },
+            recipe: { ...recipe },
             converterVersion: converter.converterVersion,
             modes: recipe.modes,
             stars: recipe.stars,
@@ -245,12 +248,13 @@ export function createPipeline(deps) {
    * @param {"cold" | "backfill"} purpose
    */
   async function prepare(rawRef, recipeInput, purpose) {
-    const recipe = normalizeRecipe(applyVersion(recipeInput, purpose));
+    const recipe = safeRecipe(applyVersion(recipeInput, purpose));
     await assertNotTakenDown(earlyRef(rawRef));
     const provider = providerFor(rawRef.provider);
-    const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId });
-    // The provider's normalized ref is the identity: a URL and a bare id for the
-    // same video must be one cache entry, and takedowns must match either form.
+    // Catalog adapters own canonical/legacy map-index reads. These are trusted
+    // archive associations, not a provider version hash mistaken for a zip digest.
+    const candidates = rawRef.provider === "beatsaver" ? await catalog.listByMap(rawRef.provider, rawRef.mapId) : [];
+    const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId }, { knownArchives: candidates });
     const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
     await assertNotTakenDown(ref);
     const intermediate = bsIntermediateKey(recipe, ref, meta.archiveDigest);
@@ -258,38 +262,94 @@ export function createPipeline(deps) {
     const key = chartKey(intermediate, cfp);
     const baseRecipe = isSelected(recipe) ? normalizeRecipe({ ...recipe, musicalVariants: undefined }) : recipe;
     const baseCfp = converterFingerprint(converter), baseKey = chartKey(intermediate, baseCfp);
-    return { recipe, provider, meta, ref, intermediate, cfp, key, baseRecipe, baseCfp, baseKey };
+    return { recipe, provider, meta, ref, rawRef, candidates, pinned: isProducerPinned(recipeInput), intermediate, cfp, key, baseRecipe, baseCfp, baseKey };
   }
 
-  /** @param {Awaited<ReturnType<typeof prepare>>} p */
-  async function cachedOrReconverted(p) {
+  function sourceFields(meta) {
+    const { sourceVersionHash, sourceDownloadUrl, sourceVersionVerifiedAt } = meta;
+    return sourceVersionHash && sourceDownloadUrl && sourceVersionVerifiedAt
+      ? { sourceVersionHash, sourceDownloadUrl, sourceVersionVerifiedAt } : {};
+  }
+
+  async function deliver(record, p) {
+    if (!checkFreshness({ storedDigest: record.inputDigest, currentDigest: p.meta.archiveDigest }).valid) {
+      throw new ServiceError("input_stale", "the map changed since these charts were generated", { mapId: p.ref.mapId, storedDigest: record.inputDigest, currentDigest: p.meta.archiveDigest });
+    }
+    const ready = await finalAudio.ensure(record);
+    const association = sourceFields(p.meta);
+    if (ready.provider !== "beatsaver" || !association.sourceVersionHash || !catalog.associateSourceVersion ||
+        Object.entries(association).every(([key, value]) => ready[key] === value)) return ready;
+    return await catalog.associateSourceVersion(ready.chartKey, { inputDigest: ready.inputDigest, ...association }) ?? ready;
+  }
+
+  /** Exact current hit first, then compatible READY output, then CPU-only raw reuse. */
+  async function cachedOrReconverted(p, { convert = true } = {}) {
     const cached = await catalog.getChart(p.key);
-    if (cached) return { skipped: true, record: await finalAudio.ensure(cached) };
-    // Same generation, different converter: re-run conversion on the stored raw bsgen
-    // charts. CPU only, about a second; never touches the GPU or the song.
+    if (cached) return { skipped: true, record: await deliver(cached, p) };
+    const ready = compatibleCandidates(p.candidates, p, converter)[0];
+    if (ready) return { skipped: true, record: await deliver(ready.record, p) };
+    if (!convert) return null; // GET never creates a converted chart.
     const sibling = (await catalog.listByIntermediate(p.intermediate)).find((r) => r.rawChartsKey);
-    if (sibling) return { skipped: false, reconverted: true, record: isSelected(p.recipe)
+    if (sibling) return { skipped: false, reconverted: true, record: await deliver(isSelected(p.recipe)
       ? await deriveSelected(sibling, p.key, p.cfp, p.recipe)
-      : await reconvert(sibling, p.key, p.cfp, p.recipe) };
+      : await reconvert(sibling, p.key, p.cfp, p.recipe), p) };
+    const reusable = compatibleCandidates(p.candidates, p, converter, { raw: true })[0];
+    if (!reusable) return null;
+    const effective = recipeForStoredGeneration(p.recipe, reusable.recipe);
+    const cfp = recipeConverterFingerprint(converter, effective);
+    const key = chartKey(reusable.record.intermediateKey, cfp);
+    const existing = await catalog.getChart(key);
+    const record = existing ?? (isSelected(effective)
+      ? await deriveSelected(reusable.record, key, cfp, effective)
+      : await reconvert(reusable.record, key, cfp, effective));
+    return { skipped: false, reconverted: !existing, record: await deliver(record, p) };
+  }
+
+  async function findActiveWork(p) {
+    const recipes = [p.baseRecipe];
+    // An ordinary request can wait for the analyzed unattended base instead of
+    // starting a second model run. Explicit producer pins remain exact.
+    if (p.ref.provider === "beatsaver" && !p.pinned && !p.recipe.musicalVariants && p.recipe.musicalAnalysisVersion == null) {
+      recipes.push(normalizeRecipe({ ...p.baseRecipe, musicalAnalysisVersion: "1.0.0" }));
+    }
+    const ids = p.ref.provider === "beatsaver" && /^[0-9a-f]+$/i.test(p.ref.mapId)
+      ? [...new Set([p.ref.mapId, p.rawRef.mapId, p.ref.mapId.toUpperCase()])] : [p.ref.mapId];
+    const keys = new Set([p.intermediate]);
+    for (const recipe of recipes) {
+      keys.add(bsIntermediateKey(recipe, p.ref, p.meta.archiveDigest));
+      for (const mapId of ids) keys.add(legacyBsIntermediateKey(recipe, { ...p.ref, mapId }, p.meta.archiveDigest));
+    }
+    // Bounded exact-key probes only. Never scan the live queue for aliases.
+    for (const key of keys) {
+      const item = await queue.findByKey(key);
+      if (item && ["queued", "leased"].includes(item.state)) return item;
+    }
     return null;
   }
 
   /** @param {Awaited<ReturnType<typeof prepare>>} p @param {number} priority @param {string} purpose */
   function enqueueFor(p, priority, purpose) {
-    const enqueue = () => queue.enqueue({
-      intermediateKey: p.intermediate, provider: p.ref.provider, mapId: p.ref.mapId, inputDigest: p.meta.archiveDigest, priority,
-      payload: { recipe: p.baseRecipe, chartKey: isSelected(p.recipe) ? p.baseKey : p.key, purpose },
-    });
+    const enqueue = async (known = null) => {
+      const live = known ?? await findActiveWork(p);
+      if (live?.state === "leased" || (live && live.priority >= priority)) return { ...live, joinedExisting: true };
+      const item = await queue.enqueue(live ? {
+        intermediateKey: live.intermediateKey, provider: live.provider, mapId: live.mapId, inputDigest: live.inputDigest, priority, payload: live.payload,
+      } : {
+        intermediateKey: p.intermediate, provider: p.ref.provider, mapId: p.ref.mapId, inputDigest: p.meta.archiveDigest, priority,
+        payload: { recipe: p.baseRecipe, chartKey: isSelected(p.recipe) ? p.baseKey : p.key, purpose },
+      });
+      return { ...item, joinedExisting: Boolean(live) };
+    };
     if (!isSelected(p.recipe)) return enqueue();
     const pending = selectedEnqueueTail.then(async () => {
-      const before = await queue.findByKey(p.intermediate);
-      // A live base may complete immediately after this read: join it, never
-      // re-enqueue its now-finished work based on our earlier cache miss.
-      if (before && ["queued", "leased"].includes(before.state)) return { ...before, selectedFresh: false };
+      const before = await findActiveWork(p);
+      if (before) return { ...await enqueue(before), selectedFresh: false };
+      // A completed base published during the first lookup must not be requeued.
+      if (p.ref.provider === "beatsaver") p.candidates = await catalog.listByMap(p.ref.provider, p.rawRef.mapId);
       const ready = await cachedOrReconverted(p);
-      if (ready) return { state: "done", selectedFresh: false };
+      if (ready) return { state: "done", record: ready.record, selectedFresh: false };
       const item = await enqueue();
-      return { ...item, selectedFresh: true };
+      return { ...item, selectedFresh: !item.joinedExisting };
     });
     selectedEnqueueTail = pending.then(() => undefined, () => undefined);
     return pending;
@@ -346,7 +406,7 @@ export function createPipeline(deps) {
     const record = {
       ...inherited, chartKey: key, converterFingerprint: cfp, converterVersion: converter.converterVersion, packageBlobKey: packageKey, manifestBlobKey: packageKey,
       packageSha256: stored.sha256, difficulties: converted.packages.map((p) => p.difficulty), createdAt: new Date().toISOString(),
-      ...(isSelected(requestedRecipe) || isSelected(sibling.recipe) ? { recipe: requestedRecipe, ...selectedMetadata(bundle, requestedRecipe) } : {}),
+      recipe: { ...requestedRecipe }, ...selectedMetadata(bundle, requestedRecipe),
     };
     await catalog.putChart(record);
     return finalAudio.ensure(record, bundle);
@@ -364,7 +424,8 @@ export function createPipeline(deps) {
 
   /** @param {{provider: string, mapId: string}} ref */
   async function assertNotTakenDown(ref) {
-    const stone = takedowns ? await takedowns.get(ref.provider, ref.mapId) : null;
+    const normalized = earlyRef(ref);
+    const stone = takedowns ? await takedowns.get(normalized.provider, normalized.mapId) : null;
     if (stone) throw new ServiceError("taken_down", "this map has been removed", { removedAt: stone.createdAt });
   }
 
@@ -402,34 +463,9 @@ export function createPipeline(deps) {
      * @param {Partial<import("../domain/identity.js").Recipe>} recipeInput
      */
     async lookup(rawRef, recipeInput) {
-      const recipe = safeRecipe(applyVersion(recipeInput, "lookup"));
-      // A tombstone answers 410 before any provider call (the provider may not even exist here).
-      await assertNotTakenDown(earlyRef(rawRef));
-      const provider = providerFor(rawRef.provider);
-      const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId });
-      // The provider's normalized ref is the identity: a URL and a bare id for the
-      // same video must be one cache entry, and takedowns must match either form.
-      const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
-      await assertNotTakenDown(ref);
-
-      const intermediate = bsIntermediateKey(recipe, ref, meta.archiveDigest);
-      const cfp = recipeConverterFingerprint(converter, recipe);
-      const key = chartKey(intermediate, cfp);
-      const record = await catalog.getChart(key); // No chart generation on GET; only lazy audio delivery.
-      if (!record) return { hit: false, reason: "miss" };
-
-      // A stored artifact whose recorded input digest no longer matches the
-      // provider's current archive means the mapper replaced the upload. Report it
-      // rather than serving charts built from bytes that no longer exist.
-      const fresh = checkFreshness({ storedDigest: record.inputDigest, currentDigest: meta.archiveDigest });
-      if (!fresh.valid) {
-        throw new ServiceError("input_stale", "the map changed since these charts were generated", {
-          mapId: ref.mapId,
-          storedDigest: record.inputDigest,
-          currentDigest: meta.archiveDigest,
-        });
-      }
-      return { hit: true, record: await finalAudio.ensure(record) };
+      const p = await prepare(rawRef, recipeInput, "lookup");
+      const hit = await cachedOrReconverted(p, { convert: false });
+      return hit ? { hit: true, record: hit.record } : { hit: false, reason: "miss" };
     },
 
     /**
@@ -445,7 +481,7 @@ export function createPipeline(deps) {
       // Idempotent on the cache key: a duplicate request joins the existing work.
       const item = await enqueueFor(p, options.priority ?? 1, options.purpose ?? "cold");
       if (item.state === "done") {
-        const done = await catalog.getChart(p.key);
+        const done = item.record ?? await catalog.getChart(p.key);
         if (done) return { skipped: true, record: done };
       }
       const leaseMs = options.leaseMs ?? 900_000;
@@ -459,9 +495,14 @@ export function createPipeline(deps) {
         await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), "unexpected claim in single-request path").catch(() => {});
         throw new ServiceError("compute_unavailable", "queue busy; the request is queued");
       }
-      if (!isSelected(p.recipe)) return runClaimed(claimed, { ...p, leaseMs });
-      const base = await runClaimed(claimed, { ...p, recipe: p.baseRecipe, key: p.baseKey, cfp: p.baseCfp, leaseMs });
-      return { skipped: false, record: await deriveSelected(base.record, p.key, p.cfp, p.recipe) };
+      // A joined analyzed/legacy-case job owns its actual generation identity.
+      const workRecipe = claimed.payload?.recipe ?? p.baseRecipe;
+      const workCfp = recipeConverterFingerprint(converter, workRecipe);
+      const workKey = chartKey(claimed.intermediateKey, workCfp);
+      const base = await runClaimed(claimed, { ...p, recipe: workRecipe, intermediate: claimed.intermediateKey, key: workKey, cfp: workCfp, leaseMs });
+      if (!isSelected(p.recipe)) return base;
+      const selectedRecipe = normalizeRecipe({ ...workRecipe, musicalVariants: p.recipe.musicalVariants });
+      return { skipped: false, record: await deriveSelected(base.record, chartKey(claimed.intermediateKey, p.cfp), p.cfp, selectedRecipe) };
     },
 
     /**
@@ -476,15 +517,16 @@ export function createPipeline(deps) {
       const p = await prepare(rawRef, recipeInput, options.purpose ?? "cold");
       const hit = await cachedOrReconverted(p);
       if (hit) return { state: "done", record: hit.record };
-      const before = await queue.findByKey(p.intermediate);
+      const before = await findActiveWork(p);
       const item = await enqueueFor(p, options.priority ?? 1, options.purpose ?? "cold");
       if (item.state === "done") {
-        const done = await catalog.getChart(p.key);
+        const done = item.record ?? await catalog.getChart(p.key);
         if (done) return { state: "done", record: done };
       }
       // fresh: this call created or re-queued the work, rather than joining live work.
-      const fresh = isSelected(p.recipe) ? item.selectedFresh : !before || (before.state !== "queued" && before.state !== "leased");
-      return { state: /** @type {any} */ (item.state), jobId: item.id, chartKey: p.key, fresh };
+      const fresh = isSelected(p.recipe) ? item.selectedFresh : !before && !item.joinedExisting;
+      const pendingKey = isSelected(p.recipe) ? chartKey(item.intermediateKey, p.cfp) : item.payload?.chartKey ?? p.key;
+      return { state: /** @type {any} */ (item.state), jobId: item.id, chartKey: pendingKey, fresh };
     },
 
     /**
@@ -495,7 +537,8 @@ export function createPipeline(deps) {
     async processNext(options = {}) {
       const leaseMs = options.leaseMs ?? 900_000;
       // minPriority lets paid GPUs skip backfill (priority 0), which only home GPUs run.
-      const claimed = await queue.claim({ leaseMs, ...(options.minPriority !== undefined ? { minPriority: options.minPriority } : {}) });
+      const filters = Object.fromEntries(["minPriority", "maxPriority", "provider", "purpose"].filter(k => options[k] !== undefined).map(k => [k, options[k]]));
+      const claimed = await queue.claim({ leaseMs, ...filters });
       if (!claimed) return null;
       const payload = /** @type {any} */ (claimed).payload;
       try {

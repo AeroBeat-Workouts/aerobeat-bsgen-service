@@ -36,6 +36,9 @@
  * @property {string} provider
  * @property {string} mapId
  * @property {string} inputDigest      Digest of the provider archive used.
+ * @property {string} [sourceVersionHash] Published provider version; NOT the archive SHA256.
+ * @property {string} [sourceDownloadUrl]
+ * @property {string} [sourceVersionVerifiedAt] Last full-archive verification, never renewed by a metadata-only hit.
  * @property {string} generatorFingerprint
  * @property {string} converterFingerprint
  * @property {string} packageBlobKey   Charts-only zip with aerobeat-generation.json. No song.
@@ -60,6 +63,7 @@
  * @property {(record: ArtifactRecord) => Promise<void>} putChart
  * @property {(intermediateKey: string) => Promise<ArtifactRecord[]>} listByIntermediate
  * @property {(provider: string, mapId: string) => Promise<ArtifactRecord[]>} listByMap
+ * @property {(chartKey: string, association: {inputDigest: string, sourceVersionHash: string, sourceDownloadUrl: string, sourceVersionVerifiedAt: string}) => Promise<ArtifactRecord | null>} [associateSourceVersion]
  * @property {(chartKey: string) => Promise<void>} deleteChart
  */
 
@@ -90,7 +94,7 @@
  * both publishing a result.
  * @typedef {object} QueueStore
  * @property {(item: {intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number}) => Promise<WorkItem>} enqueue
- * @property {(options: {leaseMs: number, now?: number}) => Promise<WorkItem | null>} claim
+ * @property {(options: {leaseMs?: number, now?: number, minPriority?: number, maxPriority?: number, provider?: string, purpose?: string}) => Promise<WorkItem | null>} claim
  * @property {(id: string, leaseId: string) => Promise<void>} complete
  * @property {(id: string, leaseId: string, error: string) => Promise<void>} fail
  * @property {(id: string, leaseMs: number, now?: number) => Promise<WorkItem | null>} heartbeat

@@ -1,67 +1,64 @@
 // @ts-check
-// Local catalog store: one JSON file. Adequate for a corpus of thousands; the real
-// corpus needs the table-backed AWS implementation, which must match this contract.
-
+// Local catalog: accepted artifact keys and bytes stay unchanged across map aliases.
 import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { canonicalMapId } from "../domain/identity.js";
+import { mutateStore } from "./store-mutation.js";
 
-/**
- * @param {{root: string}} options
- */
+/** @param {{root: string}} options */
 export function createLocalCatalogStore({ root }) {
   const file = join(root, "catalog.json");
-
   /** @returns {Promise<Record<string, any>>} */
   async function load() {
-    try {
-      return JSON.parse(await readFile(file, "utf8"));
-    } catch (error) {
+    try { return JSON.parse(await readFile(file, "utf8")); }
+    catch (error) {
       if (/** @type {{code?: string}} */ (error).code === "ENOENT") return {};
       throw error;
     }
   }
-
-  /** @param {Record<string, any>} data */
   async function save(data) {
     await mkdir(dirname(file), { recursive: true });
-    // Write-then-rename so a crash mid-write cannot leave a truncated catalog.
     const tmp = `${file}.tmp`;
     await writeFile(tmp, JSON.stringify(data, null, 2));
     await rename(tmp, file);
   }
-
   return {
-    /** @param {string} chartKey */
-    async getChart(chartKey) {
-      const data = await load();
-      return data[chartKey] ?? null;
-    },
-
-    /** @param {any} record */
+    async getChart(chartKey) { return (await load())[chartKey] ?? null; },
     async putChart(record) {
-      const data = await load();
-      data[record.chartKey] = record;
-      await save(data);
+      return mutateStore(file, async () => {
+        const data = await load();
+        data[record.chartKey] = record;
+        await save(data);
+      });
     },
-
-    /** @param {string} intermediateKey */
     async listByIntermediate(intermediateKey) {
-      const data = await load();
-      return Object.values(data).filter((r) => r.intermediateKey === intermediateKey);
+      return Object.values(await load()).filter((r) => r.intermediateKey === intermediateKey);
     },
-
-    /** @param {string} provider @param {string} mapId */
     async listByMap(provider, mapId) {
-      const data = await load();
-      return Object.values(data).filter((r) => r.provider === provider && r.mapId === mapId);
+      const canonical = canonicalMapId(provider, mapId);
+      return Object.values(await load()).filter((r) => r.provider === provider && canonicalMapId(provider, r.mapId) === canonical);
     },
-
-    /** @param {string} chartKey */
+    // Metadata-only conditional update: never replace a concurrent audio/package write.
+    async associateSourceVersion(chartKey, association) {
+      return mutateStore(file, async () => {
+        const data = await load(), record = data[chartKey];
+        if (!record || record.inputDigest !== association.inputDigest) return null;
+        Object.assign(record, {
+          sourceVersionHash: association.sourceVersionHash,
+          sourceDownloadUrl: association.sourceDownloadUrl,
+          sourceVersionVerifiedAt: association.sourceVersionVerifiedAt,
+        });
+        await save(data);
+        return record;
+      });
+    },
     async deleteChart(chartKey) {
-      const data = await load();
-      if (!(chartKey in data)) return;
-      delete data[chartKey];
-      await save(data);
+      return mutateStore(file, async () => {
+        const data = await load();
+        if (!(chartKey in data)) return;
+        delete data[chartKey];
+        await save(data);
+      });
     },
   };
 }
