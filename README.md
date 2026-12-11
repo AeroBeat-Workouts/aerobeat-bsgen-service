@@ -32,6 +32,25 @@ deployed-product acceptance; installed status lives in Backend2's native
 tracker rows `server-final-audio-ordinary`, `server-final-audio-selected` and
 `server-final-audio-lazy-cache`. See `.plans/2026-12-10-server-final-audio.md`.
 
+## Spark ready-cache source candidate (Phase2A, not deployed)
+
+The local candidate canonicalizes new hexadecimal BeatSaver IDs while preserving
+historical chart keys, map values and native bytes. Default requests can reuse
+compatible accepted older producer output; explicit version/weights pins remain
+strict. Published BeatSaver version hashes are associated with verified archive
+SHA256s, avoiding repeated warm ZIP downloads without renewing verification time.
+An analyzed ordinary base serves ordinary Flow/Boxing and CPU-derived selected
+families. Ready hits do not enqueue or wake a launcher. Ordinary requests can join
+or promote queued analyzed background work; valid active leases stay untouched.
+Spark pool filters and both normal launcher exclusions are covered locally.
+
+This does **not** remove the installed server-final BeatSaver audio path above.
+Derrick chose paired source-audio migration before bulk pre-baking. See
+`.plans/2026-12-10-beatsaver-source-audio-contract.md` for the exact backend/SDK/Root
+handoff and actual three-record storage sample. Audio migration, live metadata
+backfill, backend deployment and bulk Spark remain outside this local patch.
+Paying uploads and YouTube behavior are unchanged.
+
 ## Cold searched-song conversion
 
 A cache miss can take several minutes, including starting the GPU worker. A `202`
@@ -47,8 +66,9 @@ Stopping the workout wait does not cancel the server job. Keep pending distinct
 from failure and allow later re-entry without blindly submitting another job.
 Ready-song activation is separate from the initial GPU conversion. The first
 ready read can also prepare final audio through the installed lazy path.
-Preserve map-ID casing across requests for now: uppercase and lowercase IDs can
-have separate cache identities. Compatibility repair is tracked separately.
+The installed path described here can still have separate uppercase/lowercase
+identities. The local Phase2A candidate above repairs new identity and compatible
+legacy reuse; no installed metadata backfill or deployment is claimed.
 
 The December 10 investigation verified an existing ordinary Linkin Park/5E
 conversion after 9m5s, then valid Expert charts and final Ogg through GETs. This
@@ -57,10 +77,11 @@ omits the API selector for Flow or Boxing with lane changes and knees off. Mixed
 lane-turning or knees-on choices send `selected-v1` and require analysis1.0.0.
 The ordinary cache can serve a matching ordinary request; it does NOT prove a
 cached/no-model selected POST. Paid native setup can enable knees, so inspect the
-actual captured choices. No signed-in pick POST was exercised here, and the live
-POST QA hold is unchanged. See `.plans/2026-12-10-beatsaver-spark-prebake.md` for
-the corrected client contract and planned charts-only/source-audio migration.
-No product behavior is changed by this documentation correction.
+actual captured choices. No signed-in pick POST was exercised by those historical
+GET checks. Live POST QA is separately C4/Integration-owned; this local candidate
+is not authorization to run it. See `.plans/2026-12-10-beatsaver-spark-prebake.md`
+for the corrected client contract and planned charts-only/source-audio migration.
+Those historical observations do not attest the Phase2A candidate or a new deployment.
 
 The user's historical job is not confirmed. Integration owns the pending-state UI
 fix and full Search-to-Play proof. No new backend release or model run was needed

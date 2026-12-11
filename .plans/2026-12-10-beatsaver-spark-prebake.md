@@ -1,14 +1,14 @@
 # BeatSaver ready-chart catalog on Spark
 
 **Date:** 2026-12-10
-**Status:** Phase 1 plan ready for C4 review; implementation not authorized yet.
+**Status:** Phase2A local implementation IN PROGRESS — C4 approved steps1/2/queue safety at22:15ET. Phase1 checkpoint249d5ff is pushed and reviewed.
 **Owner:** Backend2, session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
 **Coordinator:** pico/session-43415b9f-d800-4133-977e-393b093a76a8.
 **Beads:** aerobeat-web-assembly-m3i4e; casing fix aerobeat-web-assembly-t6ntf.
 **Current decision:** Prepare commonly searched BeatSaver charts on Spark before athletes ask for them. Serve compatible ready charts without starting EC2. Store charts, not BeatSaver audio.
-**Next check:** C4 reviews this pushed plan and assigns the paired client/audio slice and Spark window before execution.
-**Dependencies:** API/catalog changes; Integration467 and Content/SDK audio contract; Spark Center assignment through C4.
-**Execution hold:** No bulk Spark work, live EC2/model runs, backend deployment, credentials/IAM changes or audio-storage migration in Phase 1.
+**Next check:** Finish the AWS adapter checkpoint and actual local Node22 Lambda build/import smoke, then send C4 the paired tested source handoff. Service cache/runtime checkpointa026936 is pushed/read back;38focused local checks pass. No installed-product claim.
+**Dependencies:** API/catalog changes; later Integration467 and Content/SDK audio contract; Spark Center assignment through C4.
+**Execution boundary:** C4 approved local code/unit tests for casing, ready lookup/source association and queue safety at22:15ET. At22:22ET C4 relayed exclusive Spark availability and467's live EC2 QA authorization, but kept OUR Phase2A local-only. No live AWS backfill, bulk Spark/model work, backend deploy, IAM/credential or audio migration/deletion for this slice.
 
 ## Goal and overview
 
@@ -28,6 +28,18 @@ Integration467 corrected its earlier source interpretation on December10 at22:02
 - Root sends no generator/version/weights/stars/seed/BPM/offset/NJS/NPS overrides. Backend defaults matter. Normal signed-in ordinary preparation can still POST a pick; a cache-only POST option does not exist.
 
 Therefore prepare BOTH the analyzed ordinary base and selected derivatives. Keep the current conditional client recipe contract; do not change Root to always-selected merely to fit the first draft. An ordinary5E GET is evidence only for its recipe/time. It neither proves a selected cache hit nor authorizes the held live POST QA. The prior diagnosis stays closed.
+
+## Approved Phase2A execution — December10
+
+C4 reviewed249d5ff and authorized local code plus unit/adapter tests for casing/index migration tooling, compatible ready lookup/source association, and queue/launcher safety. Do NOT run the live migration script. Backend deployments, bulk Spark work and audio-object changes remain held. Derrick later chose OptionA: paired source-audio migration BEFORE bulk pre-baking. Paying uploads stay untouched. Phase2A handoff also includes a read-only persisted-artifact inventory and the exact source-audio contract for Integration467/Content; no migration implementation yet.
+
+Parallel ownership: helperu72lo / childd2f47172 owns AWS adapters, migration script and queue/launcher/worker tests; helper6ba56 / child846bb988 owns service canonical identity and version-aware provider resolver/tests. Parent owns service ready lookup, local adapter parity, seam contracts, API regressions, documentation and integration checks. Child IDs verified running. Pre-code checkpoint249d5ff. No extra audit chain.
+
+Current tasks: [complete] service canonical/provider lane5226a36+781415a and parent ready/local-store checkpointa026936, pushed/read back; [in progress] AWS adapter/queue laneu72lo final tests/commit; [complete] final broad JS source run545pass/5fail550cases, exact same five inherited referral failures as baseline; [complete] focused pipeline/API/local stores38/38; [complete] local Node22 Lambda build/import seven existing offline assertions, zero transport attempts, helperik0zy; [complete] read-only three-record inventoryluemz and source-audio handoff below; [pending] final paired commit/acceptance/Bead documentation and C4 report. Product installed acceptance remains pending.
+
+Phase2A code checkpointa026936 preserves old accepted keys/producer/recipe/native bytes, reuses analyzed ordinary and selected CPU families, and joins/promotes exact compatible analyzed/legacy-case active jobs. The real Node22 build used that service commit plus the AWS owner's uncommitted Phase2A runtime snapshot, NOT clean AWSc1ec52e. ZIP SHA25658932b128672c928914db702e18f44f57e3e2e9fd770959ac8a821e70856b672;50,137,425bytes. Built smoke covers import, OPTIONS, five protected401s and unconfigured private Batch—not authenticated ready flow or live AWS. It does not replace the separate source API tests.
+
+The read-only inventory and exact paired source-audio handoff are in `.plans/2026-12-10-beatsaver-source-audio-contract.md`. Actual sampled S3 audio exists, raw covers are retained with unknown origin, generated `.dat` files are ours, and sampled raw ZIPs contain no audio. Paired migration/bulk work remains held. Full pre-code249d5ff baseline has517pass/5fail522cases at the exact same referral assertions as the helper source run; unrelated follow-up4kyqg, no speculative business fix. See the triage note. New runtime code is committed; remaining edits are documentation or other owners' work.
 
 ## Proposed design
 
@@ -100,11 +112,11 @@ Prove one real direct-BeatSaver Preview-to-Play flow and Quest2-budget performan
 
 Phase1 is a document deliverable. No source test, actual build, live API, provider, Spark or model check was run for it. Product acceptance remains unproven.
 
-Backend2's native acceptance tracker is authoritative (session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb). Add scoped rows after executable scope approval without removing historical requirements. Proposed keys: spark-case-compatibility; spark-version-tolerant-ready; spark-analyzed-base-and-selected; spark-watchdog-updates-removals; beatsaver-source-audio; spark-normal-preview-no-ec2. Nonvisual backend rows need real functional evidence, screenshot N/A. Integration owns actual journey/performance evidence and unchanged visual goldens; this plan proposes no new UI.
+Backend2's native acceptance tracker is authoritative (session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb). Current Phase2A row keys: spark-case-compatibility; spark-version-tolerant-ready; spark-analyzed-base-selected-reuse; spark-background-queue-safety; spark-phase2a-built-lambda. All29 historical required rows/evidence are preserved, not re-attested. The four functional candidate rows require source-only unit/adapter evidence; the Lambda row requires local-built evidence. None is installed acceptance. Watchdog/source-audio/actual Root journey rows belong to later authorized scope. Screenshot N/A for these nonvisual backend checks. Integration owns actual journey/performance evidence and unchanged visual goldens; no new UI is proposed.
 
 Reuse existing service tests: identity, pipeline, selected-api-cache, musical-pipeline, selected-musical-baker, tiers-takedown and beatsaver-budget. Reuse AWS nightly-backfill tests. Add focused adapter/flow regressions for mixed-case legacy coverage, GSI pagination, old/default producer reuse, incompatible/pinned rejection, analyzed ordinary base reuse, watcher checkpoints/429/source replacement/deletion-vs-error/NSFW/tombstones, background claim filters and priority promotion. Test no queue/model/EC2 call on ready/CPU-only paths.
 
-After separate authorization, prove the real installed recipe, returned package/native hashes, direct source audio and actual browser workout. Test an unprepared long-tail request and unchanged paying-upload playback/removal. Record warm chart/API time separately from source-audio download/decode. C4 sets the practical timing acceptance from the real flow; do not promise universal instant playback of unbaked songs. Existing live POST QA remains HELD until its owner releases it.
+After separate authorization, prove the real installed recipe, returned package/native hashes, direct source audio and actual browser workout. Test an unprepared long-tail request and unchanged paying-upload playback/removal. Record warm chart/API time separately from source-audio download/decode. C4 sets the practical timing acceptance from the real flow; do not promise universal instant playback of unbaked songs. Live POST QA is separately C4/Integration-owned and is not authorized by this local slice.
 
 Keep existing auth, paid access, removal, lease and native validation controls. No added security mechanism or generic proof framework. The new checks address observed casing, cache/version, queue-routing and audio-contract mismatches in this scope.
 
@@ -123,7 +135,7 @@ Keep existing auth, paid access, removal, lease and native validation controls. 
 - Root pinned vendor .tmp/theme-snapshots/aerobeat-web-vendor-beatsaver/src/service.js91–106 and Content authoring generated-assembly.js97–109,183–191: source retrieval and optional SDK reconstruction, not a wired API fallback. Owning Content repo is /home/derrick/.dsh/projects/aerobeat/aerobeat-web-content-authoring.
 - Assembly .plans/2026-11-30-aerobeat-verification-standard.md: real affected-build/journey evidence, not source-only acceptance.
 
-## Phase1 checkpoint and continuation
+## Historical Phase1 checkpoint — superseded by approved Phase2A above
 
 - COMPLETE: two bounded source inspections; helper jzzb2/childd2f47172-d156-4359-8a98-99401e237e4f and helper4og28/child846bb988-6a8a-487f-8ca0-d7424cb8a244. Both verified at launch, reported source-only findings and closed only their helper Beads. No code, external calls, tests or compute jobs.
 - COMPLETE: Backend2 source reconciliation and Integration contract handoff. No extra audit chain. Source correction incorporated before plan handoff.
