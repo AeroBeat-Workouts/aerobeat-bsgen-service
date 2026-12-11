@@ -12,6 +12,7 @@ import {
   normalizeRecipe,
   generatorFingerprint,
   converterFingerprint,
+  converterPostprocessVersion,
   bsIntermediateKey,
   chartKey,
   checkFreshness,
@@ -178,6 +179,17 @@ test("converter and generator are separate keys", () => {
   assert.notEqual(chartKey(intermediate, v1), chartKey(intermediate, v2), "converter change moves the chart key");
 });
 
+test("service postprocessing invalidates old converted keys under unchanged authoring pins without changing generation", () => {
+  const converter = { converterVersion: 'web-content-authoring@0.1.0+src.105a65b55f8c', profileHash: 'default', modes: [] };
+  const old = hashValue(converter);
+  const current = converterFingerprint(converter);
+  assert.notEqual(current, old);
+  assert.equal(current, hashValue({ ...converter, postprocessVersion: 'flow-chain-1.0.0' }));
+  const intermediate = bsIntermediateKey(BASE_RECIPE, REF, DIGEST);
+  assert.notEqual(chartKey(intermediate, current), chartKey(intermediate, old));
+  assert.equal(bsIntermediateKey(BASE_RECIPE, REF, DIGEST), intermediate);
+});
+
 test("converter fingerprint ignores mode order", () => {
   const a = converterFingerprint({ converterVersion: "1.0.0", profileHash: "p", modes: ["flow", "boxing"] });
   const b = converterFingerprint({ converterVersion: "1.0.0", profileHash: "p", modes: ["boxing", "flow"] });
@@ -208,7 +220,7 @@ test("selection normalizes order without mutating or retaining input objects", (
   assert.equal(generation(input), generation({ ...input, variants: [...input.variants].reverse(), activityIntervalsMs: [...input.activityIntervalsMs].reverse() }));
 });
 
-test("absent and null selection preserve exact old recipe output and conversion hash", () => {
+test("absent and null selection preserve recipe output and the current postprocessing conversion hash", () => {
   const oldRecipe = { bsgenVersion: "1.5.3", weightsHash: "a".repeat(64), stars: [2, 3, 4, 5, 6], bpmOverride: null, offsetMs: 0, njs: null, nps: null, format: "v3", seed: 42, modes: ["boxing", "flow"], musicalAnalysisVersion: "1.0.0" };
   for (const musicalVariants of [undefined, null]) {
     assert.equal(normalizeMusicalVariants(musicalVariants), undefined);
@@ -216,7 +228,7 @@ test("absent and null selection preserve exact old recipe output and conversion 
     assert.deepEqual(recipe, oldRecipe);
     assert.equal(Object.hasOwn(recipe, "musicalVariants"), false);
     assert.equal(generatorFingerprint(recipe), generatorFingerprint(BASE_RECIPE));
-    assert.equal(conversion(musicalVariants), hashValue({ converterVersion: "1.0.0", profileHash: "p", modes: ["flow"] }));
+    assert.equal(conversion(musicalVariants), hashValue({ converterVersion: "1.0.0", postprocessVersion: converterPostprocessVersion, profileHash: "p", modes: ["flow"] }));
   }
 });
 

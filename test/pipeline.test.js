@@ -14,7 +14,7 @@ const { suite, test, expectCode } = process.argv[1]?.endsWith("/pipeline.test.js
   : await import("../scripts/run-tests.js");
 import { mkdtemp, readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { unzipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
 import { validateAuthoredPackage } from "@aerobeat/web-content-authoring";
 
 const SOURCE_VERSION = "0123456789abcdef0123456789abcdef01234567";
@@ -28,6 +28,7 @@ import { createLocalBlobStore } from "../src/local/blob-store.js";
 import { createLocalCatalogStore } from "../src/local/catalog-store.js";
 import { createLocalQueueStore } from "../src/local/queue-store.js";
 import { createPipeline } from "../src/pipeline/generate.js";
+import { hashValue, chartKey } from "../src/domain/identity.js";
 import { createPermissiveGate, createRejectingGate } from "../src/pipeline/gate.js";
 
 const RECIPE = Object.freeze({
@@ -148,6 +149,60 @@ test("a cold request generates, gates, stores, and then hits cache", async () =>
   const second = await pipeline.generate(REF, RECIPE);
   assert.equal(second.skipped, true, "second request must be served from cache");
   assert.equal(runs.count, 1, "a cache hit must not run compute");
+});
+
+test("chain counts survive worker publication and CPU cache upgrade without touching raw/audio/generator", async () => {
+  const h = await harness();
+  const run = h.deps.compute.run;
+  h.deps.compute.run = async (...args) => {
+    const generated = await run(...args);
+    const entries = unzipSync(new Uint8Array(await readFile(generated.packagePath)));
+    for (const path of Object.keys(entries).filter(path => /\.dat$/i.test(path) && !/info\.dat$/i.test(path))) {
+      const chart = JSON.parse(new TextDecoder().decode(entries[path]));
+      chart._notes = [
+        { _time: 1, _type: 0, _lineIndex: 0, _lineLayer: 2, _cutDirection: 0 },
+        { _time: 1, _type: 0, _lineIndex: 1, _lineLayer: 2, _cutDirection: 8 },
+        { _time: 2, _type: 1, _lineIndex: 2, _lineLayer: 1, _cutDirection: 8 },
+      ];
+      entries[path] = new TextEncoder().encode(JSON.stringify(chart));
+    }
+    await writeFile(generated.packagePath, zipSync(entries));
+    return generated;
+  };
+  await h.pipeline.submit(REF, RECIPE);
+  const published = await h.pipeline.processNext();
+  assert.equal(published.ok, true);
+  const first = published.record;
+  const before = await h.deps.blobs.get(first.rawChartsKey);
+  const original = await assertSourceBundle(h.pipeline, first);
+  assert.deepEqual(first.flowChainFilter.map(row => row.droppedNotes), [1, 1]);
+  assert.deepEqual(first.flowChainFilter, original.flowChainFilter);
+  for (const row of first.flowChainFilter) assert.ok(row.charts.some(chart => chart.mode === 'flow' && chart.droppedNotes === 1));
+  // Seed the exact pre-filter fingerprint with UNCHANGED frozen authoring/env.
+  const legacyFingerprint = hashValue({ converterVersion: h.deps.converter.converterVersion, profileHash: h.deps.converter.profileHash, modes: [] });
+  const legacy = { ...first, converterFingerprint: legacyFingerprint, chartKey: chartKey(first.intermediateKey, legacyFingerprint) };
+  delete legacy.flowChainFilter;
+  await h.deps.catalog.putChart(legacy);
+  await h.deps.catalog.deleteChart(first.chartKey);
+  const upgraded = createPipeline(h.deps);
+  assert.deepEqual(await upgraded.lookup(REF, RECIPE), { hit: false, reason: 'miss' }, 'old converted output cannot masquerade as current on GET even with unchanged CONVERTER_VERSION');
+  const result = await upgraded.generate(REF, RECIPE);
+  assert.equal(result.reconverted, true);
+  assert.equal(h.runs.count, 1);
+  assert.equal(result.record.generatorFingerprint, first.generatorFingerprint);
+  assert.equal(result.record.intermediateKey, first.intermediateKey);
+  assert.equal(result.record.rawChartsKey, first.rawChartsKey);
+  assert.notEqual(result.record.chartKey, legacy.chartKey);
+  assert.equal(result.record.converterVersion, legacy.converterVersion, 'authoring pin is not relabeled');
+  assert.deepEqual(await h.deps.blobs.get(first.rawChartsKey), before);
+  assert.deepEqual(result.record.flowChainFilter.map(({charts,...row}) => row), first.flowChainFilter.map(({charts,...row}) => row));
+  const after = await assertSourceBundle(upgraded, result.record);
+  assert.deepEqual(after.audioManifest, original.audioManifest);
+  assert.deepEqual(after.flowChainFilter, result.record.flowChainFilter);
+  for (const row of after.flowChainFilter) {
+    const pkg = after.packages.find(entry => entry.difficulty === row.difficulty).package;
+    assert.deepEqual(row.charts.map(chart => chart.chartId), pkg.charts.map(chart => chart.chartId));
+  }
 });
 
 // Fail at attempted audio storage, not merely a missing catalog audio key.

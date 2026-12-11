@@ -24,6 +24,9 @@ import { createHash } from "node:crypto";
 import { normalizeMusicalVariants } from "./musical-variants.js";
 import { selectedMusicalProfilePresetVersion } from "./selected-musical-profile.js";
 
+// Service-owned CPU source filtering, independent of frozen authoring/model pins.
+export const converterPostprocessVersion = "flow-chain-1.0.0";
+
 /**
  * @typedef {"beatsaver" | "youtube" | "upload"} Provider
  * @typedef {{provider: Provider, mapId: string}} MapRef
@@ -214,6 +217,7 @@ export function recipeConverterFingerprint(converter, recipe) {
 export function converterFingerprint(input) {
   return hashValue({
     converterVersion: input.converterVersion,
+    postprocessVersion: converterPostprocessVersion,
     profileHash: input.profileHash,
     modes: [...(input.modes ?? [])].sort(),
   });

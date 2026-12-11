@@ -1,5 +1,20 @@
 # aerobeat-bsgen-service
 
+## Flow chord filtering (implemented; rollout pending)
+
+Conversion keeps the longest playable same-hand, same-beat chain containing the
+original first note. Each swing must match its incoming and outgoing step within
+45degrees; any-direction notes accept either. The shared source step covers new
+bsgen output and cached-raw CPU conversion, without changing raw files or audio.
+`flowChainFilter` records dropped source notes by difficulty and native chart.
+The converter's `flow-chain-1.0.0` postprocess identity prevents stale cache reuse,
+even when the authoring version is pinned. Existing raw needs no model/GPU rerun.
+
+All70 recovered December10/11 source charts are unchanged by this rule. The
+reported Webcam+Auto case is being traced in the final played client timeline;
+passing these source controls is not a claim that the reported visual fault is
+fixed. The installed backend remains the previous ZIP741/f3/2048MB during Root QA.
+
 ## BeatSaver source audio (installed December11)
 
 The source backend was installed at06:28:29ET using the approved service0410278/AWS707531d product bytes. Lambda ZIP41a8089cdd00 and worker source3ced4533f3a3 were read back successfully; environment, IAM and launch template64 stayed unchanged. There were no old workers or active leases to drain.

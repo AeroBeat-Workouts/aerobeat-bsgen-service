@@ -49,6 +49,7 @@
  * @property {string} [converterVersion]
  * @property {string} [rawChartsKey]    Raw bsgen charts (no song), for converter-only re-runs.
  * @property {string[]} [difficulties]   Converted difficulties in the bundle.
+ * @property {Array<{difficulty: string, sourceDifficultyPath: string, droppedNotes: number, charts: Array<{chartId: string, mode: string, droppedNotes: number}>}>} [flowChainFilter] Source notes removed before conversion, per difficulty and bound derived chart (not native Boxing punch counts).
  * @property {string} [audioBlobKey]   Server-delivered audio (final BeatSaver Ogg or existing provider source), transient.
  * @property {string} [audioExpiresAt] ISO 8601; audio is unavailable after this.
  * @property {string} bsgenVersion

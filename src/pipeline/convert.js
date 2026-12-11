@@ -14,6 +14,7 @@
 import { readFile } from "node:fs/promises";
 import { inspectBeatSaverArchive, rebuildSourceFromEntries } from "@aerobeat/web-vendor-beatsaver";
 import { unzipSync } from "fflate";
+import { filterFlowDifficulty } from "./flow-chain-filter.js";
 import {
   prepareAllStandardSourceMaterials,
   executeWorkerConversion,
@@ -39,12 +40,13 @@ export async function converterIdentity(options = {}) {
 
 /**
  * `web-content-authoring@<version>+src.<12 hex>`: sha256 over every src/*.js file (name + bytes, sorted).
+ * Service postprocessing is versioned separately in converterFingerprint.
  * @param {string} [root] web-content-authoring checkout; defaults to the installed package.
  */
 export async function converterSourceHash(root) {
   const { readdir } = await import("node:fs/promises");
   const { createHash } = await import("node:crypto");
-  const base = root ?? new URL("../../node_modules/@aerobeat/web-content-authoring/", import.meta.url).pathname;
+  const base = root ?? new URL("../", import.meta.resolve("@aerobeat/web-content-authoring")).pathname;
   const pkg = JSON.parse(await readFile(`${base}/package.json`, "utf8"));
   const files = (await readdir(`${base}/src`)).filter((f) => f.endsWith(".js")).sort();
   const h = createHash("sha256");
@@ -60,7 +62,7 @@ export async function converterSourceHash(root) {
  * @param {{provider: string, mapId: string, sourceVersionHash: string, title?: string, converterProfile?: Record<string, unknown> | null, converterVersion?: string, chartsOnly?: boolean}} source
  *   chartsOnly uses native cached-entry intake for BeatSaver reconversion without
  *   a cover. The caller still supplies its temporary declared-song placeholder.
- * @returns {Promise<{schema: string, version: 1, songFilename: string, audioContentHash: string, packages: Array<{difficulty: string, packageId: string, packageHash: string, package: Record<string, unknown>}>}>}
+ * @returns {Promise<{schema: string, version: 1, songFilename: string, audioContentHash: string, packages: Array<{difficulty: string, packageId: string, packageHash: string, package: Record<string, unknown>}>, flowChainFilter: Array<{difficulty: string, sourceDifficultyPath: string, droppedNotes: number, charts: Array<{chartId: string, mode: string, droppedNotes: number}>}>}>}
  */
 export async function convertGeneratedPackage(packageBytes, source) {
   let inspected;
@@ -72,6 +74,19 @@ export async function convertGeneratedPackage(packageBytes, source) {
     throw Object.assign(new Error(`generated package failed intake: ${/** @type {Error} */ (error).message}`), {
       code: /** @type {{code?: string}} */ (error).code === "archive" ? "archive_invalid" : "generation_failed",
     });
+  }
+  // Filter transient raw source before native conversion. Rebuild through normal
+  // intake so difficulty hashes and palette provenance describe the actual bytes.
+  const original = inspected.source ?? inspected;
+  const replacements = new Map(), counts = new Map();
+  for (const d of original.manifest.difficulties) {
+    if (d.characteristic !== "Standard") continue;
+    const filtered = filterFlowDifficulty(original.readEntry(d.path), d.beatMapFormat);
+    replacements.set(d.path, filtered.bytes);
+    counts.set(d.difficulty, { difficulty: d.difficulty, sourceDifficultyPath: d.path, droppedNotes: filtered.droppedNotes });
+  }
+  if ([...counts.values()].some(row => row.droppedNotes)) {
+    inspected = await rebuildSourceFromEntries(original.listEntryPaths().map(path => ({ path, bytes: replacements.get(path) ?? original.readEntry(path) })));
   }
   const prepared = await prepareAllStandardSourceMaterials(inspected, {
     sourceProvider: source.provider, sourceId: source.mapId, sourceVersionHash: source.sourceVersionHash,
@@ -107,9 +122,10 @@ export async function convertGeneratedPackage(packageBytes, source) {
       throw Object.assign(new Error(`converted ${d.difficulty} failed validation`), { code: "generation_failed" });
     }
     packages.push({ difficulty: String(d.difficulty), packageId: String(pkg.packageId), packageHash: String(bare.packageHash), package: pkg });
+    counts.get(d.difficulty).charts = pkg.charts.map(chart => ({ chartId: chart.chartId, mode: chart.mode, droppedNotes: counts.get(d.difficulty).droppedNotes }));
   }
   if (!packages.length) throw Object.assign(new Error("generated package has no Standard difficulties"), { code: "generation_failed" });
   // The converter identity sits beside the packages: AeroBeat's validator requires the
   // package `source` block to hold exactly its own fields.
-  return { schema: CONVERTED_SCHEMA, version: 1, ...(source.converterVersion ? { converterVersion: source.converterVersion } : {}), songFilename: String(prepared.audioPath), audioContentHash: String(prepared.audioContentHash), packages };
+  return { schema: CONVERTED_SCHEMA, version: 1, ...(source.converterVersion ? { converterVersion: source.converterVersion } : {}), songFilename: String(prepared.audioPath), audioContentHash: String(prepared.audioContentHash), packages, flowChainFilter: [...counts.values()] };
 }

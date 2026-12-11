@@ -208,6 +208,7 @@ export function createPipeline(deps) {
             manifestBlobKey: packageKey,
             rawChartsKey: rawKey,
             difficulties: converted.packages.map((p) => p.difficulty),
+            flowChainFilter: converted.flowChainFilter,
             createdAt: new Date().toISOString(),
             bsgenVersion: recipe.bsgenVersion,
             // Full recipe, so a stored chart says exactly how it was made.
@@ -419,7 +420,7 @@ export function createPipeline(deps) {
     const record = {
       ...inherited, chartKey: key, converterFingerprint: cfp, converterVersion: converter.converterVersion, packageBlobKey: packageKey, manifestBlobKey: packageKey,
       packageSha256: stored.sha256, difficulties: converted.packages.map((p) => p.difficulty), createdAt: new Date().toISOString(),
-      recipe: { ...requestedRecipe }, ...selectedMetadata(bundle, requestedRecipe),
+      recipe: { ...requestedRecipe }, flowChainFilter: converted.flowChainFilter, ...selectedMetadata(bundle, requestedRecipe),
     };
     await catalog.putChart(record);
     return sourceAudio.ensure(record, bundle);
