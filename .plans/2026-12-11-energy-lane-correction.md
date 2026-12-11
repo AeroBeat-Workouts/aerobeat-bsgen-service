@@ -54,4 +54,13 @@ The native acceptance tracker in owning Backend2 session is the live matrix. Req
 - The lane helper test no longer imports the optional raw guard. Its actual two adjacent directed cells are checked directly, so the lane leaf can be integrated without that undeployed feature. Existing full-presentation and hash checks remain.
 - Fresh independent reviewer07042c15 reports GO for source/native and actual packaged SDK handoff, no actionable in-scope defect. It independently checked all8routes/40charts/360corrected cues, both runtime summaries, source changes and suite limits. Report: `/tmp/aerobeat-lanes-w4hsi-20261211/REVIEW.md`. This is not installed or visual acceptance.
 
-Next: commit/push the coherent lane leaf and hand off genuine corrected packets/audio to C4/Root467 for exact-build faux-VR90/360 video after its P0 work. Integrate the lane leaf only; do not deploy this branch's optional raw-guard ancestor. Held backend tuple remains unchanged. Calibration cleanup2nwc5 is complete and needs no more reads or writes.
+Source leaf e9af8539b3fdbe251c8f2320a24a3714ae5c710f is pushed and remote-verified. Native source/90/360 rows pass; Root's two video rows remain pending. Calibration cleanup2nwc5 is complete and needs no more reads or writes.
+
+## C4-approved live lane rollout, December11 at18:37 ET
+
+C4 explicitly released Root's backend verification hold for this lane correction. Deploy only e9af853's lane changes onto held service535, not its optional raw-guard ancestor. Preserve2048MB memory, IAM, environment, timeout, worker, template, client and SDK. A code update necessarily receives a new Lambda revision; preserve the rest of the held configuration.
+
+1. Integrate the exact leaf in an isolated clean535 worktree. Use the existing normal paired builder and frozen dependencies. Check the actual artifact and ordinary bundled smoke results.
+2. Download and hash-verify the actual current741 ZIP before a revision-guarded code-only update. Keep that exact rollback, and compare unchanged configuration before/after.
+3. Prove a cold normal authenticated POST for one December11 Daily song in Flow90 and Flow360 under selected preset1.2.3. Verify returned packages/native hashes/intermediate headings/end12/final four-note cues, unchanged source/audio and no new model generation. New preset keys should establish coldness without deleting cache rows.
+4. Send exact installed results and the new tuple to C4 and Root467. Root still owns exact-build faux-VR video and separate SDK Webcam/Auto acceptance. No new raw/model/GPU, broad cache changes or optional-guard deployment is authorized.
