@@ -1,62 +1,51 @@
-# Remove impossible same-hand Flow collisions
+# Flow chain correction: backend guard and camera fix
 
-Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Coordinator: pico/session-43415b9f-d800-4133-977e-393b093a76a8. Bead: aerobeat-web-assembly-3dlvy, P1. C4 relayed Derrick's new task13:50ET December11 and approved the clarified geometric rule14:01/14:06. This follows completed e81fe backend/cold acceptance. Existing paired branches retained.
+Owner: Backend2, session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Coordinator: pico/session-43415b9f-d800-4133-977e-393b093a76a8. Bead: aerobeat-web-assembly-3dlvy.
 
-## Outcome
-All newly generated and pre-baked bsgen charts must drop same-hand, same-beat notes that cannot form one flowing sweep. Keep the original first note. Record dropped-note counts per chart. Preserve original source/audio and unrelated safety/ownership rules. Do not run another model or GPU job just to prove this CPU filter.
+## Current outcome
 
-## Approved geometry
-Canonical AeroBeat cells are row-major:0–3 top,4–7 middle,8–11 bottom. Raw Beat Saber/bsgen x/y instead start at bottom-left; convert coordinates once. Arrows mean swing direction, not reversed approach.
+The reported bug comes from the client camera hand mapping, not the generated source charts. C4 assigned Backend2 the isolated SDK fix at15:27ET on December11,2026. That fix now passes source and actual packaged-runtime checks. Root owns client intake after its Daily hold and actual Webcam/Auto acceptance.
 
-For each same-hand, same-beat group, find a hit ordering. Snap each consecutive cell delta to the nearest of eight directions. A directional note must be within45degrees of both its incoming and outgoing step, where present. Any-direction accepts any step. Keep the longest valid chain that includes the original first note, even if that note is not the start of hit order. Drop all others. Use a deterministic tie-break preserving original input order. Do not invent a new timing tolerance, movement limit or physical gate.
+The backend guard is complete and reviewed, but **deployment is optional and is not needed for this bug**. Do not deploy it merely to fix camera mapping. Do not publish a worker, warm caches or run a model for the SDK correction.
 
-Five required golden tests:
-1. Cell0 up +cell1 any: keep0, drop1.
-2. Cell0 up +cell4 up: keep both; hit order4→0.
-3. Cell0 up +cell4 up-left: keep both; hit order4→0.
-4. Cell0 up,4 up-left,5 left,6 any: keep all; hit order6→5→4→0.
-5. Cell0 up-left +cell8 down-left: keep0, drop8.
+The SDK owning plan is `/home/derrick/.dsh/projects/aerobeat/.3dlvy-camera-content/.plans/2026-12-11-camera-flow-chains.md`.
 
-All five agree with the clarified rule. Do not implement the earlier contradictory straight-arrow adjacency interpretation. Notes, not cells, are the chain members: there is no approved one-visit-per-cell restriction. A zero-length consecutive step has no direction and cannot connect two notes. This does not add a new geometric rejection gate.
+## Approved rule
 
-Producer facts confirmed by4a82 at14:25ET: no separate producer patch. Sparkb/c run the same published3ced worker archive and worker.js→processNext→runClaimed→generate/convert. Only existing m1vj8 AWS index overlay008f833c differs. Current pins match Lambda: generator1.5.3/weights9616d…235c, authoring105a65b55f8c/profiledefault, analysis1.0.0. Approximately1440 analyzed raw maps share the same catalog/S3. Existing raw can be CPU-reconverted; no GPU regeneration is needed. Both Spark processes will need the exact new archive/source intake after C4 releases the held runtime; producer will not change pins/source early. A service-file hash alone must not be hidden by the pinned CONVERTER_VERSION override. Prefer a small explicit filter version in the existing converter fingerprint/compatibility rule; preserve generator identity.
+Canonical cells0–3 are top,4–7 middle and8–11 bottom. Raw Beat Saber coordinates start at bottom-left; flip rows once, not arrows.
 
-## Executable slices
-1. IN PROGRESS —3dlvy claimed Backend2; checkpointdba7f02 pushed before product edits. Coder8fc627f9-e67b-4c3e-9d58-c1186fd907db owns service product/filter/cache/count integration and focused tests. Data worker6af677d7-0a36-49da-9d89-373f146ba54c recovers actual raw Daily cases read-only into NVMe/tmp. Both launches verified direct/running via list_agents14:24ET. Parent owns integration QA, docs and final commits/build/release; no product-file overlap. Both workers are standalone ordinary children, no commits/cloud mutations/new children. Keep code small and reuse existing archive/parser/converter machinery.
-2. PENDING — integrate at the common post-generation boundary so normal generation, CPU reconversion and pre-baked intake cannot omit the filter. Record counts using existing metadata/reporting rather than a new telemetry framework. Use existing converter cache identity/versioning so old cached artifacts are not silently treated as filtered. Keep raw originals immutable where possible. Confirm the actual current implementation before choosing the seam.
-3. PENDING — find genuine offending groups from Dec10 Daily (including Stay Gold b769) and today's63ea/a83b/b7aa/18cc, using existing raw/cache data and read-only stores. Test the actual recovered groups through the real product function. Exercise the normal generated archive→native converter path, verify both hands/other beats unaffected, and native packages/hashes validate.
-4. PENDING — tell prebake Lead pico/session-4a820ce6-2f8f-4cd2-b591-ecd1def69656 whether existing raw charts need only CPU re-conversion or a producer refresh. Coordinate actual shared-source intake with C4. Do not silently change an active producer or publish a worker.
-5. PENDING — run relevant existing tests and actual paired build. One fresh independent reviewer inspects the actual affected artifact/real cases and counts. Fix demonstrated in-scope findings, not speculative architecture. Update README/Bead/native rows, commit/push exact owned paths and report C4.
+For each exact beat and hand, keep the longest valid note chain containing the original first note anywhere in hit order. Snap cell deltas to eight directions. Each arrow must be within45degrees of both incident steps; any-direction notes are wildcards. Later cell revisits through distinct notes are allowed. Consecutive zero-length steps are not. Preserve input order for equal subsets. No new timing tolerance or physical gate.
 
-## Current diagnosis and next check (14:40ET)
-**Observed:** the reported impossible Daily chords have not been reproduced in source. Worker6af recovered all eight maps: Dec10 b769/d771/37bb/fc05 and Dec11 63ea/a83b/b7aa/18cc. All604 same-hand/exact-beat groups from14 immutable raw archives/70 charts admit full chains under the clarified rule. The existing real a83b native packet also has no offending group. These are genuine no-drop controls, not fabricated failing fixtures. Scratch and exact entries: `/tmp/aerobeat-3dlvy-real-cases-20261211-1429/HANDOFF.md`.
+Five goldens:0up+1any keeps0;0up+4up keeps both4→0;0up+4upleft keeps both4→0;0up/4upleft/5left/6any keeps all6→5→4→0;0upleft+8downleft keeps0.
 
-**Expected:** all five approved synthetic goldens and original real no-drop controls must pass through the actual product function. Per-chart dropped counts must be truthful, including zero. A generic source filter passing does not prove the athlete-reported visual fault was fixed.
+## Completed backend work
 
-**Execution path:** immutable generated raw → service convertGeneratedPackage → authoring source material/worker conversion → native package → selected choreography → client rendering. The new filter belongs at transient difficulty intake; its actual output hashes are then bound by the existing converter. Worker6af is checking the actual published b769 native packages for conversion/rounding differences. C4 has been asked for the exact failing selection, difficulty/beat or screenshot.
+- Product source6156f4c6dc755cead27609d47f46f0869ad6e5a4 is pushed on review/paired-014-recordings. The guard runs on transient difficulty bytes before normal conversion, keeps stored raw/audio immutable and binds real drop counts to existing difficulty/chart metadata.
+- `converterPostprocessVersion=flow-chain-1.0.0` changes the common conversion fingerprint even with frozen authoring105a/default. Generator/raw identity is unchanged. Normal current recipes CPU-reconvert cached raw; explicit historical artifact references remain historical. No filter-on-GET rewrite.
+- Actual paired Node22 ZIP2174d25d83dff955d42dc86b970abeb27c7aba9e4c85069432cae07cbab4fc34:50,129,858B/707inputs, AWSfed2252065a6b4393ab3b1c1f2b5973804fd2ef6. Existing extracted-handler smoke7/7 passes. This artifact is NOT deployed.
+- Fresh reviewer9c verified all707input hashes, actual extracted ZIP, five goldens, all70 genuine source charts byte-for-byte and five genuine b769 strictly valid native packages/count bindings. Normal focused tests46/46 plus seams pass. Full source562pass/5known inherited referral failures is retained, not called all-green.
+- Parent repaired only missing private declared dependency links. Normal paired loader works; source/package/lock versions were not changed for dependencies.
 
-**Root cause:** unknown for the reported Daily example. The leading possibilities are a later conversion/rendering difference or a different published selection; source-extraction/diagnostic error remains possible until the independently implemented product filter checks all604 groups. Do not assume a coordinate flip without evidence. No earlier filter fix was deployed, so there is no failed filter rollout to repeat.
+Backend review: `/tmp/3dlvy-independent-review/REVIEW.md`. Genuine source controls: `/tmp/aerobeat-3dlvy-real-cases-20261211-1429/product-controls.json`.
 
-**Minimal reproduction and verification:** synthetic goldens1/5 must drop one,2/3/4 keep all. Real b769 Expert beat52.26198 cells4/0 both up must remain intact. The actual product function, normal archive→native conversion and fresh built-artifact review are next. If all real groups remain valid, state the reproduction gap honestly rather than tightening geometry to force a drop.
+## Genuine cause and delivered SDK correction
 
-**Concrete build failure:** the first paired-loader attempt stopped at ERR_MODULE_NOT_FOUND forfflate. The service's existing untracked node_modules link chain ends at an absent old canonical target. Coder is recovering task-local existing dependencies, not replacing shared links blindly. This is a local test dependency failure, not evidence that filter behavior passes or fails. Installed ZIP741/f3 remains untouched.
+All14 recovered Daily archives/70charts/604same-hand groups were already valid. Actual b769 native groups match raw. These are genuine no-drop controls, not failing fixtures.
 
-**Corrective action:** implement the explicitly requested small post-generation policy/counts/cache version, validate real no-drop controls, and isolate any genuine published/rendered mismatch before claiming the original observed case fixed. No extra physical gates, paid recook or speculative security/provenance layer.
+The actual Root-pinned SDKc36e4d remaps an opposite-hand outer-column note onto the near hand. This creates the two invalid b769 camera groups: Expert175.26198/81.51819695236061s and ExpertPlus461.26198/214.5430796358447s. XR is clean. Auto merely serves these siblings; its old/new future seam is disjoint, not a union. Native direction6 means down-left; an early diagnostic English label was corrected. The athlete's exact historic selection is still unknown.
 
-## Product and dependency result (15:00ET)
-Coder8fc completed the shared transient filter/counts and mandatory `converterPostprocessVersion=flow-chain-1.0.0` in the existing conversion fingerprint. The frozen authoring105a pin is unchanged; selected and ordinary keys both change, while generator/raw identity stays unchanged. Historical fixed artifact references stay historical; ordinary current recipe POST CPU-reconverts, and selected polling already re-derives. No silent native/hash rewrite was added to GET.
+SDK product commit e9f5500d6501783fc4b1b955b66245ea53a000d2 is pushed on review/camera-flow-chain-3dlvy, based on the exact pinned c36 boundary. Actual npm packageSHA6a9fbb12032774dd0ae3acb46d403528849ea4985a285b11ff1c3c000567836b is independently reviewed. It filters only final groups touched by near-hand reassignment, before existing derived hash/stat/event binding. Exempt choreography, One-handed, XR, original package/audio and survivor timestamps stay intact.
 
-Latest retained coder checks:50affected/43selected-and-source pass; full562pass/5knownreferrals567cases in `/tmp/3dlvy-service-tests.stdout`. They initially used a temporary dependency resolver. Parent restored only missing local declared links: paired service's own dangling node_modules link became a local directory bound to existing frozen libraries/fflate0.8.3; the vendor's absent node_modules received only its existing declared hash/contracts/fflate links. No source/manifest/lock/dependency version changed. Normal paired-loader imports and converterIdentity now pass without the temporary loader.
+Actual extracted public-runtime replay with the complete genuine b769 packet/audio passes five camera and five XR charts. Camera drops0/0/0/1/1; all XR and three unaffected camera outputs are unchanged. An independent geometry oracle finds two old camera offenders and zero new. Derived map/score hashes are correct; native hashes remain valid. No new public API/count schema or UI was added. Source/package evidence is NOT installed playback acceptance.
 
-Parent ran the ACTUAL filterFlowDifficulty over all70 original difficulty files/604 groups. Every dropped count is0 and every original source byte/SHA stays exact. Product moduleSHA91a880d4f4419d372e100610e0adefc791141c6dcfa5f08d8c339217b8743f5d. Actual result: scratch `product-controls.json`. This is source-only evidence, not installed Auto playback.
+SDK review: `/tmp/3dlvy-independent-review/SDK-REVIEW.md`. C4 milestone b9912d1f-c4c5-4b86-b622-b5678465e5c4 and Root artifact handoff65d098cb-cd63-48cc-8a25-b60395084a32 were accepted into their inboxes; neither proves consumption or hold release.
 
-C4 refined the observed case: yesterday's Daily, WEBCAM, Auto difficulty, Flow. Source and published b769 native are clean. Root467 owns Auto in `aerobeat-web-assembly-menu-integration/src/athlete-adaptive.js`, using contentc36e4d and gameplay44bcfcd, not arbitrary canonical HEAD. Worker6af is tracing that exact controller and final Gameplay targets read-only; Root prohibits live index/app edits during VR work. A patch, if needed, must be handed to Root for integration. The paired older SDK's four genuine b769 swaps already showed no same-time mixed-difficulty groups, so that result is not proof about the actual Auto controller.
+## Release boundary and next step
 
-Next executable backend slice: review/stage exact owned files, commit/push, run actual paired build and fresh independent source/artifact review. In parallel, obtain the actual Auto/webcam causal path before claiming the reported user case resolved.
+Keep installed source535475f/ZIP7411737d2b71/revisionf3ef3f6f/2048MB stable until Root/C4 releases the hold. Live SDK4719 and Root index/app were not changed. Root may intake the returned exact SDK only after its hold; it owns real Webcam/Auto proof and the installed row.
 
-## Release boundary
-Root467 is preparing one coherent latest client, then natural DailyMix4+5E. Hold current installed service535475f/ZIP7411737d2b71/revisionf3ef3f6f/2048MB stable through its pinned run. Source work/builds may proceed, but NO filter deployment or shared worker publication until that hold is released by Root/C4. This plan does not authorize paid generation, IAM changes or broader configuration changes.
+The native acceptance tracker in the owning Backend2 session is authoritative. `camera-flow-chain-source` and `camera-flow-chain-built` pass; `camera-flow-chain-installed` awaits Root. The three `bsgen-flow-chain-*` rows retain optional backend evidence under C4's changed scope. All historical required rows remain. Do not duplicate a live matrix here.
 
-Use NVMe/tmp for large scratch while Pico's work volume recovers from ENOSPC. The first Bead create failed before commit; a title lookup after recovery returned empty, retry created3dlvy. Do not duplicate it. Protect foreign dirty main-worktree work. Service/AWS use the existing review/paired-014-recordings branch and explicit HEAD push, not a branch switch.
+Next owned action: record Root's actual intake/playback result when returned, then settle3dlvy without claiming more than tested. Separately queued calibration cleanup may start only after the impossible-notes work and Root Daily clear. It requires exact attribute/count/PII-free inventory, private S3aerobeat-backup before deletion and before/after counts. No account access or mutation has begun.
 
-Documentation is part of this slice. UI fidelity is not applicable; this is a nonvisual chart transformation. Native acceptance will use new3dlvy functional rows in the owning Backend2 session, preserving all historical rows. Do not count source fixtures as installed playback.
+Use NVMe/tmp for large scratch; preserve `.tmp/` and foreign dirty work. No paid GPU/model, IAM, broader configuration or historical artifact mutation is authorized by this plan.

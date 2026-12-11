@@ -1,6 +1,6 @@
 # aerobeat-bsgen-service
 
-## Flow chord filtering (implemented; rollout pending)
+## Raw Flow guard (reviewed; deployment optional, not installed)
 
 Conversion keeps the longest playable same-hand, same-beat chain containing the
 original first note. Each swing must match its incoming and outgoing step within
@@ -11,9 +11,11 @@ The converter's `flow-chain-1.0.0` postprocess identity prevents stale cache reu
 even when the authoring version is pinned. Existing raw needs no model/GPU rerun.
 
 All70 recovered December10/11 source charts are unchanged by this rule. The
-reported Webcam+Auto case is being traced in the final played client timeline;
-passing these source controls is not a claim that the reported visual fault is
-fixed. The installed backend remains the previous ZIP741/f3/2048MB during Root QA.
+reported bug was instead reproduced after the SDK's camera near-hand remapping.
+The isolated SDK fix at e9f5500 passes actual packaged public-runtime checks;
+Root owns its post-hold client intake and real Webcam/Auto acceptance. Backend
+deployment is optional and is not needed for that fix. The installed backend
+remains ZIP741/f3/2048MB; no worker or cached chart migration was performed.
 
 ## BeatSaver source audio (installed December11)
 
