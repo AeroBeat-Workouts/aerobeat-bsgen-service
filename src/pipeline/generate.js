@@ -241,6 +241,18 @@ export function createPipeline(deps) {
     }
   }
 
+  // Dynamo reads exact index spellings. Query only bounded known aliases; a
+  // controlled mapRef backfill supplies arbitrary historical mixed-case coverage.
+  async function catalogForMap(rawRef) {
+    const ref = earlyRef(rawRef);
+    const ids = ref.provider === "beatsaver"
+      ? [...new Set([ref.mapId, rawRef.mapId, ref.mapId.toUpperCase()])] : [ref.mapId];
+    const pages = await Promise.all(ids.map((mapId) => catalog.listByMap(ref.provider, mapId)));
+    const records = new Map();
+    for (const record of pages.flat()) if (!records.has(record.chartKey)) records.set(record.chartKey, record);
+    return [...records.values()];
+  }
+
   /**
    * Resolve identity and check caches. Shared by inline and queued paths.
    * @param {{provider: string, mapId: string}} rawRef
@@ -251,9 +263,8 @@ export function createPipeline(deps) {
     const recipe = safeRecipe(applyVersion(recipeInput, purpose));
     await assertNotTakenDown(earlyRef(rawRef));
     const provider = providerFor(rawRef.provider);
-    // Catalog adapters own canonical/legacy map-index reads. These are trusted
-    // archive associations, not a provider version hash mistaken for a zip digest.
-    const candidates = rawRef.provider === "beatsaver" ? await catalog.listByMap(rawRef.provider, rawRef.mapId) : [];
+    // Existing verified associations are ZIP digests, not published version hashes.
+    const candidates = rawRef.provider === "beatsaver" ? await catalogForMap(rawRef) : [];
     const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId }, { knownArchives: candidates });
     const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
     await assertNotTakenDown(ref);
@@ -345,7 +356,7 @@ export function createPipeline(deps) {
       const before = await findActiveWork(p);
       if (before) return { ...await enqueue(before), selectedFresh: false };
       // A completed base published during the first lookup must not be requeued.
-      if (p.ref.provider === "beatsaver") p.candidates = await catalog.listByMap(p.ref.provider, p.rawRef.mapId);
+      if (p.ref.provider === "beatsaver") p.candidates = await catalogForMap(p.rawRef);
       const ready = await cachedOrReconverted(p);
       if (ready) return { state: "done", record: ready.record, selectedFresh: false };
       const item = await enqueue();
@@ -594,8 +605,9 @@ export function createPipeline(deps) {
      */
     async takedown(ref, by) {
       if (!takedowns) throw new ServiceError("internal", "takedown store is not configured");
+      const rawRef = ref;
       ref = earlyRef(ref);
-      const records = await catalog.listByMap(ref.provider, ref.mapId);
+      const records = await catalogForMap(rawRef);
       // Block reads/generation before touching content. DMCA retains the exact cached
       // records and bytes; ordinary operator takedowns still delete them.
       const existing = await takedowns.get(ref.provider, ref.mapId);

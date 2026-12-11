@@ -166,6 +166,23 @@ test('Phase2A actual API ordinary default reuses analyzed legacy-case ready char
   }finally{await h.close();}
 });
 
+test('Phase2A exact-spelling catalog seam finds uppercase legacy ready from lowercase and dedupes associations',async()=>{
+  const h=await harness();try{
+    const seeded=(await h.pipeline.generate({...ref,mapId:'A014'},ordinaryBase)).record;
+    const intermediate=legacyBsIntermediateKey(normalizeRecipe(seeded.recipe),{...ref,mapId:'A014'},seeded.inputDigest);
+    const legacy={...seeded,chartKey:chartKey(intermediate,seeded.converterFingerprint),intermediateKey:intermediate};
+    await h.catalog.putChart(legacy);await h.catalog.deleteChart(seeded.chartKey);
+    const probes=[],associations=[],resolve=h.deps.providers.beatsaver.resolve;
+    // The actual Dynamo adapter reads exact spellings; unlike the local store it
+    // must not hide a missing service transition probe. Duplicate GSI rows dedupe.
+    h.catalog.listByMap=async(provider,mapId)=>{assert.equal(provider,'beatsaver');probes.push(mapId);return mapId==='A014'?[legacy,legacy]:[];};
+    h.deps.providers.beatsaver.resolve=async(r,options)=>{associations.push(options.knownArchives);return resolve(r);};
+    const next=upgradedDefault(h),reply=await next.api.handle(next.request({},'a014'));
+    assert.equal(reply.status,200,JSON.stringify(reply));assert.equal(reply.body.chartKey,legacy.chartKey);assert.equal(reply.body.packageSha256,legacy.packageSha256);
+    assert.deepEqual(probes,['a014','A014']);assert.deepEqual(associations,[[legacy]]);assert.deepEqual(next.calls,{enqueue:0,launcher:0});assert.equal(h.calls.model,1);
+  }finally{await h.close();}
+});
+
 test('Phase2A explicit producer pin and changed source/recipe stay strict instead of arbitrary ready fallback',async()=>{
   const h=await harness();try{
     await h.pipeline.generate(ref,ordinaryBase);const next=upgradedDefault(h);
