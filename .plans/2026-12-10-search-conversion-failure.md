@@ -22,7 +22,7 @@ C4 is requesting the user's exact song/time. Map5E is a matching candidate, NOT 
 1. DONE — Inspect existing API/queue/worker/cache evidence and trace the ordinary Expert contract. Candidate5E completed successfully; no correlated producer exception. Exact incident identity remains a C4 dependency.
 2. DONE — Exercise the actual ready-song backend boundary. No backend source patch, deployment or new model run was necessary. Preserve the separate source findings below rather than changing identity or worker policy speculatively.
 3. IN PROGRESS — Support Integration's approved pending/cancel/re-entry change and genuine menu regression. Full client/physical performance acceptance is NOT supplied by the API check.
-4. IN PROGRESS — Checkpoint README, diagnosis, native acceptance and Beads; push/read back intended documentation only. Keep parent open until C4 disposes the incident/integration dependency.
+4. DONE — README, diagnosis, native acceptance and Beads checkpointed. Documentation commit3c11eba was pushed and exact remote HEAD read back; the final status-only checkpoint is recorded in paobm. Parent stays open until C4 disposes the incident/integration dependency.
 
 ## Diagnostic record
 
