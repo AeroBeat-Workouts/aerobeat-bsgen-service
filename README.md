@@ -503,8 +503,8 @@ full 2000/600/600/800ms preparation/hold/descent/recovery phases.
 ### Song-modifier rulebook v1
 
 **Approved by Derrick, December 9 at 11:59 ET.** This is the canonical producer
-contract implemented by selected preset1.2.0, replacing preset1.1.0's gap-only
-policy. Source implementation is not a deployment claim; the active release plan
+contract implemented by selected preset1.2.1, replacing preset1.1.0's gap-only
+policy. Preset1.2.1 corrects the selected song endpoint; it does not change the move rules. Source implementation is not a deployment claim; the active release plan
 records installed status. Numbers may be tuned after playtesting, not silently
 changed by clients.
 
@@ -538,6 +538,10 @@ changed by clients.
 - Minimum **two switches per song**.
 - Stay in each mode at least **30 seconds** before switching; alternate Flow and
   Boxing.
+- Selected choreography uses the original audio duration plus its one recorded
+  lead, not the shortest difficulty's last-note duration. Genuine section changes
+  in the remaining audio are still eligible. This changes only selected conversion
+  cache keys; expensive generator identity and original charts/audio stay unchanged.
 
 #### Lane changes: 90° and 360°
 

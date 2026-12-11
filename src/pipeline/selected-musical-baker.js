@@ -12,6 +12,9 @@ import { bakeRulebookLanes } from './selected-rulebook-lanes.js';
 export const selectedMusicalReservationPolicy = Object.freeze({ presentationPreludeMs: 1000, nativeEarlyMs: 180 });
 export function selectedMusicalConfiguration(selection) {
   return {
+    // A difficulty may end its notes before the original audio ends. Genuine
+    // selected moves may use that remaining audio, not the shortest chart tail.
+    useAudioEndpoint: true,
     // No fixed lane cadence. Each producer enforces its own complete windows;
     // knee spacing is20s and Mixed dwell30s, not this shared lower bound.
     policy: { cueLeadMs: 1500, recoveryMs: 1000, maximumShiftMs: 2000, minimumSpacingMs: 0, beatStep: 0.25 },
