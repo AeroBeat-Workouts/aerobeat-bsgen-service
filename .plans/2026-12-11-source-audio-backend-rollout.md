@@ -14,7 +14,14 @@ Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Coordinator: pico/
 
 Completed milestones:1 approved checkpoint873209f/current rollback;2 actual clean-source build and code-only deployment;3 compatible worker source and zero-old-worker verification;4 actual live source/native/guard checks;5 native results and addressed installed-ready handoff. Final documentation/Git settlement is recorded with this update. Timer53 is disarmed at wrap-up; all parent jobs are collected. No healthy worker or sibling E2E is cancelled.
 
-## Actual deployed tuple
+## Source rollout tuple at06:28ET (Lambda later superseded)
+
+The separately approved P1 worker-launch fix installed Lambda65c83e52 at08:25:31ET.
+Service product0410278, worker3ced4533, environment/IAM/template64 and source-audio
+behavior remain unchanged. Its controlled six-POST map1 cohort produced one job,
+one GPU and DONE/attempt1. The owning AWS plan
+`../.paired-014-recordings-aws/.plans/2026-12-11-worker-launch-race.md` records that
+follow-on rollout and exact GPU cleanup. It did not resubmit93 or run467's UI lane.
 
 - API: https://api.aerobeat-workouts.com. Lambda CodeSha256 `QagInN0A5mWEbc74o/W+kVD0dnQa4g9pwPo57+nGwZk=`, revision `0163e2f3-bc32-4a9f-8366-72e147fe70a7`, Active/Successful.
 - ZIP SHA256 `41a8089cdd00e665846dcef8a3f5be9150f476741ae20f69c0fa39efe9c6c199`,50,130,456 bytes. Module `4e8c8dcce541be485cb583608678fe53ca7cbe4004fdde2882df643bd581f629` is byte-identical to the approved local module.707 inputs; source delivery included, obsolete publisher excluded.
