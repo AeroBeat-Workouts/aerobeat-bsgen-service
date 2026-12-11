@@ -7,6 +7,8 @@ import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
+import {gzipSync,gunzipSync} from 'node:zlib';
+import {zipSync,unzipSync} from 'fflate';
 import {normalizeSelectedMusicalProfile} from '../src/domain/selected-musical-profile.js';
 import {normalizeRecipe,generatorFingerprint,recipeConverterFingerprint,legacyBsIntermediateKey,chartKey} from '../src/domain/identity.js';
 import {createPipeline} from '../src/pipeline/generate.js';
@@ -22,10 +24,12 @@ const base={bsgenVersion:'1.5.3',weightsHash:'a'.repeat(64),stars:[3]},ref={prov
 const point=s=>({sourceSeconds:s,chartSeconds:s,beat:null});
 const analysis=()=>({schema:'bsgen.musical-analysis',schemaVersion:1,algorithmVersion:'1.0.0',timing:{audioLeadInSeconds:0,beatCount:0},sections:[],drops:[],energy:{bins:[{start:point(0),end:point(8),rmsRelative:.5}]}});
 const sha=b=>createHash('sha256').update(b).digest('hex');
+const sourceAssociation={sourceVersionHash:'e'.repeat(40),sourceDownloadUrl:'https://cdn.test/chart.zip',sourceVersionVerifiedAt:'2026-12-10T21:00:00.000Z'};
 async function harness(){
  const root=await mkdtemp(join(tmpdir(),'selected-api-')),audio=join(root,'original.wav'),pcm=Buffer.alloc(44+200*8000*2);pcm.write('RIFF');pcm.writeUInt32LE(pcm.length-8,4);pcm.write('WAVEfmt ',8);pcm.writeUInt32LE(16,16);pcm.writeUInt16LE(1,20);pcm.writeUInt16LE(1,22);pcm.writeUInt32LE(8000,24);pcm.writeUInt32LE(16000,28);pcm.writeUInt16LE(2,32);pcm.writeUInt16LE(16,34);pcm.write('data',36);pcm.writeUInt32LE(pcm.length-44,40);await writeFile(audio,pcm);
  const calls={analyze:0,model:0,bake:[],charged:0},blobs=createLocalBlobStore({root:join(root,'b')}),catalog=createLocalCatalogStore({root:join(root,'c')}),queue=createLocalQueueStore({root:join(root,'q')});
- const deps={blobs,catalog,queue,providers:{beatsaver:{async resolve(r){return{ref:r,archiveDigest:'b'.repeat(64),title:'Fixture'};},async audio(){return{kind:'audio',path:audio,async dispose(){}};}}},compute:{async analyzeAudio(){calls.analyze++;return analysis();},async run(r){calls.model++;return{packagePath:await writeFakePackage(r.outDir,'selected-source'),log:'',elapsedMs:1,bsgenVersion:'1.5.3'};}},gate:createPermissiveGate(),workDir:join(root,'w'),converter:{converterVersion:'selected-fixture-v1',profileHash:'p'},async annotateMusicalVariants(bundle,selection){if(selection){assert.deepEqual(selection,normalizeSelectedMusicalProfile(selection));calls.bake.push(structuredClone(selection));bundle.selectedApiFixtureProfile=structuredClone(selection);}}};
+ const put=blobs.put;blobs.put=(key,bytes)=>{assert.ok(!key.startsWith('transient-audio/'),'normal, Spark and CPU publishers must not persist BeatSaver audio');return put(key,bytes);};
+ const deps={blobs,catalog,queue,providers:{beatsaver:{async resolve(r){return{ref:r,archiveDigest:'b'.repeat(64),title:'Fixture',...sourceAssociation};},async resolveSource(r,proof){assert.equal(r.provider,'beatsaver');assert.equal(proof.archiveSha256,'b'.repeat(64));assert.equal(proof.audioSha256,sha(pcm));return{...sourceAssociation,entry:'Original/original.wav'};},async audio(){return{kind:'audio',path:audio,entry:'Original/original.wav',async dispose(){}};}}},compute:{async analyzeAudio(){calls.analyze++;return analysis();},async run(r){calls.model++;return{packagePath:await writeFakePackage(r.outDir,'selected-source'),log:'',elapsedMs:1,bsgenVersion:'1.5.3'};}},gate:createPermissiveGate(),workDir:join(root,'w'),converter:{converterVersion:'selected-fixture-v1',profileHash:'p'},async annotateMusicalVariants(bundle,selection){if(selection){assert.deepEqual(selection,normalizeSelectedMusicalProfile(selection));calls.bake.push(structuredClone(selection));bundle.selectedApiFixtureProfile=structuredClone(selection);}}};
  const pipeline=createPipeline(deps),settings=createLocalSettingsStore({root:join(root,'s')}),picks=createLocalPickStore({root:join(root,'s')});await settings.set({'tiers.paid.dailyNewSongs':10});
  const options={pipeline,options:{inline:false},usage:{async read(){return{coldToday:0,youtubeThisHour:0};},async charge(){calls.charged++;}},resolveIdentity:async t=>t==='paid'?{subject:'fixture-athlete',tier:'paid',verified:true}:null};const api=createApi(options),pickApi=createApi({...options,settings,picks});
  const request=(selection,path='/v1/requests')=>({method:'POST',path,headers:{authorization:'Bearer paid'},body:{...ref,recipe:{...base,musicalVariants:selection}}});
@@ -217,13 +221,71 @@ test('Phase2A null-analysis legacy raw cannot silently satisfy selected-v1 after
 test('Phase2A lookup supplies and conditionally binds verified source association without rewriting native/audio fields or renewing it',async()=>{
   const h=await harness();try{
     const source=(await h.pipeline.generate(ref,ordinaryBase)).record,next=upgradedDefault(h);
-    const association={sourceVersionHash:'e'.repeat(40),sourceDownloadUrl:'https://cdn.test/chart.zip',sourceVersionVerifiedAt:'2026-12-10T21:00:00.000Z'};
+    const association={...sourceAssociation};
+    const legacy={...source};for(const key of Object.keys(association))delete legacy[key];await h.catalog.putChart(legacy);
     const seen=[];h.deps.providers.beatsaver.resolve=async(r,options)=>{seen.push(options.knownArchives);return{ref:r,archiveDigest:source.inputDigest,...association};};
     let binds=0;const bind=h.catalog.associateSourceVersion;h.catalog.associateSourceVersion=(...args)=>{binds++;return bind(...args);};
     const first=await next.pipeline.lookup(ref,{}),second=await next.pipeline.lookup(ref,{});
     assert.equal(first.hit,true);assert.equal(second.hit,true);assert.equal(binds,1);assert.equal(seen[0][0].sourceVersionHash,undefined);assert.equal(seen[1][0].sourceVersionHash,association.sourceVersionHash);
     for(const [key,value] of Object.entries(association))assert.equal(second.record[key],value);
     assert.equal(second.record.packageSha256,source.packageSha256);assert.equal(second.record.audioBlobKey,source.audioBlobKey);assert.deepEqual(next.calls,{enqueue:0,launcher:0});
+  }finally{await h.close();}
+});
+
+for(const selection of [null,A])test(`Phase2B ACTUAL ready ${selection?'selected':'ordinary'} API upgrades legacy final manifest from raw without model/audio/enqueue/launcher`,async()=>{
+  const h=await harness();try{
+    const run=h.deps.compute.run;h.deps.compute.run=async r=>({...await run(r),log:'song: starts at 0.00 s; 0.15 s of silence put before it\nsong: -20.0 LUFS, quieter than target; raised 3.0 dB'});
+    const recipe={...ordinaryBase,...(selection?{musicalVariants:selection}:{})};
+    const source=(await h.pipeline.generate(ref,recipe)).record;
+    const original=JSON.parse(new TextDecoder().decode(await h.pipeline.fetchPackage(source)));
+    assert.deepEqual(original.audioManifest.edits,{leadSeconds:.15,gainDb:3});
+    const legacyBundle=structuredClone(original);
+    legacyBundle.audioManifest={...legacyBundle.audioManifest,source:{...legacyBundle.audioManifest.source,serverDelivered:true},edits:{leadSeconds:0,gainDb:0},verify:{kind:'sha256',sha256:'f'.repeat(64)}};
+    const oldBytes=gzipSync(Buffer.from(JSON.stringify(legacyBundle))),oldKey=`converted/${source.chartKey}.legacy-final.json.gz`;
+    await h.blobs.put(oldKey,oldBytes);
+    const legacy={...source,packageBlobKey:oldKey,manifestBlobKey:oldKey,packageSha256:sha(oldBytes),audioBlobKey:'transient-audio/legacy',audioExpiresAt:'2099-01-01T00:00:00.000Z'};
+    await h.catalog.putChart(legacy);
+    let proofs=0;const resolve=h.deps.providers.beatsaver.resolveSource;
+    h.deps.providers.beatsaver.resolveSource=async(...args)=>{proofs++;return resolve(...args);};
+    h.deps.providers.beatsaver.audio=async()=>{throw Error('ready upgrade must not download/render audio');};
+    const puts=[],put=h.blobs.put;h.blobs.put=(key,bytes)=>{puts.push(key);assert.ok(!key.startsWith('transient-audio/'));return put(key,bytes);};
+    h.blobs.delete=async()=>{throw Error('upgrade must not delete old objects');};
+    const next=upgradedDefault(h),request=next.request(selection?{musicalVariants:selection}:{});
+    const reply=await next.api.handle(request);assert.equal(reply.status,200,JSON.stringify(reply));assert.equal(reply.body.chartKey,source.chartKey);
+    const current=await h.catalog.getChart(source.chartKey);
+    assert.notEqual(current.packageSha256,legacy.packageSha256);assert.equal(reply.body.packageSha256,current.packageSha256);
+    const stored=await h.blobs.get(current.packageBlobKey);assert.equal(sha(stored),current.packageSha256);
+    const delivered=JSON.parse(gunzipSync(stored));assert.deepEqual(delivered,original,'original source manifest/analysis and accepted native packages survive');
+    for(const key of ['chartKey','intermediateKey','bsgenVersion','generatorFingerprint','converterFingerprint','converterVersion','recipe','selectedMusicalProfile'])assert.deepEqual(current[key],legacy[key],key);
+    assert.equal(Object.hasOwn(current,'audioBlobKey'),false);assert.equal(Object.hasOwn(current,'audioExpiresAt'),false);
+    assert.deepEqual(Buffer.from(await h.blobs.get(oldKey)),oldBytes);assert.deepEqual(next.calls,{enqueue:0,launcher:0});assert.deepEqual([h.calls.analyze,h.calls.model],[1,1]);
+    const query=selection?{musicalVariants:JSON.stringify(selection)}:{};
+    const packageReply=await next.api.handle({method:'GET',path:`/v1/maps/beatsaver/${ref.mapId}/package`,query,headers:request.headers});assert.equal(packageReply.status,200);assert.deepEqual(JSON.parse(new TextDecoder().decode(packageReply.body)),original);
+    assert.equal((await next.api.handle(request)).status,200);assert.equal(proofs,1);assert.deepEqual(puts,[current.packageBlobKey]);
+    assert.equal(await next.pipeline.fetchDeliveredAudio(legacy),null,'even a stale BeatSaver row cannot expose retained final audio');
+  }finally{await h.close();}
+});
+
+for(const failure of ['missing raw','wrong raw digest','proof denied'])test(`Phase2B ACTUAL legacy ready API refuses ${failure} without enqueue or regeneration`,async()=>{
+  const h=await harness();try{
+    const source=(await h.pipeline.generate(ref,ordinaryBase)).record;
+    const bundle=JSON.parse(new TextDecoder().decode(await h.pipeline.fetchPackage(source)));
+    bundle.audioManifest.source.serverDelivered=true;bundle.audioManifest.edits={leadSeconds:0,gainDb:0};
+    const key=`converted/${source.chartKey}.legacy.json.gz`,stored=await h.blobs.put(key,gzipSync(Buffer.from(JSON.stringify(bundle))));
+    const legacy={...source,packageBlobKey:key,manifestBlobKey:key,packageSha256:stored.sha256,audioBlobKey:'transient-audio/legacy'};
+    if(failure==='missing raw')legacy.rawChartsKey='raw/missing.zip';
+    if(failure==='wrong raw digest'){
+      const entries=unzipSync(await h.blobs.get(legacy.rawChartsKey)),manifest=JSON.parse(new TextDecoder().decode(entries['aerobeat-generation.json']));
+      manifest.source.archiveSha256='d'.repeat(64);entries['aerobeat-generation.json']=new TextEncoder().encode(JSON.stringify(manifest));await h.blobs.put(legacy.rawChartsKey,zipSync(entries));
+    }
+    if(failure==='proof denied')h.deps.providers.beatsaver.resolveSource=async()=>{throw Object.assign(Error('source proof denied'),{code:'provider_payload'});};
+    await h.catalog.putChart(legacy);
+    h.deps.providers.beatsaver.audio=async()=>{throw Error('must not regenerate audio');};
+    h.deps.compute.run=async()=>{throw Error('must not regenerate charts');};
+    h.blobs.put=async()=>{throw Error('failed source recovery must not publish');};
+    const next=upgradedDefault(h),reply=await next.api.handle(next.request());
+    assert.equal(reply.status,422,JSON.stringify(reply));assert.equal(reply.body.code,failure==='missing raw'?'audio_unavailable':'provider_payload');
+    assert.deepEqual(next.calls,{enqueue:0,launcher:0});assert.deepEqual([h.calls.analyze,h.calls.model],[1,1]);assert.deepEqual(await h.catalog.getChart(source.chartKey),legacy);
   }finally{await h.close();}
 });
 

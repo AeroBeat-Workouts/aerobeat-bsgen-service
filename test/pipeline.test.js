@@ -12,7 +12,16 @@ const { suite, test, expectCode } = process.argv[1]?.endsWith("/pipeline.test.js
   ? { suite() {}, test: (await import("node:test")).test,
       expectCode: (fn, code) => assert.rejects(async () => fn(), { code }) }
   : await import("../scripts/run-tests.js");
-import { mkdtemp, writeFile, mkdir } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile, mkdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { unzipSync } from "fflate";
+import { validateAuthoredPackage } from "@aerobeat/web-content-authoring";
+
+const SOURCE_VERSION = "0123456789abcdef0123456789abcdef01234567";
+const SOURCE_URL = `https://cdn.beatsaver.com/${SOURCE_VERSION}.zip`;
+const SOURCE_VERIFIED_AT = "2026-12-10T23:00:00.000Z";
+const AUDIO_EDITS = { leadSeconds: 0.15, gainDb: 2.5 };
+const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLocalBlobStore } from "../src/local/blob-store.js";
@@ -48,6 +57,21 @@ async function harness(options = {}) {
         durationSeconds: 180,
         difficulties: ["Expert"],
         archiveDigest: digest,
+        sourceVersionHash: SOURCE_VERSION,
+        sourceDownloadUrl: SOURCE_URL,
+        sourceVersionVerifiedAt: SOURCE_VERIFIED_AT,
+      };
+    },
+    async resolveSource(ref, expected) {
+      assert.equal(ref.provider, "beatsaver");
+      assert.equal(expected.archiveSha256, digest);
+      assert.equal(expected.entry, "song.egg");
+      assert.equal(expected.audioSha256, sha256(silentWav()));
+      return {
+        sourceVersionHash: SOURCE_VERSION,
+        sourceDownloadUrl: SOURCE_URL,
+        sourceVersionVerifiedAt: SOURCE_VERIFIED_AT,
+        entry: "song.egg",
       };
     },
     async audio(ref) {
@@ -67,6 +91,7 @@ async function harness(options = {}) {
       await promisify(execFile)("zip", ["-qr", zip, "Info.dat", "song.egg"], { cwd: stage });
       return {
         path: zip,
+        entry: "song.egg",
         sha256: "c".repeat(64),
         async dispose() {},
       };
@@ -82,7 +107,8 @@ async function harness(options = {}) {
       }
       await mkdir(join(root, "out"), { recursive: true });
       const pkg = await writeFakePackage(join(root, "out"), `pkg-${runs.count}`);
-      return { packagePath: pkg, elapsedMs: 10, bsgenVersion: "1.5.3" };
+      return { packagePath: pkg, elapsedMs: 10, bsgenVersion: "1.5.3",
+        log: "song: starts at 0.00 s; 0.15 s of silence put before it\nsong: -20.0 LUFS, quieter than target; raised 2.5 dB" };
     },
     async capacity() {
       return { available: true, devices: 1 };
@@ -124,52 +150,117 @@ test("a cold request generates, gates, stores, and then hits cache", async () =>
   assert.equal(runs.count, 1, "a cache hit must not run compute");
 });
 
-test("audio delivery failure retains accepted generation and normal lookup repairs it without another model run", async () => {
-  const { pipeline, runs, deps } = await harness();
-  const put = deps.blobs.put.bind(deps.blobs);
-  deps.blobs.put = async (key, bytes) => {
-    if (key.startsWith("transient-audio/")) throw new Error("synthetic final-audio storage outage");
+// Fail at attempted audio storage, not merely a missing catalog audio key.
+// BeatSaver publishes chart data only.
+function forbidAudioWrites(blobs) {
+  const put = blobs.put.bind(blobs);
+  const writes = [];
+  blobs.put = async (key, bytes) => {
+    writes.push(key);
+    assert.match(key, /^(raw\/.*\.zip|converted\/.*\.json\.gz)$/,
+      "BeatSaver must never attempt an audio/media write");
     return put(key, bytes);
   };
-  await expectCode(() => pipeline.generate(REF, RECIPE), "generation_failed");
+  return writes;
+}
+
+async function assertSourceBundle(pipeline, record) {
+  assert.equal(record.audioBlobKey, undefined);
+  assert.equal(record.audioExpiresAt, undefined);
+  assert.equal(record.sourceVersionHash, SOURCE_VERSION);
+  assert.equal(record.sourceDownloadUrl, SOURCE_URL);
+  assert.equal(record.sourceVersionVerifiedAt, SOURCE_VERIFIED_AT);
+  const bytes = await pipeline.fetchPackage(record);
+  const bundle = JSON.parse(new TextDecoder().decode(bytes));
+  assert.deepEqual(bundle.audioManifest.source, {
+    provider: "beatsaver", mapId: REF.mapId, archiveSha256: record.inputDigest,
+    entry: "song.egg", serverDelivered: false,
+    sourceVersionHash: SOURCE_VERSION, sourceDownloadUrl: SOURCE_URL,
+  });
+  assert.deepEqual(bundle.audioManifest.verify, { kind: "sha256", sha256: sha256(silentWav()) });
+  assert.deepEqual(bundle.audioManifest.edits, AUDIO_EDITS, "original edits must not be cleared for delivery");
+  assert.deepEqual(bundle.audioManifest.encode, { codec: "vorbis", quality: 6, container: "ogg" });
+  assert.ok(bundle.audioManifest.sourceDurationSeconds > 0);
+  assert.equal(bundle.audioContentHash, undefined, "no generated-song hash masquerades as source audio");
+  assert.deepEqual(bundle.packages.map(p => p.difficulty), ["Easy", "Normal"]);
+  for (const entry of bundle.packages) {
+    const checked = await validateAuthoredPackage(entry.package);
+    assert.equal(checked.valid, true, "stored native package passes the actual validator");
+    assert.equal(checked.packageHash, entry.packageHash);
+    assert.equal(entry.package.packageId, entry.packageId);
+    assert.equal(entry.package.song.audio, undefined, "native packages carry no hosted audio");
+  }
+  assert.doesNotMatch(JSON.stringify(bundle), /data:(?:audio|image)\/|"(?:base64|audioBytes|coverBytes)"/i);
+  return bundle;
+}
+
+test("normal BeatSaver publisher and ready hits preserve accepted charts without any audio write", async () => {
+  const { pipeline, runs, deps, root } = await harness();
+  const writes = forbidAudioWrites(deps.blobs);
+  deps.providers.beatsaver.resolveSource = async () => { throw new Error("new verified source fields must use the ready fastpath"); };
+  const first = await pipeline.generate(REF, RECIPE);
+  assert.equal(first.skipped, false);
   assert.equal(runs.count, 1);
   const accepted = await deps.catalog.listByMap(REF.provider, REF.mapId);
-  assert.equal(accepted.length, 1, "accepted catalog row survives delivery failure");
-  assert.ok(await deps.blobs.get(accepted[0].rawChartsKey));
-  assert.ok(await deps.blobs.get(accepted[0].packageBlobKey));
-  await assert.rejects(pipeline.lookup(REF, RECIPE), /synthetic final-audio storage outage/, "lookup must await final delivery, not report unready hit");
-  deps.blobs.put = put;
-  const repaired = await pipeline.lookup(REF, RECIPE);
-  assert.equal(repaired.hit, true);
-  assert.ok(repaired.record.audioBlobKey);
-  const bundle = JSON.parse(new TextDecoder().decode(await pipeline.fetchPackage(repaired.record)));
-  assert.deepEqual(bundle.audioManifest.edits, { leadSeconds: 0, gainDb: 0 });
-  assert.equal(bundle.audioManifest.source.serverDelivered, true);
+  assert.equal(accepted.length, 1, "accepted generation is stored normally without final audio");
+  assert.ok(await deps.blobs.get(first.record.packageBlobKey));
+  const raw = await deps.blobs.get(first.record.rawChartsKey);
+  assert.ok(raw);
+  const entries = unzipSync(raw);
+  const generated = unzipSync(new Uint8Array(await readFile(join(root, "out", "pkg-1.zip"))));
+  const chartNames = Object.keys(generated).filter(name => /\.(dat|json)$/i.test(name));
+  assert.ok(chartNames.some(name => /info\.dat$/i.test(name)));
+  assert.ok(chartNames.some(name => !/info\.dat$/i.test(name)), "difficulty data is retained");
+  assert.deepEqual(Object.keys(entries).sort(), [...chartNames, "aerobeat-generation.json"].sort(),
+    "raw ZIP contains generated charts and source manifest only, not audio or cover");
+  for (const name of chartNames) assert.deepEqual(entries[name], generated[name], `generated ${name} stays unchanged`);
+  const bundle = await assertSourceBundle(pipeline, first.record);
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(entries["aerobeat-generation.json"])), bundle.audioManifest);
+  const beforeHit = [...writes];
+  const hit = await pipeline.lookup(REF, RECIPE);
+  assert.equal(hit.hit, true);
+  assert.equal(hit.record.chartKey, first.record.chartKey);
+  assert.equal(hit.record.packageSha256, first.record.packageSha256);
+  assert.deepEqual(await assertSourceBundle(pipeline, hit.record), bundle);
   assert.equal((await pipeline.generate(REF, RECIPE)).skipped, true);
-  assert.equal(runs.count, 1, "retry repairs audio only; no model rerun");
+  assert.deepEqual(writes, beforeHit, "ready hits do not republish or create audio");
+  assert.equal(runs.count, 1, "ready lookup/retry never reruns the model");
 });
 
-test("reconversion delivery failure persists converted row and retries CPU/audio only, never the model", async () => {
+test("converter CPU rederive uses media-free raw charts with valid native identity and no audio writes", async () => {
   const h = await harness();
+  const writes = forbidAudioWrites(h.deps.blobs);
   const first = await h.pipeline.generate(REF, RECIPE);
   const raw = await h.deps.blobs.get(first.record.rawChartsKey);
+  const original = await assertSourceBundle(h.pipeline, first.record);
+  // No provider audio or analysis is needed to rebuild a converter representation.
+  h.deps.providers.beatsaver.audio = async () => { throw new Error("CPU rederive must not download audio"); };
+  h.deps.compute.analyzeAudio = async () => { throw new Error("CPU rederive must not analyze again"); };
   const upgraded = createPipeline({ ...h.deps, converter: { converterVersion: "fixture-upgrade", profileHash: "p1" } });
-  const put = h.deps.blobs.put.bind(h.deps.blobs);
-  h.deps.blobs.put = async (key, bytes) => {
-    if (key.startsWith("transient-audio/")) throw new Error("synthetic reconversion audio outage");
-    return put(key, bytes);
-  };
-  await assert.rejects(upgraded.generate(REF, RECIPE), /synthetic reconversion audio outage/);
+  const derived = await upgraded.generate(REF, RECIPE);
+  assert.equal(derived.reconverted, true);
   const records = await h.deps.catalog.listByMap(REF.provider, REF.mapId);
-  assert.equal(records.length, 2, "new converted row is stored before final delivery");
+  assert.equal(records.length, 2, "CPU conversion publishes a separate converted row");
+  assert.notEqual(derived.record.chartKey, first.record.chartKey);
+  assert.notEqual(derived.record.packageSha256, first.record.packageSha256);
+  assert.equal(derived.record.intermediateKey, first.record.intermediateKey);
+  assert.equal(derived.record.generatorFingerprint, first.record.generatorFingerprint);
+  assert.equal(derived.record.rawChartsKey, first.record.rawChartsKey);
   assert.equal(h.runs.count, 1);
-  h.deps.blobs.put = put;
-  const repaired = await upgraded.lookup(REF, RECIPE);
-  assert.equal(repaired.hit, true);
-  assert.equal(repaired.record.converterVersion, "fixture-upgrade");
-  assert.ok(repaired.record.audioBlobKey);
-  assert.equal(h.runs.count, 1);
-  assert.deepEqual(await h.deps.blobs.get(first.record.rawChartsKey), raw);
+  const bundle = await assertSourceBundle(upgraded, derived.record);
+  assert.equal(bundle.converterVersion, "fixture-upgrade");
+  assert.deepEqual(bundle.audioManifest, original.audioManifest);
+  assert.deepEqual(bundle.packages.map(p => p.difficulty), original.packages.map(p => p.difficulty),
+    "CPU conversion retains the accepted difficulty ladder");
+  const beforeHit = [...writes];
+  const hit = await upgraded.lookup(REF, RECIPE);
+  assert.equal(hit.hit, true);
+  assert.equal(hit.record.converterVersion, "fixture-upgrade");
+  assert.equal(hit.record.packageSha256, derived.record.packageSha256);
+  assert.equal((await upgraded.generate(REF, RECIPE)).skipped, true);
+  assert.deepEqual(writes, beforeHit);
+  assert.equal(h.runs.count, 1, "CPU rederive and subsequent hits never rerun the model");
+  assert.deepEqual(await h.deps.blobs.get(first.record.rawChartsKey), raw, "immutable raw generation survives rederive");
 });
 
 test("lookup reports a hit only for a stored artifact", async () => {
