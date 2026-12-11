@@ -181,3 +181,13 @@ Problem: case compatibility at service/AWS seam. Observed symptom: one exact que
 - No owned live jobs/coders or hardware claim remain after collection. Timer51 was disarmed at revision2. Helpersu72lo,6ba56,luemz andik0zy are closed; broaderm3i4e/t6ntf remain open. Do not archive this broader plan yet.
 - Next executable scope belongs to C4: paired backend/Content/Root source-audio migration and actual normal browser/playback timing proof. Then a separately authorized controlled Spark map using the packaged analyzer/converter and Center window, before any batch. Continuous watchdog/discovery and provider-scoped full cleanup inventory are later work, not implemented or authorized here.
 - Existing production final audio stays unchanged until paired cutover. No live metadata migration, deployment, IAM/credentials, model/Spark/bulk, deletion or client implementation occurred in Phase2A. Paying uploads remain untouched.
+
+## Spark prebake lane — started December 11 (Task Lead session on pico, Coordinator C4)
+
+Derrick (08:21 ET via C4) authorized running the prebake on the Sparks, most popular songs first, with a watchdog. Scripts are in `ops/spark-prebake/` (commit b5f4319).
+
+- **What runs:** spark-b runs the deployed worker code (`worker-code/src.tgz` 3ced4533, the same bytes as EC2) from `~/aerobeat-prebake`. Workers use `WORKER_POOL=spark`, so they claim only public BeatSaver priority-0 backfill. EC2 and the launchers ignore that work. Each map gets one analyzed (musicalAnalysis 1.0.0) model run. That run serves ordinary Flow/Boxing and every selected-v1 variant through CPU work only. Only charts are stored; no BeatSaver audio.
+- **Pins:** in `pins.env`, matching the Lambda (bsgen 1.5.3, weights 9616d0e0, converter 105a65b55f8c). Change them only when Derrick asks to replace old caches. Older compatible charts count as ready.
+- **Watchdog:** `watchdog.mjs` runs a cycle every 10 minutes. It enqueues newly published eligible maps (not NSFW, 8 minutes or shorter), refills the popularity backlog (100 at a time), and restarts up to 4 workers. It re-checks baked maps against BeatSaver. A definite 404, deleted or NSFW result adds a retained tombstone; timeouts count as unknown. State is kept in `watchdog-state.json`.
+- **First results:** a controlled 3-map run returned live API cache hits for both the ordinary and the analyzed recipe. The top-200 batch is running with 4 workers, at about 140 maps per hour on one Spark (GB10 GPU about 93%). One map, 3fc, failed the chart sanity check because its notes run past the end of the audio. That is a real data rejection, not a worker fault.
+- **Sharing:** CPUs 8–11 on spark-b are reserved for the Blender lane (session ac7c7ec8). The bake workers are pinned to CPUs 0–7 and 12–19.
