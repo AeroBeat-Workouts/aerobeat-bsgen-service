@@ -31,7 +31,17 @@ const WEIGHTS = String(env.STABLE_WEIGHTS);
 const stores = await createAwsStores({ bucket: env.BUCKET ?? "aerobeat-charts-843645575621", ensure: false,
   tables: { catalog: "aerobeat-catalog", queue: "aerobeat-queue", takedowns: "aerobeat-takedowns" } });
 const unused = async () => { throw new Error("watchdog never generates"); };
-const pipeline = createPipeline({ ...stores,
+// Until the adapter stops reviving terminal rows at Math.max(old, new) priority, never
+// resubmit a key whose done/failed row is priority >= 1: that revival would be an EC2
+// (paid GPU) job. Such maps are held in state.held, not retried.
+const queue = { ...stores.queue, async enqueue(spec) {
+  const old = await stores.queue.findByKey(spec.intermediateKey);
+  if (old && ["done", "failed"].includes(old.state) && (old.priority ?? 0) >= 1 && spec.priority < 1) {
+    throw Object.assign(new Error("terminal priority-1 row; held"), { code: "held_priority1" });
+  }
+  return stores.queue.enqueue(spec);
+} };
+const pipeline = createPipeline({ ...stores, queue,
   compute: { run: unused, capacity: async () => ({ available: false, devices: 0 }), weightsHash: async () => WEIGHTS },
   providers: { beatsaver: createBeatSaverProvider() }, gate: { inspect: unused }, workDir: "/tmp/aerobeat-watchdog",
   converter: { converterVersion: String(env.CONVERTER_VERSION), profileHash: "default" },
@@ -40,6 +50,7 @@ const pipeline = createPipeline({ ...stores,
 const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8"))
   : { cursor: new Date().toISOString(), popularOffset: Number(env.POPULAR_OFFSET ?? 0), baked: [], removalOffset: 0 };
 state.retry ??= [];
+state.held ??= [];
 const save = () => { writeFileSync(`${STATE}.tmp`, JSON.stringify(state)); renameSync(`${STATE}.tmp`, STATE); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -66,6 +77,7 @@ async function enqueue(mapId) {
     state.retry = state.retry.filter((id) => id !== mapId);
     return r.state === "done" ? "done" : r.fresh === false ? "joined" : "queued";
   } catch (e) {
+    if (e?.code === "held_priority1") { if (!state.held.includes(mapId)) state.held.push(mapId); return "held"; }
     // Resolve/provider errors are retried next cycle; never silently skipped.
     if (!state.retry.includes(mapId)) state.retry.push(mapId);
     return `failed:${e?.code ?? "error"}`;
@@ -152,7 +164,7 @@ for (;;) {
     if (Date.now() - lastFeed >= FEED_MS) { popular = await popularBatch(); lastFeed = Date.now(); save(); }
     const removed = await checkRemovals(); save();
     const after = ensureWorkers();
-    log(`cycle new=${added} retried=${retried} retry=${state.retry.length} popular=${JSON.stringify(popular)} offset=${state.popularOffset} removed=${removed} workers=${after.running} baked=${state.baked.length}`);
+    log(`cycle new=${added} retried=${retried} retry=${state.retry.length} held=${state.held.length} popular=${JSON.stringify(popular)} offset=${state.popularOffset} removed=${removed} workers=${after.running} baked=${state.baked.length}`);
   } catch (e) { log(`cycle error ${e?.code ?? ""} ${e?.message ?? e}`); }
   if (env.ONCE === "1") break;
   await sleep(CYCLE_MS);
