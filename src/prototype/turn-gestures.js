@@ -9,20 +9,17 @@ function checkBeat(beat) {
   if (!Number.isFinite(beat) || beat < 0) throw new TypeError("Authored hit beat must be finite and nonnegative");
 }
 
-/** Four simultaneous pairs, in the approved hand order; placements are zero-based. */
-export function createFlowTurnPairs({ direction, beats }) {
+/** One simultaneous four-note swing, two adjacent cells per hand; placements are zero-based. */
+export function createFlowTurnSwing({ direction, beat }) {
   checkDirection(direction);
-  if (!Array.isArray(beats) || beats.length !== 4) throw new TypeError("Four authored hit beats required");
-  beats.forEach(checkBeat);
-  if (beats.some((beat, index) => index > 0 && beat <= beats[index - 1])) throw new TypeError("Authored hit beats must increase");
-  // Explicit hand/cell pairs: these are NOT conventional horizontal chords.
+  checkBeat(beat);
   const pairs = direction === "left"
     ? [[['left', 6], ['right', 10]], [['left', 5], ['right', 9]]]
     : [[['right', 7], ['left', 11]], [['right', 8], ['left', 12]]];
-  return beats.flatMap((start, index) => pairs[index % 2].map(([hand, cell]) => ({
-    start, type: "note", hand, placement: cell - 1,
+  return pairs.flat().map(([hand, cell]) => ({
+    start: beat, type: "note", hand, placement: cell - 1,
     requiresDirection: true, angleOffset: 0, direction: direction === "left" ? 2 : 3,
-  })));
+  }));
 }
 
 /**

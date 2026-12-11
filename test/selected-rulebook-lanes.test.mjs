@@ -5,6 +5,7 @@ import { createAuthoredBeatToTimelineMs } from '@aerobeat/web-contracts/authored
 import { readRulebookMoments, rulebookGridPoint } from '../src/pipeline/selected-rulebook-moments.js';
 import { bakeRulebookLanes } from '../src/pipeline/selected-rulebook-lanes.js';
 import { selectedPresentationSpan } from '../src/pipeline/selected-musical-windows.js';
+import { createFlowTurnSwing } from '../src/prototype/turn-gestures.js';
 
 // Producer fixtures are not an assertion about installed music or client visuals.
 const configuration = { policy: { recoveryMs: 1000, minimumSpacingMs: 0, maximumShiftMs: 2000, beatStep: 0.25 }, lateJudgementMs: 1000, activityIntervalsMs: [] };
@@ -73,15 +74,43 @@ test('both lane profiles use closed v4 energy-sized jumps; start/end12 and final
   assert.deepEqual(b, before);
 });
 
-test('full Flow preparation has four simultaneous double-arm swings before cut and real incoming pivot grace', async () => {
+test('Flow preparation is one same-beat four-note swing before cut with real incoming pivot grace', async () => {
   const b = await fixture(), out = await run(b, { sections: [moment(30), moment(70), moment(110)], drops: [] });
   const pkg = b.packages[0].package;
   for (const [index, cut] of out.plan.transitions.entries()) {
     const w = out.windows[index]; assert.equal(cut.cueTimeMs, w.startMs); assert.ok(w.endMs >= cut.cutTimeMs + 1000);
     const additions = out.editsByPackage[0].additions.filter(add => add.chartId === pkg.charts.find(c => c.mode === 'flow').chartId && selectedPresentationSpan(add.beat, pkg, configuration).startMs >= w.startMs && selectedPresentationSpan(add.beat, pkg, configuration).endMs < cut.cutTimeMs);
-    assert.equal(additions.length, 8); assert.equal(new Set(additions.map(add => add.beat.start)).size, 4);
+    assert.equal(additions.length, 4); assert.equal(new Set(additions.map(add => add.beat.start)).size, 1);
+    assert.equal(additions[0].beat.start, rulebookGridPoint(pkg.song.timing, cut.cutTimeMs - configuration.lateJudgementMs - 100, 'floor').authoredBeat);
+    assert.deepEqual(['left', 'right'].map(hand => additions.filter(add => add.beat.hand === hand).length), [2, 2]);
     for (const add of additions) { const span = selectedPresentationSpan(add.beat, pkg, configuration); assert.ok(span.startMs >= w.startMs); assert.ok(span.endMs < cut.cutTimeMs); }
   }
+});
+
+test('four-note helper keeps exact native geometry and a complete two-note chain per hand', () => {
+  for (const direction of ['left', 'right']) {
+    const notes = createFlowTurnSwing({ direction, beat: 2.25 });
+    assert.deepEqual(notes.map(n => [n.hand, n.placement]), direction === 'left'
+      ? [['left', 5], ['right', 9], ['left', 4], ['right', 8]]
+      : [['right', 6], ['left', 10], ['right', 7], ['left', 11]]);
+    assert.ok(notes.every(n => n.type === 'note' && n.start === 2.25 && n.requiresDirection && n.angleOffset === 0 && n.direction === (direction === 'left' ? 2 : 3)));
+    for (const hand of ['left', 'right']) {
+      const chain = notes.filter(n => n.hand === hand).map(n => ({ cell: n.placement, direction: n.direction }));
+      assert.equal(chain.length, 2);
+      assert.equal(Math.floor(chain[0].cell / 4), Math.floor(chain[1].cell / 4));
+      assert.equal(chain[1].cell - chain[0].cell, direction === 'left' ? -1 : 1);
+    }
+  }
+  assert.throws(() => createFlowTurnSwing({ direction: 'up', beat: 2 }), /direction/i);
+  assert.throws(() => createFlowTurnSwing({ direction: 'left', beat: -1 }), /beat/i);
+});
+
+test('single swing accepts a safe final cue before beat6 without the old four-swing minimum', async () => {
+  const b = await fixture();
+  const out = await run(b, { sections: [moment(4), moment(40), moment(100)], drops: [] });
+  assert.equal(out.plan.transitions[0].cutTimeMs, 4000);
+  assert.ok(out.editsByPackage[0].additions.some(add => add.beat.start < 6));
+  validate(b, out);
 });
 
 test('Boxing uses canonical inward hook with rest and all native timing before turn', async () => {
@@ -96,13 +125,35 @@ test('Boxing uses canonical inward hook with rest and all native timing before t
   }
 });
 
-test('pre-drop buildup has a few music-linked rapid turns, then holds lane through drop', async () => {
-  const b = await fixture(), out = await run(b, { sections: [moment(20, .2), moment(160, .3), moment(200, .4)], drops: [moment(100, .95, 'drop')] });
-  const buildup = out.plan.transitions.filter(c => c.sourceCandidateId.startsWith('drop-100:build'));
-  assert.equal(buildup.length, 3);
-  assert.deepEqual(buildup.map(c => c.cutTimeMs), [76000, 84000, 92000]);
-  assert.ok(buildup.every(c => c.sourceCandidateKind === 'authored'));
-  assert.ok(out.windows.every(w => !overlap(w, { startMs: 100000, endMs: 104000 })));
+test('pre-drop buildup uses local calm/medium RMS, final lead stays90, then holds through drop', async () => {
+  const b = await fixture();
+  // Source-only bins include exactly one0.6s lead; the final lead is deliberately
+  // quiet to distinguish approved drop policy from local early buildup energy.
+  b.audioManifest.musicalAnalysis.energy.bins = [
+    { start: { sourceSeconds: 75.35 }, end: { sourceSeconds: 75.45 }, rmsRelative: .2 },
+    { start: { sourceSeconds: 83.35 }, end: { sourceSeconds: 83.45 }, rmsRelative: .5 },
+    { start: { sourceSeconds: 91.35 }, end: { sourceSeconds: 91.45 }, rmsRelative: .1 },
+  ];
+  const before = structuredClone(b), moments = { sections: [moment(20, .2), moment(160, .3), moment(200, .4)], drops: [moment(100, .95, 'drop')] };
+  for (const lane of ['90', '360']) {
+    const out = await run(b, moments, { selection: selection(lane) });
+    const buildup = out.plan.transitions.filter(c => c.sourceCandidateId.startsWith('drop-100:build'));
+    assert.equal(buildup.length, 3);
+    assert.deepEqual(buildup.map(c => c.cutTimeMs), [76000, 84000, 92000]);
+    assert.deepEqual(out.plan.transitions.flatMap((cut, i) => buildup.includes(cut) ? [angles(out.plan)[i]] : []), [30, 60, 90]);
+    assert.ok(buildup.every(c => c.sourceCandidateKind === 'authored'));
+    assert.ok(buildup.some(c => ![12, 3, 6, 9].includes(c.state.clockPosition)), 'actual early buildup reaches an intermediate bearing');
+    assert.ok(out.windows.every(w => !overlap(w, { startMs: 100000, endMs: 104000 })));
+    validate(b, out);
+  }
+  assert.deepEqual(b, before);
+});
+
+test('missing early buildup RMS never borrows the future drop peak', async () => {
+  const b = await fixture();
+  const out = await run(b, { sections: [moment(20), moment(160), moment(200)], drops: [moment(100, .99, 'drop')] }, { selection: selection('360') });
+  const steps = angles(out.plan);
+  assert.deepEqual(out.plan.transitions.flatMap((cut, i) => cut.sourceCandidateId.startsWith('drop-100:build') ? [steps[i]] : []), [30, 30, 90]);
   validate(b, out);
 });
 
@@ -114,7 +165,8 @@ test('higher-priority full windows win, Mixed mode cannot cross preparation, lon
   const out = await run(b, moments, { selection: selection('360', 'mixed'), blockedWindows: blocked, mixedPlan });
   assert.ok(out.windows.every(w => !blocked.some(span => overlap(w, span))));
   assert.ok(out.plan.transitions.every(c => c.cutTimeMs !== 30000 && c.cutTimeMs !== 60000));
-  assert.ok(out.plan.transitions.some(c => c.cutTimeMs - c.cueTimeMs > 10000), 'real long approach/prelude is not shortened to a fixed warning');
+  const approachAndPrelude = b.packages[0].package.source.spawnTiming.reactionTimeMs + 1000;
+  assert.ok(out.plan.transitions.some(c => c.cutTimeMs - c.cueTimeMs > approachAndPrelude), 'full real approach/prelude plus native timing remains, without the removed repeated swings');
   assert.ok(out.windows.every(w => !(w.startMs <= 125000 && w.endMs >= 125000)));
   validate(b, out);
 });

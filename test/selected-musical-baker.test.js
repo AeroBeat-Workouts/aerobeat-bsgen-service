@@ -81,8 +81,8 @@ test('rulebook preset1.2 invalidates only selected final identity, not the analy
   const selected = normalizeRecipe({ ...base, musicalVariants: selection('90', 'flow', true) });
   assert.equal(generatorFingerprint(selected), generatorFingerprint(normalizeRecipe(base)));
   const converter = { converterVersion: 'selected-rulebook-test', profileHash: 'original-normal-converter' };
-  const old = converterFingerprint({ ...converter, profileHash: hashValue({ baseProfileHash: converter.profileHash, selectedMusicalProfilePresetVersion: '1.1.0', selection: selected.musicalVariants }) });
-  assert.equal(selectedMusicalProfilePresetVersion, '1.2.2');
+  const old = converterFingerprint({ ...converter, profileHash: hashValue({ baseProfileHash: converter.profileHash, selectedMusicalProfilePresetVersion: '1.2.2', selection: selected.musicalVariants }) });
+  assert.equal(selectedMusicalProfilePresetVersion, '1.2.3');
   assert.notEqual(recipeConverterFingerprint(converter, selected), old);
 });
 test('both lane routes use closed v4 energy30/60/90 turns and end at12 without a natural quiet gap', async () => {
@@ -292,21 +292,21 @@ test('public export→authoring import→content load/reload forwards native lan
     } finally { content.destroy(); authoring.destroy(); }
   }
 });
-test('Flow emits exactly four native double-arm pairs per cut and derived normal score hash changes', async () => {
+test('Flow emits one native four-note double-arm swing per cut and derived normal score hash changes', async () => {
   const b = await bundle(), raw = b.packages, before = structuredClone(b), profile = selection('90');
   await annotateMusicalVariants(b, profile);
   const pkg = b.packages[0].package, map = createAuthoredBeatToTimelineMs(pkg.song.timing), route = b.musicalVariants.plans[0];
   const flow = pkg.charts.find(c => c.mode === 'flow');
   const added = pkg.conversionTrace.flow[0].events.filter(e => e.result.action === 'emit' && e.result.reason?.startsWith('selected-v1')).map(e => e.result.beat);
-  assert.equal(added.length, route.transitions.length * 8);
+  assert.equal(added.length, route.transitions.length * 4);
   let heading = 0;
   for (const [index, cut] of route.transitions.entries()) {
     const right = delta(heading, cut.state.headingDegrees) > 0; heading = cut.state.headingDegrees;
-    const prep = added.slice(index * 8, index * 8 + 8);
-    const pair = right ? [['right', 6], ['left', 10], ['right', 7], ['left', 11]] : [['left', 5], ['right', 9], ['left', 4], ['right', 8]];
-    assert.deepEqual(prep.map(beat => [beat.hand, beat.placement]), [...pair, ...pair]);
+    const prep = added.slice(index * 4, index * 4 + 4);
+    const swing = right ? [['right', 6], ['left', 10], ['right', 7], ['left', 11]] : [['left', 5], ['right', 9], ['left', 4], ['right', 8]];
+    assert.deepEqual(prep.map(beat => [beat.hand, beat.placement]), swing);
     assert.ok(prep.every(beat => beat.direction === (right ? 3 : 2)));
-    assert.equal(prep[2].start - prep[0].start, 2);
+    assert.equal(new Set(prep.map(beat => beat.start)).size, 1);
     for (const beat of prep) {
       assert.ok(map(beat.start) - pkg.source.spawnTiming.reactionTimeMs - 1000 >= cut.cueTimeMs);
       assert.ok(map(beat.start) + 1000 < cut.cutTimeMs);

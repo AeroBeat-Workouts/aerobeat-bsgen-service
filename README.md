@@ -503,9 +503,12 @@ full 2000/600/600/800ms preparation/hold/descent/recovery phases.
 ### Song-modifier rulebook v1
 
 **Approved by Derrick, December 9 at 11:59 ET.** This is the canonical producer
-contract implemented by selected preset1.2.2, replacing preset1.1.0's gap-only
+contract implemented by selected preset1.2.3, replacing preset1.1.0's gap-only
 policy. Preset1.2.1 corrected the selected song endpoint. Derrick's December11
-policy update in1.2.2 allows one genuine Mixed switch instead of requiring two. Source implementation is not a deployment claim; the active release plan
+policy update in1.2.2 allows one genuine Mixed switch instead of requiring two.
+Preset1.2.3 corrects Flow's final four-note swing and samples local buildup energy.
+Only selected derived cache identities change; the raw/generator and frozen base
+converter identities remain unchanged. Source implementation is not a deployment claim; the active release plan
 records installed status. Numbers may be tuned after playtesting, not silently
 changed by clients.
 
@@ -552,11 +555,15 @@ changed by clients.
   in calmer sections, larger jumps up to **90°** at high-energy moments and drops.
 - **No quiet gap is required; notes keep playing.** Replace only a short
   choreography window for each change.
-- Flow prepares with **four double-arm swings toward the new lane**. Boxing uses
-  a short rest, then a hook toward the new lane. Allow about **one second of pivot
-  grace** before the new lane's notes.
+- Flow's last preparation swing is **ONE same-beat FOUR-note double-arm swing
+  toward the new lane**, two adjacent directed notes per hand—not four repeated
+  double-note swings. Boxing uses a short rest, then a hook toward the new lane.
+  Allow about **one second of pivot grace** before the new lane's notes.
 - Before a big drop, make a few rapid changes with few notes each, then hold one
-  lane through the drop.
+  lane through the drop. The24/16second buildup opportunities use actual local
+  RMS at their snapped grid times, not the future drop's energy or kind. Missing
+  local RMS stays calm rather than borrowing a future peak. The final8second
+  drop lead retains its large90° jump; final return steps remain geometric.
 - Keep the sign and new lane in view. Return to **12 o'clock for the final stretch**.
 
 #### Required checks

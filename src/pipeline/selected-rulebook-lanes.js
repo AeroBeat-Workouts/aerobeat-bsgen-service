@@ -1,7 +1,7 @@
 import { createAuthoredBeatToTimelineMs } from '@aerobeat/web-contracts/authored-timing';
-import { canonicalHookTemplates, createFlowTurnPairs, createBoxingTurnHook } from '../prototype/turn-gestures.js';
+import { canonicalHookTemplates, createFlowTurnSwing, createBoxingTurnHook } from '../prototype/turn-gestures.js';
 import { selectedPresentationSpan } from './selected-musical-windows.js';
-import { rulebookGridPoint } from './selected-rulebook-moments.js';
+import { rulebookGridPoint, rulebookEnergyAt } from './selected-rulebook-moments.js';
 
 const overlaps = (a, b) => a.startMs <= b.endMs && b.startMs <= a.endMs;
 const signed = heading => (heading + 540) % 360 - 180;
@@ -43,8 +43,7 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
       const additions = [];
       for (const chart of pkg.charts) {
         if (chart.mode !== mode) continue;
-        if (mode === 'flow' && last < 6) return null;
-        const notes = mode === 'flow' ? createFlowTurnPairs({ direction, beats: [last - 6, last - 4, last - 2, last] })
+        const notes = mode === 'flow' ? createFlowTurnSwing({ direction, beat: last })
           : [createBoxingTurnHook(hooks[index], { direction, beat: last, eventId: `rulebook-turn:${ordinal}:${chart.chartId}:${direction}`, sourceEventIds: [`rulebook-turn:${moment.id}`] })];
         for (const beat of notes) {
           const span = selectedPresentationSpan(beat, pkg, configuration);
@@ -74,7 +73,13 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
   for (const drop of moments.drops) {
     for (const [index, offset] of [24000, 16000, 8000].entries()) {
       const grid = rulebookGridPoint(timing, drop.timeMs - offset);
-      if (grid.timeMs > 0) candidates.push({ ...drop, ...grid, id: `${drop.id}:build-${index + 1}`, sourceKind: 'authored', sourceId: `${drop.id}:build-${index + 1}` });
+      // Early buildup is not the future drop: sample RMS at the actual snapped
+      // time, without borrowing the drop's strength when no local bin exists.
+      // The final eight-second lead retains the approved large drop turn.
+      if (grid.timeMs > 0) candidates.push({ ...drop, ...grid,
+        kind: offset === 8000 ? 'drop' : 'buildup',
+        energy: rulebookEnergyAt(bundle, { chartSeconds: grid.timeMs / 1000 }) ?? 0,
+        id: `${drop.id}:build-${index + 1}`, sourceKind: 'authored', sourceId: `${drop.id}:build-${index + 1}` });
     }
   }
   const dropHolds = moments.drops.map(drop => ({ startMs: drop.timeMs, endMs: drop.timeMs + 4000 }));
