@@ -1,8 +1,10 @@
 # aerobeat-bsgen-service
 
-## BeatSaver source audio (Phase2B local candidate, not deployed)
+## BeatSaver source audio (installed December11)
 
-The local candidate stores derived charts, not BeatSaver audio or covers. The v1
+The source backend was installed at06:28:29ET using the approved service0410278/AWS707531d product bytes. Lambda ZIP41a8089cdd00 and worker source3ced4533f3a3 were read back successfully; environment, IAM and launch template64 stayed unchanged. There were no old workers or active leases to drain.
+
+New BeatSaver outputs store derived charts, not BeatSaver audio or covers. The v1
 package audio manifest identifies a verified Published version, its download URL,
 exact archive SHA256 and full original audio entry/SHA256. The browser obtains the
 ZIP directly from BeatSaver and applies the recorded lead/gain once before native
@@ -21,11 +23,18 @@ signing an old S3 URL or recreating audio. New BeatSaver raw ZIPs omit audio and
 covers; reconversion accepts missing covers and converted bundles have no inline
 media. Upload, My Music, YouTube, ownership and DMCA paths remain unchanged.
 
-This is LOCAL source/unit/adapter/build work only. No backend/client deployment,
-live backfill, S3 cleanup, IAM/credential change or model/Spark/bulk run occurred.
-Existing stored media is not deleted by this migration. C4 owns paired SDK/Root
-release, worker drain and real browser/headset acceptance. See
-`.plans/2026-12-10-beatsaver-source-audio-contract.md` for the contract and results.
+Actual live ordinary b769/5E and paid selected6b55 packets passed source recovery,
+original edits/analysis, unchanged raw/native/chart identities and15 native-package
+validations. Both BeatSaver audio forms returned422 without a URL; guest selected,
+invalid selection and private authentication guards passed. Upper/lower5E metadata
+and the original completed request agree on the new source package.
+
+The backend is ready for467's separately assigned paired browser/cold-generation
+E2E; that playback is not claimed here. Backend2 ran no model/Spark/bulk or live
+backfill, and made no IAM/credential change or media deletion. Historical stored
+media remains until separately authorized cleanup. See
+`.plans/2026-12-11-source-audio-backend-rollout.md` for the exact deployment,
+rollback and results; the December10 source-audio contract retains local history.
 
 ## Historical installed server-final BeatSaver audio (2026-12-10)
 
@@ -59,24 +68,23 @@ deployed-product acceptance; installed status lives in Backend2's native
 tracker rows `server-final-audio-ordinary`, `server-final-audio-selected` and
 `server-final-audio-lazy-cache`. See `.plans/2026-12-10-server-final-audio.md`.
 
-## Spark ready-cache source candidate (Phase2A, not deployed)
+## Ready-cache source catalog
 
-The local candidate canonicalizes new hexadecimal BeatSaver IDs while preserving
-historical chart keys, map values and native bytes. Default requests can reuse
-compatible accepted older producer output; explicit version/weights pins remain
-strict. Published BeatSaver version hashes are associated with verified archive
-SHA256s, avoiding repeated warm ZIP downloads without renewing verification time.
-An analyzed ordinary base serves ordinary Flow/Boxing and CPU-derived selected
-families. Ready hits do not enqueue or wake a launcher. Ordinary requests can join
-or promote queued analyzed background work; valid active leases stay untouched.
-Spark pool filters and both normal launcher exclusions are covered locally.
+The installed source backend canonicalizes new hexadecimal BeatSaver IDs while
+preserving historical chart keys, map values and native bytes. Actual uppercase5E
+and lowercase5e now return the same ready generation. Default requests can reuse
+compatible accepted older producer output; explicit version/weights pins stay
+strict. Published provider hashes remain distinct from archive SHA256s.
 
-Phase2A alone did **not** remove the installed server-final BeatSaver path.
-Phase2B above implements the LOCAL source alternative, with the paired SDK/Root
-work owned separately by467. See
-`.plans/2026-12-10-beatsaver-source-audio-contract.md` for the contract and actual
-three-record storage sample. Live metadata backfill, deployment, cleanup and bulk
-Spark remain held. Paying uploads and YouTube behavior are unchanged.
+One analyzed ordinary base can serve ordinary Flow/Boxing and CPU-derived selected
+families. Ready hits do not enqueue or wake a launcher. Active leases stay intact;
+queued analyzed work can be joined/promoted. New EC2 worker code excludes background
+priority0 even with the legacy bootstrap setting. These routing/pool behaviors have
+focused source checks; actual cold-worker playback belongs to467's separate E2E.
+
+Live metadata backfill, watchdog, stored-media cleanup and bulk Spark remain held.
+The historical Spark wrapper still needs selected-source/analyzer/window integration;
+do not run it as-is. Paying uploads and YouTube behavior are unchanged.
 
 ## Cold searched-song conversion
 

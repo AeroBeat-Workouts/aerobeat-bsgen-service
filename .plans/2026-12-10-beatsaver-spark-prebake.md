@@ -1,14 +1,14 @@
 # BeatSaver ready-chart catalog on Spark
 
 **Date:** 2026-12-10
-**Status:** Phase2A and approved Phase2B LOCAL code/unit/adapter/build COMPLETE; not deployed or installed acceptance. Phase2B source runtime48e468e/test315fbbc and AWSruntime1d800a5 deliver original source instructions without BeatSaver media persistence. Exact contract/results: .plans/2026-12-10-beatsaver-source-audio-contract.md. Watchdog, paired release/installed playback, cleanup and bulk Spark remain separate held work.
+**Status:** Source backend DEPLOYED and verified December11 at06:28:29ET, approved service0410278/AWS707531d product bytes, Lambda ZIP41a8089cdd00/worker3ced4533f3a3. Configuration/IAM/template64 unchanged; zero old workers/active leases, no termination. Actual ordinary/selected source/native/guard checks pass.467 owns separately authorized paired playback/cold E2E. Exact rollout/results: .plans/2026-12-11-source-audio-backend-rollout.md. Watchdog, metadata backfill, cleanup and bulk Spark remain separate held work.
 **Owner:** Backend2, session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
 **Coordinator:** pico/session-43415b9f-d800-4133-977e-393b093a76a8.
 **Beads:** aerobeat-web-assembly-m3i4e; casing fix aerobeat-web-assembly-t6ntf.
 **Current decision:** Prepare commonly searched BeatSaver charts on Spark before athletes ask for them. Serve compatible ready charts without starting EC2. Store charts, not BeatSaver audio.
-**Next check:** C4 integrates source runtime48e468e/test315fbbc + AWSruntime1d800a5 with467's SDK/Root, then separately authorizes paired real prepare/play/worker drain. Backend2 local101focused+71AWS+7built checks pass; fullJS549/5 retains baseline referrals4kyqg. No installed-product claim or live/bulk authorization. Exact results/resume point are in the source-audio contract.
+**Next check:**467 runs the separately C4-authorized paired source playback and one normal-route EC2 cold journey against the installed backend. Backend rollout/zero-old-worker check is complete; no Backend2 compute was submitted. Prior101focused+71AWS+7built checks remain valid on identical product bytes; fullJS549/5 retains inherited referrals4kyqg. Actual backend source/native/guard checks now pass; browser/cold-worker execution remains467 evidence. No bulk/watchdog/cleanup authorization.
 **Dependencies:** API/catalog changes; later Integration467 and Content/SDK audio contract; Spark Center assignment through C4.
-**Execution boundary:** C4 approved local code/unit tests for casing, ready lookup/source association and queue safety at22:15ET. At22:22ET C4 relayed exclusive Spark availability and467's live EC2 QA authorization, but kept OUR Phase2A local-only. No live AWS backfill, bulk Spark/model work, backend deploy, IAM/credential or audio migration/deletion for this slice.
+**Historical Phase2A boundary:** C4's December10 22:15ET scope was local-only. December11 06:10ET subsequently authorized the backend deployment recorded above. Live metadata backfill, watchdog/bulk Spark, media deletion and IAM/credential changes remain outside this rollout.467's one normal-route EC2 cold E2E has separate explicit C4 scope.
 
 ## Goal and overview
 
