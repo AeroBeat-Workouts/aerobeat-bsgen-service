@@ -84,3 +84,11 @@ Actual result: AWS `.tmp/w4hsi-lane-rollout/off-warm.log` (24lines), required ro
 Resume with Root's cache-only first P0 run and later exact-build90/360 videos plus SDK Webcam/Auto. Do not rerun the four successful preparations. Source, built and live rows retain their original build identities; no prior evidence was retagged.
 
 Do not rerun the successful cold requests or regenerate passed charts. W4hsi remains open for Root's visual results. The existing nonblocking focused-runner follow-up is teii8; no runner/referral change belongs in this delivery.
+
+## Additional Flow90 cache preparation approved at23:00ET
+
+C4 explicitly authorizes preparing missing Flow90/kneesOFF packets for the same four saved December11 songs, one normal CPU-derived POST per missing song, under the unchanged preset1.2.3/d8cca8/revision4dd64f7b/2048 tuple. This does not authorize new raw/model/GPU generation or any backend/client change. Root's paid-fixture permission is separate and does not imply real payment or paid generation.
+
+Flow90 has a distinct derived key from OFF. Existing proof established only a83b90 warm; the other three have not been established warm. First compute the four keys from the frozen deployed1.2.3 source and actual saved raw/source identity. Strong-read each base and selected row, verify original analyzed raw/blob identities and exact live tuple. Reuse any valid existing90 packet without POST. For missing90 packets only, issue one normal Daily POST, require immediate200/done/nojob and exact key, then normal packageGET. Stop on any mismatch rather than polling or submitting another request. Validate all five native packages, annotation bindings/routes, source/audio/analysis preservation and tuple unchanged. Record exact keys and results for Root. Reuse the inspected successful OFF driver rather than adding a cache or generation mechanism. No new product code is needed.
+
+Next: checkpoint this narrow authorization, execute the bounded readiness/preparation, then update this plan, AWS README and w4hsi notes and send Root/C4 actual keys. Screenshots N/A for API preparation; Root owns natural1.25×/90 playback acceptance.
