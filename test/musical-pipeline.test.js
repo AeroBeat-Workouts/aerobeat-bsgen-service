@@ -453,9 +453,9 @@ test('actual selected handler/pipeline uses REAL baker for90/360 and laneoff flo
         assert.deepEqual(packet.packages, JSON.parse(new TextDecoder().decode(baseBefore)).packages);
         continue;
       }
-      assert.equal(a.schemaVersion, profile.lane !== 'off' ? 4 : 3);
+      assert.equal(a.schemaVersion, profile.knees ? 5 : profile.lane !== 'off' ? 4 : 3);
       assert.equal(Object.hasOwn(a, 'kneePlans'), profile.knees);
-      if (profile.knees) assert.deepEqual(a.kneePlans.map(plan => plan.cues.length), [3, 3, 3], 'selected handler retains three full knee profiles with the approved minimum');
+      if (profile.knees) assert.deepEqual(a.kneePlans.map(plan => plan.cues.length), [3, 3, 3], 'selected handler preserves all three grab profiles and this fixture\'s three real opportunities');
       if (profile.lane !== 'off') {
         const route = a.plans.find(plan => plan.variant === 'lane-turns');
         assert.ok(route.transitions.length >= 2);

@@ -79,7 +79,7 @@ export function createPipeline(deps) {
     const selection = recipe.musicalVariants, annotations = bundle.musicalVariants;
     const availability = {}, unavailable = [];
     if (selection.knees) {
-      availability.kneeStrikesAvailable = Boolean(annotations?.kneePlans?.length && annotations.kneePlans.every(plan => plan.cues.length >= 3));
+      availability.kneeStrikesAvailable = Boolean(annotations?.kneePlans?.length && annotations.kneePlans.every(plan => plan.cues.length >= 1));
       if (!availability.kneeStrikesAvailable) unavailable.push("knee strikes");
     }
     if (selection.mode === "mixed") {
@@ -91,7 +91,9 @@ export function createPipeline(deps) {
       if (!availability.laneChangesAvailable) unavailable.push("lane changes");
     }
     return { selectedMusicalProfile: selection, ...availability,
-      ...(unavailable.length ? { message: `Song is too short for ${unavailable.join(", ")}` } : {}) };
+      ...(unavailable.length ? { message: unavailable.includes('knee strikes')
+         ? `No eligible musical opportunity for ${unavailable.join(", ")}`
+         : `Song is too short for ${unavailable.join(", ")}` } : {}) };
   }
 
   /**

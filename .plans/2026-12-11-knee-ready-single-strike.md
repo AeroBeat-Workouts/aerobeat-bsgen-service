@@ -1,51 +1,61 @@
 # Knee sequence: grab, ready, one strike, recovery
 
-Status: approved source assignment from C4, relaying Derrick at20:24ET on December11.
+Status: source implementation, real Daily checks and fresh independent review PASS. Ready for coherent client/backend intake; not deployed.
 Owner: Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
 Coordinator: pico/session-43415b9f-d800-4133-977e-393b093a76a8.
-Bead: aerobeat-web-assembly-fg1j8. C19 owns renderer/gameplay.
-Goal: existing same-session goal; maximum safe integer rounds.
+Bead: aerobeat-web-assembly-fg1j8. C19 owns renderer/gameplay; Root owns host intake.
 
-## Current decision and next check
+## Approved behavior
 
-Use the existing four canonical phases, not another runtime clock or choreography format. Proposed durations are prepare2000ms, hold1000ms, descent600ms and recovery800ms. C19 is confirming the contract: rings/grab during prepare, grab complete by holdStart, a READY gap through descentStart, then one target until the real-drop contact, then recovery before ordinary targets resume. The gap is approximately one second and the recovery approximately one beat; no beat-derived scheduler is required unless C19 identifies an actual need.
+Derrick's December11 20:24 request, relayed by C4, replaces the old short hold and multiple endpoints:
 
-Every grab-hand profile must start with the LEFT knee and alternate LEFT/RIGHT. Grab hands and knee side are different concepts. Mirror remains the existing consumer transform. Preserve actual drop anchors, at least20seconds between contacts, minimum3 strikes and existing maximum6. Preserve priority, native judging, presentation/grace protection, source audio/raw identity and unrelated lane choreography.
+1. Grab rings for2000ms.
+2. Finish the grab by holdStartMs, then wait through a full1000ms READY gap.
+3. Show ONE knee target during600ms descent to a genuine drop.
+4. Leave800ms respite before ordinary Flow/Boxing notes resume.
 
-Next passing check: focused regression proves identical left-first alternation in all three hand profiles, the agreed READY interval, exactly one endpoint per cue and full replacement protection through recovery. Then bake the four genuine saved December11 Daily songs with knees enabled and validate actual packages/annotations.
+Use the existing prepareStartMs, holdStartMs, descentStartMs, contactMs and recoveryEndMs fields. C19 agreed these durations and owns the native acquisition deadline at holdStartMs. No second clock or new phase field is needed. Strike LEFT first, then alternate LEFT/RIGHT in all three grab-hand profiles. The grab hands and knee side are independent. Mirror remains the existing consumer transform.
 
-## Diagnosis before edits
+C4's20:46 clarification supersedes the initially relayed minimum3: one eligible REAL drop is enough, following Derrick's one-opportunity precedent. Keep20seconds between contacts and maximum6. Only zero eligible drops is explicitly unavailable; never fabricate anchors or return ON-zero without availability metadata.
 
-Observed source: selected-rulebook-body.js4 defines left-only/both/right-only grab profiles. Lines53-54 choose a constant endpointSide for single-hand profiles, so only the both-hand profile alternates. Existing phases are2000/600/600/800ms, leaving only600ms hold. selected-musical-baker.js22 supplies those phases and the body scheduler rejects any other values. Private replacement windows already cover prepareStart through recoveryEnd; normal editing additionally accounts for presentation and native grace. These are producer policy decisions, not evidence of a renderer clock defect.
+C4 also requires a NEW annotation contract, not looser historical validation. KneesON now emits schema5/planner5.0.0 with strict left-first alternation. Historical schemas1–4 and the two-argument knee validator retain their original rules. KneesOFF keeps schema3/4. Selected preset advances1.2.3→1.2.4; raw generator identity does not change.
 
-Expected: rings first, minimum READY gap, one alternating knee target, respite before normal notes. No prior fix to this newly changed requirement is claimed. Renderer visibility/grab-deadline behavior is C19's separate diagnosis. Unknown: C19's exact current grab deadline and whether it already hides targets until descentStart. Resolve through the shared phase contract, not a parallel producer timer.
+## Diagnosis recorded before implementation
 
-Minimal source reproduction: call bakeRulebookKnees with three eligible real drop moments and inspect all profiles; left-only currently produces LEFT/LEFT/LEFT and right-only RIGHT/RIGHT/RIGHT. The focused regression distinguishes producer side selection from renderer/mirror behavior.
+The old producer fixed single-hand knee endpoints to their grab hand, while only both-hand cues alternated. It supplied2000/600/600/800ms phases. Existing replacement windows already covered preparation through recovery, including ordinary target presentation and native judging grace.
 
-## Scope and gates
+Canonical authoring enforced that old hand/leg coupling. The new source therefore required both a versioned validator and a producer change. C19 separately found acquisition could occur until descentStartMs; producer timing alone cannot guarantee READY until that native deadline is fixed.
 
-- Source/test changes only in the owning service, preserving current branch/history. Checkpoint this plan before code changes.
-- Advance only selected preset identity for changed selected output; raw generator identity remains unchanged.
-- Reuse genuine cached analyzed Daily bundles63ea/a83b/b7aa/18cc. No new raw/model/GPU or cloud operations.
-- Keep live lane release dc0ef66/ZIPd8cca8a4/revision4dd64f7b/preset1.2.3/2048MB unchanged. No Root pins or deployment without coherent C4 intake. The canonical review branch contains an optional raw guard that must not be accidentally deployed.
-- Relevant existing body/baker/lane checks, real Daily knee-enabled packages and one fresh independent artifact review protect this explicit change. No new security, provenance or unrelated test gates.
-- Native acceptance tracker owner is this session; add knee-rulebook-source and knee-daily-native rows. Screenshots are N/A for these nonvisual producer checks; C19/Root own actual visual acceptance separately. Preserve historical rows/build evidence.
+The plan was committed before product edits at edd478ca53933d73a8eaef87477d4197805e6032.
 
-## Tasks
+## Scope and tasks
 
-1. IN PROGRESS: coordinate canonical phase values with C19; record the diagnosis and baseline checkpoint.
-2. PENDING: make the smallest producer/preset change and focused regressions. Do not change raw generation, public DTO, native judgement or mirror implementation.
-3. PENDING: exercise actual baker on all four saved real Daily bundles, Flow/Boxing kneesON plus a Mixed/lane coexistence case. Verify counts, alternating sides, phase gaps, spacing, priority, native hashes/bindings and unchanged audio/raw sources.
-4. PENDING: fresh independent reviewer inspects the changed source and real output artifacts. Fix only actionable in-scope findings and rerun affected checks.
-5. PENDING: document the shared contract in README and this plan, commit/push explicit files, send C19/C4 exact source/artifact handoff. Keep installed acceptance separate.
+- DONE: agree phases and ownership with C19/C4; checkpoint diagnosis.
+- DONE: implement producer1.2.4, version5 canonical authoring, positive one-drop/zero-drop API and timing/endpoint regressions.
+- DONE: generate and inspect four saved December11 Daily songs, all three requested families and five difficulties each.
+- DONE: fresh independent review of actual native artifacts and source compatibility. Authoring package byte comparison is being collected.
+- PENDING: commit/push final source/docs; send exact intake contracts and results to C4/C19/Root.
 
-## References
+No cloud, cache, raw regeneration, model, GPU, Root pin or deployment operation is included. The live lane release remains dc0ef66/ZIPd8cca8a4/revision4dd64f7b/preset1.2.3/2048MB. The four warmed Flow/OFF packets remain unchanged. This review branch contains an optional raw-guard ancestor: NEVER deploy the whole branch.
 
-- C4 knee redesign relay20:24ET and C19 renderer coordination message20:28ET.
-- Existing selected-rulebook-body.js, selected-musical-baker.js and selected-musical-profile.js.
-- Existing lane plan: .plans/2026-12-11-energy-lane-correction.md; that work still awaits Root videos.
-- Genuine inputs: /tmp/aerobeat-lanes-w4hsi-20261211/corrected/{63ea,a83b,b7aa,18cc}-base.json.
+## Actual validation
 
-## Results and exact continuation
+Canonical authoring worker818b9699 completed and published8adffd3d5f1abb4119da1bd6965fb9b080f8c291, tree10815e9a423fe73d56858f2af66dffbbecea795f, on existing review/dec8-cooperative-export. Includes75a6ae9. Types and seven existing codec/stance/knee/planner/annotation/export suites pass. Unrelated legacy real-import scripts lack external dependencies/input artifacts; they are not claimed passing. New strict helper is validateMusicalKneePlan(plan,durationMs,5); default two-argument use remains legacy. Policy remains the old baseline shape when no lane-turns plan is present, and the existing lane-turn shape otherwise.
 
-No code changed yet. The live backend and four warmed OFF selections remain unchanged. Resume at the producer regression once the shared phase values are settled; do not replay successful live requests.
+Normal npm pack produced /tmp/aerobeat-knee-v5-authoring-package/aerobeat-web-content-authoring-0.1.0.tgz, SHA256 eff7b67bbb0dec02868c08da3e14f50ed33f55dc289a6f60e8d7921bc231278d. Public entries are unchanged: package root and musical-variant-annotations subpath. It adds the V5 schema export, not a new runtime API.
+
+QA worker2c9e2f4b completed the offline driver. Parent executed it against actual saved analyzed originals: /tmp/aerobeat-knee-ready-daily/run-jKHBPz has12/12 passing families and60 strict-valid native packages. Inputs are /tmp/aerobeat-lanes-w4hsi-20261211/corrected/{63ea,a83b,b7aa,18cc}-base.json. Each song runs Flow/OFF, Boxing/OFF and Mixed/90 with kneesON, all five difficulties. Every grab profile alternates LEFT first; phases are2000/1000/600/800; no ordinary presentation overlap crosses the protected window; native hashes/bindings and unchanged source/audio/analysis pass. Per-song cues are3/2/4/3. These are real producer artifacts, not installed gameplay or visual evidence.
+
+Parent command node --test test/selected-rulebook-body.test.mjs test/selected-rulebook-lanes.test.mjs test/selected-api-cache.test.mjs passed after the final one-opportunity API assertions; log /tmp/aerobeat-knee-ready-focused-final.log. The normal service runner passed562 cases with the same5 inherited referral failures tracked by teii8; log /tmp/aerobeat-knee-ready-service-tests-final.log. Shared selected-content dependencies lack authoring, so this runner uses /tmp/aerobeat-knee-authoring-loader.mjs only to resolve the SAME canonical implementation through the service's package graph; no stub or product dependency mutation. Actual Daily baking needs no loader.
+
+Fresh reviewer d5982fdc-6489-4e4b-b9bb-7252b066d93c independently returned GO: all12actual derived packets,60strict-native/hash/binding validations and108profile cues match; recomputed contacts3/2/4/3, source/audio/analysis preserved, zero overlaps. Canonical strict-v5 and163malformed-input/legacy checks rerunPASS. Focused45/45PASS; full562/567withonlyknown5referrals. No actionable in-scope mismatch or needless complexity found. Native acceptance tracker in this owning session holds knee-v5-source-contract and knee-v5-real-daily-native. Screenshots N/A for nonvisual producer checks. C19/Root visual/native acceptance remains separate.
+
+## Why a83b has only two drops
+
+Four independently retained complete analyses are identical, SHA25610a86231d9c8f77fe28bef17558374d5fc08de66651b58263629d6339fef568a. All cover301.01197278911565 source seconds with128 energy bins. They contain six sections but only two drops,14.5/35.5 source seconds. Original and full301.061973s endpoints produce the same two snapped contacts; the old shortest-difficulty clipping bug is ruled out.
+
+Pinned bsgen261aef3ba8d1fe95ded771258b006e6e90090dcf, bsgen/musical_analysis.py175–216, compares2s windows every0.5s. A drop needs an upward energy/build release AND sufficient post-energy, bass increase and onset increase. Sustained high energy alone is not another release. Strongest candidates within4s are merged. Rejected candidate metrics are not stored, so the specific threshold that excluded a later moment is unknown. No demonstrated detector defect justifies changing or inventing anchors. Detailed thresholds and exact original artifacts are in /tmp/aerobeat-knee-ready-daily/DIAGNOSIS.md. With the clarified minimum, both genuine anchors are available.
+
+## Exact continuation
+
+Collect fresh review; fix only demonstrated in-scope findings. If clean, commit/push explicit source/test/docs, verify remote, update acceptance rows and fg1j8, and hand C19/Root the published authoring package and producer leaf. No live rollout is implied. Prior lane90/360 Root videos and SDK Webcam/Auto acceptance remain independently pending.

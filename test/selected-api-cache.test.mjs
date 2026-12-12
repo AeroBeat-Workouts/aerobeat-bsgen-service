@@ -50,7 +50,7 @@ test('ACTUAL handler cold profiles share ONE base job, poll own final records, t
   const work=await h.pipeline.processNext();assert.equal(work.ok,true);assert.deepEqual([h.calls.analyze,h.calls.model],[1,1]);assert.equal(await h.pipeline.processNext(),null);
   const baseRecord=work.record,rawBefore=sha(await h.blobs.get(baseRecord.rawChartsKey)),baseBefore=sha(await h.pipeline.fetchPackage(baseRecord));
   const poll=sel=>h.api.handle({method:'GET',headers:{authorization:'Bearer paid'},path:`/v1/requests/${a.body.jobId}`,query:{musicalVariants:JSON.stringify(sel)}});
-  const [pa,pb]=await Promise.all([poll(A),poll(B)]);for(const [reply,sel,initial]of[[pa,A,a],[pb,B,b]]){assert.equal(reply.status,200);assert.equal(reply.body.state,'done');assert.deepEqual(reply.body.selectedMusicalProfile,sel);assert.equal(reply.body.chartKey,initial.body.chartKey);assert.equal(reply.body.laneChangesAvailable,false);assert.equal(reply.body.message,sel.knees?'Song is too short for knee strikes, lane changes':'Song is too short for lane changes');if(sel.knees)assert.equal(reply.body.kneeStrikesAvailable,false);}assert.notEqual(pa.body.packageSha256,pb.body.packageSha256);
+  const [pa,pb]=await Promise.all([poll(A),poll(B)]);for(const [reply,sel,initial]of[[pa,A,a],[pb,B,b]]){assert.equal(reply.status,200);assert.equal(reply.body.state,'done');assert.deepEqual(reply.body.selectedMusicalProfile,sel);assert.equal(reply.body.chartKey,initial.body.chartKey);assert.equal(reply.body.laneChangesAvailable,false);assert.equal(reply.body.message,sel.knees?'No eligible musical opportunity for knee strikes, lane changes':'Song is too short for lane changes');if(sel.knees)assert.equal(reply.body.kneeStrikesAvailable,false);}assert.notEqual(pa.body.packageSha256,pb.body.packageSha256);
   for(const sel of[A,B,A]){const hit=await h.api.handle({method:'GET',headers:{authorization:'Bearer paid'},path:`/v1/maps/beatsaver/${ref.mapId}`,query:h.query(sel)});assert.equal(hit.status,200);assert.deepEqual(hit.body.selectedMusicalProfile,sel);const pkg=await h.api.handle({method:'GET',headers:{authorization:'Bearer paid'},path:`/v1/maps/beatsaver/${ref.mapId}/package`,query:h.query(sel)});assert.equal(pkg.status,200);assert.deepEqual(JSON.parse(new TextDecoder().decode(pkg.body)).selectedApiFixtureProfile,sel);}
   await h.catalog.deleteChart(baseRecord.chartKey); // Derive from a selected sibling's immutable raw, not its profile/status.
   const c={...A,mode:'mixed',lane:'off',knees:false},warm=await h.api.handle(h.request(c));assert.equal(warm.status,200,'new profile derives from warm base without worker');assert.deepEqual(warm.body.selectedMusicalProfile,c);assert.equal(Object.hasOwn(warm.body,'laneChangesAvailable'),false);
@@ -81,12 +81,31 @@ test('cold unavailable90 and lane-off knees share successful base and retain own
   assert.equal((await h.pipeline.processNext()).ok,true);
   const poll=sel=>h.api.handle({method:'GET',headers:{authorization:'Bearer paid'},path:`/v1/requests/${a.body.jobId}`,query:{musicalVariants:JSON.stringify(sel)}});
   const [pa,pb]=await Promise.all([poll(A),poll(kneeOnly)]);
-  assert.equal(pa.status,200);assert.equal(pa.body.state,'done');assert.equal(pa.body.laneChangesAvailable,false);assert.equal(pa.body.message,'Song is too short for knee strikes, lane changes');assert.equal(pa.body.kneeStrikesAvailable,false);assert.deepEqual(pa.body.selectedMusicalProfile,A);
+  assert.equal(pa.status,200);assert.equal(pa.body.state,'done');assert.equal(pa.body.laneChangesAvailable,false);assert.equal(pa.body.message,'No eligible musical opportunity for knee strikes, lane changes');assert.equal(pa.body.kneeStrikesAvailable,false);assert.deepEqual(pa.body.selectedMusicalProfile,A);
   assert.equal(pb.status,200);assert.equal(pb.body.state,'done');assert.deepEqual(pb.body.selectedMusicalProfile,kneeOnly);assert.equal(Object.hasOwn(pb.body,'laneChangesAvailable'),false);assert.notEqual(pa.body.chartKey,pb.body.chartKey);assert.notEqual(pa.body.packageSha256,pb.body.packageSha256);
   assert.equal((await h.queue.get(a.body.jobId)).state,'done','negative availability never fails shared base');
   for(const sel of[A,kneeOnly,A]){const response=await h.api.handle(h.request(sel));assert.equal(response.status,200);assert.deepEqual(response.body.selectedMusicalProfile,sel);}
   assert.deepEqual([h.calls.analyze,h.calls.model],[1,1]);assert.equal(h.calls.bake.length,2);
  }finally{await h.close();}
+});
+test('one real synthetic knee is available through the actual API; zero stays explicitly unavailable',async()=>{
+  for(const count of[1,0]){
+    const h=await harness();try{
+      h.deps.compute.analyzeAudio=async()=>{h.calls.analyze++;return{...analysis(),drops:count?[{id:'drop-only',...point(20),strength:1,confidence:1,reasons:['sustained_energy_rise']}]:[]};};
+      const pipeline=createPipeline({...h.deps,annotateMusicalVariants});
+      const selection={profile:'selected-v1',mode:'flow',lane:'off',knees:true};
+      const generated=await pipeline.generate(ref,{...base,musicalVariants:selection});
+      const bundle=JSON.parse(new TextDecoder().decode(await pipeline.fetchPackage(generated.record)));
+      assert.equal(bundle.musicalVariants.schemaVersion,5);
+      assert.ok(bundle.musicalVariants.kneePlans.every(p=>p.cues.length===count));
+      const api=createApi({pipeline,options:{inline:false},resolveIdentity:async()=>({subject:'fixture-athlete',tier:'paid',verified:true})});
+      const reply=await api.handle(h.request(selection));
+      assert.equal(reply.status,200);assert.equal(reply.body.state,'done');assert.equal(reply.body.kneeStrikesAvailable,Boolean(count));
+      if(count)assert.equal(Object.hasOwn(reply.body,'message'),false);
+      else assert.equal(reply.body.message,'No eligible musical opportunity for knee strikes');
+      assert.deepEqual([h.calls.analyze,h.calls.model],[1,1]);
+    }finally{await h.close();}
+  }
 });
 test('explicit short Mixed availability reaches ready API and never leaks into an OFF sibling',async()=>{
  const h=await harness();try{

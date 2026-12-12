@@ -5,7 +5,7 @@ import { validateMusicalVariantAnnotations } from '@aerobeat/web-content-authori
 import { bakeRulebookKnees, bakeRulebookMixed } from '../src/pipeline/selected-rulebook-body.js';
 
 // Producer scheduling fixtures, not claims about the genuine installed songs.
-const durations = { prepareMs: 2000, holdMs: 600, descentMs: 600, recoveryMs: 800 };
+const durations = { prepareMs: 2000, holdMs: 1000, descentMs: 600, recoveryMs: 800 };
 const policy = { cueLeadMs: 2400, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 };
 const moment = (kind, seconds, id = `${kind}-${seconds}`) => ({ id, kind, timeMs: seconds * 1000, authoredBeat: seconds * 2, energy: 0.7 });
 const moments = (drops = [], sections = []) => ({ drops: drops.map(s => moment('drop', s)), sections: sections.map(s => moment('section', s)) });
@@ -20,29 +20,37 @@ test('knees schedule three to six genuine drop anchors, twenty-second spacing an
   assert.equal(out.windows.length, 6);
   assert.deepEqual(out.kneePlans.map(p => p.hands), [['left'], ['left', 'right'], ['right']]);
   for (const plan of out.kneePlans) {
-    validateMusicalKneePlan(plan, 270000);
+    validateMusicalKneePlan(plan, 270000, 5);
     assert.equal(plan.cues.length, 6);
     assert.deepEqual(plan.durations, durations);
     for (const [index, cue] of plan.cues.entries()) {
       assert.ok(input.drops.some(m => m.id === cue.sourceCandidateId && m.timeMs === cue.phases.contactMs));
-      assert.deepEqual(Object.values(cue.phases).slice(1).map((v, i) => v - Object.values(cue.phases)[i]), [2000, 600, 600, 800]);
+      assert.deepEqual(Object.values(cue.phases).slice(1).map((v, i) => v - Object.values(cue.phases)[i]), [2000, 1000, 600, 800]);
       if (index) assert.ok(cue.phases.contactMs - plan.cues[index - 1].phases.contactMs >= 20000);
       assert.deepEqual(plan.reservations[index], { eventId: cue.eventId, hands: plan.hands, startMs: cue.phases.prepareStartMs, endMs: cue.phases.recoveryEndMs });
     }
   }
-  assert.deepEqual(out.kneePlans[1].cues.map(c => c.endpointSide), ['left', 'right', 'left', 'right', 'left', 'right']);
-  assert.ok(out.windows.every(w => w.kind === 'knee' && w.endMs - w.startMs === 4000));
+  for (const plan of out.kneePlans) {
+    assert.deepEqual(plan.cues.map(c => c.endpointSide), ['left', 'right', 'left', 'right', 'left', 'right']);
+    assert.ok(plan.cues.every(c => c.actionType === `knee_drop_${c.endpointSide}` && c.placement.side === c.endpointSide));
+  }
+  assert.ok(out.windows.every(w => w.kind === 'knee' && w.endMs - w.startMs === 4400));
 });
 
-test('minimum knee song fits exactly three complete phases; only shorter duration is unavailable', () => {
-  const m = moments([3.2, 23.2, 43.2]);
-  const short = knee(m, 43999);
+test('one complete real drop is enough; only zero eligible drops is unavailable', () => {
+  const m = moments([3.6]);
+  const short = knee(m, 4399);
   assert.equal(short.unavailable, true);
   assert.deepEqual(short.windows, []);
   assert.ok(short.kneePlans.every(p => p.cues.length === 0 && p.reservations.length === 0));
-  for (const p of short.kneePlans) validateMusicalKneePlan(p, 43999);
-  assert.equal(knee(m, 44000).kneePlans[0].cues.length, 3);
-  assert.throws(() => knee(moments([5, 10, 15])), /3 eligible real drop anchors; found 1/);
+  for (const p of short.kneePlans) validateMusicalKneePlan(p, 4399, 5);
+  const exact = knee(m, 4400);
+  assert.equal(exact.unavailable, false);
+  assert.ok(exact.kneePlans.every(p => p.cues.length === 1 && p.cues[0].endpointSide === 'left'));
+  assert.equal(knee(moments([5, 10, 15])).kneePlans[0].cues.length, 1);
+  assert.equal(knee(moments([5, 26])).kneePlans[0].cues.length, 2);
+  assert.equal(knee(moments([])).unavailable, true);
+  assert.equal(knee(moments([1, 2])).unavailable, true);
 });
 
 test('Mixed uses actual section anchors, begins Flow and alternates after thirty-second dwell', () => {
@@ -91,13 +99,13 @@ test('Mixed accepts one genuine switch; minimum duration includes its full cue a
   assert.throws(() => mixed(moments([], [10, 20])), /1 eligible real section anchor after knee priority; found 0/);
 });
 
-test('joint knees and Mixed remain closed native schema3 annotations with no private window fields', () => {
+test('joint knees and Mixed use the closed schema5 knee contract with no private window fields', () => {
   const m = moments([10, 35, 55, 75, 110, 135, 160, 185, 210, 235, 260], [0, 20, 30, 40, 60, 90, 120, 150, 180, 210, 240]);
   const k = knee(m), x = mixed(m, k.windows);
   assert.ok(k.kneePlans.every(p => p.cues.length >= 3));
   assert.ok(x.plan.transitions.length >= 2);
   assert.ok(x.windows.every(w => !k.windows.some(k => touching(w, k))));
-  const annotation = { schema: 'aerobeat.musical-variants', schemaVersion: 3, plannerVersion: '3.0.0', durationMs: 270000,
+  const annotation = { schema: 'aerobeat.musical-variants', schemaVersion: 5, plannerVersion: '5.0.0', durationMs: 270000,
     policy, lateJudgementMs: 1000, activityIntervalsMs: [], stanceActions: [],
     chartBindings: [{ packageId: 'fixture-package', packageHash: `sha256:${'a'.repeat(64)}`, chartIds: ['fixture-chart'] }],
     plans: [x.plan], kneePlans: k.kneePlans };
@@ -119,8 +127,8 @@ test('scheduling is deterministic, input-immutable and preserves already-snapped
   const blocked = Object.freeze([]);
   assert.deepEqual(mixed(m, blocked), mixed(before));
   a.kneePlans[0].durations.holdMs = 999;
-  assert.equal(a.kneePlans[1].durations.holdMs, 600);
-  assert.equal(durations.holdMs, 600);
+  assert.equal(a.kneePlans[1].durations.holdMs, 1000);
+  assert.equal(durations.holdMs, 1000);
 });
 
 test('invalid moments, durations, phase shortening and blocked-window inputs are rejected explicitly', () => {
@@ -128,6 +136,7 @@ test('invalid moments, durations, phase shortening and blocked-window inputs are
   assert.throws(() => knee(m, NaN), /duration/);
   assert.throws(() => knee(m, -1), /duration/);
   assert.throws(() => bakeRulebookKnees({ moments: m, durationMs: 270000, durations: { ...durations, prepareMs: 1000 } }), /full 2000/);
+  assert.throws(() => bakeRulebookKnees({ moments: m, durationMs: 270000, durations: { ...durations, holdMs: 600 } }), /2000\/1000\/600\/800/);
   assert.throws(() => knee({ drops: [{ ...m.drops[0], timeMs: Infinity }], sections: [] }), /Invalid/);
   assert.throws(() => knee({ drops: [m.drops[0], m.drops[0]], sections: [] }), /duplicate/);
   assert.throws(() => mixed({ sections: [{ ...m.sections[0], kind: 'drop' }], drops: [] }), /Invalid/);

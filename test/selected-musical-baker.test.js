@@ -81,8 +81,8 @@ test('rulebook preset1.2 invalidates only selected final identity, not the analy
   const selected = normalizeRecipe({ ...base, musicalVariants: selection('90', 'flow', true) });
   assert.equal(generatorFingerprint(selected), generatorFingerprint(normalizeRecipe(base)));
   const converter = { converterVersion: 'selected-rulebook-test', profileHash: 'original-normal-converter' };
-  const old = converterFingerprint({ ...converter, profileHash: hashValue({ baseProfileHash: converter.profileHash, selectedMusicalProfilePresetVersion: '1.2.2', selection: selected.musicalVariants }) });
-  assert.equal(selectedMusicalProfilePresetVersion, '1.2.3');
+  const old = converterFingerprint({ ...converter, profileHash: hashValue({ baseProfileHash: converter.profileHash, selectedMusicalProfilePresetVersion: '1.2.3', selection: selected.musicalVariants }) });
+  assert.equal(selectedMusicalProfilePresetVersion, '1.2.4');
   assert.notEqual(recipeConverterFingerprint(converter, selected), old);
 });
 test('both lane routes use closed v4 energy30/60/90 turns and end at12 without a natural quiet gap', async () => {
@@ -121,10 +121,12 @@ test('three full knee profiles and Mixed meet counts, spacing, dwell and knee>mo
     assert.deepEqual(a.kneePlans.map(p => p.hands), [['left'], ['left', 'right'], ['right']]);
     for (const plan of a.kneePlans) {
       assert.ok(plan.cues.length >= 3 && plan.cues.length <= 6);
-      assert.deepEqual(plan.durations, { prepareMs: 2000, holdMs: 600, descentMs: 600, recoveryMs: 800 });
+      assert.equal(a.schemaVersion, 5); assert.equal(a.plannerVersion, '5.0.0');
+      assert.deepEqual(plan.cues.map(c => c.endpointSide), plan.cues.map((_, i) => i % 2 ? 'right' : 'left'));
+      assert.deepEqual(plan.durations, { prepareMs: 2000, holdMs: 1000, descentMs: 600, recoveryMs: 800 });
       for (const [index, cue] of plan.cues.entries()) {
         const p = cue.phases;
-        assert.deepEqual([p.holdStartMs - p.prepareStartMs, p.descentStartMs - p.holdStartMs, p.contactMs - p.descentStartMs, p.recoveryEndMs - p.contactMs], [2000, 600, 600, 800]);
+        assert.deepEqual([p.holdStartMs - p.prepareStartMs, p.descentStartMs - p.holdStartMs, p.contactMs - p.descentStartMs, p.recoveryEndMs - p.contactMs], [2000, 1000, 600, 800]);
         if (index) assert.ok(p.contactMs - plan.cues[index - 1].phases.contactMs >= 20000);
       }
     }
@@ -146,7 +148,7 @@ test('laneoff keeps ordinary transport when no move is requested, and carries po
   for (const mode of ['flow', 'boxing']) {
     const b = await bundle(), before = structuredClone(b); await annotateMusicalVariants(b, selection('off', mode, false)); assert.deepEqual(b, before);
     await annotateMusicalVariants(b, selection('off', mode, true));
-    assert.equal(b.musicalVariants.schemaVersion, 3);
+    assert.equal(b.musicalVariants.schemaVersion, 5);
     assert.deepEqual(b.musicalVariants.plans, [{ variant: 'full-circle', cueDurationMs: 600, initialState: { clockPosition: 12, headingDegrees: 0 }, transitions: [] }]);
     assert.ok(b.musicalVariants.kneePlans.every(p => p.cues.length >= 3));
     assert.notEqual(b.packages[0].packageHash, before.packages[0].packageHash);
@@ -175,14 +177,19 @@ test('SYNTHETIC Mixed accepts exactly one genuine section switch without a Flow 
   const entry = b.packages[0], checked = await validateAuthoredPackage(entry.package);
   assert.equal(checked.valid, true); assert.equal(checked.packageHash, entry.packageHash);
 });
-test('short30s body modifiers are explicitly empty; long songs with insufficient real anchors throw instead of ONzero', async () => {
-  const short = await bundle(120, {}, 30), before = structuredClone(short);
+test('one real knee opportunity is enough; zero drops stays empty and Mixed still needs a section', async () => {
+  const short = await bundle(120, {}, 30);
+  short.audioManifest.musicalAnalysis.drops = [{ id: 'short-real-shaped-drop', ...point(10), strength: 1, confidence: 1, reasons: ['sustained_energy_release'] }];
   await annotateMusicalVariants(short, selection('off', 'mixed', true));
   assert.deepEqual(short.musicalVariants.plans[0].transitions, []);
-  assert.ok(short.musicalVariants.kneePlans.every(p => !p.cues.length));
-  assert.deepEqual(short.packages, before.packages);
-  const missingDrops = await bundle(); missingDrops.audioManifest.musicalAnalysis.drops.length = 1;
-  await assert.rejects(() => annotateMusicalVariants(missingDrops, selection('off', 'flow', true)), /3 eligible real drop anchors/);
+  assert.ok(short.musicalVariants.kneePlans.every(p => p.cues.length === 1));
+  const oneDrop = await bundle(); oneDrop.audioManifest.musicalAnalysis.drops.length = 1;
+  await annotateMusicalVariants(oneDrop, selection('off', 'flow', true));
+  assert.ok(oneDrop.musicalVariants.kneePlans.every(p => p.cues.length === 1));
+  const missingDrops = await bundle(), before = structuredClone(missingDrops); missingDrops.audioManifest.musicalAnalysis.drops.length = 0;
+  await annotateMusicalVariants(missingDrops, selection('off', 'flow', true));
+  assert.ok(missingDrops.musicalVariants.kneePlans.every(p => p.cues.length === 0));
+  assert.deepEqual(missingDrops.packages, before.packages);
   const missingSections = await bundle(); missingSections.audioManifest.musicalAnalysis.sections.length = 1;
   await assert.rejects(() => annotateMusicalVariants(missingSections, selection('off', 'mixed', false)), /1 eligible real section anchor after knee priority; found 0/);
 });

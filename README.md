@@ -515,15 +515,20 @@ and an explicit `Song is too short for ...` message; long songs never silently
 succeed with ON and zero moves. Flow lane-off knee-only output uses an empty,
 unselected carrier, not a positive full-circle route. Both lane choices use the
 existing version4 `lane-turns` plan; 90° stays in the front arc. Knees retain the
-full 2000/600/600/800ms preparation/hold/descent/recovery phases.
+canonical phase fields. Preset1.2.4 uses2000/1000/600/800ms for preparation,
+READY hold, strike descent and recovery; historical presets retain their original phases.
 
 ### Song-modifier rulebook v1
 
 **Approved by Derrick, December 9 at 11:59 ET.** This is the canonical producer
-contract implemented by selected preset1.2.3, replacing preset1.1.0's gap-only
+contract implemented by selected preset1.2.4, replacing preset1.1.0's gap-only
 policy. Preset1.2.1 corrected the selected song endpoint. Derrick's December11
 policy update in1.2.2 allows one genuine Mixed switch instead of requiring two.
 Preset1.2.3 corrects Flow's final four-note swing and samples local buildup energy.
+Preset1.2.4 adds a full READY second and left-first alternating single-knee strikes.
+KneesON uses annotation schema5/planner5.0.0; kneesOFF retains schema3/4. Historical
+schemas1–4 keep their original validation rules. This source update is not installed;
+the live lane release remains preset1.2.3 until coordinated client/backend intake.
 Only selected derived cache identities change; the raw/generator and frozen base
 converter identities remain unchanged. Source implementation is not a deployment claim; the active release plan
 records installed status. Numbers may be tuned after playtesting, not silently
@@ -547,9 +552,17 @@ changed by clients.
 
 #### Knee strikes
 
-- Place them at drops, replacing about four seconds of notes with preparation,
-  hold, strike and recovery.
-- Minimum **three per song**, up to about **six for longer songs**.
+- Place them at real drops. Clear a4.4second window: grab rings first for2000ms,
+  then a1000ms READY gap, one knee target during600ms descent to the drop, then
+  800ms respite before ordinary Flow/Boxing targets resume.
+- The native consumer requires the grab by holdStart to guarantee that READY gap;
+  it uses the authored phase times, not a second clock.
+- The striking knee starts LEFT and alternates LEFT/RIGHT for every grab-hand
+  profile. `endpointSide` selects the one knee target independently of `hands`.
+  Mirror flips the side through the existing consumer transform.
+- **One genuine eligible drop is enough**, up to **six per song**. A song with
+  zero eligible drops explicitly reports knees unavailable; never fabricate anchors.
+  This follows Derrick's one-opportunity precedent, confirmed by C4 on December11.
 - At least **20 seconds between strikes**.
 
 #### Mode switches: Mixed

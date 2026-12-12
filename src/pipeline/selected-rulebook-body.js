@@ -4,7 +4,8 @@
 const kneeHands = [['left'], ['left', 'right'], ['right']];
 const kneeSpacingMs = 20000;
 const mixedDwellMs = 30000;
-const kneePhases = { prepareMs: 2000, holdMs: 600, descentMs: 600, recoveryMs: 800 };
+// Rings/grab, then a full READY second, one strike, then a short respite.
+const kneePhases = { prepareMs: 2000, holdMs: 1000, descentMs: 600, recoveryMs: 800 };
 
 function duration(value) {
   if (!Number.isFinite(value) || value < 0) throw new RangeError('Finite nonnegative song duration required');
@@ -26,17 +27,17 @@ function orderedMoments(moments, kind) {
 }
 
 /** Return the existing native three-profile knee shape and one shared private
- * replacement window per real drop. A long song with insufficient actual anchors
- * is a producer error, not a successful ON-zero or a fabricated fallback.
+ * replacement window per real drop. One genuine opportunity is enough; no
+ * eligible anchor is explicitly unavailable, never a fabricated fallback.
  */
 export function bakeRulebookKnees({ moments, durationMs, durations }) {
   duration(durationMs);
   if (!durations || Object.keys(kneePhases).some(key => durations[key] !== kneePhases[key]) || Object.keys(durations).length !== 4) {
-    throw new TypeError('Rulebook knees require full 2000/600/600/800 phases');
+    throw new TypeError('Rulebook knees require full 2000/1000/600/800 phases');
   }
   const drops = orderedMoments(moments, 'drop');
   const beforeMs = durations.prepareMs + durations.holdMs + durations.descentMs;
-  const tooShort = durationMs < beforeMs + 2 * kneeSpacingMs + durations.recoveryMs;
+  const tooShort = durationMs < beforeMs + durations.recoveryMs;
   const accepted = [];
   if (!tooShort) {
     for (const moment of drops) {
@@ -45,12 +46,12 @@ export function bakeRulebookKnees({ moments, durationMs, durations }) {
       accepted.push(moment);
       if (accepted.length === 6) break;
     }
-    if (accepted.length < 3) throw new RangeError(`Rulebook knees need 3 eligible real drop anchors; found ${accepted.length}`);
   }
   const kneePlans = kneeHands.map(hands => {
     const cues = accepted.map((moment, index) => {
       const contactMs = moment.timeMs;
-      const endpointSide = hands.length === 1 ? hands[0] : index % 2 === 0 ? 'left' : 'right';
+      // The grab-hand profile does not choose the striking knee.
+      const endpointSide = index % 2 === 0 ? 'left' : 'right';
       return { eventId: `knee:${hands.join('+')}:drop:${moment.id}`, sourceCandidateId: moment.id, hands: [...hands], endpointSide,
         actionType: endpointSide === 'left' ? 'knee_drop_left' : 'knee_drop_right',
         placement: { kind: 'calibrated_upper_reach', side: endpointSide },
@@ -62,7 +63,7 @@ export function bakeRulebookKnees({ moments, durationMs, durations }) {
   });
   const windows = accepted.map(moment => ({ startMs: moment.timeMs - beforeMs, endMs: moment.timeMs + durations.recoveryMs,
     kind: 'knee', sourceCandidateId: moment.id }));
-  return { kneePlans, windows, unavailable: tooShort };
+  return { kneePlans, windows, unavailable: accepted.length === 0 };
 }
 
 /** Start in Flow; each genuine section switch follows at least30 seconds in its

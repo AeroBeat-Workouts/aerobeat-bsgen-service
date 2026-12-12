@@ -19,7 +19,7 @@ export function selectedMusicalConfiguration(selection) {
     // knee spacing is20s and Mixed dwell30s, not this shared lower bound.
     policy: { cueLeadMs: 1500, recoveryMs: 1000, maximumShiftMs: 2000, minimumSpacingMs: 0, beatStep: 0.25 },
     lateJudgementMs: 1000, activityIntervalsMs: [],
-    ...(selection.knees ? { knees: { profiles: [['left'], ['left', 'right'], ['right']], durations: { prepareMs: 2000, holdMs: 600, descentMs: 600, recoveryMs: 800 } } } : {}),
+    ...(selection.knees ? { knees: { profiles: [['left'], ['left', 'right'], ['right']], durations: { prepareMs: 2000, holdMs: 1000, descentMs: 600, recoveryMs: 800 } } } : {}),
   };
 }
 
@@ -31,7 +31,7 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
   const knee = selection.knees
     ? bakeRulebookKnees({ moments, durationMs, durations: configuration.knees.durations })
     : { kneePlans: undefined, windows: [], unavailable: false };
-  if (selection.knees && !knee.unavailable && (!knee.kneePlans?.length || knee.kneePlans.some(plan => plan.cues.length < 3))) throw new TypeError('Rulebook requires at least three knee strikes');
+  if (selection.knees && !knee.unavailable && (!knee.kneePlans?.length || knee.kneePlans.some(plan => plan.cues.length < 1))) throw new TypeError('Rulebook requires at least one real knee strike');
   const mixed = selection.mode === 'mixed'
     ? bakeRulebookMixed({ moments, durationMs, blockedWindows: knee.windows, policy: configuration.policy })
     : { plan: undefined, windows: [], unavailable: false };
@@ -59,7 +59,7 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
   const v4 = selection.lane !== 'off';
   const { cueLeadMs: removedLead, ...v4Policy } = configuration.policy;
   const annotation = {
-    schema: 'aerobeat.musical-variants', schemaVersion: v4 ? 4 : 3, plannerVersion: v4 ? '4.0.0' : '3.0.0',
+    schema: 'aerobeat.musical-variants', schemaVersion: selection.knees ? 5 : v4 ? 4 : 3, plannerVersion: selection.knees ? '5.0.0' : v4 ? '4.0.0' : '3.0.0',
     durationMs, policy: v4 ? v4Policy : { ...configuration.policy }, lateJudgementMs: configuration.lateJudgementMs,
     activityIntervalsMs: configuration.activityIntervalsMs.map(span => ({ ...span })),
     chartBindings: chartBindings.map(binding => ({ ...binding, packageHash: packages.find(entry => entry.packageId === binding.packageId).packageHash })),
