@@ -32,4 +32,30 @@ After diagnosis, record demonstrated root cause, alternatives, unknowns, failed 
 
 ## State
 
-Diagnosis in progress. Exact played packet and Linkin Park failure screenshot are still awaited. No product repair or rollout has occurred.
+## Diagnosed lane starvation (retained genuine packets, not the unknown human packet)
+
+Read-only worker a3c0583a completed /tmp/aerobeat-2330-diagnosis/LANES.md. Parent read the full report and independently inspected deployed selected-rulebook-lanes.js and selected-musical-windows.js. Each cut reserves its whole cue-approach to cut+1000ms. Baker/edit filtering removes ordinary source notes if their own full approach/prelude/late-judgement span overlaps any such reservation. These two expansions erase ordinary notes even in nominal gaps between separate reservations; there is no single sequence-wide silence flag.
+
+Concrete genuine reproduction: b7aa Flow360 first three windows13.235–18.012s,21.193–25.970s,29.242–34.019s. Across this20.783s phrase, Easy/Normal/Hard/Expert/ExpertPlus originally have28/37/55/56/66 ordinary notes. Selected packets retain ZERO ordinary notes, only12 cue notes: four on each of15.823/23.781/31.830s. Therefore ordinary starvation is demonstrated, but literal absence of every intermediate cue is NOT reproduced in this retained Flow packet. All40corrected charts match deployed span filtering; all4actual retained live90 packets match corrected transitions/note times.
+
+The earlier1.2.3 fix corrected energy sampling and final cue shape, but preserved the wide ordinary clearance. Its angle/cue checks did not test ordinary continuity. Smallest repair after migration: separate full choreography scheduling reservations from ordinary-note conflict deletion. Preserve existing native judgement/body/held safety; narrow ordinary deletion to actual swing conflicts and necessary pivot grace, and skip a conflicting opportunity if it cannot leave a playable gap. Verify exact margins on genuine b7aa and all5difficulties before changing code; do not broadly weaken validation.
+
+## Angles and session identity
+
+Retained360 has37actual changes, only3are30degrees (two are final returns), zero45degrees. A30degree absolute target can still result from a60degree change. Simple RMS thresholds produce mostly60/90changes on these loud songs. This explains why checking intermediate absolute headings alone was insufficient to prove visible30degree stepping, but does not prove the actual human packet lacked30steps. No speculative angle-policy change yet. C19 reports exact direct clock-to30degree yaw in inspected timeline/renderer, with no45rounding found. Actual human song/selection/chart/build is unknown.
+
+C19's direct public HTML observation at23:36 showed game209b2375/UI0a460381, entryintegration-TrqUy9Wl.js, release0.0.153, built23:15ET. This is not proof of the bundle cached in Derrick's Quest at23:30. Root has no retained human packet/settings/trace; its own savedDec11Metal4videos are separate. Root's existing screenshot child is recovering actual device images; C19/Root own exact served/build reconciliation.
+
+## Server-error diagnosis and next state
+
+Separate full diagnostic checkpoint: .plans/2026-12-11-cold-linkin-park-diagnosis.md. Literal error/map/request remain unknown. Deployed submit→cached/reconvert→queue→worker→lastError→GETrequests/taxonomy path is traced. API handled exceptions are returned, not logged by that catch. Do not guess root cause or submit another cold request. No error log was queried before C4's migration stop.
+
+## Mixed emission result
+
+Worker21962410 completed /tmp/aerobeat-2330-diagnosis/MIXED.md; parent read the full report. Exact deployed1.2.3 CPU replay from all4genuine bases, Mixed360/kneesOFF, emitted15alternating Flow/Boxing switches (18cc4,63ea5,a83b2,b7aa4), each1500ms advance. All20serialized native package bindings pass;80charts have no full-presentation conflict with the intentional Mixed windows. Signals are sibling annotation plans[variant=mixed].transitions, not native beats. stanceActions is explicitly empty and means left-front/right-front foot changes, a DIFFERENT contract. Do not duplicate mode switches into foot-stance events. No demonstrated universal Mixed producer omission justifies a patch. a83b's first warning can be late,227.087s; actual packet/settings and cue-time display remain unknown. C19/Root should compare the ready Mixed plan with forwarding and visible warning at a known transition.
+
+The separate kneesON replay confirms deployed1.2.3 still requires3real drops and rejects a83b's2; the already-reviewed source1.2.4/min1 fix is not deployed. This is not a new diagnosis of the Linkin Park error, whose selection is unknown.
+
+## Exact migration resume point
+
+Both read-only children finished; their full reports were collected. No new cloud action followed C4's23:37migration notice. No product code changed. C4 requires checkpoint/quiet by23:48ET, will pause the goal and resume around00:10. On release, continue the demonstrated lane continuity repair using the smallest narrow deletion change and a genuine b7aa regression; first reconcile any new C4 requirements and exact consumer handoff. Do not speculate a45degree producer or Mixed omission. For the cold song, recover exact request/queue.lastError after release; screenshot is only queued/pending. Keep actual current public build distinct from the unknown human cached build. Do not repeat generation or prepare more caches. Root still owns actual videos and SDK acceptance.
