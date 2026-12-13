@@ -16,7 +16,7 @@ test('bounded public scans cross empty pages and resolve conflicting jobs and ol
     assert.equal(p.Limit, 100);
     assert.match(p.FilterExpression, /^#provider = :provider/);
     assert.equal(p.ExpressionAttributeValues[':provider'], 'beatsaver');
-    assert.match(p.ProjectionExpression, /^mapId(, #state)?$/);
+    assert.match(p.ProjectionExpression, /^mapId(, |$)/);
     if (p.TableName === 'aerobeat-takedowns') {
       assert.match(p.FilterExpression, /sk = :stone/);
       assert.equal(p.ExpressionAttributeValues[':stone'], 'tombstone');
@@ -25,10 +25,23 @@ test('bounded public scans cross empty pages and resolve conflicting jobs and ol
     assert.deepEqual(p.ExclusiveStartKey, { key: 'next' });
     return { Items: rows[p.TableName] };
   });
-  assert.deepEqual(ledger.counts, { total: 9, failed: 1, active: 2, ready: 1, takedown: 1, missing: 4 });
+  assert.deepEqual(ledger.counts, { total: 9, failed: 1, active: 2, ready: 1, takedown: 1, missing: 4, variantsPending: 0 });
   assert.deepEqual(ledger.missing, ['10', 'f', '2', '1']);
   assert.equal(ledger.statuses.d, 'ready');
   assert.equal(ledger.statuses.e, 'takedown');
+});
+
+test('pending variants use newest exact analyzed base, never derivatives or tombstones', async () => {
+  const base = { mapId: 'A', recipe: { musicalAnalysisVersion: '1.0.0' }, chartKey: 'current',
+    packageSha256: 'sha', createdAt: '2026-12-12', bsgenVersion: '1.5.3' };
+  const rows = { 'aerobeat-catalog': [base, { ...base, mapId: 'b' },
+    { ...base, chartKey: 'older', createdAt: '2026-12-11' },
+    { ...base, chartKey: 'selected', createdAt: '2026-12-13', selectedMusicalProfile: {} }],
+    'aerobeat-takedowns': [{ mapId: 'B' }] };
+  const ledger = await buildLedger('a\nb', 'a', async p => ({ Items: rows[p.TableName] }));
+  assert.equal(ledger.counts.variantsPending, 1);
+  assert.equal(ledger.variantsPending.a.chartKey, 'current');
+  assert.equal(ledger.variantsPending.b, undefined);
 });
 
 test('reject malformed inventory before scanning', async () => {

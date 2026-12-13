@@ -13,6 +13,7 @@ export async function buildLedger(inventory, popular, scan) {
   const eligible = ids(inventory);
   const ranked = [...ids(popular)].filter(id => eligible.has(id));
   const statuses = Object.fromEntries([...ranked, ...eligible].map(id => [id, 'missing']));
+  const variantsPending = {};
   // Apply success over any job history, and current takedowns over everything.
   for (const table of ['queue', 'catalog', 'takedowns']) {
     const queue = table === 'queue';
@@ -25,13 +26,26 @@ export async function buildLedger(inventory, popular, scan) {
         FilterExpression: '#provider = :provider' + (stones ? ' AND sk = :stone' : ''),
         ExpressionAttributeNames: { '#provider': 'provider', ...(queue && { '#state': 'state' }) },
         ExpressionAttributeValues: { ':provider': 'beatsaver', ...(stones && { ':stone': 'tombstone' }) },
-        ProjectionExpression: queue ? 'mapId, #state' : 'mapId',
+        ProjectionExpression: queue ? 'mapId, #state' : stones ? 'mapId' :
+          'mapId, chartKey, packageSha256, createdAt, bsgenVersion, recipe.musicalAnalysisVersion, recipe.musicalVariants, selectedMusicalProfile',
       });
       for (const row of page.Items ?? []) {
         const id = row.mapId?.toLowerCase();
         if (!eligible.has(id)) continue;
-        if (stones) statuses[id] = 'takedown';
-        else if (!queue) statuses[id] = 'ready';
+        if (stones) {
+          statuses[id] = 'takedown';
+          delete variantsPending[id];
+        } else if (!queue) {
+          // No existing selected package proves the repaired matrix. Keep the
+          // newest analyzed ordinary base, never a selected derivative, per ID.
+          if (row.selectedMusicalProfile || row.recipe?.musicalVariants?.profile === 'selected-v1') continue;
+          statuses[id] = 'ready';
+          if (row.recipe?.musicalAnalysisVersion === '1.0.0' && row.chartKey && row.packageSha256 &&
+              (!variantsPending[id] || row.createdAt > variantsPending[id].createdAt)) {
+            const { chartKey, packageSha256, createdAt, bsgenVersion } = row;
+            variantsPending[id] = { chartKey, packageSha256, createdAt, bsgenVersion };
+          }
+        }
         else if (row.state === 'queued' || row.state === 'leased') statuses[id] = 'active';
         else if (row.state === 'failed' && statuses[id] !== 'active') statuses[id] = 'failed';
       }
@@ -43,8 +57,9 @@ export async function buildLedger(inventory, popular, scan) {
   // Object keys that look like integers would lose popularity order.
   const missing = [...new Set([...ranked, ...eligible])].filter(id => statuses[id] === 'missing');
   const popularMissing = ranked.filter(id => statuses[id] === 'missing').length;
-  const summary = `Catalog ${counts.total - counts.takedown}; converted ${counts.ready}; remaining ${counts.active + counts.missing} (${counts.active} queued or running); failed ${counts.failed}.`;
-  return { asOf: new Date().toISOString(), counts, summary, popularMissing, missing, statuses };
+  counts.variantsPending = Object.keys(variantsPending).length;
+  const summary = `Catalog ${counts.total - counts.takedown}; converted ${counts.ready}; remaining ${counts.active + counts.missing} (${counts.active} queued or running); failed ${counts.failed}; variants pending ${counts.variantsPending} analyzed bases.`;
+  return { asOf: new Date().toISOString(), counts, summary, popularMissing, missing, statuses, variantsPending };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
