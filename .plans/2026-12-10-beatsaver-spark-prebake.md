@@ -20,6 +20,14 @@ At 22:42 ET an isolated read-only join found 9,693 converted, 9,631 analyzed and
 
 Coordinator approved a B/C catalog worker switch only after Backend2 explicitly confirms two reviews and the deployed lookup identity. Drain current leases first. Do not change the watchdog, producer or athlete paths. Keep the idle gate for every lease. No AWS compute. Report counts when live.
 
+### Variant catch-up live — December 12, 22:54 ET
+
+Backend2 cleared `9101214` after two reviews against deployed lookup keys. Spark B/C use the isolated writer with its schema-5 authoring `8adffd3`, not the base worker's older authoring. New leases stopped at 22:46. Outstanding leases fell from eight to zero at 22:47 and stayed at zero before the switch. Each host now has four low-priority workers. The Spark-only `worker-idle.js` imports `../../../catchup.mjs`. Do not regenerate that entry from the old wrapper while catch-up is active.
+
+- `variants.mjs --daily` on B replaced four old Mixed 360 and filled four missing Mixed 90 at the pinned keys, knees off. Readback under `.tmp/prebake/daily-readback.jsonl`: eight checksums matched and 40 difficulty entries carried bsgen 1.5.3 and heuristic 1.2.5.
+- `split-catchup.mjs` used the fresh post-Daily ledger. It assigned 4,830 unique analyzed bases to B and 4,829 to C, excluding those eight completed selectors. Local partition `.tmp/prebake/regen-2252`. Workers atomically rename batches under `variants-ready` and check idle before each selector. Concurrent claim losers retry without processing the same file. A failed or interrupted batch stays pending in the catalog join. Reconcile both hosts after draining; only resubmit missing selectors from a fresh join.
+- At 22:54 the read-only join counted 9,721 converted, two fully regenerated, 11 partial, 9,719 pending including 62 unresolved. The base queue had zero leases. QA f5f2db27-71fb-4fd5-a6bf-4aa2d1caa150 verified running, then passed all eight Daily outputs and 173,854 remaining assignments. Nine tests passed. QA flagged that failed songs and stranded running batches require a fresh ledger join, not a directory count. At 22:56 both hosts had four active batches and 14 completed songs each. Maps 21 and 503 hit a lane rulebook failure; requested Backend2 triage. Keep failed selectors pending. Next: verify catch-up to zero actionable songs, then switch to immediate variants after each new base. The catch-up entry cannot take base leases.
+
 ### Operations and rollout
 
 - The one approved rollover and reload are spent. The feeder stopped between cycles at offset 9,600. At 22:08 ET the public queue and leases were empty and old workers had no children. All eight replacement workers yielded during the busy-directory check, resumed after release and completed jobs. The queue was still empty at 22:09 before B restarted its watchdog at 22:12. No producer change or interrupted lease.
