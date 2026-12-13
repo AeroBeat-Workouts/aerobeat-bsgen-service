@@ -443,9 +443,13 @@ admission and provider resource safeguards remain in place.
 ## Running
 
 ```sh
-npm test          # 46 cases, no network, no GPU
+npm test          # full service suite
+node --test test/selected-musical-baker.test.js  # one file
+node --test --test-name-pattern='equal duplicate beats' test/selected-musical-baker.test.js
 npm run check     # + seam and cross-repo taxonomy contract checks
 ```
+
+In a paired checkout where linked packages resolve dependencies from this service, put `--preserve-symlinks` before `--test`.
 
 Local API server, no AWS needed:
 

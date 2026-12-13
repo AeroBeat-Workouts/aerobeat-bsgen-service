@@ -7,6 +7,10 @@
 import { pathToFileURL } from "node:url";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { test as nodeTest } from "node:test";
+
+// Only the CLI discovers all files. A selected file registers with Node instead.
+const runAll = process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url;
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const SUITES = {
@@ -38,7 +42,8 @@ export function suite(name) {
 export function test(name, fn) {
   const current = suites.at(-1);
   if (!current) throw new Error("test() called before suite()");
-  current.cases.push({ name, fn });
+  if (runAll) current.cases.push({ name, fn });
+  else nodeTest(`${current.name} :: ${name}`, () => fn());
 }
 
 /**
@@ -143,4 +148,4 @@ async function main(name) {
   process.exit(fail === 0 ? 0 : 1);
 }
 
-main(process.argv[2] ?? "all");
+if (runAll) main(process.argv[2] ?? "all");
