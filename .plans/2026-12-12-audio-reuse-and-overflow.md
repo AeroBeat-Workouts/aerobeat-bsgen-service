@@ -1,0 +1,33 @@
+# Reuse song conversions before paying for new ones
+
+Design only • Backend2 / w4hsi • December 12, 2026. No implementation, external fingerprint submissions, corpus scan, merge, queue change or spend authorized by this document.
+
+**Recommendation:** Keep exact-file reuse. Test a local audio fingerprint index in report-only mode. Reuse generation work only when the recording **and its timeline** match. Keep each song, owner and source separate. A wrong match means notes land off beat.
+
+## What happens now
+
+- Create already shares compatible charts for byte-identical uploads. In service dc0ef66, `src/domain/music.js` (`completeUpload`) checks uploaded bytes against SHA-256; `src/providers/library-upload.js` resolves the same `upload:<sha>` identity for file and relayed audio. This is a byte check, not recognition across encodings. `src/domain/identity.js` (`bsIntermediateKey`) includes provider, map ID, generator fingerprint and input digest. BeatSaver verifies source audio, but no acoustic lookup bridges different map IDs or an upload to a converted BeatSaver song.
+- A cache miss can reuse a compatible stored conversion or join active work before `src/pipeline/generate.js` (`enqueueFor`) queues a base. On a new interactive job AWS vendor `src/lambda.js` wires `onQueued` to `src/launcher.js` (`ensureWorker`). Live Lambda revision 4dd64f7b on December 12 had a launch template and threshold **1**. A single eligible job can start EC2 if capacity and the launch lease allow. This is not a new machine per song.
+- AWS `src/worker-options.js` (`workerProcessOptions`) restricts Spark to priority-zero BeatSaver backfill and EC2 to priority ≥1. Spark pre-baking also has its own ledger. Neither means interactive Spark-first overflow. Raising the threshold alone would strand small queues.
+
+## Proposed Create lookup and one-time BeatSaver pass
+
+1. Keep existing access, takedown, quota, byte verification and exact cache checks. Before submitting fresh work, look up the verified original audio digest against eligible converted sources. An archive hash is not an audio hash. Keep the browser unchanged.
+2. On a miss, locally decode permitted original audio to a common PCM format. Try Chromaprint (`fpcalc`, full track) with an AcoustID-style local index: search short fingerprint segments for candidates, then compare time-aligned sequences. No public service or song-title match. A recording ID alone cannot establish sync.
+3. Validate duration, leading offset and drift across the beginning, middle and end against the intended source edits and beat timeline. Require compatible generation settings, valid artifacts and source permissions. If evidence is missing, ambiguous or different, take the ordinary conversion path. Do not splice, stretch or silently adjust charts.
+4. On a proven match, reuse only compatible generation data. Build and validate the receiving song's own package bindings, audio manifest and selected variants using its own authorized audio. Never redirect private audio, expose another library, or combine ownership, map IDs, playlists or scores. Respect deletion and takedowns at lookup and use. Keep private fingerprints out of the public corpus.
+5. For a separately approved one-time pass, group converted BeatSaver bases by verified original digest first. Fingerprint each remaining distinct permitted recording once, including unconverted candidates only where source access is approved. Report candidate groups, missing originals, verified duplicates and estimated avoided jobs. Choose a valid compatible representative per timeline, retain all aliases and existing playable packages, and skip redundant *future* generation only after approval. Index later conversions incrementally. No base reruns or deletion to deduplicate.
+
+## Intended overflow, separately approved
+
+Keep one work item per conversion. Let a healthy eligible Spark lease an interactive job first, ahead of background work. Keep private uploads AWS-only unless explicitly approved for Spark handling. When no eligible Spark is available, the backlog exceeds measured capacity, or the oldest wait exceeds an agreed limit, let EC2 claim eligible jobs without a valid lease. Apply the same rule to EC2 launch decisions and running workers. Today the launcher counts queued jobs only, while claims also accept expired leases. Recheck both queued jobs and expired leases on a timer so a lone abandoned job can restart capacity without a new request. Use existing atomic claims, lease recovery, launch limits and cost controls. Test Spark free, saturated, offline, lease expiry and racing claims; require one result, no double launch and no stranded single job. Priority-zero backfill stays off paid compute.
+
+## Cost and decision test
+
+The December 7 Daily lookup plan estimates an isolated cold GPU run at $0.8048/hour × 22 minutes including shutdown ≈ **$0.295**. Shared warm capacity costs less per song. For scale only, 10 CPU seconds at an assumed $0.10/hour costs **$0.00028 per lookup** before reads, transfer, storage and index construction. This is not a measured timing or quote. At that compute-only price about one avoided isolated cold start per 1,060 checks breaks even. Measure actual cost per lookup including misses and amortized indexing; compare against marginal avoided AWS cost, not all matches. Spark hits may save time but no AWS GPU dollars.
+
+Before automatic reuse, label known duplicate pairs and hard negatives independently. Include repeated maps, identical uploads, changed tags, codecs and bitrates, plus silence offsets, cuts, remasters, live versions, covers, tempo edits and same-title songs. Separate tuning and held-out recordings. Report counts, precision, recall, false matches, timeline error, lookup latency and cost. Replay verified pairs against their own audio and compare beat alignment and bindings. Require zero wrong or mistimed reuse on the held-out set, review misses and sample size, then seek explicit approval. Until then report only. If results disappoint, keep exact matching and skip fuzzy reuse.
+
+## Versioning and cache-bust policy
+
+Version the fingerprint algorithm and decode settings separately from chart identity. Reindexing does not invalidate playable charts. Record actual bsgen and heuristic versions on packages; do not change lookup keys automatically. Serve old variants until replacements are ready. Refresh all existing variants before new conversions on free Sparks, fill gaps and generate current variants for new bases. Never rerun bsgen just for variants. Only an explicit cache-bust decision changes lookup identity.
