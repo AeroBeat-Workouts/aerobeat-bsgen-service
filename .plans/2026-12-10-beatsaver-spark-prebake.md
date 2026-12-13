@@ -8,6 +8,10 @@ Derrick via Coordinator bb753827: catalog generation uses only idle Spark B/C, n
 
 Lead session-4a820ce6-2f8f-4cd2-b591-ecd1def69656 owns aerobeat-web-assembly-qoawv (maximum safe integer rounds). Under `ops/spark-prebake/`: inventory dpf14, DynamoDB join 3wc4n, idle yield and feed integration qoawv. Next check: prove yield and resume on both hosts, reconcile one deduplicated ledger and verify popular-first order, then document operation and report counts daily. Functional rows `idle-yield`, `catalog-ledger`, `popular-feed` (nonvisual). E3-prebaked-cache-hit still awaits 467. Earlier deployment boundaries below are historical; no producer changes.
 
+### Variant priority — December 12, 21:55 ET
+
+Derrick via bb753827, aerobeat-web-assembly-maot4 (functional row `variant-priority`): cache all 90/360/Mixed variants per difficulty immediately after each new base. Serve queued variant work before leasing another base. Regenerate from the exact base without calling bsgen; a new base requires new variants, never the reverse. Keep old versions until Derrick orders a bust. Each package must identify its bsgen and heuristic versions. Await Backend2's repaired entry point, selector matrix, versioning and authorized artifact. Do not use the starving heuristic. Keep bases moving until the repaired entry point lands. Mark each new base variants pending, include that count in the daily summary, then prioritize catch-up to zero before taking additional bases.
+
 ### Operations and rollout
 
 - Coordinator bb753827 approved one watchdog reload and B/C rollover after drain. Never freeze live leases. The original B feeder stopped at offset 9,600 during its sleep. Verify the public backfill queue is empty and no child process remains before replacing those workers. Other owners' processes are out of scope.
