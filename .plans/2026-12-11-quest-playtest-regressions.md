@@ -1,6 +1,12 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
-## December 12 — current decision and next check
+## December 13 — handoff and remaining checks
+
+- **w4hsi:** Lane-only repair against dc0ef66 passed 44 focused checks and matched the reviewed native JSON for 80 packages. Root467 run 1797182370547 matched all four live metadata hashes. With corrected local packages and real audio, IWER Easy advanced 63ea → a83b → b7aa through 36.693 seconds of b7aa (475 frames). The owned actor was removed. This is partial local playback, not proof of the full playlist or live packages. No deployment.
+- **azxvz:** Coordinator accepted diagnostics bfc71ca. 4a82 owns pickup at the next natural restart. The retained Spark B/C files did not include exact bases for 21/503/124 or 725/480/474. Keep the old variants serving; do not fetch, retry or bypass validation. Exact-base checks remain outstanding. Track 32b4b separately as dkhh6.
+- **64mqi:** Vendor AWS plan `2026-12-13-spark-first-overflow.md` owns opt-in public overflow. No change to this service’s queue interface. Activation requires Derrick’s approval.
+
+## December 12 — repair evidence
 
 Coordinator bb753827 resumed the repair. Backend2 session e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb owns acceptance row lane-ordinary-continuity-regression. The repair limits ordinary hit/hold removal to the gesture rest through pivot + 1 s, without changing scheduling, Mixed, knee or body protection. On b7aa the first three turns now retain 16/24/34/36/36 ordinary notes instead of zero. Independent reviews 89c2f26a and 3511d64e found no conflicts: 16 genuine packets, 80 bound packages, 320 charts, 124 turns (12 at 30°, none at 45°), 30 Mixed switches. Source regression passes for both routes; 45 focused checks pass. Full runner still has five unrelated referral failures (teii8). Not installed Quest proof. Root467 confirmed no attempt ID or intermediate key for either cold attempt; do not replay.
 
