@@ -1,6 +1,6 @@
 # Reuse song conversions before paying for new ones
 
-Design only • Backend2 / w4hsi • December 12, 2026. No implementation, external fingerprint submissions, corpus scan, merge, queue change or spend authorized by this document.
+Deferred December 13 • Backend2 / w4hsi • Design only. Keep exact-file reuse unchanged. Acoustic matching is not part of the public rollout. The paired AWS plans `2026-12-13-spark-first-overflow.md` (xuupc) and `2026-12-13-create-spark-architecture.md` (w2mbw, proposal only) now cover those separate decisions. No implementation, external fingerprint submissions, corpus scan, merge, queue change or spend authorized by this document.
 
 **Recommendation:** Keep exact-file reuse. Test a local audio fingerprint index in report-only mode. Reuse generation work only when the recording **and its timeline** match. Keep each song, owner and source separate. A wrong match means notes land off beat.
 
