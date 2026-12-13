@@ -84,9 +84,13 @@ export async function annotateMusicalVariants(bundle, input) {
   if (analysis?.schema !== "bsgen.musical-analysis" || analysis.schemaVersion !== 1 || analysis.algorithmVersion !== "1.0.0" || analysis.timing?.audioLeadInSeconds !== bundle.audioManifest.edits.leadSeconds) {
     throw new TypeError("Musical variants require baked current aligned analysis");
   }
-  for (const entry of bundle.packages ?? []) {
+  for (const [index, entry] of (bundle.packages ?? []).entries()) {
     const validated = await validateAuthoredPackage(entry.package);
-    if (!validated.valid || validated.packageHash !== entry.packageHash || entry.packageId !== entry.package.packageId) throw new TypeError("Musical variants require valid unchanged authored package hashes");
+    const failures = [];
+    if (!validated.valid) failures.push(validated.issues[0]?.code ?? 'invalid package');
+    if (validated.packageHash !== entry.packageHash) failures.push('hash mismatch');
+    if (entry.packageId !== entry.package?.packageId) failures.push('id mismatch');
+    if (failures.length) throw new TypeError(`Musical variants require valid unchanged authored package hashes: package[${index}]: ${failures.join(', ')}`);
   }
   const reservations = collectMusicalVariantReservations(bundle, selection, selected ? selectedMusicalReservationPolicy : {});
   if (selected) {

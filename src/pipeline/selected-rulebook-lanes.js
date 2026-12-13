@@ -100,7 +100,7 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
     // is an explicit producer error, never successful ON with zero turns.
     const maxApproach = Math.max(...bundle.packages.map(entry => Math.max(entry.package.source.spawnTiming.reactionTimeMs, 180)));
     if (durationMs < finalStretch + 2 * (maxApproach + 1000 + configuration.lateJudgementMs + 4000 + recovery)) return empty('Song is too short for a safe outward lane change and return to 12.');
-    throw new RangeError('Lane rulebook cannot fit an outward/return route around higher-priority windows and genuine moments');
+    throw new RangeError(`Lane rulebook cannot fit an outward/return route around higher-priority windows and genuine moments: candidates=${candidates.length} accepted=${accepted.length}`);
   }
 
   const windows = [], editsByPackage = bundle.packages.map(() => ({ windows: [], additions: [] }));

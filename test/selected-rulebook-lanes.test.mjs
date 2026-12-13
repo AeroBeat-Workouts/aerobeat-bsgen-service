@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { gzipSync } from 'node:zlib';
+import { validateAuthoredPackage } from '@aerobeat/web-content-authoring';
+import { bakeStoredVariant } from '../src/pipeline/bake-stored-variant.js';
+import { normalizeRecipe, generatorFingerprint } from '../src/domain/identity.js';
+import { sha256 } from '../src/pipeline/manifest.js';
 import { convertDifficulty, deriveBeatSaberSpawnTiming, validateMusicalVariantAnnotations } from '@aerobeat/web-content-authoring';
 import { createAuthoredBeatToTimelineMs } from '@aerobeat/web-contracts/authored-timing';
 import { readRulebookMoments, rulebookGridPoint } from '../src/pipeline/selected-rulebook-moments.js';
@@ -23,6 +28,43 @@ async function fixture() {
 }
 const run = (bundle, moments, extra = {}) => bakeRulebookLanes({ bundle, selection: selection(), configuration, moments, durationMs: 270000, blockedWindows: [], ...extra });
 const overlap = (a, b) => a.startMs <= b.endMs && b.startMs <= a.endMs;
+
+test('stored Flow360 distinguishes route and authored failures before any write', async () => {
+  const recipe = normalizeRecipe({ bsgenVersion: '1.5.3', weightsHash: 'a'.repeat(64), stars: [3], musicalAnalysisVersion: '1.0.0' });
+  const base = await fixture();
+  base.audioManifest.sourceDurationSeconds = 270;
+  base.rawChartsKey = 'raw';
+  const entry = base.packages[0];
+  const validation = await validateAuthoredPackage(entry.package);
+  assert.equal(validation.valid, true);
+  entry.packageHash = validation.packageHash;
+  let writes = 0;
+  for (const [kind, expected] of [
+    ['empty', /candidates=0 accepted=0/], ['id', /package\[0\]: id mismatch/],
+    ['hash', /package\[0\]: hash mismatch/], ['invalid', /package\[0\]: chart_count_invalid/],
+  ]) {
+    const bundle = structuredClone(base), item = bundle.packages[0];
+    if (kind === 'id') item.packageId += '-wrong';
+    if (kind === 'hash') item.packageHash = `sha256:${'0'.repeat(64)}`;
+    if (kind === 'invalid') {
+      item.package.charts = [];
+      item.packageHash = (await validateAuthoredPackage(item.package)).packageHash;
+    }
+    const bytes = gzipSync(JSON.stringify(bundle)), packageSha256 = sha256(bytes);
+    const record = { ...recipe, recipe, generatorFingerprint: generatorFingerprint(recipe), provider: 'beatsaver',
+      mapId: 'abc', inputDigest: 'b'.repeat(64), rawChartsKey: 'raw', chartKey: 'base', packageSha256 };
+    await assert.rejects(bakeStoredVariant({ chartKey: 'base', packageSha256, selection: { ...selection('360'), knees: true },
+      converter: { converterVersion: 'fixture', profileHash: 'p' },
+      catalog: { getChart: async () => record, putChart: () => writes++ },
+      blobs: { get: async () => bytes, put: () => writes++ } }), expected);
+    assert.equal(writes, 0);
+  }
+});
+
+test('route error distinguishes a blocked pair from missing candidates', async () => {
+  await assert.rejects(run(await fixture(), { sections: [moment(20), moment(40)], drops: [] },
+    { blockedWindows: [{ startMs: 39000, endMs: 41000 }] }), /candidates=2 accepted=1/);
+});
 function angles(plan) {
   let previous = 0;
   return plan.transitions.map(cut => { const delta = (cut.state.headingDegrees - previous + 540) % 360 - 180; previous = cut.state.headingDegrees; return Math.abs(delta); });
