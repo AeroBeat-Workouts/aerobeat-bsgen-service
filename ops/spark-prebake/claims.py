@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 import subprocess
 
-ASSIGNED = {'spark-b': '14933e47ae114fcb9a5479bca18a7c0a',
-            'spark-c': 'f54952b6c61c43f79c91ed2b1958f83a'}
+ASSIGNED = {'spark-b': '882e0ddc03384665827eec99d8caeac9',
+            'spark-c': 'a0f08cd1d2c4461ab3f5430d473b464f'}
 
 
 def allowed(machine):
