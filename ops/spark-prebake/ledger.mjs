@@ -38,8 +38,8 @@ export async function buildLedger(inventory, popular, scan) {
         } else if (!queue) {
           // No existing selected package proves the repaired matrix. Keep the
           // newest analyzed ordinary base, never a selected derivative, per ID.
-          if (row.selectedMusicalProfile || row.recipe?.musicalVariants?.profile === 'selected-v1') continue;
           statuses[id] = 'ready';
+          if (row.selectedMusicalProfile || row.recipe?.musicalVariants?.profile === 'selected-v1') continue;
           if (row.recipe?.musicalAnalysisVersion === '1.0.0' && row.chartKey && row.packageSha256 &&
               (!variantsPending[id] || row.createdAt > variantsPending[id].createdAt)) {
             const { chartKey, packageSha256, createdAt, bsgenVersion } = row;
@@ -58,8 +58,10 @@ export async function buildLedger(inventory, popular, scan) {
   const missing = [...new Set([...ranked, ...eligible])].filter(id => statuses[id] === 'missing');
   const popularMissing = ranked.filter(id => statuses[id] === 'missing').length;
   counts.variantsPending = Object.keys(variantsPending).length;
-  const summary = `Catalog ${counts.total - counts.takedown}; converted ${counts.ready}; remaining ${counts.active + counts.missing} (${counts.active} queued or running); failed ${counts.failed}; variants pending ${counts.variantsPending} analyzed bases.`;
-  return { asOf: new Date().toISOString(), counts, summary, popularMissing, missing, statuses, variantsPending };
+  const unresolvedBases = [...eligible].filter(id => statuses[id] === 'ready' && !variantsPending[id]);
+  counts.regenPending = counts.variantsPending + unresolvedBases.length;
+  const summary = `Catalog ${counts.total - counts.takedown}; converted ${counts.ready}; remaining ${counts.active + counts.missing} (${counts.active} queued or running); failed ${counts.failed}; variant regeneration pending ${counts.regenPending} (${counts.variantsPending} analyzed bases, ${unresolvedBases.length} unresolved).`;
+  return { asOf: new Date().toISOString(), counts, summary, popularMissing, missing, statuses, variantsPending, unresolvedBases };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

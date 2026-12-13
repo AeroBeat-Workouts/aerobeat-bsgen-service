@@ -25,7 +25,8 @@ test('bounded public scans cross empty pages and resolve conflicting jobs and ol
     assert.deepEqual(p.ExclusiveStartKey, { key: 'next' });
     return { Items: rows[p.TableName] };
   });
-  assert.deepEqual(ledger.counts, { total: 9, failed: 1, active: 2, ready: 1, takedown: 1, missing: 4, variantsPending: 0 });
+  assert.deepEqual(ledger.counts, { total: 9, failed: 1, active: 2, ready: 1, takedown: 1, missing: 4, variantsPending: 0, regenPending: 1 });
+  assert.deepEqual(ledger.unresolvedBases, ['d']);
   assert.deepEqual(ledger.missing, ['10', 'f', '2', '1']);
   assert.equal(ledger.statuses.d, 'ready');
   assert.equal(ledger.statuses.e, 'takedown');
@@ -42,6 +43,21 @@ test('pending variants use newest exact analyzed base, never derivatives or tomb
   assert.equal(ledger.counts.variantsPending, 1);
   assert.equal(ledger.variantsPending.a.chartKey, 'current');
   assert.equal(ledger.variantsPending.b, undefined);
+});
+
+test('old variants count once per converted song without requeueing selected-only IDs', async () => {
+  const recipe = { musicalAnalysisVersion: '1.0.0' };
+  const base = { mapId: 'a', chartKey: 'base', packageSha256: 'sha', recipe };
+  const selected = { ...base, recipe: { ...recipe, musicalVariants: { profile: 'selected-v1' } } };
+  const rows = { 'aerobeat-catalog': [base, selected, { ...selected, mapId: 'B' },
+    { ...base, mapId: 'b', selectedMusicalProfile: {} }, { ...selected, mapId: 'c' },
+    { ...selected, mapId: 'ff' }, { mapId: 'd' }], 'aerobeat-takedowns': [{ mapId: 'c' }] };
+  const ledger = await buildLedger('a\nb\nc\nd\ne', 'b', async p => ({ Items: rows[p.TableName] }));
+  assert.deepEqual(ledger.missing, ['e']);
+  assert.deepEqual(Object.keys(ledger.variantsPending), ['a']);
+  assert.deepEqual(ledger.unresolvedBases, ['b', 'd']);
+  assert.equal(ledger.counts.regenPending, 3);
+  assert.match(ledger.summary, /regeneration pending 3 \(1 analyzed bases, 2 unresolved\)/);
 });
 
 test('reject malformed inventory before scanning', async () => {
