@@ -93,7 +93,7 @@ async function enqueue(mapId) {
 async function discoverNew() {
   let added = 0, before = null, newest = state.cursor;
   for (let page = 0; page < 20; page++) {
-    const q = `/maps/latest?sort=FIRST_PUBLISHED&pageSize=100${before ? `&before=${encodeURIComponent(before)}` : ""}`;
+    const q = `/maps/latest?sort=FIRST_PUBLISHED&automapper=true&pageSize=100${before ? `&before=${encodeURIComponent(before)}` : ""}`;
     const docs = (await get(q))?.docs ?? [];
     const fresh = docs.filter(d => Date.parse(d.uploaded) > Date.parse(state.cursor));
     for (const d of fresh) {
