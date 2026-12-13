@@ -1,0 +1,7 @@
+[Unit]
+Description=Refresh public BeatSaver metadata and reconcile converted maps
+
+[Service]
+Type=oneshot
+TimeoutStartSec=4h
+ExecStart=/bin/bash %h/.dsh/projects/aerobeat/.paired-014-recordings-service/ops/spark-prebake/daily.sh

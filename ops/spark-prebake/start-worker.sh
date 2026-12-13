@@ -9,4 +9,4 @@ BSGEN_ROOT="$W/bsgen" PYTHON="$HOME/aerobeat-worker/.venv/bin/python" VENDOR_REP
 STABLE_VERSION="$STABLE_VERSION" STABLE_WEIGHTS="$STABLE_WEIGHTS" CONVERTER_VERSION="$CONVERTER_VERSION" \
 WORKER_POOL=spark IDLE_MINUTES="${IDLE_MINUTES:-20}" NO_SHUTDOWN=1 \
 PATH="$HOME/aerobeat-worker/bin:$HOME/aerobeat-worker/node/bin:$HOME/aerobeat-worker/.venv/bin:/usr/bin:/bin" \
-setsid nohup taskset -c 0-7,12-19 node src/worker.js > "$W/worker-${1:-x}.log" 2>&1 < /dev/null & disown
+setsid nohup nice -n 15 taskset -c 0-7,12-19 node src/worker-idle.js >> "$W/worker-${1:-x}.log" 2>&1 < /dev/null & disown

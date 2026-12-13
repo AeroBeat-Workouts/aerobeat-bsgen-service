@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildLedger } from './ledger.mjs';
+
+test('bounded public scans cross empty pages and resolve conflicting jobs and old charts', async () => {
+  const rows = {
+    'aerobeat-queue': [
+      { mapId: 'a', state: 'failed' }, { mapId: 'b', state: 'queued' },
+      { mapId: 'B', state: 'failed' }, { mapId: 'c', state: 'leased' },
+      { mapId: 'd', state: 'failed' }, { mapId: 'e', state: 'queued' },
+    ],
+    'aerobeat-catalog': [{ mapId: 'D' }, { mapId: 'e' }, { mapId: 'ff' }],
+    'aerobeat-takedowns': [{ mapId: 'E' }],
+  };
+  const ledger = await buildLedger('1\nA\nb\nc\nd\ne\n2\n10\nF\nf\n', 'ff\n10\nF\r\nf\n2', async p => {
+    assert.equal(p.Limit, 100);
+    assert.match(p.FilterExpression, /^#provider = :provider/);
+    assert.equal(p.ExpressionAttributeValues[':provider'], 'beatsaver');
+    assert.match(p.ProjectionExpression, /^mapId(, #state)?$/);
+    if (p.TableName === 'aerobeat-takedowns') {
+      assert.match(p.FilterExpression, /sk = :stone/);
+      assert.equal(p.ExpressionAttributeValues[':stone'], 'tombstone');
+    }
+    if (!p.ExclusiveStartKey) return { Items: [], LastEvaluatedKey: { key: 'next' } };
+    assert.deepEqual(p.ExclusiveStartKey, { key: 'next' });
+    return { Items: rows[p.TableName] };
+  });
+  assert.deepEqual(ledger.counts, { total: 9, failed: 1, active: 2, ready: 1, takedown: 1, missing: 4 });
+  assert.deepEqual(ledger.missing, ['10', 'f', '2', '1']);
+  assert.equal(ledger.statuses.d, 'ready');
+  assert.equal(ledger.statuses.e, 'takedown');
+});
+
+test('reject malformed inventory before scanning', async () => {
+  await assert.rejects(buildLedger('a\nnot-an-id', '', assert.fail), /hexadecimal/);
+});

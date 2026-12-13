@@ -1,0 +1,6 @@
+[Unit]
+Description=Check standing AeroBeat catalog claims on Spark B and C
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/aerobeat-prebake/claims.py

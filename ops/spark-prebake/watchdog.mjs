@@ -19,9 +19,10 @@ const env = process.env, HOME = String(env.HOME);
 for (const k of ["SRC", "STABLE_WEIGHTS", "CONVERTER_VERSION"]) if (!env[k]) { console.error(`missing ${k}`); process.exit(2); }
 const SRC = String(env.SRC);
 const STATE = env.STATE ?? `${HOME}/aerobeat-prebake/watchdog-state.json`;
-const IDS = env.IDS ?? `${HOME}/aerobeat-prebake/backfill-ids.txt`;
+const LEDGER = env.LEDGER ?? `${HOME}/aerobeat-prebake/ledger.json`;
+import { eligible } from './inventory.mjs';
 const BATCH = Number(env.BATCH ?? 100), PROCS = Number(env.PROCS ?? 4), CYCLE_MS = Number(env.CYCLE_MINUTES ?? 10) * 60_000;
-const MAX_SECONDS = 480, API = "https://api.beatsaver.com";
+const API = "https://api.beatsaver.com";
 const log = (m) => console.log(`${new Date().toISOString()} ${m}`);
 
 const { createAwsStores } = await import(`${SRC}/aerobeat-vendor-aws/src/index.js`);
@@ -56,13 +57,30 @@ async function get(path) {
   throw Object.assign(new Error(`BeatSaver unavailable: ${path}`), { code: "unknown" });
 }
 
-const eligible = (d) => !d.nsfw && !d.deletedAt && (d.metadata?.duration ?? 0) > 0 && d.metadata.duration <= MAX_SECONDS
-  && d.versions?.some((v) => v.state === "Published");
+const tracked = new Set(state.baked);
+function track(id) {
+  if (!tracked.has(id)) { tracked.add(id); state.baked.push(id); }
+}
+
+// A daily list supersedes yesterday's cursor. Never requeue terminal failures
+// or already submitted maps merely because the count was refreshed.
+let ledger;
+function refreshLedger() {
+  if (!existsSync(LEDGER)) return;
+  ledger = JSON.parse(readFileSync(LEDGER, 'utf8'));
+  if (state.asOf === ledger.asOf) return;
+  for (const [id, status] of Object.entries(ledger.statuses)) {
+    if (status === 'ready' || status === 'active') track(id);
+  }
+  state.retry = state.retry.filter(id => ledger.statuses[id] === 'missing' || !ledger.statuses[id]);
+  state.asOf = ledger.asOf;
+  state.feedOffset = 0;
+}
 
 async function enqueue(mapId) {
   try {
     const r = await pipeline.submit({ provider: "beatsaver", mapId }, { musicalAnalysisVersion: "1.0.0" }, { priority: 0, purpose: "backfill" });
-    if (!state.baked.includes(mapId)) state.baked.push(mapId);
+    track(mapId);
     state.retry = state.retry.filter((id) => id !== mapId);
     return r.state === "done" ? "done" : r.fresh === false ? "joined" : "queued";
   } catch (e) {
@@ -77,26 +95,49 @@ async function discoverNew() {
   for (let page = 0; page < 20; page++) {
     const q = `/maps/latest?sort=FIRST_PUBLISHED&pageSize=100${before ? `&before=${encodeURIComponent(before)}` : ""}`;
     const docs = (await get(q))?.docs ?? [];
-    const fresh = docs.filter((d) => (d.lastPublishedAt ?? d.createdAt) > state.cursor);
+    const fresh = docs.filter(d => Date.parse(d.uploaded) > Date.parse(state.cursor));
     for (const d of fresh) {
-      const at = d.lastPublishedAt ?? d.createdAt;
-      if (at > newest) newest = at;
-      if (eligible(d)) { await enqueue(d.id.toLowerCase()); added++; }
+      if (Date.parse(d.uploaded) > Date.parse(newest)) newest = d.uploaded;
+      if (eligible(d) && !tracked.has(d.id.toLowerCase())) { await enqueue(d.id.toLowerCase()); added++; }
     }
     if (fresh.length < docs.length || !docs.length) { state.cursor = newest; return added; }
-    before = docs.at(-1).lastPublishedAt ?? docs.at(-1).createdAt;
+    before = docs.at(-1).uploaded;
   }
   // Backlog larger than 20 pages: keep the old cursor so nothing is skipped; the
   // already-enqueued maps simply join/hit next cycle.
   return added;
 }
 
-async function popularBatch() {
-  const ids = readFileSync(IDS, "utf8").split("\n").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  const slice = ids.slice(state.popularOffset, state.popularOffset + BATCH);
+async function submitEligible(ids) {
   const counts = {};
-  for (const id of slice) { const k = await enqueue(id); counts[k] = (counts[k] ?? 0) + 1; await sleep(250); }
-  state.popularOffset += slice.length;
+  for (let i = 0; i < ids.length; i += 50) {
+    const group = ids.slice(i, i + 50);
+    const found = await get(`/maps/ids/${group.join(',')}`);
+    if (!found) throw Error('bulk metadata unavailable');
+    const documents = new Map(Object.values(found).filter(Boolean).map(d => [d.id.toLowerCase(), d]));
+    for (const id of group) {
+      const d = documents.get(id) ?? await get(`/maps/id/${id}`);
+      const result = d && eligible(d) && !await pipeline.isTakenDown({ provider: 'beatsaver', mapId: id })
+        ? await enqueue(id) : 'excluded';
+      if (result === 'excluded') state.retry = state.retry.filter(entry => entry !== id);
+      counts[result] = (counts[result] ?? 0) + 1;
+      await sleep(250);
+    }
+  }
+  return counts;
+}
+
+async function popularBatch() {
+  if (!ledger) return {};
+  const batch = [];
+  let offset = state.feedOffset;
+  const end = offset < ledger.popularMissing ? ledger.popularMissing : ledger.missing.length;
+  while (offset < end && batch.length < BATCH) {
+    const id = ledger.missing[offset++];
+    if (!tracked.has(id) && !state.retry.includes(id)) batch.push(id);
+  }
+  const counts = await submitEligible(batch);
+  state.feedOffset = offset;
   return counts;
 }
 
@@ -125,7 +166,7 @@ async function checkRemovals() {
 // No queue table scan: top up to PROCS workers; idle workers exit on their own.
 function ensureWorkers() {
   let running = 0;
-  try { running = Number(execFileSync("pgrep", ["-fc", "^node src/worker.js"]).toString().trim()); } catch { running = 0; }
+  try { running = Number(execFileSync("pgrep", ["-fc", "^node src/worker-idle[.]js$"]).toString().trim()); } catch { running = 0; }
   for (let i = running; i < PROCS; i++) {
     spawn("bash", [`${HOME}/aerobeat-prebake/start-worker.sh`, `w${i}`], { detached: true, stdio: "ignore" }).unref();
   }
@@ -133,10 +174,9 @@ function ensureWorkers() {
 }
 
 async function retryFailed() {
-  const ids = state.retry.splice(0, 50);
-  let ok = 0;
-  for (const id of ids) { if (!(await enqueue(id)).startsWith("failed")) ok++; await sleep(250); }
-  return ok;
+  const ids = state.retry.slice(0, 50);
+  const counts = await submitEligible(ids);
+  return (counts.done ?? 0) + (counts.joined ?? 0) + (counts.queued ?? 0);
 }
 
 // Popular backlog is fed by elapsed time instead of queue depth: about BATCH maps per
@@ -146,13 +186,14 @@ const FEED_MS = Number(env.FEED_MINUTES ?? 20) * 60_000;
 
 for (;;) {
   try {
+    refreshLedger();
     const added = await discoverNew(); save();
     const retried = await retryFailed(); save();
     let popular = {};
     if (Date.now() - lastFeed >= FEED_MS) { popular = await popularBatch(); lastFeed = Date.now(); save(); }
     const removed = await checkRemovals(); save();
     const after = ensureWorkers();
-    log(`cycle new=${added} retried=${retried} retry=${state.retry.length} popular=${JSON.stringify(popular)} offset=${state.popularOffset} removed=${removed} workers=${after.running} baked=${state.baked.length}`);
+    log(`cycle new=${added} retried=${retried} retry=${state.retry.length} popular=${JSON.stringify(popular)} offset=${state.feedOffset ?? 0} popularMissing=${ledger?.popularMissing ?? 'pending'} removed=${removed} workers=${after.running} baked=${state.baked.length}`);
   } catch (e) { log(`cycle error ${e?.code ?? ""} ${e?.message ?? e}`); }
   if (env.ONCE === "1") break;
   await sleep(CYCLE_MS);
