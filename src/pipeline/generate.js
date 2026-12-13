@@ -14,6 +14,7 @@ import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
 import { annotateMusicalVariants } from "./musical-variants.js";
+import { selectedMetadata, tagVariant } from './variant-metadata.js';
 import { createBeatSaverSourceDelivery } from "./source-audio-delivery.js";
 import { compatibleCandidates, isProducerPinned, recipeForStoredGeneration } from "../domain/ready-chart.js";
 import { gzipSync, gunzipSync } from "node:zlib";
@@ -74,27 +75,6 @@ export function createPipeline(deps) {
   const isSelected = recipe => recipe?.musicalVariants?.profile === "selected-v1";
   let selectedConversionTail = Promise.resolve();
   let selectedEnqueueTail = Promise.resolve();
-  function selectedMetadata(bundle, recipe) {
-    if (!isSelected(recipe)) return {};
-    const selection = recipe.musicalVariants, annotations = bundle.musicalVariants;
-    const availability = {}, unavailable = [];
-    if (selection.knees) {
-      availability.kneeStrikesAvailable = Boolean(annotations?.kneePlans?.length && annotations.kneePlans.every(plan => plan.cues.length >= 1));
-      if (!availability.kneeStrikesAvailable) unavailable.push("knee strikes");
-    }
-    if (selection.mode === "mixed") {
-      availability.modeSwitchesAvailable = (annotations?.plans?.find(plan => plan.variant === "mixed")?.transitions?.length ?? 0) >= 1;
-      if (!availability.modeSwitchesAvailable) unavailable.push("mode switches");
-    }
-    if (selection.lane !== "off") {
-      availability.laneChangesAvailable = Boolean(annotations?.plans?.find(plan => plan.variant === "lane-turns")?.transitions?.length);
-      if (!availability.laneChangesAvailable) unavailable.push("lane changes");
-    }
-    return { selectedMusicalProfile: selection, ...availability,
-      ...(unavailable.length ? { message: unavailable.includes('knee strikes')
-         ? `No eligible musical opportunity for ${unavailable.join(", ")}`
-         : `Song is too short for ${unavailable.join(", ")}` } : {}) };
-  }
 
   /**
    * Run one claimed item to completion: audio, bsgen, gate, convert, store.
@@ -183,6 +163,7 @@ export function createPipeline(deps) {
           const sane = trimPastAudio(bundle);
           if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
           await annotate(bundle, recipe.musicalVariants);
+          tagVariant(bundle, recipe);
           const packageKey = `converted/${key}.json.gz`;
           const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
 
@@ -411,6 +392,7 @@ export function createPipeline(deps) {
     if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
     if (isSelected(requestedRecipe) && sourceManifest?.musicalAnalysis?.algorithmVersion !== "1.0.0") throw new ServiceError("generation_failed", "selected-v1 requires an analyzed raw base; no automatic backfill");
     await annotate(bundle, requestedRecipe?.musicalVariants);
+    tagVariant(bundle, requestedRecipe);
     const packageKey = `converted/${key}.json.gz`;
     const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
     const inherited = { ...sibling };

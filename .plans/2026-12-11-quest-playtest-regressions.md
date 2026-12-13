@@ -8,6 +8,8 @@ Coordinator bb753827 resumed the repair. Backend2 session e5a42381-4b4d-4ec5-acb
 
 Serve old packages until replacements are ready. After writer review, 4a82 queues regeneration of **every existing variant** first on the next available Sparks, ahead of new bases. Fill missing selections too. Never rerun a base just for variants. Every new bsgen conversion gets current variants. Tag each output with its actual bsgen and variant-heuristic versions; tags measure age, not lookup identity. Replacing a variant in place is regeneration, not a cache bust. Only an explicit order may invalidate caches.
 
+Two paired defaults would silently miss deployed keys: `recipeConverterFingerprint` includes the selected preset (1.2.4 rather than 1.2.3), and `converterFingerprint` adds `postprocessVersion: flow-chain-1.0.0`. The stored writer pins the deployed formula separately. Version 1.2.5 is an output tag, not a lookup input. No whole-branch deployment.
+
 Next: Backend2 supplies the reviewed exact-base CPU writer and selector matrix. Use deployed lookup identity (1.2.3 without the optional Flow postprocessor), not the paired branch defaults. Read-only checks confirmed live Lambda SHA and all four Dec 11 Metal bases. Mixed360 exists, Mixed90 is missing on all four. Spark B/C supports Node; warm only this Daily pair, knees off, via 4a82 after review, within the approved ~$0.30 AWS ceiling. No rollout or new bases. Verify, notify C19/467, then document upload reuse, corpus deduplication and overflow scheduling separately.
 
 ## Original diagnosis scope

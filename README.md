@@ -3,9 +3,25 @@
 ## Selected lane continuity (review source, not installed)
 
 Ordinary hits can approach during a turn warning. Only hits or holds overlapping
- the final gesture clearance (250 ms Flow or 600 ms Boxing before the gesture)
+the final gesture clearance (250 ms Flow or 600 ms Boxing before the gesture)
 through one second after the pivot are removed for the turn. Scheduling, body,
 knee and Mixed switch protection still use full presentation windows.
+
+### Stored BeatSaver variants
+
+`src/pipeline/bake-stored-variant.js` exports `bakeStoredVariant` for the Spark
+runner. Pass the catalog, blobs, deployed converter, exact base `chartKey` and
+`packageSha256`, and one selection from `variantSelections` (3 modes × 3 lane
+settings × knees on/off). It reads an analyzed base and publishes all its
+difficulties for that selection. Missing analysis requires separate work with
+the original audio, not a new model run.
+
+The runner uses the deployed 1.2.3 lookup keys without the optional Flow guard.
+It writes a new compressed object before switching the catalog pointer. The
+catalog, bundle and difficulty wrappers identify `bsgenVersion` and
+`variantHeuristicVersion`; native packages keep their existing schema. A new
+heuristic changes the tags, not the lookup key. Regenerate existing variants
+before new bases; build all variants alongside each new base.
 
 ## Raw Flow guard (reviewed; deployment optional, not installed)
 

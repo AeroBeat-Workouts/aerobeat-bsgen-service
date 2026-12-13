@@ -438,6 +438,13 @@ test('actual selected handler/pipeline uses REAL baker for90/360 and laneoff flo
         sourceVersionHash: SOURCE_VERSION, sourceDownloadUrl: SOURCE_URL });
       assert.deepEqual(packet.audioManifest.verify, { kind: 'sha256', sha256: sha256(await readFile(join(h.root, 'original.wav'))) });
       const a = packet.musicalVariants;
+      assert.equal(packet.bsgenVersion, '1.5.3');
+      assert.equal(packet.variantHeuristicVersion, '1.2.5');
+      const untagged = packet.packages.map(({ bsgenVersion, variantHeuristicVersion, ...entry }) => {
+        assert.equal(bsgenVersion, packet.bsgenVersion);
+        assert.equal(variantHeuristicVersion, packet.variantHeuristicVersion);
+        return entry;
+      });
       for (const entry of packet.packages) {
         assert.equal(entry.package.song.audio, undefined, 'source delivery does not bind hosted audio into native charts');
         const checked = await validateAuthoredPackage(entry.package);
@@ -450,7 +457,7 @@ test('actual selected handler/pipeline uses REAL baker for90/360 and laneoff flo
       }
       if (profile.lane === 'off' && profile.mode === 'flow' && !profile.knees) {
         assert.equal(Object.hasOwn(packet, 'musicalVariants'), false, 'Flow/off/kneesOFF keeps ordinary transport without an annotation carrier');
-        assert.deepEqual(packet.packages, JSON.parse(new TextDecoder().decode(baseBefore)).packages);
+        assert.deepEqual(untagged, JSON.parse(new TextDecoder().decode(baseBefore)).packages);
         continue;
       }
       assert.equal(a.schemaVersion, profile.knees ? 5 : profile.lane !== 'off' ? 4 : 3);
@@ -464,7 +471,7 @@ test('actual selected handler/pipeline uses REAL baker for90/360 and laneoff flo
         assert.ok(route.transitions.every(cut => cut.cutTimeMs > cut.cueTimeMs));
       }
       if (profile.lane === 'off') {
-        assert.notDeepEqual(packet.packages, JSON.parse(new TextDecoder().decode(baseBefore)).packages, 'body/mode windows replace dense original activity even with lanes OFF');
+        assert.notDeepEqual(untagged, JSON.parse(new TextDecoder().decode(baseBefore)).packages, 'body/mode windows replace dense original activity even with lanes OFF');
         if (profile.mode === 'flow') {
           assert.deepEqual(a.plans, [{ variant: 'full-circle', cueDurationMs: 600, initialState: { clockPosition: 12, headingDegrees: 0 }, transitions: [] }], 'Flow knee-only carrier is NOT a360 success');
         } else {
