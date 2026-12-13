@@ -1,6 +1,13 @@
 # BeatSaver ready-chart catalog on Spark
 
 **Date:** 2026-12-10
+
+## Current catalog decision — December 12, 21:28 ET
+
+Derrick via Coordinator bb753827: catalog generation uses only idle Spark B/C, never AWS compute. Other claims and CPU/GPU use take precedence. Keep existing queue, chart storage and athlete routing. Serve the popular list first, then missing published public maps up to eight minutes, excluding NSFW and takedowns. Do not regenerate older successes.
+
+Lead session-4a820ce6-2f8f-4cd2-b591-ecd1def69656 owns aerobeat-web-assembly-qoawv (maximum safe integer rounds). Under `ops/spark-prebake/`: inventory dpf14, DynamoDB join 3wc4n, idle yield and feed integration qoawv. Next check: prove yield and resume on both hosts, reconcile one deduplicated ledger and verify popular-first order, then document operation and report counts daily. Functional rows `idle-yield`, `catalog-ledger`, `popular-feed` (nonvisual). E3-prebaked-cache-hit still awaits 467. Earlier deployment boundaries below are historical; no producer changes.
+
 **Status:** Source backend DEPLOYED and verified December11 at06:28:29ET, approved service0410278/AWS707531d product bytes, Lambda ZIP41a8089cdd00/worker3ced4533f3a3. Configuration/IAM/template64 unchanged; zero old workers/active leases, no termination. Actual ordinary/selected source/native/guard checks pass.467 owns separately authorized paired playback/cold E2E. Exact rollout/results: .plans/2026-12-11-source-audio-backend-rollout.md. Watchdog, metadata backfill, cleanup and bulk Spark remain separate held work.
 **Owner:** Backend2, session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
 **Coordinator:** pico/session-43415b9f-d800-4133-977e-393b093a76a8.
