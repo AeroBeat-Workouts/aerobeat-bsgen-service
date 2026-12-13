@@ -16,7 +16,18 @@ Pushed lane repair 247ea82 and exact-base writer 9101214. Backend2 tracker row `
 
 Next Latest: Root467 and Coordinator own timing and installed playback. Test the live Mixed pair first, including b7aa continuity and visible warnings. No Lambda change is needed for those eight. Separately, if approved, take only the lane edits from 247ea82 onto dc0ef66, verify version tagging and deployed keys, and compare the resulting packages before rollout. Stop on any mismatch. No release authorized. No captured cold job ID; Coordinator closed the investigation without replay. See `2026-12-12-audio-reuse-and-overflow.md` for the design only. Review clarified that launch counts omit expired leases even though workers can reclaim them (1hdax).
 
-Catalog follow-up azxvz: hold insufficient routes, invalid authored packages and missing Mixed anchors pending exact stored inputs. On 4524, zero eligible sections does not prove a knee conflict. The package guard also checks validity and IDs, not just hashes. Do not retry unchanged, bypass protections or rebuild bases. Missing analysis is tracked separately under zgv8s.
+## December 13 — catalog follow-up azxvz
+
+Keep the failed selections pending. The retained manifests have hashes, not the six failing compressed bases. No unchanged retries, bypasses, base regeneration or cloud reads. Missing analysis is separate (zgv8s). Treat 4524 Mixed as expected unsupported unless contrary evidence appears: zero eligible sections does not establish a knee conflict.
+
+Offline control at 2b68b4d: verify `/tmp/w4hsi-1212/b7aa.gz` against `pins.json`, then call `annotateMusicalVariants` on fresh parsed copies for Flow360 with knees on and off. Both pass unchanged. These in-memory changes reproduce the messages, **not the causes on the six songs**:
+
+- Empty the analysis sections and drops. Both selections fail route fit even without a knee requirement. For 21/503/124, compare genuine candidate times, exclusions and accepted pairs with knees on and off. Keep the current error unless an exact replay demonstrates a valid pair was lost. If no safe pair exists, propose marking only that selection unavailable, never publishing an enabled route without turns. No invented moments or weaker clearance.
+- Change only the first wrapper ID, only its hash, or empty its charts and set the test wrapper hash to the validator's computed hash. All three independently trigger the same guard with both settings. The last case reports `chart_count_invalid` despite matching hash and IDs. For 725/480/474, retain rejection and first distinguish validity, hash and ID per package. If more detail is needed, report only package index, first issue code/path and mismatch flags. Do not rewrite stored hashes.
+
+Resume with authorized offline copies matching the ledger's full compressed SHA-256 values. Confirm each failure unchanged before choosing a producer edit. Check all 18 selections against each affected base and confirm no publication on rejection before clearing any hold. Root467 playback and exact-base evidence remain open.
+
+Local check: 31/31 pipeline and rulebook tests passed. The nested runner also printed 13 passing baker cases but exited 1; not a clean suite result. Two new proposal reviewers stopped without results, so review remains open. Root467 received all eight Mixed key/hash pairs checked against the prior readback. The local b7aa Flow90 knees-off reference at `/tmp/w4hsi-1212/bake.log` line 42 is not a live readback. Root467 reported a different digest from the historical reference before browser playback and needs a renewed test account window.
 
 ## Original diagnosis scope
 
