@@ -1,6 +1,16 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
-## Decision and next check
+## December 12 — current decision and next check
+
+Coordinator bb753827 resumed the repair. Backend2 session e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb owns acceptance row lane-ordinary-continuity-regression. The repair limits ordinary hit/hold removal to the gesture rest through pivot + 1 s, without changing scheduling, Mixed, knee or body protection. On b7aa the first three turns now retain 16/24/34/36/36 ordinary notes instead of zero. Independent reviews 89c2f26a and 3511d64e found no conflicts: 16 genuine packets, 80 bound packages, 320 charts, 124 turns (12 at 30°, none at 45°), 30 Mixed switches. Source regression passes for both routes; 45 focused checks pass. Full runner still has five unrelated referral failures (teii8). Not installed Quest proof. Root467 confirmed no attempt ID or intermediate key for either cold attempt; do not replay.
+
+## Versioning and cache-bust policy
+
+Serve old packages until replacements are ready. After writer review, 4a82 queues regeneration of **every existing variant** first on the next available Sparks, ahead of new bases. Fill missing selections too. Never rerun a base just for variants. Every new bsgen conversion gets current variants. Tag each output with its actual bsgen and variant-heuristic versions; tags measure age, not lookup identity. Replacing a variant in place is regeneration, not a cache bust. Only an explicit order may invalidate caches.
+
+Next: Backend2 supplies the reviewed exact-base CPU writer and selector matrix. Use deployed lookup identity (1.2.3 without the optional Flow postprocessor), not the paired branch defaults. Read-only checks confirmed live Lambda SHA and all four Dec 11 Metal bases. Mixed360 exists, Mixed90 is missing on all four. Spark B/C supports Node; warm only this Daily pair, knees off, via 4a82 after review, within the approved ~$0.30 AWS ceiling. No rollout or new bases. Verify, notify C19/467, then document upload reuse, corpus deduplication and overflow scheduling separately.
+
+## Original diagnosis scope
 
 C4 assigns Backend2 to diagnose the actual Quest 2 playtest regressions, coordinate the renderer with C19 and identify the server error from two failed cold BeatSaver attempts. Diagnose before patching. No repeat generation, model/GPU, cache preparation, deployment or whole-branch integration is authorized by this diagnosis. Current installed server is lane-only dc0ef66, preset 1.2.3, ZIP d8cca8a4616a9bf415bbfa3ebf2ed928ccf13f983734fcb2cda027c152322ee7, revision 4dd64f7b-1579-4c4d-a1c4-4607d8032e85, 2048 MB/240 seconds. Paired review source already contains separate knee 1.2.4 and an optional raw Flow guard ancestor; neither is deployed. Do not conflate its behavior with the actual server.
 

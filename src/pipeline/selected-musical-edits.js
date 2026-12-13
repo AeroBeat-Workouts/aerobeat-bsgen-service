@@ -3,6 +3,8 @@
 // hashes bind changed beats and traces. No parallel provenance or export format.
 import { canonicalJson, prefixedSha256, validateAuthoredPackage } from '@aerobeat/web-content-authoring';
 
+import { createAuthoredBeatToTimelineMs } from '@aerobeat/web-contracts/authored-timing';
+
 const hash = value => prefixedSha256(canonicalJson(value));
 const ordinary = beat => ['note', 'arc', 'burst'].includes(beat.type) || /^(straight|hook|uppercut)_(left|right)$/.test(beat.type);
 const intersects = (a, b) => a.startMs <= b.endMs && b.startMs <= a.endMs;
@@ -10,13 +12,20 @@ const intersects = (a, b) => a.startMs <= b.endMs && b.startMs <= a.endMs;
 /** Edits address original chart IDs and full presentation/native spans. */
 export async function applySelectedMusicalEdits(entry, windows, additions, spanFor, replaceable = ordinary) {
   const original = entry.package;
+  const map = createAuthoredBeatToTimelineMs(original.song.timing);
   const pkg = { ...original, conversionTrace: structuredClone(original.conversionTrace), charts: [] };
   for (const chart of original.charts) {
     const declared = windows.filter(window => window.chartId === chart.chartId);
     const added = additions.filter(addition => addition.chartId === chart.chartId).map(addition => addition.beat);
     const removed = [], retained = [];
     for (const beat of chart.beats) {
-      const overlap = declared.some(window => intersects(spanFor(beat), window));
+      // Ordinary notes may approach during a turn cue. Only their actual hit
+      // interval (including the full hold) must clear the gesture and pivot.
+      const span = spanFor(beat);
+      const hit = ordinary(beat) && { startMs: map(beat.start), endMs: map(beat.end ?? beat.start) };
+      const overlap = declared.some(window => hit && window.ordinaryStartMs !== undefined
+        ? hit.endMs >= window.ordinaryStartMs && hit.startMs <= window.endMs
+        : intersects(span, window));
       if (replaceable(beat) && overlap) removed.push(beat);
       else retained.push(beat);
     }

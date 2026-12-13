@@ -41,11 +41,12 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
     : { plan: undefined, windows: [], editsByPackage: [], unavailable: false };
   if (selection.lane !== 'off' && !lane.unavailable && (lane.plan?.transitions.length ?? 0) < 2) throw new TypeError('Rulebook requires a complete visible lane route');
 
-  const windows = [...knee.windows, ...mixed.windows, ...lane.windows];
+  // Lane edits already carry their own per-chart windows and hit limits.
+  const windows = [...knee.windows, ...mixed.windows];
   const packages = await Promise.all(bundle.packages.map(async (entry, index) => {
     const laneEdits = lane.editsByPackage[index];
     const declared = entry.package.charts.flatMap(chart => windows.map(window => ({ chartId: chart.chartId, startMs: window.startMs, endMs: window.endMs })));
-    if (!declared.length && !laneEdits?.additions.length) return entry;
+    if (!declared.length && !laneEdits?.windows.length && !laneEdits?.additions.length) return entry;
     // Replacing a choreography window also removes conflicting original body or
     // held activity as a whole. Never leave half an original action or waive a
     // native collision check. Added preparation is authored after these removals.

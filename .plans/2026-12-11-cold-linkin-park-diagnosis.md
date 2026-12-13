@@ -2,6 +2,10 @@
 
 Owning Bead: aerobeat-web-assembly-v1hzl. Parent plan: 2026-12-11-quest-playtest-regressions.md. C4 migration stop: no new cloud actions; checkpoint and collect by23:48ET. No generation was replayed and no product code changed.
 
+## December 12 — exact lookup unresolved
+
+Root467 confirmed no saved response, job ID, intermediate key or confirmed device time zone. Read-only review by 2d8556d8 found no title/time lookup. Requeue preserves the original enqueue time and attempt count but clears the last error. The displayed time is a client observation, not a unique request key. No row can safely be attributed to these attempts. No scan or replay was performed. Resume with an exact job ID or retained response; inspect only that work item before choosing a fix.
+
 ## Exact observed failure
 
 C4 relays Derrick's actual Quest2 report at23:30ET: cold generation for the first BeatSaver search result for “Linkin Park” failed twice. The literal error, selected map/version, HTTP response and queued request ID have not been supplied. Root467 says it has no retained human session trace; its existing read-only screenshot child is retrieving the newest device images. Do not assume the first search result observed later is the same map.

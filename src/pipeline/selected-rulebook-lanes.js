@@ -18,7 +18,7 @@ function modeAt(selection, mixedPlan, time) {
 }
 
 /** Prepare ONLY; the owner combines all priority edits, clears original activity
- * over these full windows, adds choreography once, and rehashes derived packages.
+ * only where needed, adds choreography once, and rehashes derived packages.
  * No source/audio mutation and no native hit-window exemption.
  */
 export async function bakeRulebookLanes({ bundle, selection, configuration, moments, durationMs, blockedWindows = [], mixedPlan }) {
@@ -34,6 +34,7 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
   function prepare(moment, direction, ordinal) {
     const cutTimeMs = moment.timeMs;
     const mode = modeAt(selection, mixedPlan, cutTimeMs);
+    const restMs = mode === 'boxing' ? 600 : 250;
     const edits = [], spans = [];
     for (const [index, entry] of bundle.packages.entries()) {
       const pkg = entry.package;
@@ -48,11 +49,11 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
         for (const beat of notes) {
           const span = selectedPresentationSpan(beat, pkg, configuration);
           if (span.endMs >= cutTimeMs) return null;
-          spans.push({ startMs: span.startMs - (mode === 'boxing' ? 600 : 250), endMs: span.endMs });
+          spans.push({ startMs: span.startMs - restMs, endMs: span.endMs });
           additions.push({ chartId: chart.chartId, beat });
         }
       }
-      edits.push({ windows: [], additions });
+      edits.push({ ordinaryStartMs: map(last) - restMs, additions });
     }
     if (!spans.length) throw new TypeError(`Selected lane preparation has no ${mode} charts`);
     const window = { startMs: Math.min(...spans.map(span => span.startMs)), endMs: cutTimeMs + recovery };
@@ -61,7 +62,7 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
     if (window.startMs <= 0 || window.endMs >= durationMs || modeAt(selection, mixedPlan, window.startMs) !== mode || modeAt(selection, mixedPlan, window.endMs) !== mode) return null;
     if (blockedWindows.some(span => overlaps(span, window))) return null;
     for (const [index, entry] of bundle.packages.entries()) {
-      edits[index].windows = entry.package.charts.map(chart => ({ chartId: chart.chartId, ...window }));
+      edits[index].windows = entry.package.charts.map(chart => ({ chartId: chart.chartId, ...window, ordinaryStartMs: edits[index].ordinaryStartMs }));
     }
     return { window, edits };
   }

@@ -1,5 +1,12 @@
 # aerobeat-bsgen-service
 
+## Selected lane continuity (review source, not installed)
+
+Ordinary hits can approach during a turn warning. Only hits or holds overlapping
+ the final gesture clearance (250 ms Flow or 600 ms Boxing before the gesture)
+through one second after the pivot are removed for the turn. Scheduling, body,
+knee and Mixed switch protection still use full presentation windows.
+
 ## Raw Flow guard (reviewed; deployment optional, not installed)
 
 Conversion keeps the longest playable same-hand, same-beat chain containing the

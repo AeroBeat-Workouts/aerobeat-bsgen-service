@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { suite, test } from '../scripts/run-tests.js';
 import { annotateMusicalVariants, collectMusicalVariantReservations } from '../src/pipeline/musical-variants.js';
 import { selectedMusicalConfiguration } from '../src/pipeline/selected-musical-baker.js';
+import { rulebookGridPoint } from '../src/pipeline/selected-rulebook-moments.js';
 import { selectedPresentationSpan } from '../src/pipeline/selected-musical-windows.js';
 import { applySelectedMusicalEdits } from '../src/pipeline/selected-musical-edits.js';
 import { convertDifficulty, deriveBeatSaberSpawnTiming, validateAuthoredPackage, exportConvertedPackages, createAeroWebContentAuthoringService, parseBeatMapDifficulty } from '@aerobeat/web-content-authoring';
@@ -42,7 +43,8 @@ const overlaps = (a, b) => a.startMs <= b.endMs && b.startMs <= a.endMs;
 const delta = (previous, next) => (next - previous + 540) % 360 - 180;
 function windows(annotation) {
   return [...(annotation.kneePlans?.[0].reservations ?? []).map(({ startMs, endMs }) => ({ startMs, endMs })),
-    ...annotation.plans.flatMap(plan => plan.transitions.map(cut => ({ startMs: cut.cueTimeMs, endMs: cut.cutTimeMs + annotation.policy.recoveryMs })))];
+    ...annotation.plans.flatMap(plan => plan.transitions.map(cut => ({ startMs: cut.cueTimeMs, endMs: cut.cutTimeMs + annotation.policy.recoveryMs,
+      laneCutMs: plan.variant === 'lane-turns' ? cut.cutTimeMs : undefined })))];
 }
 function assertReplacedOriginals(before, derived, profile) {
   const replaced = windows(derived.musicalVariants), config = selectedMusicalConfiguration(profile);
@@ -51,7 +53,16 @@ function assertReplacedOriginals(before, derived, profile) {
     const final = derived.packages[index].package.charts.find(next => next.chartId === chart.chartId);
     for (const beat of chart.beats) {
       const present = final.beats.some(next => JSON.stringify(next) === JSON.stringify(beat));
-      const conflict = replaced.some(window => overlaps(selectedPresentationSpan(beat, entry.package, config), window));
+      const conflict = replaced.some(window => {
+        if (!window.laneCutMs || !/^(note|arc|burst|(straight|hook|uppercut)_(left|right))$/.test(beat.type)) {
+          return overlaps(selectedPresentationSpan(beat, entry.package, config), window);
+        }
+        const timing = entry.package.song.timing, map = createAuthoredBeatToTimelineMs(timing);
+        const switches = derived.musicalVariants.plans.find(plan => plan.variant === 'mixed')?.transitions;
+        const mode = switches ? switches.findLast(cut => cut.cutTimeMs <= window.laneCutMs)?.state.mode ?? 'flow' : profile.mode;
+        const gesture = rulebookGridPoint(timing, window.laneCutMs - 1100, 'floor').timeMs;
+        return map(beat.end ?? beat.start) >= gesture - (mode === 'boxing' ? 600 : 250) && map(beat.start) <= window.endMs;
+      });
       if (conflict) { assert.equal(present, false, `${chart.chartId} retains original activity inside replacement window`); removed++; }
       else { assert.equal(present, true, `${chart.chartId} changed an outside-window event`); retained++; }
     }
@@ -104,6 +115,13 @@ test('both lane routes use closed v4 energy30/60/90 turns and end at12 without a
       if (lane === '90') assert.ok(Math.abs(delta(0, heading)) <= 90);
     }
     assert.deepEqual(angles.slice(0, 3), [30, 60, 90], 'actual RMS bins, NOT peak/boundary strength, control jump size');
+    const pkg = b.packages[0].package, map = createAuthoredBeatToTimelineMs(pkg.song.timing);
+    const notes = pkg.charts.find(chart => chart.mode === 'flow').beats.filter(beat => beat.type === 'note');
+    for (const [index, cut] of route.transitions.slice(1).entries()) {
+      const previous = route.transitions[index];
+      assert.ok(notes.some(beat => map(beat.start) > previous.cutTimeMs + 1000 && map(beat.start) < cut.cueTimeMs),
+        `ordinary play must resume before the next cue at ${cut.cueTimeMs}`);
+    }
     assert.equal(heading, 0); assert.ok(route.transitions.at(-1).cutTimeMs <= a.durationMs - 10000);
     assert.equal(a.policy.recoveryMs, 1000); assert.equal(a.policy.minimumSpacingMs, 0);
     assert.deepEqual(rawBase, before.packages); assert.deepEqual(b.audioManifest, before.audioManifest);
