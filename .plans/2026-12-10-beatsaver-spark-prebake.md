@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-10
 
+## December 13 — catch-up running; diagnostics pending
+
+At 11:56 AM ET, local worker logs showed 8,214 distinct completed songs. Matching them to the morning ledger left an estimated 1,510 pending: 996 still processing or waiting, 449 exceptions, three additional analyzed bases and 62 without analysis. Reconcile after drain before taking any new bases. Keep all holds, including `32b4b` (original map ID spelling unavailable) and `4a166` (DNS failure). Neither Spark retained the six requested compressed bases for `azxvz`.
+
+**Next natural Spark worker restart only, not installed:** Backend2 relayed Coordinator acceptance of `bfc71ca8df9a2663dc10f210b92a8b6e0fa31361` for `maot4` / `azxvz`. Pick up only `src/pipeline/musical-variants.js` and `src/pipeline/selected-rulebook-lanes.js` in the isolated Spark writer. Verify both file hashes and record actual pickup per host. These diagnostics distinguish authored-package failures and report route fit counts. No version, key or acceptance changes. Do not restart for this change, deploy to AWS or retry held inputs.
+
 ## Current catalog decision — December 12, 21:28 ET
 
 Derrick via Coordinator bb753827: catalog generation uses only idle Spark B/C, never AWS compute. Other claims and CPU/GPU use take precedence. Keep existing queue, chart storage and athlete routing. Serve the popular list first, then missing published public maps up to eight minutes, excluding NSFW and takedowns. Do not regenerate older successes.
