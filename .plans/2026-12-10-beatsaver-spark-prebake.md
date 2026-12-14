@@ -2,6 +2,16 @@
 
 **Date:** 2026-12-10
 
+## December 14 — ledger recovered and reconciled
+
+**Next check (4a82, qoawv / maot4):** Report once to bb753827 at 7:30 AM ET. Only then take `26gnh` for the next ordinary refresh. No new bases, retries of held songs or forced worker restarts.
+
+At 4:46 AM ET the one authorized `daily.sh --join-only` recovery succeeded. No second inventory pull, targeted reads or changes to held rows. Pico and Spark B ledger SHA256: `bc5e8dc85a8ca5d503b7fbefbd548a3af08d5ba556df49e651840c8624aa57f5`. After one takedown, 145,908 eligible = 9,724 converted + 136,032 remaining (128,385 missing and 7,647 queued or running) + 152 failed. All missing positions verified, including 6,210 popular IDs first.
+
+Of the converted songs, 9,162 have all 18 current variant records. The 562 pending comprise 62 unresolved bases and 500 analyzed songs with 5,448 outstanding selections. All 497 holds match the original assignments and pinned base metadata. The other three are `5669c`, `5669d` and `5669e`. No assigned songs lost or logged twice. This checks catalog metadata, not served package bytes.
+
+At 4:36 AM ET the scheduled run finished 1,489 pages and 145,909 unique IDs before takedowns. It stopped before scanning DynamoDB or publishing to Spark B. The selected authoring worktree linked to a missing dependency directory. Restoring the locked runtime dependencies offline in the main authoring checkout fixed the import without source changes. The scheduled Node version loaded the ledger and both SDK modules offline; 9/9 pre-bake tests passed. The recovery above used that same inventory and the unchanged scheduled metadata scan.
+
 ## December 13 — assigned batches drained; new bases remain on hold
 
 **Next check (4a82, qoawv / maot4):** Use only the scheduled December 14 refresh at 4:00 AM ET. Verify publication on Pico and Spark B, ranked order and totals, then compare the exact assigned bases and exceptions with the refreshed ledger. Report once to bb753827 at 7:30 AM ET. No manual scan, retries or new base leases.
