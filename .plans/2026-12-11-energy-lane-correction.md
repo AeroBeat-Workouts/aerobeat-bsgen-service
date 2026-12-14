@@ -1,6 +1,12 @@
 # Restore energy-driven lane changes
 
-Owner: Backend2, session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Coordinator: pico/session-43415b9f-d800-4133-977e-393b093a76a8. Bead: aerobeat-web-assembly-w4hsi. Follow-up to closed v1 task fay9g.
+Owner: Backend2, session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Coordinator: pico/session-bb753827-0df8-4e8c-ab91-f9a08e21b1d1. Bead: aerobeat-web-assembly-w4hsi. Follow-up to closed v1 task fay9g.
+
+## December 13 — awaiting playback, not a rollout
+
+All eight warm Flow 90°/360° knees-off packets matched the reviewed bytes across the four Daily songs, including 40 difficulty tags. Root467 has the handoff. Run 1797182370547 and partial local Easy playback do not prove a full live playlist. Requested existing full Flow and Mixed video results from Root467. No new conversion or cache change.
+
+At 7:17 PM ET the isolated dc0ef66 plus only the 247ea82 lane delta passed 13/13 selected-musical-baker tests. The historical runner started unrelated tests on import; those attempts are not lane results. Applied a1dd9d3 only to the disposable runner and compared the entire source tree and test file to the held copy before running Node. Log: `/tmp/w4hsi-1212/focus-GjbSSY/focused.log`. Source only. Copying whole files from 247ea82 would import unrelated knee changes. The held source lacks the variant metadata writer; profile 1.2.3 is not a heuristic tag. Do not deploy this isolated test tree.
 
 ## Approved outcome
 
