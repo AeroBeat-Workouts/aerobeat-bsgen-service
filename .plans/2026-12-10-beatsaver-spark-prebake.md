@@ -4,7 +4,11 @@
 
 ## December 14 — ledger recovered and reconciled
 
-**Next check (4a82, qoawv / maot4):** Report once to bb753827 at 7:30 AM ET. Only then take `26gnh` for the next ordinary refresh. No new bases, retries of held songs or forced worker restarts.
+**Next check (4a82, `26gnh`):** The 7:30 AM ET report was delivered and accepted. Obtain Coordinator review of the narrow plan below before editing ledger logic. No new bases, retries of held songs or forced worker restarts.
+
+**Proposed identity check for Backend2 (`dkhh6`):** During the next ordinary scheduled refresh only, use the existing catalog projection. For an eligible ordinary base whose normalized ID is `32b4b` and chart key is `1b9c493ddcf34f05975b0d4fd05aba36a5590abc2a262bfac9ad5a5cf760f39d`, retain the original `row.mapId` and `row.chartKey` together in an optional top-level ledger field `heldBaseIdentity`. Omit it if absent or taken down. Keep it separate from pending pins so spreading a pin cannot override the normalized ID. No change to selection, normalization, counts, validation, scan parameters, calls, retries, catalog or workers.
+
+Test the existing ledger builder offline with mixed case, mismatched keys, derivatives, absence and takedown. Check the same three scans and unchanged pending pins. Run the pre-bake suite. After the scheduled publication, verify the pair against the original assignment locally and pass only the matching pair to Backend2. Otherwise report unavailable and leave held. Record the result here and in `26gnh`. Remove the temporary diagnostic after that refresh in coordination with the owner.
 
 At 4:46 AM ET the one authorized `daily.sh --join-only` recovery succeeded. No second inventory pull, targeted reads or changes to held rows. Pico and Spark B ledger SHA256: `bc5e8dc85a8ca5d503b7fbefbd548a3af08d5ba556df49e651840c8624aa57f5`. After one takedown, 145,908 eligible = 9,724 converted + 136,032 remaining (128,385 missing and 7,647 queued or running) + 152 failed. All missing positions verified, including 6,210 popular IDs first.
 
