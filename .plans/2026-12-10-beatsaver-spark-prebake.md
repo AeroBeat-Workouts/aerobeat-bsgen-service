@@ -2,9 +2,13 @@
 
 **Date:** 2026-12-10
 
-## December 13 — catch-up running; diagnostics pending
+## December 13 — assigned batches drained; new bases remain on hold
 
-At 11:56 AM ET, local worker logs showed 8,214 distinct completed songs. Matching them to the morning ledger left an estimated 1,510 pending: 996 still processing or waiting, 449 exceptions, three additional analyzed bases and 62 without analysis. Reconcile after drain before taking any new bases. Keep all holds, including `32b4b` (original map ID spelling unavailable) and `4a166` (DNS failure). Neither Spark retained the six requested compressed bases for `azxvz`.
+**Next check (4a82, qoawv / maot4):** Use only the scheduled December 14 refresh at 4:00 AM ET. Verify publication on Pico and Spark B, ranked order and totals, then compare the exact assigned bases and exceptions with the refreshed ledger. Report once to bb753827 at 7:30 AM ET. No manual scan, retries or new base leases.
+
+The last batch finished at 1:29 PM ET. Logs accounted for all 9,659 assignments exactly once: B logged 4,575 done and 255 held; C logged 4,587 done and 242 held. The 497 holds comprise 372 route failures, 107 authored-package checks, 16 Mixed anchor failures, one identity mismatch (`32b4b`) and one DNS failure (`4a166`). Neither Spark retained the six requested compressed bases for `azxvz`. Adding three other analyzed bases and 62 without analysis gives **562 estimated pending**, not a fresh catalog count.
+
+**After both refresh and report:** 4a82 takes `26gnh` for the next ordinary refresh. Retain the original `32b4b` map ID spelling with its matching chart key for Backend2 (`dkhh6`) if available. Keep it held; do not alter normalized lookup, validation, catalog data or AWS calls. Once catch-up clears, verify variants before the next base lease and popular-first ordering through the switch to history. Game cache-hit proof still awaits the approved build from 467.
 
 **Next natural Spark worker restart only, not installed:** Backend2 relayed Coordinator acceptance of `bfc71ca8df9a2663dc10f210b92a8b6e0fa31361` for `maot4` / `azxvz`. Pick up only `src/pipeline/musical-variants.js` and `src/pipeline/selected-rulebook-lanes.js` in the isolated Spark writer. Verify both file hashes and record actual pickup per host. These diagnostics distinguish authored-package failures and report route fit counts. No version, key or acceptance changes. Do not restart for this change, deploy to AWS or retry held inputs.
 
