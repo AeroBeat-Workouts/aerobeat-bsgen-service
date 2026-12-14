@@ -17,6 +17,7 @@ export async function buildLedger(inventory, popular, scan) {
   const statuses = Object.fromEntries([...ranked, ...eligible].map(id => [id, 'missing']));
   const variantsPending = {};
   const progress = variantProgress(recipe);
+  let heldBaseIdentity;
   // Apply success over any job history, and current takedowns over everything.
   for (const table of ['queue', 'catalog', 'takedowns']) {
     const queue = table === 'queue';
@@ -43,6 +44,10 @@ export async function buildLedger(inventory, popular, scan) {
           if (row.selectedMusicalProfile || row.recipe?.musicalVariants?.profile === 'selected-v1') {
             progress.observe(id, row);
             continue;
+          }
+          // 26gnh: preserve the held base's exact spelling without changing normalized pins.
+          if (id === '32b4b' && row.chartKey === '1b9c493ddcf34f05975b0d4fd05aba36a5590abc2a262bfac9ad5a5cf760f39d') {
+            heldBaseIdentity = { mapId: row.mapId, chartKey: row.chartKey };
           }
           if (row.recipe?.musicalAnalysisVersion === '1.0.0' && row.chartKey && row.packageSha256 &&
               (!variantsPending[id] || row.createdAt > variantsPending[id].createdAt)) {
@@ -71,6 +76,7 @@ export async function buildLedger(inventory, popular, scan) {
   counts.regenPending = counts.variantsPending + unresolvedBases.length;
   const summary = `Catalog ${counts.total - counts.takedown}; converted ${counts.ready}; remaining ${counts.active + counts.missing} (${counts.active} queued or running); failed ${counts.failed}; variant regeneration pending ${counts.regenPending} (${counts.variantsPending} analyzed bases, ${unresolvedBases.length} unresolved).`;
   return { asOf: new Date().toISOString(), counts, summary, popularMissing, missing, statuses,
+    ...(heldBaseIdentity && statuses['32b4b'] === 'ready' && { heldBaseIdentity }),
     variantHeuristicVersion: recipe.variantHeuristicVersion, variantsPending, unresolvedBases };
 }
 
