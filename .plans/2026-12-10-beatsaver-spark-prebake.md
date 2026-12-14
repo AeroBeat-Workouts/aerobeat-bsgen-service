@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-10
 
+## December 14 — Daily is in progress until athletes can use it on Latest
+
+**Next acceptance check (`qoawv`, `daily-latest`, owner 4a82):** Wait for the ordinary December 15 refresh at 4:00 AM ET. Verify fresh publication on Pico and Spark B, counts, popular-first order and the held identity below. Keep the song held even on a match. Then compare the refreshed Daily content with what an athlete sees on latest-ui and confirm the same content plays in the Latest game without starting a conversion. Record both builds, screenshots and the playback result. Report both checks or any gaps to the Coordinator. Include pending regeneration in the 7:30 AM ET count.
+
+The eight successful Daily readbacks and the ledger reconciliation are internal checks only. Neither proves athlete access. No operational changes before the scheduled run.
+
 ## December 14 — ledger recovered and reconciled
 
 **Next check (4a82, `26gnh`):** Verify the December 15 scheduled publication after the 4:00 AM ET refresh. No manual run, new bases, retries of held songs or forced worker restarts. The December 14 7:30 AM ET report was delivered and accepted. Coordinator approved plan `5f6d3ac` before implementation. The scheduled Node version passed all 10 offline pre-bake tests. Live identity evidence is still pending.
