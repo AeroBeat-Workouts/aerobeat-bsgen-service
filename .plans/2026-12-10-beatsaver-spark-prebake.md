@@ -34,7 +34,9 @@
 
 **1:41 PM ET — Hard passed 4/4.** `rc014-d03/journey-ZdZDbZ` reached Indie Energy Results. Reported 12/21,960 checks to 467. Yielded D cores 0–3 for the RC performance window (`jwr2w`).
 
-**Next check (4a82):** After 467 returns the window, confirm the claim and script before starting Expert (`rc014-d04`, index 18), then ExpertPlus on the same candidate. Stay on cores 0–3 alongside accessibility QA. Use D only, CPU and GET only, guest Flow with turns and knees off. Protect Latest processes and locks. Keep Pro with 467. No Latest or physical headset credit. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
+**2:35 PM ET — Guest Flow passed on all five difficulties for Dec 15.** After 467 returned cores 0–3, Expert (`rc014-d04/journey-KXIqZr`) and ExpertPlus (`rc014-d05/journey-4WivHw`) both completed all four songs. All five Results screens and event records support 20/21,960 checks (0.09%) on RC `BWZTcaEM` with turns and knees off. No Latest or physical headset credit.
+
+**Next check (4a82):** Recheck both Latest builds after R7 clears. Keep Pro with 467 and await assigned additional playback lanes. Protect Latest processes and locks. D only, CPU and GET only. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
 
 **10:45 AM ET — Hard and Expert completed all four songs on `CFIYiOPX`.** UI `SjnS_d6v` opened Indie Energy (16 minutes). The game changed to `DvUJ7tS4` during playback. The completed workouts remain on `CFIYiOPX`.
 
