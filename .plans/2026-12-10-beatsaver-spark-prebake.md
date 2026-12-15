@@ -36,7 +36,9 @@
 
 **2:35 PM ET — Guest Flow passed on all five difficulties for Dec 15.** After 467 returned cores 0–3, Expert (`rc014-d04/journey-KXIqZr`) and ExpertPlus (`rc014-d05/journey-4WivHw`) both completed all four songs. All five Results screens and event records support 20/21,960 checks (0.09%) on RC `BWZTcaEM` with turns and knees off. No Latest or physical headset credit.
 
-**Next check (4a82):** R7 cleared. At 2:35 PM ET the Coordinator assigned continued RC guest playback newest first on D, nice 10, at most eight cores. Use 0–3 while sharing. Dec 14 Easy completed 4/4 through Results at 2:56 PM ET (`rc014-d06/journey-KSIbPk`), bringing RC coverage to 24/21,960. Continue with Normal. Latest UI `C6CSdF07` returned Daily 200 and opened Indie Energy from Guest Home; this is not playback on Latest game `CZO7QGBw`. Switch to 0.1.5 only after 467 publishes it and confirms the script. Keep earlier evidence on its original build. Recheck Latest separately. Keep Pro with 467. Protect Latest processes and locks. D only, CPU and GET only. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
+**3:39 PM ET — RC 0.1.4 ended at 32/21,960.** Dec 14 Easy (`journey-KSIbPk`), Normal (`journey-a1KOC6`) and Hard (`journey-0Ed9Hz`) each completed 4/4. This lane is idle for performance testing. After R7 cleared, Latest UI `C6CSdF07` returned Daily 200 and opened Indie Energy from Guest Home. This does not verify playback on Latest game `CZO7QGBw`.
+
+**Next check (4a82):** Wait for 467’s explicit CLEAR, then verify staged 0.1.5 (`6a341cc4`, `integration-CN1Wj_OZ.js`) and start Dec 15 Easy from zero. Test newest dates first on shared D, cores 0–3, nice 10, CPU and GET only. Protect Latest processes and locks. Keep Pro with 467. Recheck Latest separately. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
 
 **10:45 AM ET — Hard and Expert completed all four songs on `CFIYiOPX`.** UI `SjnS_d6v` opened Indie Energy (16 minutes). The game changed to `DvUJ7tS4` during playback. The completed workouts remain on `CFIYiOPX`.
 
