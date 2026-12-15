@@ -4,6 +4,8 @@
 
 ## December 15 — Guest playback on Latest
 
+**10:45 AM ET — Hard and Expert completed all four songs on `CFIYiOPX`.** UI `SjnS_d6v` opened Indie Energy (16 minutes). The game changed to `DvUJ7tS4` during playback. The completed workouts remain on `CFIYiOPX`.
+
 **10:23 AM ET — Easy and Normal completed on `B0XN3E3K`.** Both guest Flow workouts finished 4 of 4. UI `BH4oiN4f` opened Indie Energy (16 minutes) and returned Daily 200. Latest moved to UI `SjnS_d6v` and game `C1_IfYPB` during playback. The eight checks remain on their original build.
 
 **10:01 AM ET — All five guest Flow difficulties completed December 15 on `dTF1fVLB`.** Each played all four songs with turns and knees off. December 14 ExpertPlus also finished, including `121f` (24 distinct checks total). Public Daily matched the December 15 ID and four ordered maps at 9:20 AM ET; it returned only one date, not publication history. All 15 local tests passed. Latest now serves UI `BH4oiN4f` and game `B0XN3E3K`; both require fresh checks.
