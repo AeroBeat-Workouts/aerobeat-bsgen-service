@@ -4,6 +4,8 @@
 
 ## December 15 — Guest playback on Latest
 
+**10:01 AM ET — All five guest Flow difficulties completed December 15 on `dTF1fVLB`.** Each played all four songs with turns and knees off. December 14 ExpertPlus also finished, including `121f` (24 distinct checks total). Public Daily matched the December 15 ID and four ordered maps at 9:20 AM ET; it returned only one date, not publication history. All 15 local tests passed. Latest now serves UI `BH4oiN4f` and game `B0XN3E3K`; both require fresh checks.
+
 **9:18 AM ET — Expert also finished 4 of 4 on `dTF1fVLB`.** Both Latest scripts remained unchanged. Coverage is 8 of 21,960 on this build. Backend2 received the last known worker paths for `dkhh6`; no Spark B access, staging or restart here.
 
 **9:07 AM ET — Both Latest surfaces agree.** UI `DEQ8cbul` opened Indie Energy. Game `dTF1fVLB` guest Flow Hard completed 4 of 4 without a skip. Both were still served at 9:06 AM ET. Evidence under `/media/derrick/gambit-sdxc/aerobeat-4a82/`: `ui-DEQ8cbul/ui-post15/stage5.png` and `guest-d22/journey-fp7EnS/results.png`. A returned at 8:52 AM ET after verified Pro teardown. The Coordinator confirmed the full sweep waits for a release candidate because no immutable hosted build is available. Continue per-build guest checks on A and D.
