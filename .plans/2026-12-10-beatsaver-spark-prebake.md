@@ -4,6 +4,8 @@
 
 ## December 15 — Guest playback on Latest
 
+**2:10 AM ET — All five guest Flow difficulties passed on `DbTABq5r`.** Expert on A and ExpertPlus on D reached Results without a skip. All 20 song plays remain attached to that build. Latest changed to `BNX9FVao` during testing, so the new build starts at 0/21,960. No restarts. Next: coordinate account access with 467 before locked settings. Offline checks passed for 384 Mixed selections across 214 songs, 420 January 17–31 selections including corrected `242c9`, and 238 December 6–14 selections excluding `66e6` and `7a64`. These are not gameplay or publication results. The six held songs remain excluded.
+
 **1:49 AM ET — Easy, Normal and Hard passed.** On `DbTABq5r`, all three guest Flow workouts reached Results with turns and knees off. A ran Easy and Hard; D ran Normal. The 12 completed song plays count toward 21,960 scheduled checks (0.05%). These are emulated VR runs, not headset results. Expert and ExpertPlus are running. The Coordinator clarified that `azxvz` permits only offline checks of Backend2's local candidates. No live song reads, writes or publication.
 
 ## December 15 — Unexpected pause on the second song
