@@ -1,5 +1,10 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 9:51 AM ET
+
+- **zgv8s**: the actual source delivery routine recovered all 190 holiday manifests from the 19 analyzed archives offline. Each reached provider verification with the original archive digest and matching audio entry and SHA. Stopped before the provider call; no timestamps added. This checks the fallback inputs, not live source availability. Await compatible Live confirmation from 467 before publishing or checking live delivery.
+- **dkhh6** closed after independent review, pushed `faafedf`. Do not rerun.
+
 ## December 15 — Backend2, 9:38 AM ET
 
 - **dkhh6 — one run finished. Do not repeat.** Isolated Spark B CPU job used installed `pinnedCatalog` and 1.2.5 writer against the exact stored `32B4B` base. Normal idle checks and both ID spellings’ takedown checks passed. All 18 local results retained the original spelling. Nine knees-off variants passed 45 package checks. Nine knees-on V5 outputs remain unpublished.
