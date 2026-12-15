@@ -4,6 +4,8 @@
 
 ## December 15 — Unexpected pause on the second song
 
+**1:03 AM ET — Both failing settings now passed.** The game owner reproduced a stopped audio clock before the queued end event. Assembly `bbfc519e` with audio `d6f8b793` settles confirmed native ends before reporting the clock. On `DkeoiEUn`, A Easy and D Normal played all four songs through Results. Eight native ends, no gameplay pause. Diagnostics `c42a5ed` record pause reasons and optional media events. Latest moved to `DbTABq5r`; keep each journey on its own build. Next: paired stance sanity on A before resuming December 15 guest shards on A/D. No B or headset access. `d9kbq`: 252 offline selectors across 36 maps passed `a937b99` (1,260 difficulty packages), not publication clearance.
+
 **12:18 AM ET — Hold further December 15 runs.** `rdwmv`: Latest `BFc4hLMg` passed December 14 Easy Flow on C at 1600×900. Current full-workout credit: 4/21,960. A and D then reproduced a different failure on December 15. Game owner 467 has the timing. Next: distinguish audio completion from a pause request at the end of `4980` before retesting. Backend2 also received the independent offline pass for 39 more Mixed selectors (195 packages). No publication.
 
 - **Problem and symptom:** Guest Flow with turns and knees off should advance after `4980`. Instead `verifyFrame` reported “Preparation failed or playback paused” at `journey.mjs:187`.

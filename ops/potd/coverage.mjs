@@ -3,7 +3,7 @@
 // runType: 'quest2'|'quest3'|'flat'|'iwer', complete: true only after full playback,
 // result: 'pass'|'fail'|'skip', timestamp: ISO string, evidencePath: absolute or repo-relative file}.
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -85,15 +85,31 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const file = new URL('./coverage.json', import.meta.url);
   const table = JSON.parse(readFileSync(file, 'utf8'));
   if (process.argv.length > 2) {
-    if (process.argv[2] !== '--add' || process.argv.length !== 4) throw new Error('Expected --add calendar.json');
-    addCalendar(table, JSON.parse(readFileSync(process.argv[3], 'utf8')));
+    if (process.argv[2] === '--add' && process.argv.length === 4) {
+      addCalendar(table, JSON.parse(readFileSync(process.argv[3], 'utf8')));
+    } else if (process.argv[2] === '--import' && process.argv.length >= 4) {
+      for (const dir of process.argv.slice(3)) {
+        const lines = readFileSync(resolve(dir,'results.jsonl'),'utf8').trim().split('\n');
+        const rows = lines.map(line => JSON.parse(line));
+        const evidencePath = resolve(dir,basename(dirname(rows[0].evidencePath)),'journey.json');
+        const {journey,last} = JSON.parse(readFileSync(evidencePath,'utf8'));
+        if (rows.length !== 4 || !last.results || last.events.at(-1)?.end !== 'completed' ||
+            rows.some((row,i) => key(row) !== key(journey[i]) || !passed({...row,evidencePath}))) {
+          throw new Error(`Incomplete or mismatched journey: ${dir}`);
+        }
+        if (!table.evidence.some(row => row.evidencePath === evidencePath))
+          table.evidence.unshift(...rows.map(row => ({...row,evidencePath})));
+      }
+    } else throw new Error('Expected --add calendar.json or --import copied-run-dir ...');
     const rows = table.playlists.map(p => '    ' + JSON.stringify(p)).join(',\n');
     writeFileSync(file, `{
   "build": ${JSON.stringify(table.build)},
   "playlists": [
 ${rows}
   ],
-  "evidence": ${JSON.stringify(table.evidence)}
+  "evidence": [
+${table.evidence.map(row => '    ' + JSON.stringify(row)).join(',\n')}
+  ]
 }\n`);
   }
   const { playlists, overall } = report(table);
