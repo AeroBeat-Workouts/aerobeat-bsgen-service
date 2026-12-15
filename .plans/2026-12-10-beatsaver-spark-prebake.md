@@ -4,6 +4,8 @@
 
 ## December 15 — Guest playback on Latest
 
+**8:46 AM ET — Normal finished all four on `BF7t6oZ0`.** Latest now serves `dTF1fVLB`. Each recent workout finished on a different game build. The Coordinator confirmed no freeze. Latest remains a per-build regression check. Asked 467 for an existing immutable game URL for cumulative coverage; otherwise use the release candidate when available. No new hosting path. Keep evidence separate and finish any workout already in progress.
+
 **8:26 AM ET — ExpertPlus and Easy reached Results.** D finished all four songs on `BXJ0t9Pb` and A on `B9s9G4O1`. At 8:25 AM ET A went exclusively to 467 until verified teardown before 12:50 PM ET. D started Normal on `BF7t6oZ0`. The new UI `DEQ8cbul` returned Daily 200 and opened Indie Energy (16 minutes). No earlier game passes count on this build.
 
 **8:01 AM ET — December 15 Expert finished all four songs.** Spark D reached Results on `CSBCcO7w` without a skip. The new UI `Cjv_wqGd` returned Daily 200 and opened Indie Energy (16 minutes) from the Bon Jovi cover. Captures under `/media/derrick/gambit-sdxc/aerobeat-4a82/`: `ui-Cjv_wqGd/ui-post15/stage4.png`, `stage5.png` and `guest-d19/journey-U52yc8/results.png`. Latest game moved to `BXJ0t9Pb`; D started ExpertPlus there. The previous result stays on its own build. The Pro owner reported teardown after a stop between songs, not a completed workout.
