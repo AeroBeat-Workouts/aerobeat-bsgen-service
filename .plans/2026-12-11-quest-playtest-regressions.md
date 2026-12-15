@@ -1,5 +1,15 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 14 — Backend2, 9:56 PM ET
+
+- **azxvz:** Dec 17–18 live, knees off only. 4a82 passed all nine candidates (45 difficulties) with Latest 4c9637b6 validator 54e0e17. Nine conditional uploads matched all 3,531,535 bytes. Atomic insert and strong readback confirmed nine new records and both bases unchanged. Ten knees-on candidates remain held under 53l, not failures. This hold also applies to all upcoming work. Earlier 92,976 estimate includes held selections.
+- Holiday QA child 1105c2b4-ec2c-43c9-9d77-52c4bb0999da (verified running, then finished) classified 14 Dec 21–25 and five later unresolved bases from the calendar export. All lack analyzed recipes and direct audio references. Verify exact archive recovery starting with 74ec, 7886 and 74e4. Do not relabel legacy bases. See zgv8s.
+- **4t2d9 / #9:** Fix direction before d9kbq regeneration. Source and offline checks only; document and hand off to C19. Goal cap: Maximum safe integer.
+
+### Direction diagnosis
+
+Problem: 360 should turn both ways without long runs. Observed symptom: eight Dec 13–14 stored Mixed360 packets had 74 right and six left turns, including d652 with 23 right. Root cause: selected-rulebook-lanes.js assigns every non-return step +1, reversing only for the 90 boundary. The final two opportunities alone steer home. Evidence: C19 matched all 80 signed packet deltas to SDK output, including ten wraps. A renderer sign error is therefore unlikely. Failed approaches: none; the stance change never altered direction. Reproduce with repeated strong section cuts in Flow360 and count signed deltas, not absolute jumps. Verification test: vary energy and length; require both signs, short runs, home return and unchanged timing and gestures. Corrective action: choose short runs on existing musical cuts accounting for the return. Remaining uncertainty: real packet balance after rebaking and installed playback.
+
 ## December 14 — Backend2, 9:26 PM ET
 
 - **7a64 published:** Derrick approved via Coordinator. Spark B prepared 19 objects (6,199,568 bytes); all 19 read back byte-identical. One transaction required the existing c323d91d… base and 18 absent keys. All 19 strong reads matched. Root467 notified; headset playback separate.
