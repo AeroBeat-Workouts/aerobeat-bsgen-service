@@ -30,6 +30,8 @@ AEROBEAT_IWER="$PWD/iwer.min.js" PLAYWRIGHT_BROWSERS_PATH="$PWD/browsers" \
 
 This uses software rendering and real menu controls with emulated controllers. It is not headset evidence. The runner refuses all writes, including conversion requests. Do not bypass a locked workout. Use `1600x900` for the high-contention comparison. Neither size changes the game's timeout. Check the per-journey timeline and request log when startup fails: the final visible phase may not be where the time was spent.
 
+For a slow import, set `POTD_WORKER_TIMING=1`. In `workers.jsonl`, message zero marks worker creation. Later numbers mark replies delivered to the main thread. Compare the package reply with the first and last content replies. These are delivery times, not worker CPU times. No message payloads are read. Leave timing off for normal runs.
+
 Copy the evidence directory to the reporting host. Append completed `results.jsonl` rows to the coverage table with paths pointing to the copied `journey.json`. Record an observed failed slot as `complete: false`, `result: "fail"`; do not infer results for unplayed slots. Keep prior rows when updating the build pin.
 
 A candidate pass does not prove publication or playback. Use `node ops/potd/shards.mjs 7` for seven assigned slots, adjusting the count to the actual fleet. Keep each four-song workout intact. Count only completed, evidenced playthroughs on the current build. A visible Home tile, a song start or a successful package check does not count. `node ops/potd/coverage.mjs` reports the current denominator and green percentage separately from the prepublication check.

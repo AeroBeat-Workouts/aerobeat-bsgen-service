@@ -43,6 +43,31 @@ try {
     const page = await browser.newPage({serviceWorkers:'block',viewport:{width,height}});
     try {
       observeRequests(page,join(evidenceDir,'requests.jsonl'));
+      // Observe delivery on the main thread without reading worker payloads.
+      if (process.env.POTD_WORKER_TIMING === '1') await page.addInitScript(() => {
+        let serial = 0;
+        window.Worker = new Proxy(window.Worker, {
+          construct(target, args, receiver) {
+            const worker = Reflect.construct(target, args, receiver);
+            const kind = String(args[0]).match(/\/(package-import|content-preparation)-worker-[\w-]+\.js$/)?.[1];
+            if (kind) {
+              const id = ++serial;
+              let count = 0;
+              const mark = () => console.debug(`potd-worker ${kind} ${id} ${count++} ${Date.now()}`);
+              mark();
+              worker.addEventListener('message', mark);
+            }
+            return worker;
+          }
+        });
+      });
+      if (process.env.POTD_WORKER_TIMING === '1') page.on('console', msg => {
+        const match = /^potd-worker (package-import|content-preparation) (\d+) (\d+) (\d{13})$/.exec(msg.text());
+        if (!match) return;
+        const [,kind,id,count,ms] = match;
+        appendFileSync(join(evidenceDir,'workers.jsonl'),JSON.stringify({time:new Date(Number(ms)).toISOString(),
+          kind,id:Number(id),message:Number(count)})+'\n');
+      });
       const diagnostic = (event, details) => {
         const label = value => typeof value === 'string' && /^[a-zA-Z …_-]{1,60}$/.test(value) ? value : null;
         appendFileSync(join(evidenceDir,'preparation.jsonl'),JSON.stringify({time:new Date().toISOString(),event,
