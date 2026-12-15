@@ -1,5 +1,5 @@
 {
-  "build": "integration-f1H1YA5M.js",
+  "build": "integration-IvvjT48q.js",
   "playlists": [
     {"playlistId":"daily-2026-12-02","date":"2026-12-02","mapIds":["13760","2144","8553","fb"]},
     {"playlistId":"daily-2026-12-03","date":"2026-12-03","mapIds":["155","849a","2aa","17f38"]},
@@ -64,6 +64,10 @@
     {"playlistId":"daily-2027-01-31","date":"2027-01-31","mapIds":["242c9","1311","33321","a90b"]}
   ],
   "evidence": [
+    {"playlistId":"daily-2026-12-15","date":"2026-12-15","slot":1,"mapId":"49f2","mode":"Flow","difficulty":"ExpertPlus","lane":"off","knees":false,"build":"integration-f1H1YA5M.js","hardware":"dgx-spark-a","runType":"iwer","timestamp":"2026-12-15T16:27:47.404Z","result":"pass","complete":true,"evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-a25/journey-LTvRTr/journey.json"},
+    {"playlistId":"daily-2026-12-15","date":"2026-12-15","slot":2,"mapId":"4980","mode":"Flow","difficulty":"ExpertPlus","lane":"off","knees":false,"build":"integration-f1H1YA5M.js","hardware":"dgx-spark-a","runType":"iwer","timestamp":"2026-12-15T16:27:47.404Z","result":"pass","complete":true,"evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-a25/journey-LTvRTr/journey.json"},
+    {"playlistId":"daily-2026-12-15","date":"2026-12-15","slot":3,"mapId":"23598","mode":"Flow","difficulty":"ExpertPlus","lane":"off","knees":false,"build":"integration-f1H1YA5M.js","hardware":"dgx-spark-a","runType":"iwer","timestamp":"2026-12-15T16:27:47.404Z","result":"pass","complete":true,"evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-a25/journey-LTvRTr/journey.json"},
+    {"playlistId":"daily-2026-12-15","date":"2026-12-15","slot":4,"mapId":"90c3","mode":"Flow","difficulty":"ExpertPlus","lane":"off","knees":false,"build":"integration-f1H1YA5M.js","hardware":"dgx-spark-a","runType":"iwer","timestamp":"2026-12-15T16:27:47.404Z","result":"pass","complete":true,"evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-a25/journey-LTvRTr/journey.json"},
     {"playlistId":"daily-2026-12-15","date":"2026-12-15","slot":1,"mapId":"49f2","mode":"Flow","difficulty":"Expert","lane":"off","knees":false,"build":"integration-CFIYiOPX.js","hardware":"dgx-spark-d","runType":"iwer","timestamp":"2026-12-15T15:44:09.962Z","result":"pass","complete":true,"evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-d26/journey-t5YIP6/journey.json"},
     {"playlistId":"daily-2026-12-15","date":"2026-12-15","slot":2,"mapId":"4980","mode":"Flow","difficulty":"Expert","lane":"off","knees":false,"build":"integration-CFIYiOPX.js","hardware":"dgx-spark-d","runType":"iwer","timestamp":"2026-12-15T15:44:09.962Z","result":"pass","complete":true,"evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-d26/journey-t5YIP6/journey.json"},
     {"playlistId":"daily-2026-12-15","date":"2026-12-15","slot":3,"mapId":"23598","mode":"Flow","difficulty":"Expert","lane":"off","knees":false,"build":"integration-CFIYiOPX.js","hardware":"dgx-spark-d","runType":"iwer","timestamp":"2026-12-15T15:44:09.962Z","result":"pass","complete":true,"evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-d26/journey-t5YIP6/journey.json"},

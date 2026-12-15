@@ -6,7 +6,9 @@
 
 **11:08 AM ET — Resumed `rdwmv`.** The execution error cleared. Latest UI `SjnS_d6v` showed the Bon Jovi cover on Guest Home and opened Indie Energy (16 minutes). Game `f1H1YA5M` replaced `DvUJ7tS4` before testing. Coverage starts at 0/21,960. A25 started ExpertPlus. D27 did not start because Chrome was active; this is not a song failure.
 
-**Next check (4a82):** Verify all four songs and Results on A, then import against the served build. Use D for Easy only after checking availability and claims. Moving Latest tests are regressions only. The cumulative sweep needs an approved fixed build from 467. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain unverified.
+**11:29 AM ET — A25 finished all four songs and reached Results on `f1H1YA5M`.** Spark A is now exclusive to 467. Latest moved to game `IvvjT48q` and UI `B5q8lTqg`. The four ExpertPlus passes stay on the previous game. Neither new build has playback credit.
+
+**Next check (4a82):** When the occupied browsers are free, check Home and Preview on Pico and guest Easy on shared D only (CPU, GET only, Flow, turns and knees off). Recheck claims and versions first. Moving Latest tests are regressions only. Requested the fixed build and start signal from 467 for the cumulative sweep. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain unverified.
 
 **10:45 AM ET — Hard and Expert completed all four songs on `CFIYiOPX`.** UI `SjnS_d6v` opened Indie Energy (16 minutes). The game changed to `DvUJ7tS4` during playback. The completed workouts remain on `CFIYiOPX`.
 
