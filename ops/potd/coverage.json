@@ -1,5 +1,5 @@
 {
-  "build": null,
+  "build": "integration-1RbRzEz8.js",
   "playlists": [
     {"playlistId":"daily-2026-12-02","date":"2026-12-02","mapIds":["13760","2144","8553","fb"]},
     {"playlistId":"daily-2026-12-03","date":"2026-12-03","mapIds":["155","849a","2aa","17f38"]},
@@ -63,5 +63,7 @@
     {"playlistId":"daily-2027-01-30","date":"2027-01-30","mapIds":["1571","1970","23571","677"]},
     {"playlistId":"daily-2027-01-31","date":"2027-01-31","mapIds":["242c9","1311","33321","a90b"]}
   ],
-  "evidence": []
+  "evidence": [
+    {"playlistId":"daily-2026-12-14","date":"2026-12-14","slot":1,"mapId":"7b0b","mode":"Flow","difficulty":"Easy","lane":"off","knees":false,"build":"integration-1RbRzEz8.js","hardware":"dgx-spark-c","runType":"iwer","complete":false,"result":"fail","timestamp":"2026-12-15T03:02:49.524Z","evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-iwer-3/journey-6Sbufo/journey.json"}
+  ]
 }
