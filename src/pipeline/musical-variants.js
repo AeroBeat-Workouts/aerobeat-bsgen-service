@@ -3,6 +3,8 @@
 import { createAuthoredBeatToTimelineMs, maximumAuthoredTimelineMs } from "@aerobeat/web-contracts/authored-timing";
 import { validateMusicalVariantAnnotations, validateAuthoredPackage, verifyBeatSaberSpawnTiming } from "@aerobeat/web-content-authoring";
 import { bakeMusicalVariantPlan, bakeMusicalKneePlan } from "@aerobeat/web-content-authoring/musical-variant-planner";
+import { phraseStances } from './stance-actions.js';
+import { readRulebookMoments } from './selected-rulebook-moments.js';
 import { canonicalJson } from "../domain/identity.js";
 import { normalizeMusicalVariants, musicalTransitionCueDurationsMs } from "../domain/musical-variants.js";
 import { normalizeSelectedMusicalProfile } from "../domain/selected-musical-profile.js";
@@ -128,7 +130,8 @@ export async function annotateMusicalVariants(bundle, input) {
     durationMs, policy: structuredClone(selection.policy), lateJudgementMs: selection.lateJudgementMs,
     activityIntervalsMs: structuredClone(selection.activityIntervalsMs), chartBindings, plans,
     ...(kneePlans ? { kneePlans } : {}),
-    ...(typed ? { stanceActions: [] } : {}),
+    ...(typed ? { stanceActions: phraseStances(readRulebookMoments(bundle, durationMs).sections,
+      plans.find(plan => plan.variant === 'mixed'), durationMs, globalReservations) } : {}),
   };
   validateMusicalVariantAnnotations(annotation);
   bundle.musicalVariants = annotation;

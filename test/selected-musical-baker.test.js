@@ -53,13 +53,15 @@ function assertReplacedOriginals(before, derived, profile) {
     const final = derived.packages[index].package.charts.find(next => next.chartId === chart.chartId);
     for (const beat of chart.beats) {
       const present = final.beats.some(next => JSON.stringify(next) === JSON.stringify(beat));
-      const conflict = replaced.some(window => {
+      const stanceConflict = chart.mode === 'boxing' && derived.musicalVariants.stanceActions.some(action =>
+        overlaps(selectedPresentationSpan(beat, entry.package, config), { startMs: action.startTimeMs, endMs: action.endTimeMs }));
+      const conflict = stanceConflict || replaced.some(window => {
         if (!window.laneCutMs || !/^(note|arc|burst|(straight|hook|uppercut)_(left|right))$/.test(beat.type)) {
           return overlaps(selectedPresentationSpan(beat, entry.package, config), window);
         }
         const timing = entry.package.song.timing, map = createAuthoredBeatToTimelineMs(timing);
         const switches = derived.musicalVariants.plans.find(plan => plan.variant === 'mixed')?.transitions;
-        const mode = switches ? switches.findLast(cut => cut.cutTimeMs <= window.laneCutMs)?.state.mode ?? 'flow' : profile.mode;
+        const mode = profile.mode === 'mixed' ? switches.findLast(cut => cut.cutTimeMs <= window.laneCutMs)?.state.mode ?? 'flow' : profile.mode;
         const gesture = rulebookGridPoint(timing, window.laneCutMs - 1100, 'floor').timeMs;
         return map(beat.end ?? beat.start) >= gesture - (mode === 'boxing' ? 600 : 250) && map(beat.start) <= window.endMs;
       });
@@ -264,7 +266,8 @@ test('SYNTHETIC Mixed retains a genuine section beyond the shortest native chart
   assert.ok(mixed.transitions.at(-1).cutTimeMs > lastNoteMs);
   assert.equal(Object.hasOwn(annotation, 'kneePlans'), false);
   assert.deepEqual(annotation.activityIntervalsMs, []);
-  assert.deepEqual(annotation.stanceActions, []);
+  assert.deepEqual(annotation.stanceActions, [{ id: 'stance:476', actionType: 'stance_switch', authoredBeat: 476,
+    startTimeMs: 238000, endTimeMs: 239000, targetStance: 'right-front' }]);
   assert.deepEqual(originalPackages, before.packages);
   assert.deepEqual(b.audioManifest, before.audioManifest);
   assertReplacedOriginals(before, b, profile);
@@ -362,7 +365,9 @@ test('Flow emits one native four-note double-arm swing per cut and derived norma
 });
 test('Boxing has600ms rest and canonical hook with full native bounds before every lane cut', async () => {
   const b = await bundle(), before = structuredClone(b), profile = selection('360', 'boxing'); await annotateMusicalVariants(b, profile);
-  const pkg = b.packages[0].package, map = createAuthoredBeatToTimelineMs(pkg.song.timing), route = b.musicalVariants.plans[0];
+  const pkg = b.packages[0].package, map = createAuthoredBeatToTimelineMs(pkg.song.timing), route = b.musicalVariants.plans.find(plan => plan.variant === 'lane-turns');
+  assert.deepEqual(b.musicalVariants.plans[0].initialState, { mode: 'boxing' });
+  assert.equal(b.musicalVariants.plans[0].transitions.length, 0);
   for (const chart of pkg.charts.filter(c => c.mode === 'boxing')) {
     const hooks = chart.beats.filter(beat => beat.eventId.startsWith('rulebook-turn:'));
     assert.equal(hooks.length, route.transitions.length);

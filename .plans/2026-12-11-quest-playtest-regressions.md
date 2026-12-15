@@ -1,5 +1,17 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 14 — Backend2, 9:26 PM ET
+
+- **7a64 published:** Derrick approved via Coordinator. Spark B prepared 19 objects (6,199,568 bytes); all 19 read back byte-identical. One transaction required the existing c323d91d… base and 18 absent keys. All 19 strong reads matched. Root467 notified; headset playback separate.
+- **azxvz / m9mw3:** Spark A received the 244-song export. For Dec 17–18, keep the songs. Where the original route cannot complete, use measured energy peaks with the same safety checks (bf79900, heuristic 1.2.6). Verified all 19 missing selections and 95 difficulty packages on Spark B. Sent 4a82 the signed-off inputs for prepublication testing on Spark A, `/tmp/m9mw3-8qHaul8Q/v126`. Wait for a passing gate before conditional publication and readback under $0.01. Leave both bases untouched.
+- **th4zx:** cdbb47d preserves existing and absent notes for a theme-only PUT. 28 local tests passed. No curator CLI found. Hold deployment.
+- **d9kbq:** Authoring 23ec274 supports constant Boxing without fake cuts. Heuristic 1.2.7 uses real sections, not renderer timing. Local checks 64/64; cached 7a64 produced stance cues in all ten intended selectors and none in Flow or Boxing Off. Sent C19 samples. No regeneration before C19/467 confirm compatible live build. Then Spark CPU only, nearest Daily dates first (up to 40 selectors/day), per-song gate, conditional swap, retain old bytes. Remaining existing backlog before new conversions. Report daily. 92,976 affected selectors from the December 14 morning inventory. No bsgen, GPU, worker changes or cache bust.
+
+### Diagnosis and starting scope
+
+- **azxvz / 7a64:** The audio trim removed seven obstacles but left stale trace events and hashes. Reconstructed the seven from the trace and matched every original package hash. Reapplied the trim with synchronized trace drops. All playable beats unchanged. Spark B CPU validated all 18 missing selections (90 packages) with the pre-stance writer. Reported 19 digest uploads and conditional catalog writes; no publication or live changes. Preserve the six unrelated holds below.
+- **d9kbq / #6:** Coordinator approved source changes in both producers plus constant Boxing validation. Alternate stance on eligible musical boundaries in Boxing only. C19 consumes the existing one-second action as the cue. Test both producers and one cached song offline. Report count and regeneration cost before any rollout. No regeneration of existing stored selections.
+
 ## December 13 — handoff and remaining checks
 
 - **w4hsi:** Lane-only repair against dc0ef66 passed 44 focused checks and matched the reviewed native JSON for 80 packages. Root467 run 1797182370547 matched all four live metadata hashes. With corrected local packages and real audio, IWER Easy advanced 63ea → a83b → b7aa through 36.693 seconds of b7aa (475 frames). The owned actor was removed. This is partial local playback, not proof of the full playlist or live packages. No deployment.

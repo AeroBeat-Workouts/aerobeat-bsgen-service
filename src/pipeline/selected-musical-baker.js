@@ -7,6 +7,7 @@ import { applySelectedMusicalEdits } from './selected-musical-edits.js';
 import { selectedPresentationSpan } from './selected-musical-windows.js';
 import { readRulebookMoments } from './selected-rulebook-moments.js';
 import { bakeRulebookKnees, bakeRulebookMixed } from './selected-rulebook-body.js';
+import { phraseStances } from './stance-actions.js';
 import { bakeRulebookLanes } from './selected-rulebook-lanes.js';
 
 export const selectedMusicalReservationPolicy = Object.freeze({ presentationPreludeMs: 1000, nativeEarlyMs: 180 });
@@ -43,9 +44,14 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
 
   // Lane edits already carry their own per-chart windows and hit limits.
   const windows = [...knee.windows, ...mixed.windows];
+  const modePlan = selection.mode === 'boxing' && selection.lane !== 'off'
+    ? { variant: 'mixed', initialState: { mode: 'boxing' }, transitions: [] } : mixed.plan;
+  const stanceActions = phraseStances(moments.sections, modePlan, durationMs,
+    [...windows, ...lane.windows, ...configuration.activityIntervalsMs]);
+  const stanceWindows = stanceActions.map(({ startTimeMs, endTimeMs }) => ({ startMs: startTimeMs, endMs: endTimeMs }));
   const packages = await Promise.all(bundle.packages.map(async (entry, index) => {
     const laneEdits = lane.editsByPackage[index];
-    const declared = entry.package.charts.flatMap(chart => windows.map(window => ({ chartId: chart.chartId, startMs: window.startMs, endMs: window.endMs })));
+    const declared = entry.package.charts.flatMap(chart => (chart.mode === 'boxing' ? [...windows, ...stanceWindows] : windows).map(window => ({ chartId: chart.chartId, startMs: window.startMs, endMs: window.endMs })));
     if (!declared.length && !laneEdits?.windows.length && !laneEdits?.additions.length) return entry;
     // Replacing a choreography window also removes conflicting original body or
     // held activity as a whole. Never leave half an original action or waive a
@@ -54,7 +60,7 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
       beat => selectedPresentationSpan(beat, entry.package, configuration), () => true);
   }));
   const plans = [];
-  if (mixed.plan) plans.push({ ...mixed.plan, cueDurationMs: configuration.policy.cueLeadMs });
+  if (modePlan) plans.push({ ...modePlan, cueDurationMs: configuration.policy.cueLeadMs });
   if (lane.plan) plans.push(lane.plan);
   if (!plans.length) plans.push({ variant: 'full-circle', initialState: { clockPosition: 12, headingDegrees: 0 }, transitions: [], cueDurationMs: musicalTransitionCueDurationsMs.turn });
   const v4 = selection.lane !== 'off';
@@ -64,7 +70,7 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
     durationMs, policy: v4 ? v4Policy : { ...configuration.policy }, lateJudgementMs: configuration.lateJudgementMs,
     activityIntervalsMs: configuration.activityIntervalsMs.map(span => ({ ...span })),
     chartBindings: chartBindings.map(binding => ({ ...binding, packageHash: packages.find(entry => entry.packageId === binding.packageId).packageHash })),
-    plans, stanceActions: [], ...(knee.kneePlans ? { kneePlans: knee.kneePlans } : {}),
+    plans, stanceActions, ...(knee.kneePlans ? { kneePlans: knee.kneePlans } : {}),
   };
   validateMusicalVariantAnnotations(annotation);
   bundle.packages = packages;

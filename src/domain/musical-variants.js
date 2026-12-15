@@ -14,8 +14,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const VARIANTS = /** @type {const} */ (["mixed", "ninety", "full-circle"]);
 const POLICY_KEYS = ["cueLeadMs", "recoveryMs", "maximumShiftMs", "minimumSpacingMs", "beatStep"];
 
-// Approved V6 timings, read by typed generation. Stance remains an existing
-// explicitly authored 1000ms kind; this generator does not invent stance actions.
+// Typed cue durations. A stance action is its own one-second warning.
 export const musicalTransitionCueDurationsMs = Object.freeze({ mode: 2400, turn: 600, stance: 1000 });
 
 /** @param {string} message @returns {never} */
