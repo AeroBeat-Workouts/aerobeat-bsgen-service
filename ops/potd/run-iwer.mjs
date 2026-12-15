@@ -43,6 +43,32 @@ try {
     const page = await browser.newPage({serviceWorkers:'block',viewport:{width,height}});
     try {
       observeRequests(page,join(evidenceDir,'requests.jsonl'));
+      if (process.env.POTD_AUDIO_TIMING === '1') {
+        // Native players can be detached from the DOM. Observe, never control them.
+        await page.addInitScript(() => {
+          let serial = 0;
+          const proto = AudioContext.prototype, create = proto.createMediaElementSource;
+          proto.createMediaElementSource = function(media) {
+            const node = create.call(this, media), id = ++serial;
+            let waiting = true;
+            for (const event of ['playing','seeking','waiting','pause','ended','error']) {
+              media.addEventListener(event, () => {
+                if (event === 'playing') waiting = false;
+                if (event === 'waiting' || event === 'seeking') waiting = true;
+                console.debug('potd-audio', Date.now(), id, event, media.ended, media.paused, waiting);
+              });
+            }
+            return node;
+          };
+        });
+        page.on('console', msg => {
+          const match = /^potd-audio (\d{13}) (\d+) (playing|seeking|waiting|pause|ended|error) (true|false) (true|false) (true|false)$/.exec(msg.text());
+          if (!match) return;
+          const [,ms,id,event,ended,paused,waiting] = match;
+          appendFileSync(join(evidenceDir,'audio.jsonl'),JSON.stringify({time:new Date(Number(ms)).toISOString(),
+            id:Number(id),event,ended:ended==='true',paused:paused==='true',waiting:waiting==='true'})+'\n');
+        });
+      }
       // Observe delivery on the main thread without reading worker payloads.
       if (process.env.POTD_WORKER_TIMING === '1') await page.addInitScript(() => {
         let serial = 0;

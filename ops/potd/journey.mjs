@@ -165,6 +165,7 @@ function observe() {
       const clock = a.getClockSnapshot(), content = graph.content.getSnapshot(), source = a.getSource();
       const state = native.session?.state;
       const frame = { ms: performance.now(), events, state, route: x.round5.route, error: r?.preparation?.status === 'error',
+        pauseReason: state?.startsWith('paused') ? native.session.pauseReason : undefined,
         results: !r && x.round5.route === 'results' && [...x.round5.kit.items].some(p => (p.key ?? p.name) === 'results-panel' && p.alive && !p.removing && !p.hidden && p.show > 0) };
       if (!r || state !== 'playing' || !clock.playing) return frame;
       const decoded = source?.decodedFacts;
