@@ -2,6 +2,15 @@
 
 **Date:** 2026-12-10
 
+## December 15 — Unexpected pause on the second song
+
+**12:18 AM ET — Hold further December 15 runs.** `rdwmv`: Latest `BFc4hLMg` passed December 14 Easy Flow on C at 1600×900. Current full-workout credit: 4/21,960. A and D then reproduced a different failure on December 15. Game owner 467 has the timing. Next: distinguish audio completion from a pause request at the end of `4980` before retesting. Backend2 also received the independent offline pass for 39 more Mixed selectors (195 packages). No publication.
+
+- **Problem and symptom:** Guest Flow with turns and knees off should advance after `4980`. Instead `verifyFrame` reported “Preparation failed or playback paused” at `journey.mjs:187`.
+- **Execution and evidence:** At 1280×800, A Easy and D Normal completed `49f2`. Both reached `paused_manual` with XR active, no preparation error and no second end event. Last audio samples were 278.044104 and 277.908027 of 278.044104 seconds. `23598` had downloaded. See `guest-a1` and `guest-d1` in the coverage rows.
+- **Root cause unknown:** Timing suggests an audio-end transition rather than the earlier import deadline. An input or lifecycle pause remains possible. The runner did not click Pause, Resume or Skip. No retry. The deadline change addressed startup only.
+- **Corrective action and verification:** Trace pause caller, audio end and song-end ordering in the game. Fix the confirmed trigger, not the runner assertion. Repeat both settings and require all four completed events and Results.
+
 ## December 14 — Prevent skipped Playlist of the Day songs
 
 **11:40 PM ET — High-load retest passed.** `rdwmv`: Spark C at 1600×900 completed all four songs and Results on `9LuQqDq0` (guest Easy Flow, turns and knees off). Only GETs. Optional timing in `8d0edc6` measured the first package reply at 1.462 seconds and 171 content replies over 18.663 seconds. Another 98 seconds passed before the next map response. This does not identify the cause. Latest moved to `BFc4hLMg`, so all four passes are historical. Next: GET-only sanity workout on C, then CPU-only A/D shards under assigned claims if it passes. Leave B and headsets alone. Backend2 received the independent offline result for 20 more Mixed 360 knees-off gaps: all 100 difficulty packages passed `a937b99` with matching base and audio identity. No publication or playback credit.
