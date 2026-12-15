@@ -4,6 +4,12 @@
 
 ## December 15 — Guest playback on Latest
 
+**5:25 AM ET — Latest surfaces disagree (`wh6et`).** Guest setup → Home → Playlist of the Day opened Morning Mix (63 minutes, Sunrise Run) in `index-6owOYLk0.js`, not Indie Energy. Captures: `/media/derrick/gambit-sdxc/aerobeat-4a82/ui-post15/stage4.png` and `stage5.png`. Coordinator routed to 92 and 467. Wait for readiness before rechecking. Guest Hard and Expert for December 12 are running on A and D.
+
+Fresh QA confirmed matching original case and key, and matching digest on the normalized pending entry. The base identity matches despite different variant targets. No change requested. Tests passed 10/10, `ec70c60` restores the original ledger source, and `26gnh` is closed. The map stays held.
+
+**5:22 AM ET — Post-refresh game passed.** `guest-a14` on `IXqi6qLL` reached Indie Energy Results, 4 of 4 on Easy. This repeats an existing pass. December 12 Hard started on A. Latest UI still needs a guest Home check. Fresh QA `afcbb4eb-ab79-4d2e-ac09-2103ac1968b5` (verified running) is checking the ordinary ledger against the original assignment, diagnostic removal and offline tests for `26gnh`.
+
 **5:03 AM ET — Temporary diagnostic removed.** Backend2 confirmed the pair and requested removal. Ledger implementation matches the parent of `460dc57`; all ten offline tests passed, including mixed case and takedown. The map stays held. Rebuilt all 122,457 missing positions from the inventory; 310 popular maps come first. The 1.2.8 target has 173,916 outstanding selections on analyzed bases. No worker changes. Latest UI `index-6owOYLk0.js` reached guest Webcam setup, not Home. Post-refresh game playback is under way.
 
 **4:57 AM ET — All five guest difficulties passed for December 15.** ExpertPlus and December 12 Normal finished on `IXqi6qLL` without skips. The ordinary ledger finished at 4:38 AM ET. Its original `32B4B` matches the normalized `32b4b` assignment by chart key and package digest. Backend2 has the pair. Target `1.2.8` now has 9,662 analyzed bases pending plus 62 unresolved. The prior 562 count was for a different target. No restart or B access. Next: verify priority order and both Latest surfaces after refresh; these runs began before it completed.
