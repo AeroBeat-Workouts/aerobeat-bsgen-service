@@ -78,7 +78,7 @@ try {
         const prefix = ['aerobeat workout preparation failed:', 'aerobeat skipping unavailable song:'].find(p=>msg.text().startsWith(p));
         if (prefix) diagnostic(prefix,await msg.args()[1]?.jsonValue().catch(()=>null));
       });
-      await page.route('**/*',route=>['GET','HEAD','OPTIONS'].includes(route.request().method()) ? route.continue() : route.abort());
+      await page.route('**/*',route=>route.request().method() === 'GET' ? route.continue() : route.abort());
       await page.addInitScript({content:`${readFileSync(process.env.AEROBEAT_IWER,'utf8')}\n;(() => {
         const d = new IWER.XRDevice(IWER.metaQuest3);
         d.installRuntime({forceInstall:true}); window.__xrDevice=d;
