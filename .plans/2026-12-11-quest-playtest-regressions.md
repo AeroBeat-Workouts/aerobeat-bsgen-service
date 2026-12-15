@@ -1,5 +1,11 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 9:29 AM ET
+
+- **dkhh6 installed, not yet exercised.** At 9:23 AM ET on Spark B installed `pinned-catalog.mjs` then `variants.mjs` from `cc3052d`. Parent digest matched before replacement, both installed hashes matched Git, mode 0600, Node 22 syntax checks passed. No worker control. The four pre-bake processes predate installation. At 9:33 AM ET the Coordinator confirmed one isolated CPU job on B for `32b4b` only. Use installed `cc3052d` adapter and normal `9101214` writer (1.2.5), gates and conditional publication retaining old versions. Stop on failure and report without retry. No worker restarts.
+- **xuupc is separate.** PID 3224051 ran the public worker, not pre-bake. Its log confirms idle shutdown Dec 14 at 6:48:44 PM ET after 24 hours. The transient unit is gone and no timer restarts it. Reported to Coordinator. Leave it alone.
+- **zgv8s / d9kbq**: offline batch check passed 190 new rows and 209 files (60,686,568 bytes), plus 35 replacements for the first five songs (12,799,628 bytes). QA `0c98e5db-456a-47b8-b3cb-bcfc71887e72` finished: 171/171 lookups under the deployed 1.2.3 identity with simulated source verification; zero under the newer review identity. Do not deploy the review converter. Check genuine source association or raw recovery before claiming delivery. No live chart operations.
+
 ## December 15 — Backend2, 9:16 AM ET
 
 - **dkhh6 approved.** Derrick’s decision relayed by the Coordinator supersedes the hold below for this fix alone. Install just the two writer adapter modules from `cc3052d` on Spark B. At 9:15 AM ET PID 3224051 was already absent; the installed `aerobeat-prebake/variants.mjs` matched the parent exactly. Do not start or restart the worker. Coordinate with 4a82; after natural pickup process only `32b4b` and verify the original spelling and package. Other maot4 holds remain.
