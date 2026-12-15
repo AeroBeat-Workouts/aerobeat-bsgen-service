@@ -4,6 +4,8 @@
 
 ## December 15 — Guest playback on Latest
 
+**5:46 AM ET — December 12 Hard and Expert passed.** A and D each reached Results with all four songs on `IXqi6qLL`. Coverage now counts 40 distinct passes. Shared the guest driver interface with 467; it has no account hooks. Pro remains with 467.
+
 **5:25 AM ET — Latest surfaces disagree (`wh6et`).** Guest setup → Home → Playlist of the Day opened Morning Mix (63 minutes, Sunrise Run) in `index-6owOYLk0.js`, not Indie Energy. Captures: `/media/derrick/gambit-sdxc/aerobeat-4a82/ui-post15/stage4.png` and `stage5.png`. Coordinator routed to 92 and 467. Wait for readiness before rechecking. Guest Hard and Expert for December 12 are running on A and D.
 
 Fresh QA confirmed matching original case and key, and matching digest on the normalized pending entry. The base identity matches despite different variant targets. No change requested. Tests passed 10/10, `ec70c60` restores the original ledger source, and `26gnh` is closed. The map stays held.
