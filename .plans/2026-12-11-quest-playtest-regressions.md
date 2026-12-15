@@ -1,5 +1,10 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 1:55 AM ET
+
+- **d9kbq / 4t2d9:** 4a82’s clean a937b99 consumer passed the last 60 January songs including corrected 242c9 and 34 previous Daily replay songs (Dec 6–14, excluding legacy 66e6 and separate 7a64). The replay batch added 238 changed selections, 720 cues and 170 routes home. All 186 songs now pass offline: 1,302 selections, 6,510 difficulty packages, matching base hashes and audio manifests. No installed claim. Wait for compatible Live and clearance.
+- **azxvz:** 4a82 passed all 384 missing Mixed selections on 214 cached bases, 1,920 packages. All 214 full-circle routes split evenly, max run three. All routes home; 66 alternating cues within Boxing. Coordinator clarified: offline preparation on cached bases only. No live reads, fetches, writes, workers or conversions. Exclude 21/503/124/725/480/474. Next: prepare the separate existing selections on those cached bases.
+
 ## December 15 — Backend2, 1:30 AM ET
 
 - **4t2d9:** Fresh reviewer 21fbf52e passed the actual d2eff20 correction. All 20 cuts, their source IDs and cue times, and seven stance actions matched the original. Across 15 charts only the first turn gesture changed hands. Six sibling packets were byte-identical. No actionable findings. Await 4a82’s final January and corrected consumer checks. No Live writes.
