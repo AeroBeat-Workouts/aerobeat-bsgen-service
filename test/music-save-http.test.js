@@ -61,6 +61,22 @@ async function withServer(run) {
   }
 }
 
+test("Create retains direct video on one song and can remove it without changing song identity", async () => {
+  await withServer(async ({ call, save }) => {
+    const song = { provider: "beatsaver", mapId: "abc" };
+    const video = "https://media.example.org/song.mp4";
+    const saved = await save("free", [{ ...song, video }]);
+    assert.equal(saved.status, 201);
+    assert.deepEqual((await call("GET", "/v1/music")).body.playlists[0].songs, [{ ...song, video }]);
+    const path = `/v1/music/playlists/${saved.body.id}`;
+    const cleared = await call("PUT", path, "free", { songs: [song] });
+    assert.deepEqual(cleared.body.songs, [song]);
+    for (const invalid of ["http://media.example.org/a.mp4", "https://www.youtube.com/watch?v=NU9JoFKlaZ0", 123]) {
+      assert.equal((await save("free", [{ ...song, video: invalid }])).status, 400);
+    }
+  });
+});
+
 test("known public Save/readback preserves order, creates no picks and supports legacy manual size", async () => {
   await withServer(async ({ call, save, picks }) => {
     const songs = [{ provider: "beatsaver", mapId: "DEF" }, { provider: "beatsaver", mapId: "ABC" }];

@@ -22,7 +22,7 @@ export const STATUS_FLOW = Object.freeze({
 });
 
 /**
- * @typedef {{id: string, title: string, description?: string, cover?: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number}[],
+ * @typedef {{id: string, title: string, description?: string, cover?: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number, video?: string}[],
  *   status: keyof typeof STATUS_FLOW, date?: string, celebration?: boolean, revises?: string, replacedBy?: string, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string, oldTitle?: string, newTitle?: string, oldCelebration?: boolean, newCelebration?: boolean, oldDate?: string, newDate?: string, oldRevises?: string | null, newRevises?: string, replacedBy?: string}[]}} Playlist
  * @typedef {{put: (p: Playlist) => Promise<void>, get: (id: string) => Promise<Playlist | null>, all: () => Promise<Playlist[]>,
  *   setDay: (date: string, id: string | null) => Promise<void>, getDay: (date: string) => Promise<string | null>,
@@ -51,6 +51,15 @@ function dailyDescription(p) {
 
 /** @param {{provider: string, mapId: string}} s */
 export const songKey = (s) => `${s.provider}:${normalizeMapId(s)}`;
+/** @param {unknown} video */
+export function checkSongVideo(video) {
+  if (video === undefined) return;
+  const url = typeof video === 'string' && video.length <= 2048 ? URL.parse(video) : null;
+  if (!url || url.protocol !== 'https:' || url.username || url.password || !/\.(mp4|webm)$/i.test(url.pathname)) {
+    throw Object.assign(new Error('video must be a direct HTTPS MP4 or WebM URL'), { code: 'invalid_request' });
+  }
+}
+
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
 function normalizeMapId(r) {
   const id = String(r.mapId);
@@ -166,6 +175,7 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
       if (!p.id || !p.title || !Array.isArray(p.songs) || p.songs.length === 0) throw Object.assign(new Error("id, title and songs are required"), { code: "invalid_request" });
       if (Object.hasOwn(p, "celebration")) throw Object.assign(new Error("celebration may only be set through the admin celebration route with an approval reason"), { code: "invalid_request" });
       if (Object.hasOwn(p, "revises") || Object.hasOwn(p, "replacedBy")) throw Object.assign(new Error("revision association may only be set through the admin revision route"), { code: "invalid_request" });
+      for (const song of p.songs) checkSongVideo(song?.video);
       const existing = await store.get(p.id);
       if (existing && existing.status !== "draft" && existing.status !== "changes_requested") throw Object.assign(new Error(`playlist ${p.id} is ${existing.status}`), { code: "invalid_request" });
       const log = [...(existing?.log ?? []), { at: new Date(now()).toISOString(), by, from: existing?.status ?? "none", to: existing?.status ?? "draft", reason: "draft saved" }];

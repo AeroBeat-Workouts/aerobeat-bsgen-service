@@ -1,5 +1,9 @@
 # aerobeat-bsgen-service
 
+## Playlist song video
+
+Create and Daily playlist songs may include `video`, a direct HTTPS URL ending in `.mp4` or `.webm`. Use same-origin media or allow anonymous cross-origin playback. Omit it for artwork only. It does not replace the song provider, map ID or audio. YouTube watch pages and private audio imports are not video sources.
+
 ## Playlist covers and descriptions
 
 Daily, archive, detail and Popular can include `cover`, an HTTPS image URL for the opening song from BeatSaver. Use the existing artwork fallback when absent. Removed cards omit the cover.

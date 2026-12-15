@@ -22,6 +22,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { getFriendsModeration } from "./friends-moderation.js";
+import { checkSongVideo } from "./playlists.js";
 
 export const MUSIC_DEFAULTS = Object.freeze({
   "music.free.maxSongs": 0,
@@ -233,7 +234,8 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
           && isKnownPublicSong && await isKnownPublicSong(ref) === true;
         if (!knownPublic) bad(`add ${songKeyOf(ref)} to your library first`);
       }
-      out.push(ref);
+      checkSongVideo(s.video);
+      out.push(s.video === undefined ? ref : { ...ref, video: s.video });
     }
     return out;
   }
