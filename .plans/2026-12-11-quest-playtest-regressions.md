@@ -1,5 +1,10 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 11:40 AM ET
+
+- **maot4 — Spark B restored.** Coordinator confirmed Derrick’s 11:25 AM ET reboot exception and gave the B-back handoff. The exception covered only the four usual pre-bake workers. Verified the new 8 GiB CPU-only claim, Tailscale host, both `cc3052d` hashes, empty queue and catch-up-only entry. No persistent pre-bake service was installed. Used the installed `start-worker.sh` launcher for variants-1 through variants-4. After SSH disconnected, PIDs 81804/81806/81808/81810 were sleeping with nice 15, cores 0–7 and 12–19, GPU hidden and shutdown disabled. No job submitted. Public worker and watchdog inactive; neither restarted. No producer, athlete or 1214 changes. Reported to Coordinator. Recovery exception spent; do not repeat.
+- Holiday and daily publication still await 467’s compatible Live confirmation.
+
 ## December 15 — Backend2, 10:26 AM ET
 
 - **zgv8s / d9kbq — waiting for 467 to confirm compatible Live.** No live chart reads or writes. First batch: 19 holiday songs (190 new keys), then 35 pointer swaps for 49f2, 4980, 23598, 90c3 and 860. Keep originals, playlist IDs and scores. No sixth song within the 40-pointer daily cap.
