@@ -38,7 +38,9 @@
 
 **3:39 PM ET — RC 0.1.4 ended at 32/21,960.** Dec 14 Easy (`journey-KSIbPk`), Normal (`journey-a1KOC6`) and Hard (`journey-0Ed9Hz`) each completed 4/4. This lane is idle for performance testing. After R7 cleared, Latest UI `C6CSdF07` returned Daily 200 and opened Indie Energy from Guest Home. This does not verify playback on Latest game `CZO7QGBw`.
 
-**Next check (4a82):** Wait for 467’s explicit CLEAR, then verify staged 0.1.5 (`6a341cc4`, `integration-CN1Wj_OZ.js`) and start Dec 15 Easy from zero. Test newest dates first on shared D, cores 0–3, nice 10, CPU and GET only. Protect Latest processes and locks. Keep Pro with 467. Recheck Latest separately. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
+**4:06 PM ET — RC 0.1.5 started after 467’s CLEAR.** The hosted script matched `integration-CN1Wj_OZ.js` (`6a341cc4`). Prior checks stay on 0.1.4. Latest UI `DDNuhGM2` opened Indie Energy from Guest Home with Flow selected. Latest game `BPjUNxMa` remains unverified. Backend2 confirmed no new B observation and no clearance for schema 5. The earlier `53l` reference is unresolved; `fg1j8` covers producer work only.
+
+**Next check (4a82):** Collect Dec 15 Easy (`rc015-d01`) before Normal. Test newest dates first on shared D, cores 0–3, nice 10, CPU and GET only. Protect Latest processes and locks. Keep Pro with 467. Recheck Latest separately. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
 
 **10:45 AM ET — Hard and Expert completed all four songs on `CFIYiOPX`.** UI `SjnS_d6v` opened Indie Energy (16 minutes). The game changed to `DvUJ7tS4` during playback. The completed workouts remain on `CFIYiOPX`.
 
