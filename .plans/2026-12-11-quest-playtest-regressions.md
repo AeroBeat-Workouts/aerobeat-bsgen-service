@@ -1,5 +1,10 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 14 — Backend2, 11:37 PM ET
+
+- **azxvz:** Independent reviewer 48ae566b checked the 31 local files against their bases. All 330 difficulty-turn windows were free of ordinary hit or hold conflicts. The charts retained 2,150 of 2,166 warning events before gesture clearance. Rechecked the 16 omitted 25bad punches using the service timing function: all overlapped Mixed switch protection. Counts include parallel tracks, not athlete playback. Use 24ed0 and 25bad for dense-switch playback when available.
+- Next offline batch: 13 singles below plus 13 pairs (484d, 4421, 41a8, 6100, 1fef1, 11ec7, 1a459, 16235, 744f, b784, 32b18, e770, 7707). Verified 26 exact base hashes and 39 missing knees-off selections against targeted catalog reads. Inputs only. No existing selector swaps or live writes.
+
 ## December 14 — Backend2, 11:27 PM ET
 
 - **azxvz:** Spark B CPU prepared another 20 missing Mixed 360 knees-off charts, from 2a59 through 25bad in creation order. All 100 difficulties passed producer checks. Across the 31 prepared charts, 29 have two turns and two have four. Every route balances left and right and ends at home. All 12 stance cues start and finish within Boxing. Separate review requested. No publication.
