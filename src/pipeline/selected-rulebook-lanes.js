@@ -15,25 +15,31 @@ const jump = moment => moment.kind === 'drop' || moment.energy >= 0.75 ? 90 : mo
 // too: at 180 either direction is legal, so unwind the preceding sweep.
 function balancedTurns(accepted) {
   let best, bestCost = Infinity;
-  for (const width of [3, 2, 1]) {
-    for (let phase = 0; phase < width; phase++) {
-      const turns = [];
-      let heading = 0, balance = 0, run = 0, longest = 0;
-      for (const [i, { moment }] of accepted.entries()) {
-        let angle = jump(moment) * (Math.floor((i + phase) / width) % 2 ? -1 : 1);
-        if (i >= accepted.length - 2) {
-          if (!heading && i === accepted.length - 1) break;
-          if (heading === 180) angle = turns.at(-1) > 0 ? -90 : 90;
-          else if (heading) angle = Math.max(-90, Math.min(90, -signed(heading)));
-        }
-        heading = (heading + angle + 360) % 360;
-        balance += Math.sign(angle);
-        run = turns.at(-1) * angle > 0 ? run + 1 : 1;
-        longest = Math.max(longest, run);
-        turns.push(angle);
+  function rehearse(width, phase, reverse = -1) {
+    const turns = [];
+    let heading = 0, balance = 0, run = 0, longest = 0;
+    for (const [i, { moment }] of accepted.entries()) {
+      let angle = jump(moment) * (Math.floor((i + phase) / width) % 2 ? -1 : 1);
+      if (i === reverse) angle = -angle;
+      if (i >= accepted.length - 2) {
+        if (!heading && i === accepted.length - 1) break;
+        if (heading === 180) angle = turns.at(-1) > 0 ? -90 : 90;
+        else if (heading) angle = Math.max(-90, Math.min(90, -signed(heading)));
       }
-      const cost = Math.max(0, longest - 3) * accepted.length + Math.abs(balance);
-      if (cost < bestCost) { best = turns; bestCost = cost; }
+      heading = (heading + angle + 360) % 360;
+      balance += Math.sign(angle);
+      run = turns.at(-1) * angle > 0 ? run + 1 : 1;
+      longest = Math.max(longest, run);
+      turns.push(angle);
+    }
+    const cost = Math.max(0, longest - 3) * accepted.length + Math.abs(balance);
+    if (cost < bestCost) { best = turns; bestCost = cost; }
+  }
+  // Try uniform sweeps first. Only if they miss, reverse one outward step
+  // at a time and recompute the return without changing the musical cuts.
+  for (let reverse = -1; bestCost > 1 && reverse < accepted.length - 2; reverse++) {
+    for (const width of [3, 2, 1]) {
+      for (let phase = 0; phase < width; phase++) rehearse(width, phase, reverse);
     }
   }
   return best;

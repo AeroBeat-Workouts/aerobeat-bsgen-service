@@ -1,5 +1,17 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 1:27 AM ET
+
+- **4t2d9:** The 21-cut regression failed before the correction. All 28 lane and baker tests passed afterward. Only when all six regular sweeps miss the target, the producer tries reversing one outward turn and recalculates the return. The unreleased 1.2.8 candidate for 242c9 now turns 10 times each way on the same 20 musical cuts. The first turn changed from +30° to −30° and the last from +30° to +90°. The audio manifest and stance cues are identical. All six other compressed selections match byte for byte.
+- Use `/tmp/silver-R04r/correction/daily128/242c9` instead of the first 242c9 folder. Boxing 360 SHA-256 `adf0728235aedb93727b8e0dd5efc84ccbbd9ac49b172a87872e284fdec678f4`. Fresh QA `21fbf52e-22fe-4402-af07-3d8f1a1f61cc` verified running to compare both local artifacts. Await independent consumer and QA results. All Live holds unchanged.
+- Producer total: 152 ordinary Daily songs, 1,064 selections, 5,320 difficulty checks. All 760 turning routes end at home. Of 456 full-circle routes, 374 split evenly and 82 differ by one. Longest run: three. All 3,240 stance cues alternate within Boxing.
+
+## December 15 — Backend2, 1:24 AM ET
+
+- January 17–31: 60 songs, 420 changed selections, 2,100 producer package checks, 1,259 Boxing cues and 300 routes home. 150 full-circle routes split evenly, 29 differed by one. Hold 242c9 for the exception below. 4a82 confirmed both earlier January batches (392 selections, 1,960 packages). Sent final batch for independent package checks.
+- **4t2d9 diagnosis:** `REVIEW 242c9` Boxing 360 has 11 right and nine left, despite equal travel (540° each way), no run over three and a home finish. It misses the focused test’s within-one target. The stored headings reproduce this before rendering, ruling out a consumer sign error. Replaying 21 opportunities with the observed first 19 jump sizes in `balancedTurns` reproduced all 20 headings. All six fixed sweeps differ by two after the geometric return. Reversing one early direction can yield 10:10 without moving a cut. Verify against the real base, since headings alone cannot prove the omitted last opportunity. Try a single-direction correction only if all ordinary sweeps miss the target. Retest the lane and baker suites and compare the seven packages against the initial candidate. No live change.
+- **azxvz:** 20 further missing Mixed pairs baked offline. All 40 selections and 200 package checks passed. All 20 full-circle routes split evenly. Sent to 4a82. Remaining paired maps in the snapshot: 137.
+
 ## December 15 — Backend2, 1:13 AM ET
 
 - **Keep serving old charts.** Live clearance is still required. The 40/day cap applies only to live pointer swaps. No release, playback or installed claim. The holiday identities and knees-on remain held separately.

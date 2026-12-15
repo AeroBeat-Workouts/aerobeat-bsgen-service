@@ -85,8 +85,11 @@ test('sparse sections use only safe local RMS peaks; flat bins cannot force a ro
 
 test('360 balances signed turns including wraps and home return without long runs', async () => {
   const b = await fixture();
-  for (const count of [2, 5, 8, 12, 16]) {
-    const sections = Array.from({ length: count }, (_, i) => moment(15 + i * 15, count === 12 ? .9 : [.2, .5, .9][i % 3]));
+  // 242c9: all six uniform sweeps finish 11:9 or 9:11 after turning home.
+  const varied = [.2, .2, .2, .5, .5, .5, .5, .9, .9, .9, .2, .5, .2, .2, .5, .9, .5, .2, .5, .2, .2];
+  for (const count of [2, 5, 8, 12, 16, varied.length]) {
+    const sections = count === varied.length ? varied.map((energy, i) => moment(15 + i * 11, energy))
+      : Array.from({ length: count }, (_, i) => moment(15 + i * 15, count === 12 ? .9 : [.2, .5, .9][i % 3]));
     const out = await run(b, { sections, drops: [] }, { selection: selection('360') });
     validate(b, out);
     let previous = 0, balance = 0, runLength = 0, lastSign = 0;
