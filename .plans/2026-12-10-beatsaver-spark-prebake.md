@@ -32,7 +32,9 @@
 
 **1:20 PM ET — RC Normal passed 4/4.** The original workout continued through the session interruption. `rc014-d02/journey-kMJdFc` recorded a completed run and Indie Energy Results showed 4 of 4. Easy and Normal now cover 8/21,960 song checks on `BWZTcaEM`.
 
-**Next check (4a82):** Collect Hard (`rc014-d03`, started 1:20 PM ET), then verify Expert and ExpertPlus on the same candidate. Stay on cores 0–3 alongside accessibility QA. Use D only, CPU and GET only, guest Flow with turns and knees off. Protect Latest processes and locks. Keep Pro with 467. No Latest or physical headset credit. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
+**1:41 PM ET — Hard passed 4/4.** `rc014-d03/journey-ZdZDbZ` reached Indie Energy Results. Reported 12/21,960 checks to 467. Yielded D cores 0–3 for the RC performance window (`jwr2w`).
+
+**Next check (4a82):** After 467 returns the window, confirm the claim and script before starting Expert (`rc014-d04`, index 18), then ExpertPlus on the same candidate. Stay on cores 0–3 alongside accessibility QA. Use D only, CPU and GET only, guest Flow with turns and knees off. Protect Latest processes and locks. Keep Pro with 467. No Latest or physical headset credit. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
 
 **10:45 AM ET — Hard and Expert completed all four songs on `CFIYiOPX`.** UI `SjnS_d6v` opened Indie Energy (16 minutes). The game changed to `DvUJ7tS4` during playback. The completed workouts remain on `CFIYiOPX`.
 
