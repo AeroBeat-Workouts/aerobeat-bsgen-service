@@ -1,5 +1,11 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 2:15 AM ET
+
+- **azxvz / d9kbq / 4t2d9:** Spark CPU prepared 1,114 replacements from the same 214 cached bases. All changed bytes while preserving the old keys and profiles. All 5,570 difficulty packages passed producer checks. The 686 turning routes returned home. Of 428 full-circle routes, 417 split evenly and 11 differed by one, with no run above three. The replacements include 1,325 alternating stance cues.
+- Fresh QA child `824aeb66-fa0b-4fba-9150-dddce223f02f` (verified running, then complete) inspected the first 70 songs. All 462 cues stayed within Boxing without overlap against 564 turns or 189 Mixed switches. All 70 Boxing Off plans kept constant Boxing. No change requested. 4a82 accepted the first 103 replacements offline. Next: collect the remaining 1,011 consumer checks.
+- Combined with the gaps and Daily set, 400 distinct songs have all seven targeted knees-off selections: 2,416 replacements and 384 missing selections. Verified 2,800 unique keys, 897,009,444 compressed bytes, using only the corrected 242c9 set. Separate holiday and V5 holds unchanged. No live access. Backend2 `session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb` rows `daily-jan-off`, `daily-replay-off`, `missing-off-remaining`, `backlog-replacements`, `live-regeneration`.
+
 ## December 15 — Backend2, 1:55 AM ET
 
 - **d9kbq / 4t2d9:** 4a82’s clean a937b99 consumer passed the last 60 January songs including corrected 242c9 and 34 previous Daily replay songs (Dec 6–14, excluding legacy 66e6 and separate 7a64). The replay batch added 238 changed selections, 720 cues and 170 routes home. All 186 songs now pass offline: 1,302 selections, 6,510 difficulty packages, matching base hashes and audio manifests. No installed claim. Wait for compatible Live and clearance.
