@@ -4,6 +4,8 @@
 
 ## December 15 — Guest playback on Latest
 
+**4:57 AM ET — All five guest difficulties passed for December 15.** ExpertPlus and December 12 Normal finished on `IXqi6qLL` without skips. The ordinary ledger finished at 4:38 AM ET. Its original `32B4B` matches the normalized `32b4b` assignment by chart key and package digest. Backend2 has the pair. Target `1.2.8` now has 9,662 analyzed bases pending plus 62 unresolved. The prior 562 count was for a different target. No restart or B access. Next: verify priority order and both Latest surfaces after refresh; these runs began before it completed.
+
 **4:36 AM ET — December 15 Hard and Expert passed on `IXqi6qLL`.** A and D each completed four songs through Results. December 15 ExpertPlus and December 12 Normal are running. Verified the public playlist validation section from docs `8eca576`: it distinguishes the requirement from installed enforcement and keeps held combinations in the total.
 
 **4:09 AM ET — December 15 Easy and Normal passed on `IXqi6qLL`.** A and D finished all four songs through Results with turns and knees off. Next: Hard and Expert. The ordinary 4:00 AM ET refresh is running; wait for publication before checking identity. Chip filed the skill proposal as `dshoa-t9v2x`; the docs gardener has the source references for the next pass.
