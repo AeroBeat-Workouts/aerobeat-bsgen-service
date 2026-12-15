@@ -8,7 +8,9 @@
 
 **11:29 AM ET — A25 finished all four songs and reached Results on `f1H1YA5M`.** Spark A is now exclusive to 467. Latest moved to game `IvvjT48q` and UI `B5q8lTqg`. The four ExpertPlus passes stay on the previous game. Neither new build has playback credit.
 
-**Next check (4a82):** When the occupied browsers are free, check Home and Preview on Pico and guest Easy on shared D only (CPU, GET only, Flow, turns and knees off). Recheck claims and versions first. Moving Latest tests are regressions only. Requested the fixed build and start signal from 467 for the cumulative sweep. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain unverified.
+**11:36 AM ET — Guest Home and Preview confirmed on `B5q8lTqg`.** Daily returned 200. Selecting the Bon Jovi cover opened Indie Energy (16 minutes) with Flow selected. This is not playback. The 49 previous successful guest workouts matched the scheduled song order for Dec 12, 14 or 15, but the song events do not establish when those playlists were published.
+
+**Next check (4a82):** Recheck the claim and versions, then run guest Easy when the shared D browser is free (CPU, GET only, Flow, turns and knees off). Moving Latest tests are regressions only. Requested the fixed build and start signal from 467 for the cumulative sweep. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain unverified.
 
 **10:45 AM ET — Hard and Expert completed all four songs on `CFIYiOPX`.** UI `SjnS_d6v` opened Indie Energy (16 minutes). The game changed to `DvUJ7tS4` during playback. The completed workouts remain on `CFIYiOPX`.
 
