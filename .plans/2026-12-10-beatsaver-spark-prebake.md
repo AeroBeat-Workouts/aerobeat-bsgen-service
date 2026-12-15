@@ -4,6 +4,8 @@
 
 ## December 15 — Guest playback on Latest
 
+**4:36 AM ET — December 15 Hard and Expert passed on `IXqi6qLL`.** A and D each completed four songs through Results. December 15 ExpertPlus and December 12 Normal are running. Verified the public playlist validation section from docs `8eca576`: it distinguishes the requirement from installed enforcement and keeps held combinations in the total.
+
 **4:09 AM ET — December 15 Easy and Normal passed on `IXqi6qLL`.** A and D finished all four songs through Results with turns and knees off. Next: Hard and Expert. The ordinary 4:00 AM ET refresh is running; wait for publication before checking identity. Chip filed the skill proposal as `dshoa-t9v2x`; the docs gardener has the source references for the next pass.
 
 **3:41 AM ET — Both retests passed on `IXqi6qLL`.** Assembly `68a1a4a6` with audio `6b1c170c` caps native music position at decoded duration before the scoring tail. Verified the clamp in the served script. D repeated December 14 ExpertPlus with four native ends including `121f`, no retry or skip and full Results. A used the runner’s Next control and December 12 thumbnail to play Easy through Results. The hero stays on today by design. Next: continue guest replays; keep Pro serialized through 467 and knees on hold.
