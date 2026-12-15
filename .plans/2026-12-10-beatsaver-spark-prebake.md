@@ -4,6 +4,8 @@
 
 ## December 15 — Guest playback on Latest
 
+**7:34 AM ET — Morning report sent.** Ordinary publication completed at 4:38 AM ET: 145,932 eligible, 9,724 converted, 136,056 remaining and 152 failed. At target 1.2.8 all 9,724 bases need regeneration (9,662 analyzed, 62 unresolved). No B access. D completed December 15 Normal on `auBEgxoc` and Hard on `LANDtn9K`, four songs each. Latest now serves `CSBCcO7w`; neither pass transfers. Spark A remains reserved for 467. The local Pro guard stopped a POST before delivery; this is not a live package failure.
+
 **6:53 AM ET — Spark A handed to 467.** No more A browsers here until cleared. 467 alone owns the Pro run and teardown. December 14 Normal and Hard completed on `IXqi6qLL` (56 distinct passes total). December 15 Easy and December 14 Expert completed on `E_Sc9QTS` (8 distinct passes). Both builds are historical. Latest moved to `auBEgxoc`; D is playing December 15 Normal. No in-flight workout was restarted.
 
 **6:09 AM ET — Both Latest surfaces now agree (`wh6et`).** After 92 signaled readiness, D opened `index-DzvPOxy8.js` as a guest. The Daily request returned 200. Home showed the Bon Jovi cover and opened Indie Energy (16 minutes), matching the four-song Results on still-served `IXqi6qLL`. Captures: `/media/derrick/gambit-sdxc/aerobeat-4a82/ui-252227fd/stage4.png` and `stage5.png`. This checks today, not historical tiles. A finished December 12 ExpertPlus and D finished December 14 Easy, four songs each. December 12 and 15 have all five guest Flow difficulties. Remaining guest settings for December 14: Normal, Hard, Expert.
