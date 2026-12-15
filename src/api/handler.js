@@ -120,12 +120,17 @@ function normalizeMapId(r) {
   if (r.provider === "youtube") { const m = id.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/) ?? id.match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : id; }
   return id;
 }
+  // Seeded workouts belong in discovery, not paid, operator or community totals.
+  async function realActivity(/** @type {number} */ days) {
+    const events = await activity.since(new Date(Date.now() - days * 86_400_000).toISOString());
+    return events.filter((/** @type {any} */ e) => !String(e.testAccount ?? '').startsWith('AB-Test-Discovery-'));
+  }
   /** Popularity over 30 days, rebuilt at most once a day (cheap at current scale). */
   async function popularRows() {
     if (!activity) return [];
     const cur = await activity.getPopularity("30d");
     if (cur && Date.now() - Date.parse(cur.at) < 86_400_000) return cur.rows;
-    const rows = popularity(await activity.since(new Date(Date.now() - 30 * 86_400_000).toISOString()));
+    const rows = popularity(await realActivity(30));
     await activity.putPopularity("30d", rows);
     return rows;
   }
@@ -330,7 +335,7 @@ function normalizeMapId(r) {
           }
         }
         if (parts[2] === "stats" && activity && request.method === "GET") {
-          const ev = await activity.since(new Date(Date.now() - 30 * 86_400_000).toISOString());
+          const ev = await realActivity(30);
           const by = (/** @type {string} */ k) => Object.entries(ev.reduce((/** @type {Record<string, number>} */ m, /** @type {any} */ e) => { if (e[k]) m[e[k]] = (m[e[k]] ?? 0) + 1; return m; }, {}));
           return { status: 200, body: { window: "30d", events: ev.length, athletes: new Set(ev.map((/** @type {any} */ e) => e.athleteId)).size, byKind: Object.fromEntries(by("kind")), byMode: Object.fromEntries(by("mode")), byInput: Object.fromEntries(by("input")), top: (await popularRows()).slice(0, 10) } };
         }
@@ -642,7 +647,7 @@ function normalizeMapId(r) {
         const key = `community${days}d`;
         let cur = await activity.getPopularity(key);
         if (!cur || Date.now() - Date.parse(cur.at) > 3_600_000) {
-          const rows = communityTotals(await activity.since(new Date(Date.now() - days * 86_400_000).toISOString()));
+          const rows = communityTotals(await realActivity(days));
           await activity.putPopularity(key, /** @type {any} */ (rows)); cur = { at: new Date().toISOString(), rows };
         }
         const t = /** @type {any} */ (cur.rows);
@@ -987,6 +992,25 @@ function normalizeMapId(r) {
           const removed = playlists.removedReleased ? await Promise.all((await playlists.removedReleased()).map(withReplacement)) : [];
           const rows = [...(await playlists.archive()), ...removed].sort((a, b) => String(b.date).localeCompare(String(a.date)));
           return { status: 200, body: { playlists: rows.map(publicPlaylist) } };
+        }
+        if (parts[0] === "v1" && parts[2] === "popular" && parts.length === 3 && activity) {
+          const events = await activity.since(new Date(Date.now() - 30 * 86_400_000).toISOString());
+          const counts = new Map(), seen = new Set();
+          for (const e of events) {
+            // Older playlist finishes lack context and a retry ID. Marked discovery athletes count here.
+            if (e.kind !== "playlist_play" || e.completed !== true || e.partial === true || !e.playlist) continue;
+            if (e.context !== undefined && e.context !== "workout") continue;
+            if (e.completionId) {
+              const key = JSON.stringify([e.athleteId, e.completionId]);
+              if (seen.has(key)) continue;
+              seen.add(key);
+            }
+            counts.set(e.playlist, (counts.get(e.playlist) ?? 0) + 1);
+          }
+          // archive() contains only released playlists, newest first; stable sort retains ties.
+          const rows = await playlists.archive();
+          rows.sort((/** @type {any} */ a, /** @type {any} */ b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0));
+          return { status: 200, body: { window: "30d", playlists: rows.map(publicPlaylist) } };
         }
         const p = await playlists.get(parts[2]);
         if (p?.status === "removed" && /** @type {any} */ (p).removed?.previousStatus === "scheduled" && p.date && p.date <= await playlists.today()) {
