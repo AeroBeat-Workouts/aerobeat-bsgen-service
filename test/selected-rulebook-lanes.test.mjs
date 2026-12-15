@@ -65,6 +65,24 @@ test('route error distinguishes a blocked pair from missing candidates', async (
   await assert.rejects(run(await fixture(), { sections: [moment(20), moment(40)], drops: [] },
     { blockedWindows: [{ startMs: 39000, endMs: 41000 }] }), /candidates=2 accepted=1/);
 });
+test('sparse sections use only safe local RMS peaks; flat bins cannot force a route', async () => {
+  const b = await fixture(), analysis = b.audioManifest.musicalAnalysis;
+  const moments = { sections: [moment(2.5), moment(265)], drops: [moment(2.5, .9, 'drop')] };
+  analysis.energy.bins = [.1, .5, .2, .99, .2, .8, .1].map((rmsRelative, i) => ({
+    start: { sourceSeconds: 9.4 + i * 10 }, end: { sourceSeconds: 19.4 + i * 10 }, rmsRelative,
+  }));
+  const blockedWindows = [{ startMs: 43000, endMs: 44000 }];
+  const out = await run(b, moments, { blockedWindows });
+  validate(b, out);
+  assert.deepEqual(out.plan.transitions.map(c => [c.cutTimeMs, c.sourceCandidateKind, c.state.headingDegrees]),
+    [[25000, 'authored', 60], [65000, 'authored', 0]]);
+  assert.ok(out.windows.every(w => !overlap(w, blockedWindows[0])));
+  const complete = { sections: [moment(90), moment(140)], drops: [] };
+  assert.deepEqual((await run(b, complete)).plan.transitions.map(c => c.cutTimeMs), [90000, 140000]);
+  for (const bin of analysis.energy.bins) bin.rmsRelative = .5;
+  await assert.rejects(run(b, moments), /candidates=2 accepted=0/);
+});
+
 function angles(plan) {
   let previous = 0;
   return plan.transitions.map(cut => { const delta = (cut.state.headingDegrees - previous + 540) % 360 - 180; previous = cut.state.headingDegrees; return Math.abs(delta); });

@@ -11,6 +11,25 @@ const state = heading => ({ clockPosition: heading === 0 ? 12 : heading / 30, he
 // of mix compression. Final return steps are necessarily geometric, not energy.
 const jump = moment => moment.kind === 'drop' || moment.energy >= 0.75 ? 90 : moment.energy >= 0.4 ? 60 : 30;
 
+// A peak is an authored opportunity within a measured bin, not a new section.
+function energyPeaks(bundle, timing) {
+  const analysis = bundle.audioManifest.musicalAnalysis;
+  const bins = analysis.energy?.bins ?? [];
+  const seconds = point => point.chartSeconds ?? point.sourceSeconds + analysis.timing.audioLeadInSeconds;
+  const peaks = [];
+  for (let i = 1; i < bins.length - 1; i++) {
+    const { start, end, rmsRelative: energy } = bins[i];
+    if (!(energy > 0 && energy <= 1 && energy > bins[i - 1].rmsRelative && energy > bins[i + 1].rmsRelative)) continue;
+    const from = seconds(start) * 1000, to = seconds(end) * 1000;
+    if (!(Number.isFinite(from) && Number.isFinite(to) && from < to)) continue;
+    const grid = rulebookGridPoint(timing, (from + to) / 2);
+    if (grid.timeMs < from || grid.timeMs >= to) continue;
+    const id = `rms-peak-${i}`;
+    peaks.push({ ...grid, energy, id, sourceKind: 'authored', sourceId: id });
+  }
+  return peaks.sort((a, b) => b.energy - a.energy || a.timeMs - b.timeMs);
+}
+
 function modeAt(selection, mixedPlan, time) {
   let mode = selection.mode === 'mixed' ? 'flow' : selection.mode;
   for (const cut of mixedPlan?.transitions ?? []) if (cut.cutTimeMs <= time) mode = cut.state.mode; else break;
@@ -86,13 +105,23 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
   const dropHolds = moments.drops.map(drop => ({ startMs: drop.timeMs, endMs: drop.timeMs + 4000 }));
   candidates.sort((a, b) => a.timeMs - b.timeMs || Number(b.kind === 'drop') - Number(a.kind === 'drop') || a.id.localeCompare(b.id));
   const accepted = [];
-  for (const moment of candidates) {
-    if (moment.timeMs > lastCut || accepted.some(item => item.moment.timeMs === moment.timeMs)) continue;
+  function consider(moment) {
+    if (moment.timeMs > lastCut || accepted.some(item => item.moment.timeMs === moment.timeMs)) return;
     const prepared = prepare(moment, 'right', accepted.length);
-    if (!prepared || dropHolds.some(span => overlaps(span, prepared.window))) continue;
-    const previous = accepted.at(-1);
-    if (previous && (overlaps(previous.prepared.window, prepared.window) || moment.timeMs - previous.moment.timeMs < configuration.policy.minimumSpacingMs)) continue;
+    if (!prepared || dropHolds.some(span => overlaps(span, prepared.window))) return;
+    if (accepted.some(item => overlaps(item.prepared.window, prepared.window) ||
+      Math.abs(moment.timeMs - item.moment.timeMs) < configuration.policy.minimumSpacingMs)) return;
     accepted.push({ moment, prepared });
+  }
+  candidates.forEach(consider);
+  // Keep complete routes intact. Fill only missing opportunities, strongest first.
+  if (accepted.length < 2) {
+    for (const peak of energyPeaks(bundle, timing)) {
+      candidates.push(peak);
+      consider(peak);
+      if (accepted.length === 2) break;
+    }
+    accepted.sort((a, b) => a.moment.timeMs - b.moment.timeMs);
   }
   if (accepted.length < 2) {
     // Only chronological impossibility is unavailable. Dense source activity is
