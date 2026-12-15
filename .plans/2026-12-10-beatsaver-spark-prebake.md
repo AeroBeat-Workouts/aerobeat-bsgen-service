@@ -24,7 +24,9 @@
 
 **12:00 PM ET — Pico now admits only B for catalog work.** Installed at 11:52 AM ET. All four scheduling tests passed. The ordinary timer exited 0 at 11:59 AM ET. The installed checker accepted shared B and rejected A, C and D against the live registry. Backend2 has the pins. Await ordinary worker evidence; no new leases or retries.
 
-**Next check (4a82):** Collect D27 guest Easy on `B4aTJJxq` (CPU, GET only, Flow, turns and knees off). Shared D is approved alongside protected Latest tests. Do not touch their processes or locks. UI `DEfr6vF2` returned Daily 200 and opened Indie Energy from the Bon Jovi cover. Recheck both versions before crediting playback. Moving Latest tests are regressions only. Requested the fixed build and start signal from 467 for the cumulative sweep. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain unverified.
+**12:12 PM ET — D27 guest Easy finished 4/4 on `B4aTJJxq`.** Indie Energy reached Results (`guest-d27/journey-UeWjJ7`). Both Latest versions still matched. These four emulator checks count only for this game build. Backend2 observed four sleeping workers and no ready jobs at 12:11 PM ET. No catch-up throughput confirmed.
+
+**Next check (4a82):** Reconfirm claim and builds for guest Normal (CPU, GET only, Flow, turns and knees off). Shared D is approved alongside protected Latest tests. Do not touch their processes or locks. UI `DEfr6vF2` returned Daily 200 and opened Indie Energy from the Bon Jovi cover. Recheck both versions before crediting playback. Moving Latest tests are regressions only. Requested the fixed build and start signal from 467 for the cumulative sweep. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain unverified.
 
 **10:45 AM ET — Hard and Expert completed all four songs on `CFIYiOPX`.** UI `SjnS_d6v` opened Indie Energy (16 minutes). The game changed to `DvUJ7tS4` during playback. The completed workouts remain on `CFIYiOPX`.
 
