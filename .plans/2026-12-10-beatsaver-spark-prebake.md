@@ -4,6 +4,8 @@
 
 ## December 15 — Guest playback on Latest
 
+**8:01 AM ET — December 15 Expert finished all four songs.** Spark D reached Results on `CSBCcO7w` without a skip. The new UI `Cjv_wqGd` returned Daily 200 and opened Indie Energy (16 minutes) from the Bon Jovi cover. Captures under `/media/derrick/gambit-sdxc/aerobeat-4a82/`: `ui-Cjv_wqGd/ui-post15/stage4.png`, `stage5.png` and `guest-d19/journey-U52yc8/results.png`. Latest game moved to `BXJ0t9Pb`; D started ExpertPlus there. The previous result stays on its own build. The Pro owner reported teardown after a stop between songs, not a completed workout.
+
 **7:34 AM ET — Morning report sent.** Ordinary publication completed at 4:38 AM ET: 145,932 eligible, 9,724 converted, 136,056 remaining and 152 failed. At target 1.2.8 all 9,724 bases need regeneration (9,662 analyzed, 62 unresolved). No B access. D completed December 15 Normal on `auBEgxoc` and Hard on `LANDtn9K`, four songs each. Latest now serves `CSBCcO7w`; neither pass transfers. Spark A remains reserved for 467. The local Pro guard stopped a POST before delivery; this is not a live package failure.
 
 **6:53 AM ET — Spark A handed to 467.** No more A browsers here until cleared. 467 alone owns the Pro run and teardown. December 14 Normal and Hard completed on `IXqi6qLL` (56 distinct passes total). December 15 Easy and December 14 Expert completed on `E_Sc9QTS` (8 distinct passes). Both builds are historical. Latest moved to `auBEgxoc`; D is playing December 15 Normal. No in-flight workout was restarted.
