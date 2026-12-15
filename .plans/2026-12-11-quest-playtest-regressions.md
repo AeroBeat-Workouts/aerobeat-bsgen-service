@@ -1,5 +1,11 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 14 — Backend2, 10:24 PM ET
+
+- **4t2d9 / d9kbq:** Spark B CPU offline 7a64, service ea22bd1 and authoring 23ec274c. All 18 packets and 90 difficulty packages validated. Independent review of the nine knees-off packets confirmed Flow, Boxing and Mixed 360 now turn right/left 6/6, 5/5 and 4/4. Longest run three. All finish facing forward. Retained cuts keep their timing. Boxing reaches home at beat 255, so the redundant turn at 275.5 drops out and the final stance moves from 295 to 275.5.
+- All 16 knees-off stance cues alternate at one second each, only in Boxing. Boxing Off has six with no lane plan. C19 has the new packets for game checks. No live clearance or replacements yet. Knees on remains held.
+- **azxvz:** All 19 holiday raw generation manifests match the stored map and archive digest. None contains analysis. Next verify original BeatSaver archive and audio bytes before offline analysis. Apply the recorded lead once.
+
 ## December 14 — Backend2, 10:17 PM ET
 
 - **d9kbq / 4t2d9:** Derrick added Boxing Off. Version 1.2.8 emits a constant Boxing timeline with phrase cues and no heading plan for that knees-off selector. Adds 9,395 existing selectors by the morning ledger plus known releases: 9,396 present less three in held maps plus 7a64 and c2ef. No fresh scan. C19 owns native stream selection. No publication until compatible game confirmation.
