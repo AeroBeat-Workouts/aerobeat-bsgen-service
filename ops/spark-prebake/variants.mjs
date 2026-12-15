@@ -1,5 +1,6 @@
 // Installed beside idle.py on Spark. The writer is isolated from base generation.
 import { readFileSync } from 'node:fs';
+import { pinnedCatalog } from './pinned-catalog.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
@@ -17,18 +18,8 @@ export function idle() {
 }
 
 export async function bake({ mapId, chartKey, packageSha256 }, { selection, chartKey: expected }) {
-  const check = async () => {
-    if (await takedowns.get('beatsaver', mapId)) throw Error(`Takedown ${mapId}`);
-  };
-  await check();
-  return bakeStoredVariant({ converter, chartKey, packageSha256, selection, blobs, catalog: {
-    getChart: key => catalog.getChart(key),
-    async putChart(record) {
-      if (record.mapId !== mapId || (expected && record.chartKey !== expected)) throw Error('Unexpected output key');
-      await check();
-      await catalog.putChart(record);
-    },
-  } });
+  return bakeStoredVariant({ converter, chartKey, packageSha256, selection, blobs,
+    catalog: await pinnedCatalog(catalog, takedowns, mapId, expected) });
 }
 
 if (process.argv[2] === '--daily') {

@@ -1,5 +1,10 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 5:11 AM ET
+
+- **dkhh6 — source only, not deployed.** Coordinator approved branch `review/dkhh6-base-spelling`. Catch-up rejected a song solely because its ID used capital letters. The writer now compares IDs without regard to case at lookup and requires the exact original spelling on output. If deployment is approved, package `ops/spark-prebake/pinned-catalog.mjs` alongside `variants.mjs`. No change to the running producer or worker. Keep `32B4B` held pending Derrick’s decision; no retry, live access or installation.
+- Node 22.22.3: syntax check and 28/28 Spark pre-bake and selected lane tests passed. The real stored writer with in-memory stores and an unrelated cached fixture (`49f2` with synthetic `49F2` metadata) preserved the spelling, parent key and digest and checked takedowns twice. Wrong key, wrong digest and corrupt bytes failed before writes. Independent QA `9d0ef079-e052-41f7-a18e-a0a953994297` (verified running, then complete) traced the callers and writer and passed all three focused tests. No actionable finding. This does not prove recovery of the held song.
+
 ## December 15 — Backend2, 5:02 AM ET
 
 - **dkhh6 — cause confirmed, song still held.** The ordinary 4:38 AM ET refresh captured `32B4B`. Its chart key `1b9c493ddcf34f05975b0d4fd05aba36a5590abc2a262bfac9ad5a5cf760f39d` and package digest `0257ce233f1750b09374c35a922d5185ee836711a84510e20838c170d6ab5f6a` match the normalized `32b4b` entry and Spark C assignment. Earlier records lacked the original spelling. 4a82 can remove the temporary diagnostic.
