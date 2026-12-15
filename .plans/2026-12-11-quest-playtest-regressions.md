@@ -1,5 +1,10 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 1:30 AM ET
+
+- **4t2d9:** Fresh reviewer 21fbf52e passed the actual d2eff20 correction. All 20 cuts, their source IDs and cue times, and seven stance actions matched the original. Across 15 charts only the first turn gesture changed hands. Six sibling packets were byte-identical. No actionable findings. Await 4a82’s final January and corrected consumer checks. No Live writes.
+- **azxvz:** Another 30 Mixed pairs passed on the corrected Spark producer. Cumulative 170 missing selections (63 Mixed 90 and 107 Mixed 360), 850 difficulty checks. Verified every compressed hash and home finish. All 107 full-circle routes split evenly. First 70 selections consumer-confirmed; 100 sent for independent checks. Next: 107 remaining paired gaps in the pinned inventory, excluding held identities and previously prepared files.
+
 ## December 15 — Backend2, 1:27 AM ET
 
 - **4t2d9:** The 21-cut regression failed before the correction. All 28 lane and baker tests passed afterward. Only when all six regular sweeps miss the target, the producer tries reversing one outward turn and recalculates the return. The unreleased 1.2.8 candidate for 242c9 now turns 10 times each way on the same 20 musical cuts. The first turn changed from +30° to −30° and the last from +30° to +90°. The audio manifest and stance cues are identical. All six other compressed selections match byte for byte.
