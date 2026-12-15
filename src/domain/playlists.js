@@ -227,12 +227,15 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
       return updated;
     },
 
-    /** Update only themeNotes (any status; it never changes what athletes play). @param {string} id @param {any} tn @param {string} by */
+    /** Update theme notes or assign a theme ID independently (any status). @param {string} id @param {any} tn @param {string} by */
     async setThemeNotes(id, tn, by) {
       const p = await store.get(id);
       if (!p) throw Object.assign(new Error("no such playlist"), { code: "provider_not_found" });
       if (tn?.themeId !== undefined) { if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(tn.themeId))) throw Object.assign(new Error("themeId must be kebab-case"), { code: "invalid_request" }); /** @type {any} */ (p).themeId = tn.themeId; }
-      /** @type {any} */ (p).themeNotes = { text: String(tn?.text ?? "").slice(0, 2000), tags: Array.isArray(tn?.tags) ? tn.tags.map((/** @type {any} */ t) => String(t).trim().toLowerCase().slice(0, 40)).filter(Boolean).slice(0, 20) : [] };
+      const themeOnly = tn?.themeId !== undefined && Object.keys(tn).length === 1;
+      if (!themeOnly) {
+        /** @type {any} */ (p).themeNotes = { text: String(tn?.text ?? "").slice(0, 2000), tags: Array.isArray(tn?.tags) ? tn.tags.map((/** @type {any} */ t) => String(t).trim().toLowerCase().slice(0, 40)).filter(Boolean).slice(0, 20) : [] };
+      }
       p.log.push({ at: new Date(now()).toISOString(), by, from: p.status, to: p.status, reason: "theme notes updated" });
       await store.put(p);
       return p;

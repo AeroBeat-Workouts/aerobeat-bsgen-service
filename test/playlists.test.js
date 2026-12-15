@@ -439,6 +439,27 @@ test("themeNotes: saved with a draft, editable any time, admin-only", async () =
   assert.equal((await h.call("PUT", "/v1/admin/playlists/tn/theme-notes", "t-paid", { text: "x" })).status, 403);
 });
 
+test("themeId-only PUT preserves scheduled playlists with and without notes", async () => {
+  const h = await harness();
+  for (const id of ["noted", "bare"]) {
+    await h.make(id, id === "noted" ? "2026-12-20" : "2026-12-21", ["second", "first"], "scheduled");
+    const path = `/v1/admin/playlists/${id}/theme-notes`;
+    if (id === "noted") {
+      assert.equal((await h.call("PUT", path, "t-admin", { themeId: "winter", text: "Keep this", tags: [" Snow "] })).status, 200);
+    }
+    const before = await h.playlists.get(id);
+    if (id === "noted") assert.deepEqual(before.themeNotes, { text: "Keep this", tags: ["snow"] });
+    else assert.equal(Object.hasOwn(before, "themeNotes"), false);
+    assert.equal((await h.call("PUT", path, "t-admin", { themeId: "Invalid ID" })).status, 400);
+    assert.deepEqual(await h.playlists.get(id), before);
+    const response = await h.call("PUT", path, "t-admin", { themeId: "night-sky" });
+    assert.equal(response.status, 200);
+    const after = await h.playlists.get(id);
+    assert.deepEqual(after, { ...before, themeId: "night-sky", log: [...before.log, after.log.at(-1)] });
+    assert.deepEqual(response.body, after);
+  }
+});
+
 test("themeId: kebab-case, kept on draft, returned to athletes", async () => {
   const h = await harness();
   assert.equal((await h.call("POST", "/v1/admin/playlists", "t-admin", { id: "ti", title: "T", themeId: "Winter Holidays", songs: [{ provider: "beatsaver", mapId: "a" }] })).status, 400);
