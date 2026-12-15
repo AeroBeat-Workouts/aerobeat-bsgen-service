@@ -1,5 +1,11 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 12:58 AM ET
+
+- **d9kbq / 4t2d9: hold all publication.** C19 and 467 confirmed the compatible consumer on Latest (5a9001ad, SDK 4489ba28), not Live. Both lanes use the same catalog keys. At 12:42 AM ET the Coordinator confirmed that only live pointer swaps count toward the 40/day cap. Keep serving the existing files until Live clearance. Holiday identities and knees-on remain separate holds.
+- December 15–20: Spark B CPU prepared seven changed knees-off selections per song across 24 songs. All 168 kept their keys and changed their hashes. All 840 difficulty checks passed producer-side. All 120 turning routes ended at home. Of 72 full-circle routes, 56 split evenly and 16 differed by one, with no run over three. All 537 stance cues alternated within Boxing. Await 4a82’s independent consumer check. This is not gameplay evidence.
+- December 26, 28 and 30: 12 more songs, 84 changed selections and 420 producer difficulty checks passed. All 60 turning routes ended at home. Of 36 full-circle routes, 30 split evenly and six differed by one, with no run over three. All 249 cues alternated within Boxing. Sent to 4a82. Next ordinary dates: January 2 onward, skipping holiday dates and dates with held identities. Pico scratch: `/tmp/silver-R04r/daily128`. Do not replay completed bakes.
+
 ## December 15 — Backend2, 12:02 AM ET
 
 - **azxvz:** Spark B CPU baked the 39 missing knees-off selectors listed below from 26 verified bases. Producer checks passed for 195 difficulties. All 13 Mixed 90 and 26 Mixed 360 routes returned home. Every 360 route balanced left and right with no run over three. All 16 stance cues stayed within Boxing. At 12:07 AM ET, 4a82 confirmed all 39 selections and 195 difficulties passed clean a937b99 checks for base hashes, selection bindings and audio identities. This includes local validation only for 4a166, without retrying DNS. Cumulative 70 missing selections and 350 difficulties passed offline. No gameplay, publication or replacement. Next cohort: 157 remaining paired gaps in the snapshot.
