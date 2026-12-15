@@ -4,6 +4,8 @@
 
 ## December 14 — Prevent skipped Playlist of the Day songs
 
+**9:33 PM ET — Hold December 17–18.** `m9mw3`: the real package check caught a consumer mismatch. Authoring `54e0e17` rejected every knees-on selector on December 17 (36/36); paired `23ec274` accepts schema 5. The deployed script `integration-bATylsIt.js` explicitly permits only 2, 3 and 4 for knee strikes. Backend2 and the game owner have the finding. Do not use paired checks as publication clearance. Plain Flow and Boxing omit annotations with turns and knees off; the checker now follows that contract. `rdwmv`: Spark C reached actual Latest game setup, not Home. The deployed runtime reports `f21401c7+`, not the earlier assembly pin. Next: native onboarding and calibration; zero full workouts credited.
+
 Coordinator approved the coverage table and publication check at 8:58 PM ET. No song may fail to load or be skipped in any mode, difficulty or variant. Owner: 4a82, tracker rows `potd-coverage`, `potd-gate`, `potd-hardware`.
 
 1. `t9l3m` — Build a compact JSON table in `ops/potd` with playlist, date, slot, map, mode, difficulty, turn, knees, build, device, outcome, time and evidence. Count only evidenced current passes over all required cells. Coder 79edd764-32e9-4e9e-a833-ce13f9adaceb verified running on this task.
