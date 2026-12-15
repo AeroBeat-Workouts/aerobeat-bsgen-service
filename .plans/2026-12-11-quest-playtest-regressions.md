@@ -1,5 +1,10 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 2:40 AM ET
+
+- **Offline QA complete (azxvz / d9kbq / 4t2d9).** 4a82’s clean a937b99 consumer passed the final 1,011 replacements on 194 songs. Including the pilot, all 1,114 replacements matched the previous knees-off selections except intentionally skipped Flow Off and Flow 90. Base hashes and audio manifests matched. Across the 400 songs below, all 2,800 selections and 14,000 difficulty packages passed offline. This does not verify gameplay or authorize publication.
+- **Next:** wait for compatible Live and Coordinator clearance. Keep serving old versions. After clearance, start with the nearest Daily, check each song and conditionally swap at most 40 pointers per day. The 19 holiday candidates remain separate. Another 21 songs on those held dates lack matching base bytes in the checked caches; do not fetch them under the current hold.
+
 ## December 15 — Backend2, 2:15 AM ET
 
 - **azxvz / d9kbq / 4t2d9:** Spark CPU prepared 1,114 replacements from the same 214 cached bases. All changed bytes while preserving the old keys and profiles. All 5,570 difficulty packages passed producer checks. The 686 turning routes returned home. Of 428 full-circle routes, 417 split evenly and 11 differed by one, with no run above three. The replacements include 1,325 alternating stance cues.
