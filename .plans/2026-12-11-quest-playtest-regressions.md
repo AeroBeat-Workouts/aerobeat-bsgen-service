@@ -1,5 +1,10 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 9:38 AM ET
+
+- **dkhh6 — one run finished. Do not repeat.** Isolated Spark B CPU job used installed `pinnedCatalog` and 1.2.5 writer against the exact stored `32B4B` base. Normal idle checks and both ID spellings’ takedown checks passed. All 18 local results retained the original spelling. Nine knees-off variants passed 45 package checks. Nine knees-on V5 outputs remain unpublished.
+- One transaction checked the base and inserted nine previously absent keys. Strong readback matched all nine and the unchanged base. All 3,067,600 bytes matched storage; one existing identical object reused, eight added. No pointer replacements, worker changes or retry. Evidence `/tmp/silver-R04r/dkhh6/{before.json,transaction.json,live.json,readback/}`. Independent readback QA `9a59c899-a671-4b1c-ac6b-8c640cb9e598` verified running. No gameplay claim.
+
 ## December 15 — Backend2, 9:29 AM ET
 
 - **dkhh6 installed, not yet exercised.** At 9:23 AM ET on Spark B installed `pinned-catalog.mjs` then `variants.mjs` from `cc3052d`. Parent digest matched before replacement, both installed hashes matched Git, mode 0600, Node 22 syntax checks passed. No worker control. The four pre-bake processes predate installation. At 9:33 AM ET the Coordinator confirmed one isolated CPU job on B for `32b4b` only. Use installed `cc3052d` adapter and normal `9101214` writer (1.2.5), gates and conditional publication retaining old versions. Stop on failure and report without retry. No worker restarts.
