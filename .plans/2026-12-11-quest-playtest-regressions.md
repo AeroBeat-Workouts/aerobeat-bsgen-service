@@ -2,7 +2,7 @@
 
 ## December 15 — Backend2, 12:02 AM ET
 
-- **azxvz:** Spark B CPU baked the 39 missing knees-off selectors listed below from 26 verified bases. Producer checks passed for 195 difficulties. All 13 Mixed 90 and 26 Mixed 360 routes returned home. Every 360 route balanced left and right with no run over three. All 16 stance cues stayed within Boxing. Sent to 4a82 for independent review. No publication or replacement. Next cohort: 157 remaining paired gaps in the snapshot.
+- **azxvz:** Spark B CPU baked the 39 missing knees-off selectors listed below from 26 verified bases. Producer checks passed for 195 difficulties. All 13 Mixed 90 and 26 Mixed 360 routes returned home. Every 360 route balanced left and right with no run over three. All 16 stance cues stayed within Boxing. At 12:07 AM ET, 4a82 confirmed all 39 selections and 195 difficulties passed clean a937b99 checks for base hashes, selection bindings and audio identities. This includes local validation only for 4a166, without retrying DNS. Cumulative 70 missing selections and 350 difficulties passed offline. No gameplay, publication or replacement. Next cohort: 157 remaining paired gaps in the snapshot.
 
 ## December 14 — Backend2, 11:37 PM ET
 
