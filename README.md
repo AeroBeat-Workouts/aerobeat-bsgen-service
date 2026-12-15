@@ -1,6 +1,8 @@
 # aerobeat-bsgen-service
 
-## Playlist descriptions
+## Playlist covers and descriptions
+
+Daily, archive, detail and Popular can include `cover`, an HTTPS image URL for the opening song from BeatSaver. Use the existing artwork fallback when absent. Removed cards omit the cover.
 
 Daily, archive, detail and Popular include `description` on public playlists with copy. It is plain text for Preview. Older entries may omit it. Removed cards never include it. Curators can supply one to three short sentences when saving a draft. Otherwise the draft uses the playlist title, song names and relative tempo. Private `themeNotes` are never used for copy.
 

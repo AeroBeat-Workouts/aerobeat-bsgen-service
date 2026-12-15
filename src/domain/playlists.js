@@ -22,7 +22,7 @@ export const STATUS_FLOW = Object.freeze({
 });
 
 /**
- * @typedef {{id: string, title: string, description?: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number}[],
+ * @typedef {{id: string, title: string, description?: string, cover?: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number}[],
  *   status: keyof typeof STATUS_FLOW, date?: string, celebration?: boolean, revises?: string, replacedBy?: string, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string, oldTitle?: string, newTitle?: string, oldCelebration?: boolean, newCelebration?: boolean, oldDate?: string, newDate?: string, oldRevises?: string | null, newRevises?: string, replacedBy?: string}[]}} Playlist
  * @typedef {{put: (p: Playlist) => Promise<void>, get: (id: string) => Promise<Playlist | null>, all: () => Promise<Playlist[]>,
  *   setDay: (date: string, id: string | null) => Promise<void>, getDay: (date: string) => Promise<string | null>,
