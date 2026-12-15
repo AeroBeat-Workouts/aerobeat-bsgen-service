@@ -4,6 +4,13 @@
 
 ## December 15 — Guest playback on Latest
 
+**2:54 AM ET — Hold December 14 ExpertPlus pending 467’s fix.** Continue other guest settings. December 14 Normal and Hard finished on `BNX9FVao`, Expert on `97wYC74m`. Offline `a937b99` accepted 1,114 more cached replacements (5,570 packages across 214 maps).
+
+- Problem: December 14 Flow ExpertPlus should reach Results after `121f`. Spark D guest IWER, turns and knees off, 1280×800, `97wYC74m` reached `paused_manual` instead. `playJourney:256` → `verifyFrame:188`: “Preparation failed or playback paused”.
+- Evidence: `guest-d6` completed the first three songs. XR stayed active, preparation showed no error. The game reported `audio_clock_rollback`. Last observed clock 228.000111 seconds, decoded audio plus lead 228.000792, scheduled duration 228.026838. No fourth end event.
+- Root cause unknown: a backward clock step near the audio boundary is more likely than preparation failure. A Expert completed with the same duration. The previous native-end fix addressed a stopped clock, not necessarily a rollback. No retry or timeout change.
+- Verification: 467 should compare successive native and scoring clock samples at the transition before choosing a correction. Retest the same setting after a fix; require all four end events and Results.
+
 **2:10 AM ET — All five guest Flow difficulties passed on `DbTABq5r`.** Expert on A and ExpertPlus on D reached Results without a skip. All 20 song plays remain attached to that build. Latest changed to `BNX9FVao` during testing, so the new build starts at 0/21,960. No restarts. Next: coordinate account access with 467 before locked settings. Offline checks passed for 384 Mixed selections across 214 songs, 420 January 17–31 selections including corrected `242c9`, and 238 December 6–14 selections excluding `66e6` and `7a64`. These are not gameplay or publication results. The six held songs remain excluded.
 
 **1:49 AM ET — Easy, Normal and Hard passed.** On `DbTABq5r`, all three guest Flow workouts reached Results with turns and knees off. A ran Easy and Hard; D ran Normal. The 12 completed song plays count toward 21,960 scheduled checks (0.05%). These are emulated VR runs, not headset results. Expert and ExpertPlus are running. The Coordinator clarified that `azxvz` permits only offline checks of Backend2's local candidates. No live song reads, writes or publication.
