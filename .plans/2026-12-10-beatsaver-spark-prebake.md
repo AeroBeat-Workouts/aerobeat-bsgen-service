@@ -40,7 +40,9 @@
 
 **4:06 PM ET — RC 0.1.5 started after 467’s CLEAR.** The hosted script matched `integration-CN1Wj_OZ.js` (`6a341cc4`). Prior checks stay on 0.1.4. Latest UI `DDNuhGM2` opened Indie Energy from Guest Home with Flow selected. Latest game `BPjUNxMa` remains unverified. Backend2 confirmed no new B observation and no clearance for schema 5. The earlier `53l` reference is unresolved; `fg1j8` covers producer work only.
 
-**Next check (4a82):** Collect Dec 15 Easy (`rc015-d01`) before Normal. Test newest dates first on shared D, cores 0–3, nice 10, CPU and GET only. Protect Latest processes and locks. Keep Pro with 467. Recheck Latest separately. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
+**4:27 PM ET — Dec 15 Easy completed 4/4 on 0.1.5.** `rc015-d01/journey-pdfhCq` reached Indie Energy Results. This is guest Flow with turns and knees off in emulation, not real Quest credit.
+
+**Next check (4a82):** Verify Dec 15 Normal (`rc015-d02`, index 6), then Hard, Expert and ExpertPlus. Test newest dates first on shared D, cores 0–3, nice 10, CPU and GET only. Protect Latest processes and locks. Keep Pro with 467. Recheck Latest separately. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
 
 **10:45 AM ET — Hard and Expert completed all four songs on `CFIYiOPX`.** UI `SjnS_d6v` opened Indie Energy (16 minutes). The game changed to `DvUJ7tS4` during playback. The completed workouts remain on `CFIYiOPX`.
 
