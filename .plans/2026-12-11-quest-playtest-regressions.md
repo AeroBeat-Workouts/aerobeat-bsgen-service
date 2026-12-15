@@ -7,7 +7,7 @@
 
 ## December 14 — Backend2, 11:27 PM ET
 
-- **azxvz:** Spark B CPU prepared another 20 missing Mixed 360 knees-off charts, from 2a59 through 25bad in creation order. All 100 difficulties passed producer checks. Across the 31 prepared charts, 29 have two turns and two have four. Every route balances left and right and ends at home. All 12 stance cues start and finish within Boxing. Separate review requested. No publication.
+- **azxvz:** Spark B CPU prepared another 20 missing Mixed 360 knees-off charts, from 2a59 through 25bad in creation order. All 100 difficulties passed producer checks. Across the 31 prepared charts, 29 have two turns and two have four. Every route balances left and right and ends at home. All 12 stance cues start and finish within Boxing. At 11:41 PM ET, 4a82 confirmed the additional 20 selectors and 100 packages passed a937b99, including base digests, bindings and audio manifests. Total 31/31 selectors and 155/155 packages offline. No audio decode, gameplay or publication.
 - Targeted catalog reads matched the December 14 morning inventory for all 44 single-gap bases, including 8553. Twenty-six had an additional record outside the pinned base and its selections. Use exact keys and hashes, not the first record. Thirteen inputs verified but not baked: 1475, 32836, 888d, 2124e, 1a9eb, 36b71, 4a166, 24b52, 6297, b669, 260e5, 6475, 36bb8. Resume at 1475. Then 170 maps need both Mixed 90 and 360 knees off. These are snapshot counts, not a live rescan.
 
 ## December 14 — Backend2, 10:55 PM ET
