@@ -1,0 +1,281 @@
+// Parent owns the isolated, service-worker-blocked context, real account,
+// onboarding, calibration and device tracking. Enter at wide Home or Preview.
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+
+const levels = ['Easy', 'Normal', 'Hard', 'Expert', 'ExpertPlus'];
+const lower = value => value?.toLowerCase();
+const level = cell => levels.indexOf(cell.difficulty) + 1;
+
+function validate(journey) {
+  assert(Array.isArray(journey) && journey.length === 4, 'Expected four slots');
+  const first = journey[0];
+  assert(first.playlistId && first.date && level(first) && ['Flow','Boxing','Mixed'].includes(first.mode)
+    && ['off','90','360'].includes(first.lane) && typeof first.knees === 'boolean', 'Invalid selection');
+  for (const [index, cell] of journey.entries()) {
+    assert(cell.slot === index + 1 && typeof cell.mapId === 'string' && cell.mapId.trim(), 'Invalid slot');
+    for (const key of ['playlistId','date','mode','difficulty','lane','knees','build']) assert.equal(cell[key], first[key], key);
+  }
+}
+
+// Same native projection and IWER controller ray as assembly e2e-integration.
+// No onSelect calls, menu navigation hooks or changes to game state.
+async function select(page, key) {
+  const target = await page.waitForFunction(key => {
+    const x = window.__integration, m = x.menu;
+    const parts = [...x.round5.kit.items].filter(p => p.alive && !p.removing).map(p => ({ ...p, key: p.key ?? p.name }));
+    const ready = p => p && !p.hidden && !p.disabled && !p.locked && p.show >= .99 && p.want === 1 && p.target?.live;
+    if (m.moving) return false;
+    let p = parts.find(p => p.key === key);
+    if (!ready(p) && p && key.startsWith('preview-mod-')) {
+      const up = p.scrollViewports?.some(v => p.y - p.h / 2 < v.y - .01);
+      p = parts.find(q => q.key === `preview-modifiers-${up ? 'up' : 'down'}`);
+    }
+    if (!ready(p)) return false;
+    if (m.xr.active) return { id: p.id, key: p.key, xr: true };
+    const canvas = m.app.graphicsDevice.canvas, b = canvas.getBoundingClientRect();
+    const pt = m.context.camera.camera.worldToScreen(p.root.getPosition());
+    const hit = m.hands.targetsOnScreen()[p.id];
+    if (!hit || pt.x < hit.left || pt.x > hit.right || pt.y < hit.top || pt.y > hit.bottom) return false;
+    return { key: p.key, x: b.left + pt.x * b.width / canvas.width, y: b.top + pt.y * b.height / canvas.height };
+  }, key, { timeout: 15000 });
+  const p = await target.jsonValue();
+  await target.dispose();
+  if (!p.xr) await page.mouse.click(p.x, p.y, { delay: 80 });
+  else {
+    const trigger = v => page.evaluate(v => { window.__xrDevice.controllers.right.updateButtonValue('trigger', v); }, v);
+    await trigger(0);
+    await page.evaluate(() => { window.__xrDevice.controllers.right.quaternion.set(0, 1, 0, 0); });
+    await page.waitForTimeout(300);
+    await page.evaluate(id => {
+      const x = window.__integration, d = window.__xrDevice, c = d.controllers.right, h = d.position;
+      const t = [...x.round5.kit.items].find(p => p.id === id).root.getPosition();
+      const r = x.menu.context.camera.parent.getPosition();
+      c.position.set(h.x + .18, h.y - .35, h.z - .25);
+      const dx = t.x - r.x - c.position.x, dy = t.y - r.y - c.position.y, dz = t.z - r.z - c.position.z;
+      const q = [dy, -dx, 0, Math.hypot(dx, dy, dz) - dz];
+      c.quaternion.set(...q.map(v => v / Math.hypot(...q)));
+    }, p.id);
+    await page.waitForFunction(id => window.__integration.menu.hands.targets.some(t => t.name === id && t.hovered), p.id, { timeout: 6000 });
+    await trigger(1);
+    try { await page.waitForTimeout(950); } finally { await trigger(0); }
+  }
+  await page.waitForTimeout(300);
+  return p.key;
+}
+
+export async function onboardIwer(page) {
+  await page.waitForFunction(() => window.__integration?.round5?.route === 'setup');
+  await select(page, 'setup-vr');
+  await page.waitForFunction(() => window.__integration.round5.route === 'setup-vr' && window.__integration.menu.xr.available);
+  if (!await page.evaluate(() => window.__integration.menu.xr.active)) await select(page, 'enter-vr');
+  await page.waitForFunction(() => window.__integration.menu.xr.active && window.__integration.menu.app.xr.session);
+  await page.evaluate(() => {
+    const d = window.__xrDevice;
+    d.position.set(0,1.6,0);
+    d.quaternion.set(0,0,0,1);
+    for (const [hand, x] of [['left',-.8],['right',.8]]) {
+      const c = d.controllers[hand];
+      c.position.set(x,1.4,-.05);
+      c.quaternion.set(0,0,0,1);
+      c.updateButtonValue('squeeze',1);
+    }
+  });
+  try {
+    await page.waitForFunction(() => {
+      const s = window.__integration.game.getBodyCalibrationSnapshot();
+      return s.source === 'xr' && s.status === 'measured' && s.fresh && s.tracking && !!s.calibrationId;
+    });
+  } finally {
+    await page.evaluate(() => { for (const hand of ['left','right']) window.__xrDevice.controllers[hand].updateButtonValue('squeeze',0); });
+  }
+  await page.waitForTimeout(1200);
+  if (await page.evaluate(() => window.__integration.round5.route === 'setup-vr')) await select(page, 'enter-vr');
+  await page.waitForFunction(() => window.__integration.round5.route === 'home');
+}
+
+async function configure(page, cell) {
+  const tile = await page.evaluate(id => {
+    const x = window.__integration;
+    if (x.state.run) throw Error('Workout already active');
+    if (x.round5.route === 'preview') return null;
+    const part = [...x.round5.kit.items].find(p => p.alive && !p.hidden && !p.removing && p.playlist?.id === id);
+    return part?.key ?? part?.name;
+  }, cell.playlistId);
+  if (tile !== null) {
+    assert(tile, 'Requested playlist tile not visible');
+    await select(page, tile);
+  }
+  await page.waitForFunction(id => window.__integration.round5.playlistId === id && window.__integration.round5.previewSnapshot, cell.playlistId);
+  const read = () => page.evaluate(() => {
+    const r = window.__integration.round5, { modes, modifiers } = r.previewSnapshot;
+    const selected = modes.filter(m => m.selected);
+    if (selected.length !== 1) throw Error('Expected one selected Preview mode');
+    return { mode: selected[0].id, difficulty: r.difficulty, lane: modifiers.find(m => m.kind === 'lane-changes')?.lane,
+      knees: modifiers.find(m => m.kind === 'knee-strikes')?.selected,
+      speedChanged: modifiers.find(m => m.kind === 'playback-speed')?.selected };
+  });
+  const wanted = { mode: lower(cell.mode), difficulty: level(cell), lane: cell.lane, knees: cell.knees, speedChanged: false };
+  for (const [field, key] of Object.entries({ mode: `preview-mode-${wanted.mode}`, difficulty: 'preview-difficulty',
+    lane: 'preview-mod-lanes', knees: 'preview-mod-knees', speedChanged: 'preview-mod-speed' })) {
+    for (let n = 0; (await read())[field] !== wanted[field]; n++) {
+      assert(n < 18, `Cannot select ${field}`);
+      await select(page, key);
+    }
+  }
+  const preview = await read();
+  assert.deepEqual(preview, wanted);
+  return preview;
+}
+
+// Kept in a Playwright handle, not on window or any product object. Events
+// capture transitions even when the next package is already warm.
+function observe() {
+  const x = window.__integration, g = x.game, events = [];
+  const timeline = [], origin = performance.now();
+  let previous;
+  const sample = () => {
+    const r = x.state.run, graph = g.graph, native = graph.gameplay.getSnapshot();
+    const current = { slot:r?.position, phase:r?.preparation?.phase, status:r?.preparation?.status,
+      state:native.session?.state, countdown:native.countdown?.value,
+      decoded:!!graph.audio.getSource()?.decodedFacts, playing:graph.audio.getClockSnapshot().playing,
+      xr:x.menu.xr.active };
+    const key = JSON.stringify(current), now = Math.round(performance.now()-origin);
+    if (key !== previous || (r?.preparation && now-timeline.at(-1).ms >= 5000)) {
+      timeline.push({ms:now,frame:x.menu.app.frame,...current});
+      previous = key;
+    }
+  };
+  sample();
+  const timer = setInterval(sample,100);
+  const song = ({ detail: d }) => events.push({ index: d.index, map: d.map, end: d.result.end, next: d.next, ms: performance.now() });
+  const end = ({ detail: d }) => events.push({ playlist: d.playlist, end: d.end, songs: d.songs.map(({ map, end }) => ({ map, end })) });
+  addEventListener('aerobeat-integration-song-end', song);
+  addEventListener('aerobeat-integration-run-end', end);
+  return {
+    stop() {
+      removeEventListener('aerobeat-integration-song-end', song);
+      removeEventListener('aerobeat-integration-run-end', end);
+      clearInterval(timer);
+      return timeline;
+    },
+    read() {
+      const r = x.state.run, graph = g.graph, native = graph.gameplay.getSnapshot(), a = graph.audio;
+      const clock = a.getClockSnapshot(), content = graph.content.getSnapshot(), source = a.getSource();
+      const state = native.session?.state;
+      const frame = { ms: performance.now(), events, state, route: x.round5.route, error: r?.preparation?.status === 'error',
+        results: !r && x.round5.route === 'results' && [...x.round5.kit.items].some(p => (p.key ?? p.name) === 'results-panel' && p.alive && !p.removing && !p.hidden && p.show > 0) };
+      if (!r || state !== 'playing' || !clock.playing) return frame;
+      const decoded = source?.decodedFacts;
+      frame.play = { index: r.position, purpose: r.purpose, playlist: r.playlist.id, map: r.map.mapId,
+        queue: r.queue.map(m => m.provider === 'beatsaver' ? m.mapId : null), recipe: r.recipe.musicalVariants,
+        fixed: r.settings.difficulty, knees: g.desiredGameSetup.kneeStrikesEnabled, authored: g.authoredTransitionSelection,
+        mode: native.selectedVariant?.mode ?? g.activeGameplayConfiguration?.selectedVariant?.mode,
+        difficulty: content.siblingCharts?.activeDifficulty ?? content.lineage?.difficulty,
+        decodedSeconds: decoded?.length / decoded?.sampleRate, lead: source?.playbackTransform?.leadSeconds ?? 0,
+        packageId: content.packageId, provider: content.lineage?.provider, sourceMap: content.lineage?.sourceId,
+        audio: source?.id, duration: clock.durationSeconds, seconds: clock.positionSeconds, rate: a.getPlaybackRate() };
+      return frame;
+    }
+  };
+}
+
+// Exported for offline regression checks on the same observations used live.
+export function verifyFrame(journey, tracks, frame) {
+  const { events, play, ms } = frame;
+  assert(!frame.error && !frame.state?.startsWith('paused'), 'Preparation failed or playback paused');
+  assert(events.length <= 5, 'Extra transition');
+  for (const [i, event] of events.slice(0, 4).entries()) {
+    const track = tracks[i], last = track.samples.at(-1);
+    assert(event.index === i && event.end === 'completed' && lower(event.map) === lower(journey[i].mapId)
+      && (i === 3 ? event.next === null : lower(event.next) === lower(journey[i+1].mapId)), 'Unexpected song transition');
+    assert(last && track.samples.length > 1 && track.duration - last.seconds <= 1.5
+      && event.ms - track.samples[0].ms >= (track.duration - track.samples[0].seconds - .5) * 1000, 'Incomplete playback');
+  }
+  if (events.length === 5) {
+    const result = events[4];
+    assert(result.playlist === journey[0].playlistId && result.end === 'completed' && result.songs.length === 4
+      && result.songs.every((s,i) => lower(s.map) === lower(journey[i].mapId) && s.end === 'completed'), 'Invalid results');
+  }
+  if (frame.results) assert.equal(events.length, 5, 'Early results');
+  if (!play) return;
+  const i = events.length, cell = journey[i], track = tracks[i];
+  assert(cell && play.index === i && play.purpose === 'play' && play.playlist === cell.playlistId, 'Wrong run or slot');
+  assert.deepEqual(play.queue.map(lower), journey.map(c => lower(c.mapId)), 'Wrong queue');
+  assert(play.provider === 'beatsaver' && lower(play.map) === lower(cell.mapId) && lower(play.sourceMap) === lower(cell.mapId), 'Wrong map');
+  assert.deepEqual(play.recipe, { profile: 'selected-v1', mode: lower(cell.mode), lane: cell.lane, knees: cell.knees });
+  assert(play.fixed === level(cell) && lower(play.difficulty)?.replace('+','plus') === lower(cell.difficulty) && play.knees === cell.knees, 'Wrong difficulty or knees');
+  const mixed = cell.mode === 'Mixed';
+  assert(mixed ? ['flow','boxing'].includes(play.mode) : play.mode === lower(cell.mode), 'Wrong native mode');
+  assert.deepEqual(play.authored, mixed || cell.lane !== 'off' ? { packageId: play.packageId, mode: mixed ? 'mixed' : null,
+    direction: ({ off: null, 90: 'lane-turns', 360: 'full-circle' })[cell.lane] } : null);
+  assert(play.packageId && play.audio === `${play.packageId}:audio` && play.rate === 1 && Number.isFinite(play.duration)
+    && play.decodedSeconds > 0 && play.lead >= 0 && play.duration + .05 >= play.decodedSeconds + play.lead
+    && play.duration > 0 && Number.isFinite(play.seconds) && play.seconds >= 0 && play.seconds <= play.duration + .1, 'Invalid audio');
+  const first = track.samples[0], last = track.samples.at(-1);
+  if (!first) {
+    assert(play.seconds <= 2, 'Missed song start');
+    Object.assign(track, { start: play, duration: play.duration });
+  } else {
+    assert(play.packageId === track.start.packageId && play.duration === track.duration, 'Changed package or duration');
+    assert(ms - last.ms <= 3000 && play.seconds >= last.seconds && Math.abs(play.seconds - first.seconds - (ms - first.ms)/1000) < 1, 'Audio discontinuity');
+  }
+  track.samples.push({ ms, seconds: play.seconds, mode: play.mode });
+}
+
+export async function playJourney({ page, url, journey, evidenceDir }) {
+  validate(journey);
+  const root = resolve(evidenceDir);
+  await mkdir(root, { recursive: true });
+  const dir = await mkdtemp(join(root, 'journey-'));
+  const evidencePath = join(dir, 'journey.json');
+  const tracks = journey.map(() => ({ samples: [] }));
+  const evidence = { journey, tracks, viewport:page.viewportSize(), started: new Date().toISOString() };
+  const guard = /\/v1\/picks\/?(?:\?|$)/;
+  let observer, blocked = false;
+  const denyPick = route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    blocked = true;
+    return route.abort('blockedbyclient');
+  };
+  await page.route(guard, denyPick);
+  try {
+    if (page.url() === 'about:blank') await page.goto(url);
+    assert.equal(page.url(), new URL(url).href, 'Wrong entry URL');
+    await page.waitForFunction(() => window.__integration?.round5?.kit && ['home','preview','archive'].includes(window.__integration.round5.route), null, { timeout: 90000 });
+    evidence.preview = await configure(page, journey[0]);
+    observer = await page.evaluateHandle(observe);
+    await select(page, 'preview-workout-cta');
+    let deadline = performance.now() + 180000, count = 0;
+    while (true) {
+      assert(!blocked, 'Game requested /v1/picks; conversion forbidden');
+      assert(performance.now() < deadline, 'Timed out awaiting natural playback or results');
+      const frame = evidence.last = await observer.evaluate(o => o.read());
+      verifyFrame(journey, tracks, frame);
+      if (frame.events.length !== count) {
+        count = frame.events.length;
+        deadline = performance.now() + 180000;
+      }
+      if (frame.play && tracks[count].samples.length === 1) {
+        deadline = performance.now() + frame.play.duration * 1000 + 60000;
+        await page.screenshot({ path: join(dir, `slot-${count+1}.png`) });
+      }
+      if (frame.results) break;
+      await page.waitForTimeout(250);
+    }
+    await page.screenshot({ path: join(dir, 'results.png') });
+    assert(!blocked, 'Game requested /v1/picks; conversion forbidden');
+    evidence.finished = new Date().toISOString();
+    return tracks.map(() => ({ result: 'pass', complete: true, evidencePath }));
+  } catch (error) {
+    evidence.error = error.message;
+    throw new Error(`${error.message} (${evidencePath})`, { cause: error });
+  } finally {
+    evidence.timeline = await observer?.evaluate(o => o.stop()).catch(() => {});
+    await observer?.dispose();
+    await writeFile(evidencePath, JSON.stringify(evidence));
+    // Keep suppressing conversion on a failed, still-running page until parent closes it.
+    if (evidence.finished) await page.unroute(guard, denyPick);
+  }
+}

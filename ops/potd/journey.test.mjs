@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { shards } from './shards.mjs';
+import { playJourney, verifyFrame } from './journey.mjs';
+
+const mapIds = ['aa','bb','cc','dd'];
+const playlistId = 'daily-2026-12-10';
+const [journey] = shards({ build: 'test', playlists: [{ playlistId, date: '2026-12-10', mapIds }] }, 1)[0];
+const empty = () => journey.map(() => ({ samples: [] }));
+function frame(i = 0, seconds = 0) {
+  const map = mapIds[i], packageId = `pkg-${map}`;
+  const events = mapIds.slice(0,i).map((map,index) => ({ map, index, next: mapIds[index+1] ?? null, end: 'completed', ms: (index+1)*10000 }));
+  if (i === 4) {
+    events.push({ playlist: playlistId, end: 'completed', songs: mapIds.map(map => ({ map, end: 'completed' })) });
+    return { events, results: true };
+  }
+  return { events, ms: i*10000 + seconds*1000, play: {
+    index: i, purpose: 'play', playlist: playlistId, map, queue: mapIds, packageId, sourceMap: map, provider: 'beatsaver',
+    recipe: { profile: 'selected-v1', mode: 'flow', lane: 'off', knees: false }, fixed: 1, difficulty: 'Easy',
+    mode: 'flow', knees: false, authored: null, audio: `${packageId}:audio`, rate: 1, seconds, duration: 10, decodedSeconds: 9, lead: 1
+  } };
+}
+
+test('rejects malformed shard before touching a page', async () => {
+  await assert.rejects(playJourney({ journey: journey.slice(1) }), /four slots/);
+  await assert.rejects(playJourney({ journey: journey.slice().reverse() }), /slot/);
+  await assert.rejects(playJourney({ journey: journey.map((c,i) => i ? c : { ...c, lane: '90' }) }), /lane/);
+});
+
+test('requires four natural finishes and ordered results', () => {
+  const tracks = empty();
+  for (let i = 0; i < 4; i++) for (let t = 0; t < 10; t++) verifyFrame(journey, tracks, frame(i,t));
+  const result = frame(4);
+  verifyFrame(journey, tracks, result);
+  result.events[4].songs.reverse();
+  assert.throws(() => verifyFrame(journey, tracks, result), /results/);
+});
+
+test('rejects wrong selection, source, speed, duration and late start', () => {
+  for (const bad of [{ queue: mapIds.slice().reverse() }, { sourceMap: 'ff' }, { map: 'ff' }, { audio: 'stale' },
+    { mode: 'boxing' }, { knees: true }, { recipe: {} }, { fixed: 'auto' }, { difficulty: 'Normal' }, { rate: 1.25 },
+    { duration: 7 }, { decodedSeconds: NaN }, { seconds: 3 }]) {
+    const f = frame(); Object.assign(f.play, bad);
+    assert.throws(() => verifyFrame(journey, empty(), f), assert.AssertionError, JSON.stringify(bad));
+  }
+});
+
+test('rejects clock jumps, skipped songs and false completion', () => {
+  const tracks = empty();
+  verifyFrame(journey, tracks, frame());
+  assert.throws(() => verifyFrame(journey, tracks, { ...frame(0,9), ms: 1000 }), /discontinuity/);
+  assert.throws(() => verifyFrame(journey, tracks, frame(1)), /Incomplete/);
+  const skip = frame(1); skip.events[0].next = 'cc';
+  assert.throws(() => verifyFrame(journey, tracks, skip), /transition/);
+  assert.throws(() => verifyFrame(journey, tracks, { events: [], results: true }), /Early/);
+});
+
+test('checks authored Mixed lane selection against active package', () => {
+  const mixed = journey.map(c => ({ ...c, mode: 'Mixed', lane: '360', knees: true }));
+  const f = frame();
+  Object.assign(f.play.recipe, { mode: 'mixed', lane: '360', knees: true });
+  f.play.knees = true;
+  f.play.authored = { mode: 'mixed', direction: 'full-circle', packageId: f.play.packageId };
+  verifyFrame(mixed, empty(), f);
+  f.play.authored.packageId = 'other';
+  assert.throws(() => verifyFrame(mixed, empty(), f));
+});

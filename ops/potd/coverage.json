@@ -1,5 +1,5 @@
 {
-  "build": "integration-1RbRzEz8.js",
+  "build": "integration-BkvAMZKT.js",
   "playlists": [
     {"playlistId":"daily-2026-12-02","date":"2026-12-02","mapIds":["13760","2144","8553","fb"]},
     {"playlistId":"daily-2026-12-03","date":"2026-12-03","mapIds":["155","849a","2aa","17f38"]},
@@ -64,6 +64,11 @@
     {"playlistId":"daily-2027-01-31","date":"2027-01-31","mapIds":["242c9","1311","33321","a90b"]}
   ],
   "evidence": [
+    {"playlistId":"daily-2026-12-14","date":"2026-12-14","slot":1,"mapId":"7b0b","mode":"Flow","difficulty":"Easy","lane":"off","knees":false,"build":"integration-BkvAMZKT.js","hardware":"dgx-spark-c","runType":"iwer","timestamp":"2026-12-15T03:39:22.036Z","result":"skip","complete":false,"evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-iwer-7/journey-DvGfLr/journey.json"},
+    {"playlistId":"daily-2026-12-14","date":"2026-12-14","slot":1,"mapId":"7b0b","mode":"Flow","difficulty":"Easy","lane":"off","knees":false,"build":"integration-1RbRzEz8.js","hardware":"dgx-spark-c","runType":"iwer","timestamp":"2026-12-15T03:36:28.437Z","result":"pass","complete":true,"evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-iwer-6/journey-wlb4bD/journey.json"},
+    {"playlistId":"daily-2026-12-14","date":"2026-12-14","slot":2,"mapId":"9d7","mode":"Flow","difficulty":"Easy","lane":"off","knees":false,"build":"integration-1RbRzEz8.js","hardware":"dgx-spark-c","runType":"iwer","timestamp":"2026-12-15T03:36:28.437Z","result":"pass","complete":true,"evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-iwer-6/journey-wlb4bD/journey.json"},
+    {"playlistId":"daily-2026-12-14","date":"2026-12-14","slot":3,"mapId":"120","mode":"Flow","difficulty":"Easy","lane":"off","knees":false,"build":"integration-1RbRzEz8.js","hardware":"dgx-spark-c","runType":"iwer","timestamp":"2026-12-15T03:36:28.437Z","result":"pass","complete":true,"evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-iwer-6/journey-wlb4bD/journey.json"},
+    {"playlistId":"daily-2026-12-14","date":"2026-12-14","slot":4,"mapId":"121f","mode":"Flow","difficulty":"Easy","lane":"off","knees":false,"build":"integration-1RbRzEz8.js","hardware":"dgx-spark-c","runType":"iwer","timestamp":"2026-12-15T03:36:28.437Z","result":"pass","complete":true,"evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-iwer-6/journey-wlb4bD/journey.json"},
     {"playlistId":"daily-2026-12-14","date":"2026-12-14","slot":1,"mapId":"7b0b","mode":"Flow","difficulty":"Easy","lane":"off","knees":false,"build":"integration-1RbRzEz8.js","hardware":"dgx-spark-c","runType":"iwer","complete":false,"result":"fail","timestamp":"2026-12-15T03:02:49.524Z","evidencePath":"/media/derrick/gambit-sdxc/aerobeat-4a82/guest-iwer-3/journey-6Sbufo/journey.json"}
   ]
 }

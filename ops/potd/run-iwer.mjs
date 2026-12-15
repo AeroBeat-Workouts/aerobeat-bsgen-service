@@ -1,0 +1,81 @@
+// Run one assigned IWER shard in a fresh guest context. Never submit a conversion.
+// Keep only request timing, public resource class and outcome. No URLs or bodies.
+function observeRequests(page, file) {
+  const started = new WeakMap();
+  function record(request, outcome) {
+    const url = new URL(request.url());
+    if (!['http:', 'https:'].includes(url.protocol)) return;
+    const kind = url.pathname.endsWith('.zip') ? 'archive' :
+      url.pathname.match(/^\/v1\/(maps|picks|jobs|playlists|packages)(?:\/|$)/)?.[1] ?? request.resourceType();
+    const mapId = url.pathname.match(/^\/v1\/maps\/beatsaver\/([a-f0-9]{1,8})\/package$/i)?.[1];
+    const now = Date.now();
+    appendFileSync(file, JSON.stringify({time:new Date(now).toISOString(), kind, method:request.method(),
+      host:url.hostname.endsWith('.beatsaver.com') ? 'beatsaver' : 'other',
+      mapId,elapsedMs:now-(started.get(request) ?? now),outcome})+'\n');
+  }
+  page.on('request', r=>{ started.set(r,Date.now()); record(r,'start'); });
+  page.on('response', r=>record(r.request(),r.status()));
+  page.on('requestfinished', r=>record(r,'finished'));
+  page.on('requestfailed', r=>record(r,r.failure()?.errorText?.match(/^net::ERR_[A-Z_]+/)?.[0] ?? 'failed'));
+}
+import { chromium } from 'playwright';
+import { hostname } from 'node:os';
+import { readFileSync, mkdirSync, appendFileSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+import { playJourney, onboardIwer } from './journey.mjs';
+import { shards } from './shards.mjs';
+const [date, build, slot, count, directory, limit, size = '1280x800'] = process.argv.slice(2);
+if (!['1280x800','1600x900'].includes(size)) throw Error('Expected 1280x800 or 1600x900');
+const [width,height] = size.split('x').map(Number);
+const hardware = hostname().split('.')[0].toLowerCase();
+if (!/^dgx-spark-[abcd]$/.test(hardware)) throw Error('Expected assigned Spark');
+const table = JSON.parse(readFileSync(new URL('./coverage.json',import.meta.url)));
+table.build = build;
+table.playlists = table.playlists.filter(p=>p.date===date);
+const journeys = shards(table,Number(count))[Number(slot)];
+if (!build || !journeys?.length) throw Error('Expected date, build and nonempty shard');
+const evidenceDir = resolve(directory);
+mkdirSync(evidenceDir,{recursive:true});
+const url = 'https://www.aerobeat-workouts.com/review/latest-game/integration.html';
+const browser = await chromium.launch({args:['--disable-gpu','--use-angle=swiftshader','--enable-unsafe-swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+try {
+  for (const journey of journeys.slice(0,Number(limit ?? journeys.length))) {
+    const page = await browser.newPage({serviceWorkers:'block',viewport:{width,height}});
+    try {
+      observeRequests(page,join(evidenceDir,'requests.jsonl'));
+      const diagnostic = (event, details) => {
+        const label = value => typeof value === 'string' && /^[a-zA-Z …_-]{1,60}$/.test(value) ? value : null;
+        appendFileSync(join(evidenceDir,'preparation.jsonl'),JSON.stringify({time:new Date().toISOString(),event,
+          phase:label(details?.phase),name:label(details?.name),stage:label(details?.stage),cause:label(details?.cause?.name),
+          timedOut:details?.message==='Song preparation timed out'})+'\n');
+      };
+      page.on('console', async msg => {
+        const prefix = ['aerobeat workout preparation failed:', 'aerobeat skipping unavailable song:'].find(p=>msg.text().startsWith(p));
+        if (prefix) diagnostic(prefix,await msg.args()[1]?.jsonValue().catch(()=>null));
+      });
+      await page.route('**/*',route=>['GET','HEAD','OPTIONS'].includes(route.request().method()) ? route.continue() : route.abort());
+      await page.addInitScript({content:`${readFileSync(process.env.AEROBEAT_IWER,'utf8')}\n;(() => {
+        const d = new IWER.XRDevice(IWER.metaQuest3);
+        d.installRuntime({forceInstall:true}); window.__xrDevice=d;
+      })();`});
+      await page.goto(url,{waitUntil:'domcontentloaded'});
+      if (!await page.locator('script[src]').evaluateAll((els,b)=>els.some(e=>new URL(e.src).pathname.split('/').pop()===b),build)) throw Error('Unexpected Latest build');
+      await onboardIwer(page);
+      await page.waitForFunction(id=>[...(window.__integration?.round5?.kit?.items ?? [])].some(p=>p.alive && !p.hidden && p.playlist?.id===id),journey[0].playlistId,{timeout:45000});
+      const rows = await playJourney({page,url,journey,evidenceDir});
+      const timestamp = new Date().toISOString();
+      for (const [i,outcome] of rows.entries()) appendFileSync(join(evidenceDir,'results.jsonl'),JSON.stringify({...journey[i],hardware,runType:'iwer',timestamp,...outcome})+'\n');
+    } catch (error) {
+      console.error(await page.evaluate(()=>{const x=window.__integration;return {mode:x?.state?.mode,route:x?.round5?.route,difficulty:x?.round5?.difficulty,preview:JSON.stringify(x?.round5?.previewSnapshot),locked:[...(x?.round5?.kit?.items??[])].filter(p=>p.alive&&!p.hidden&&p.locked).map(p=>p.key??p.name),xr:x?.menu?.xr?.active,daily:x?.content?.playlistOfTheDay?.id,keys:[...(x?.round5?.kit?.items??[])].filter(p=>p.alive&&!p.hidden).map(p=>p.key??p.name).slice(0,30)}}));
+      const prep = await page.evaluate(()=>{
+        const p = window.__integration?.state?.run?.preparation;
+        return {phase:p?.phase,name:p?.operation?.signal?.reason?.name};
+      });
+      appendFileSync(join(evidenceDir,'preparation.jsonl'),JSON.stringify({event:'stopped',
+        phase:/^[a-zA-Z …_-]{1,60}$/.test(prep.phase) ? prep.phase : null,
+        name:/^[a-zA-Z]+Error$/.test(prep.name) ? prep.name : null})+'\n');
+      await page.screenshot({path:join(evidenceDir,'stopped.png')});
+      throw error;
+    } finally { await page.close(); }
+  }
+} finally { await browser.close(); }

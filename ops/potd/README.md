@@ -21,4 +21,15 @@ The check reads 18 compressed bundles per song, verifies their hashes, five auth
 
 ## Athlete verification
 
+On an assigned Spark, use a separate working directory with Node 22, Playwright and Chromium, the project IWER bundle, and the files in this directory. Example for one guest journey on slot zero of four, with a fresh evidence directory and the exact script filename served by Latest:
+
+```sh
+AEROBEAT_IWER="$PWD/iwer.min.js" PLAYWRIGHT_BROWSERS_PATH="$PWD/browsers" \
+  taskset -c 0-3 nice -n 19 node run-iwer.mjs 2026-12-14 "$script" 0 4 guest-run 1 1280x800
+```
+
+This uses software rendering and real menu controls with emulated controllers. It is not headset evidence. The runner refuses all writes, including conversion requests. Do not bypass a locked workout. Use `1600x900` for the high-contention comparison. Neither size changes the game's timeout. Check the per-journey timeline and request log when startup fails: the final visible phase may not be where the time was spent.
+
+Copy the evidence directory to the reporting host. Append completed `results.jsonl` rows to the coverage table with paths pointing to the copied `journey.json`. Record an observed failed slot as `complete: false`, `result: "fail"`; do not infer results for unplayed slots. Keep prior rows when updating the build pin.
+
 A candidate pass does not prove publication or playback. Use `node ops/potd/shards.mjs 7` for seven assigned slots, adjusting the count to the actual fleet. Keep each four-song workout intact. Count only completed, evidenced playthroughs on the current build. A visible Home tile, a song start or a successful package check does not count. `node ops/potd/coverage.mjs` reports the current denominator and green percentage separately from the prepublication check.
