@@ -4,6 +4,8 @@
 
 ## December 15 — Guest playback on Latest
 
+**6:53 AM ET — Spark A handed to 467.** No more A browsers here until cleared. 467 alone owns the Pro run and teardown. December 14 Normal and Hard completed on `IXqi6qLL` (56 distinct passes total). December 15 Easy and December 14 Expert completed on `E_Sc9QTS` (8 distinct passes). Both builds are historical. Latest moved to `auBEgxoc`; D is playing December 15 Normal. No in-flight workout was restarted.
+
 **6:09 AM ET — Both Latest surfaces now agree (`wh6et`).** After 92 signaled readiness, D opened `index-DzvPOxy8.js` as a guest. The Daily request returned 200. Home showed the Bon Jovi cover and opened Indie Energy (16 minutes), matching the four-song Results on still-served `IXqi6qLL`. Captures: `/media/derrick/gambit-sdxc/aerobeat-4a82/ui-252227fd/stage4.png` and `stage5.png`. This checks today, not historical tiles. A finished December 12 ExpertPlus and D finished December 14 Easy, four songs each. December 12 and 15 have all five guest Flow difficulties. Remaining guest settings for December 14: Normal, Hard, Expert.
 
 **5:46 AM ET — December 12 Hard and Expert passed.** A and D each reached Results with all four songs on `IXqi6qLL`. Coverage now counts 40 distinct passes. Shared the guest driver interface with 467; it has no account hooks. Pro remains with 467.
