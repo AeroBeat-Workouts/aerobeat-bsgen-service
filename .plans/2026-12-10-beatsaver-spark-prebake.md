@@ -2,6 +2,15 @@
 
 **Date:** 2026-12-10
 
+## December 14 — Prevent skipped Playlist of the Day songs
+
+Coordinator approved the coverage table and publication check at 8:58 PM ET. No song may fail to load or be skipped in any mode, difficulty or variant. Owner: 4a82, tracker rows `potd-coverage`, `potd-gate`, `potd-hardware`.
+
+1. `t9l3m` — Build a compact JSON table in `ops/potd` with playlist, date, slot, map, mode, difficulty, turn, knees, build, device, outcome, time and evidence. Count only evidenced current passes over all required cells. Coder 79edd764-32e9-4e9e-a833-ce13f9adaceb verified running on this task.
+2. `ghj01` — Reconcile published history including December 13 with 49 scheduled dates. Research worker 35655622-7951-4390-a521-91e3b856ae30 verified running on local history. The calendar alone does not establish publication.
+3. `m9mw3` — Before publication, verify each real selected package and audio loads for every required combination. Reject missing or incorrect selections, fallback, conversion and decode failures. Run against the schedule and history. Report failures; do not change the producer or retry held work. Silver Screen slot 4 (`7a64`) had all 18 selectors pending after package validation failed. The December 14 ledger flags 19 unresolved bases and two partially selected songs in the schedule. Metadata is not a load test.
+4. Hardware waits for Derrick’s device and test-depth decision and Coordinator claims. Use the actual athlete flow and report separately from package checks. Document the rule in AeroBeat docs and propose skill text to Chip. No change to catalog holds or the ordinary refresh.
+
 ## December 14 — Daily is in progress until athletes can use it on Latest
 
 **Next acceptance check (`qoawv`, `daily-latest`, owner 4a82):** Wait for the ordinary December 15 refresh at 4:00 AM ET. Verify fresh publication on Pico and Spark B, counts, popular-first order and the held identity below. Keep the song held even on a match. Then compare the refreshed Daily content with what an athlete sees on latest-ui and confirm the same content plays in the Latest game without starting a conversion. Record both builds, screenshots and the playback result. Report both checks or any gaps to the Coordinator. Include pending regeneration in the 7:30 AM ET count.
