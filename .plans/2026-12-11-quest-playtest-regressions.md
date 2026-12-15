@@ -1,5 +1,9 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 12:02 AM ET
+
+- **azxvz:** Spark B CPU baked the 39 missing knees-off selectors listed below from 26 verified bases. Producer checks passed for 195 difficulties. All 13 Mixed 90 and 26 Mixed 360 routes returned home. Every 360 route balanced left and right with no run over three. All 16 stance cues stayed within Boxing. Sent to 4a82 for independent review. No publication or replacement. Next cohort: 157 remaining paired gaps in the snapshot.
+
 ## December 14 — Backend2, 11:37 PM ET
 
 - **azxvz:** Independent reviewer 48ae566b checked the 31 local files against their bases. All 330 difficulty-turn windows were free of ordinary hit or hold conflicts. The charts retained 2,150 of 2,166 warning events before gesture clearance. Rechecked the 16 omitted 25bad punches using the service timing function: all overlapped Mixed switch protection. Counts include parallel tracks, not athlete playback. Use 24ed0 and 25bad for dense-switch playback when available.
