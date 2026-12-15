@@ -1,5 +1,10 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 14 — Backend2, 10:17 PM ET
+
+- **d9kbq / 4t2d9:** Derrick added Boxing Off. Version 1.2.8 emits a constant Boxing timeline with phrase cues and no heading plan for that knees-off selector. Adds 9,395 existing selectors by the morning ledger plus known releases: 9,396 present less three in held maps plus 7a64 and c2ef. No fresh scan. C19 owns native stream selection. No publication until compatible game confirmation.
+- 360 now selects short sweeps using the signed count including home return, without moving musical cuts or changing energy rules. The old lane-off test expected no Boxing timeline. Three transport failures came from resolving main content instead of paired e4f42d7 after shared dependency changes. Isolated paired resolution and updated regression expectations passed 28/28. Next: verify offline Spark packets with C19, not installed proof.
+
 ## December 14 — Backend2, 9:56 PM ET
 
 - **azxvz:** Dec 17–18 live, knees off only. 4a82 passed all nine candidates (45 difficulties) with Latest 4c9637b6 validator 54e0e17. Nine conditional uploads matched all 3,531,535 bytes. Atomic insert and strong readback confirmed nine new records and both bases unchanged. Ten knees-on candidates remain held under 53l, not failures. This hold also applies to all upcoming work. Earlier 92,976 estimate includes held selections.

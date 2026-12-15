@@ -166,7 +166,18 @@ test('three full knee profiles and Mixed meet counts, spacing, dwell and knee>mo
 });
 test('laneoff keeps ordinary transport when no move is requested, and carries positive knee/Mixed-only plans', async () => {
   for (const mode of ['flow', 'boxing']) {
-    const b = await bundle(), before = structuredClone(b); await annotateMusicalVariants(b, selection('off', mode, false)); assert.deepEqual(b, before);
+    const b = await bundle(), before = structuredClone(b);
+    const ordinary = structuredClone(b);
+    await annotateMusicalVariants(ordinary, selection('off', mode, false));
+    if (mode === 'flow') assert.deepEqual(ordinary, before);
+    else {
+      const { schemaVersion, plans, stanceActions } = ordinary.musicalVariants;
+      assert.equal(schemaVersion, 3);
+      assert.deepEqual(plans.map(p => [p.variant, p.initialState.mode, p.transitions]), [['mixed', 'boxing', []]]);
+      assert.ok(stanceActions.length >= 2);
+      assert.deepEqual(stanceActions.slice(0, 2).map(a => a.targetStance), ['right-front', 'left-front']);
+      assert.ok(stanceActions.every(a => a.endTimeMs - a.startTimeMs === 1000));
+    }
     await annotateMusicalVariants(b, selection('off', mode, true));
     assert.equal(b.musicalVariants.schemaVersion, 5);
     assert.deepEqual(b.musicalVariants.plans, [{ variant: 'full-circle', cueDurationMs: 600, initialState: { clockPosition: 12, headingDegrees: 0 }, transitions: [] }]);

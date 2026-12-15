@@ -1,5 +1,5 @@
 // Output age is not lookup identity. Keep tags outside the closed native package.
-export const variantHeuristicVersion = '1.2.7';
+export const variantHeuristicVersion = '1.2.8';
 
 export function tagVariant(bundle, recipe) {
   if (recipe?.musicalVariants?.profile !== 'selected-v1') return;

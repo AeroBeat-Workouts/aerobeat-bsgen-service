@@ -11,6 +11,34 @@ const state = heading => ({ clockPosition: heading === 0 ? 12 : heading / 30, he
 // of mix compression. Final return steps are necessarily geometric, not energy.
 const jump = moment => moment.kind === 'drop' || moment.energy >= 0.75 ? 90 : moment.energy >= 0.4 ? 60 : 30;
 
+// Rehearse short sweeps on the same musical cuts. Count the homeward steps
+// too: at 180 either direction is legal, so unwind the preceding sweep.
+function balancedTurns(accepted) {
+  let best, bestCost = Infinity;
+  for (const width of [3, 2, 1]) {
+    for (let phase = 0; phase < width; phase++) {
+      const turns = [];
+      let heading = 0, balance = 0, run = 0, longest = 0;
+      for (const [i, { moment }] of accepted.entries()) {
+        let angle = jump(moment) * (Math.floor((i + phase) / width) % 2 ? -1 : 1);
+        if (i >= accepted.length - 2) {
+          if (!heading && i === accepted.length - 1) break;
+          if (heading === 180) angle = turns.at(-1) > 0 ? -90 : 90;
+          else if (heading) angle = Math.max(-90, Math.min(90, -signed(heading)));
+        }
+        heading = (heading + angle + 360) % 360;
+        balance += Math.sign(angle);
+        run = turns.at(-1) * angle > 0 ? run + 1 : 1;
+        longest = Math.max(longest, run);
+        turns.push(angle);
+      }
+      const cost = Math.max(0, longest - 3) * accepted.length + Math.abs(balance);
+      if (cost < bestCost) { best = turns; bestCost = cost; }
+    }
+  }
+  return best;
+}
+
 // A peak is an authored opportunity within a measured bin, not a new section.
 function energyPeaks(bundle, timing) {
   const analysis = bundle.audioManifest.musicalAnalysis;
@@ -133,12 +161,16 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
   }
 
   const windows = [], editsByPackage = bundle.packages.map(() => ({ windows: [], additions: [] }));
+  const sweeps = selection.lane === '360' ? balancedTurns(accepted) : null;
   let heading = 0, direction = 1;
   for (const [index, item] of accepted.entries()) {
     const { moment } = item;
     let angle;
     const remaining = accepted.length - index;
-    if (remaining <= 2) {
+    if (sweeps) {
+      if (index === sweeps.length) break;
+      angle = sweeps[index];
+    } else if (remaining <= 2) {
       const home = -signed(heading);
       // Two final musical opportunities suffice for any shortest <=180 return.
       // If already home, make one calm outward step then return, not a no-op.

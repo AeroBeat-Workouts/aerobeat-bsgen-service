@@ -26,7 +26,7 @@ export function selectedMusicalConfiguration(selection) {
 
 /** Private choreography windows are NOT a new transport or runtime immunity. */
 export async function bakeSelectedMusicalAnnotations(bundle, selection, configuration, reservations) {
-  if (!selection.knees && selection.mode !== 'mixed' && selection.lane === 'off') return undefined;
+  if (!selection.knees && selection.mode === 'flow' && selection.lane === 'off') return undefined;
   const { durationMs, chartBindings } = reservations;
   const moments = readRulebookMoments(bundle, durationMs);
   const knee = selection.knees
@@ -44,7 +44,7 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
 
   // Lane edits already carry their own per-chart windows and hit limits.
   const windows = [...knee.windows, ...mixed.windows];
-  const modePlan = selection.mode === 'boxing' && selection.lane !== 'off'
+  const modePlan = selection.mode === 'boxing' && (!selection.knees || selection.lane !== 'off')
     ? { variant: 'mixed', initialState: { mode: 'boxing' }, transitions: [] } : mixed.plan;
   const stanceActions = phraseStances(moments.sections, modePlan, durationMs,
     [...windows, ...lane.windows, ...configuration.activityIntervalsMs]);

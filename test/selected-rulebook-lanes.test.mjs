@@ -83,6 +83,27 @@ test('sparse sections use only safe local RMS peaks; flat bins cannot force a ro
   await assert.rejects(run(b, moments), /candidates=2 accepted=0/);
 });
 
+test('360 balances signed turns including wraps and home return without long runs', async () => {
+  const b = await fixture();
+  for (const count of [2, 5, 8, 12, 16]) {
+    const sections = Array.from({ length: count }, (_, i) => moment(15 + i * 15, count === 12 ? .9 : [.2, .5, .9][i % 3]));
+    const out = await run(b, { sections, drops: [] }, { selection: selection('360') });
+    validate(b, out);
+    let previous = 0, balance = 0, runLength = 0, lastSign = 0;
+    for (const cut of out.plan.transitions) {
+      const sign = Math.sign((cut.state.headingDegrees - previous + 540) % 360 - 180);
+      assert.notEqual(sign, 0);
+      runLength = sign === lastSign ? runLength + 1 : 1;
+      assert.ok(runLength <= 3);
+      balance += sign;
+      lastSign = sign;
+      previous = cut.state.headingDegrees;
+    }
+    assert.equal(previous, 0);
+    assert.ok(Math.abs(balance) <= 1);
+  }
+});
+
 function angles(plan) {
   let previous = 0;
   return plan.transitions.map(cut => { const delta = (cut.state.headingDegrees - previous + 540) % 360 - 180; previous = cut.state.headingDegrees; return Math.abs(delta); });
