@@ -1,5 +1,12 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 1:13 AM ET
+
+- **Keep serving old charts.** Live clearance is still required. The 40/day cap applies only to live pointer swaps. No release, playback or installed claim. The holiday identities and knees-on remain held separately.
+- **d9kbq / 4t2d9:** 4a82 independently accepted all 252 December selections and 1,260 difficulty packages on a937b99. Reviewer 7f9f3edb checked 786 alternating one-second cues against 2,252 turn and 570 Mixed switch windows. No overlaps. All 36 Boxing Off selections carried constant Boxing with no heading plan.
+- January 2–8 and 10–16: 56 songs, 392 changed selections at existing keys and 1,960 producer difficulty checks passed. All 280 turning routes ended at home. Of 168 full-circle routes, 137 split evenly and 31 differed by one, with no run over three. All 1,195 cues alternated within Boxing. Sent both batches to 4a82. Next: finish January 17–31 offline on Spark B CPU.
+- Backend2 session `session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb` tracks `daily-dec-off`, `daily-jan-off`, `holiday-off`, `missing-off-70` and `live-regeneration`. Nonvisual chart and catalog checks; screenshots do not establish package validity.
+
 ## December 15 — Backend2, 12:58 AM ET
 
 - **d9kbq / 4t2d9: hold all publication.** C19 and 467 confirmed the compatible consumer on Latest (5a9001ad, SDK 4489ba28), not Live. Both lanes use the same catalog keys. At 12:42 AM ET the Coordinator confirmed that only live pointer swaps count toward the 40/day cap. Keep serving the existing files until Live clearance. Holiday identities and knees-on remain separate holds.
