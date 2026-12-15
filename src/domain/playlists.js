@@ -22,12 +22,26 @@ export const STATUS_FLOW = Object.freeze({
 });
 
 /**
- * @typedef {{id: string, title: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number}[],
+ * @typedef {{id: string, title: string, description?: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number}[],
  *   status: keyof typeof STATUS_FLOW, date?: string, celebration?: boolean, revises?: string, replacedBy?: string, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string, oldTitle?: string, newTitle?: string, oldCelebration?: boolean, newCelebration?: boolean, oldDate?: string, newDate?: string, oldRevises?: string | null, newRevises?: string, replacedBy?: string}[]}} Playlist
  * @typedef {{put: (p: Playlist) => Promise<void>, get: (id: string) => Promise<Playlist | null>, all: () => Promise<Playlist[]>,
  *   setDay: (date: string, id: string | null) => Promise<void>, getDay: (date: string) => Promise<string | null>,
  *   atomicReplace: (change: {candidate: Playlist, original: Playlist, scheduled: Playlist, archived: Playlist, date: string}) => Promise<void>}} PlaylistStore
  */
+
+/** @param {Pick<Playlist, 'title' | 'songs'>} p */
+function dailyDescription(p) {
+  const songs = p.songs.filter(s => typeof s?.title === 'string' && s.title.trim());
+  const first = songs[0];
+  if (!first) return `Find your rhythm with ${p.title}.`;
+  const name = (/** @type {typeof first} */ s) => String(s.title).split(' - ').slice(-1)[0].trim();
+  const start = `${p.title} opens with ${name(first)}.`;
+  if (songs.length === 1) return start;
+  const last = songs[songs.length - 1];
+  const change = Number(first.bpm) > 0 && Number(last.bpm) > 0 ? Number(last.bpm) - Number(first.bpm) : NaN;
+  const finish = change > 10 ? 'Pick up the pace' : change < -10 ? 'Ease back' : 'Finish';
+  return `${start} ${finish} with ${name(last)}.`;
+}
 
 /** @param {{provider: string, mapId: string}} s */
 export const songKey = (s) => `${s.provider}:${normalizeMapId(s)}`;
@@ -157,7 +171,10 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
       // themeId: kebab-case theme catalog id (aerobeat-web-contracts playlistThemeFieldName).
       const themeId = typeof /** @type {any} */ (p).themeId === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(/** @type {any} */ (p).themeId) ? /** @type {any} */ (p).themeId : /** @type {any} */ (existing)?.themeId;
       if (/** @type {any} */ (p).themeId !== undefined && !themeId) throw Object.assign(new Error("themeId must be kebab-case, e.g. winter-holidays"), { code: "invalid_request" });
-      await store.put({ ...p, ...(themeNotes ? { themeNotes } : {}), ...(themeId ? { themeId } : {}), celebration: existing?.celebration === true, ...(existing?.revises ? { revises: existing.revises } : {}), status: existing?.status ?? "draft", log });
+      const authored = typeof p.description === 'string' ? p.description.trim() : '';
+      const previous = existing?.description;
+      const description = authored || (previous && previous !== dailyDescription(existing) ? previous : dailyDescription(p));
+      await store.put({ ...p, description, ...(themeNotes ? { themeNotes } : {}), ...(themeId ? { themeId } : {}), celebration: existing?.celebration === true, ...(existing?.revises ? { revises: existing.revises } : {}), status: existing?.status ?? "draft", log });
     },
 
     /** Operator-approved exception only; keep review history and status unchanged.

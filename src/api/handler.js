@@ -107,7 +107,7 @@ function selectedResult(record) {
 /** Playlist as athletes see it (no review log). @param {any} p */
 function publicPlaylist(p) {
   if (p.status === "removed") return { id: p.id, title: p.title, date: p.date, songs: [], removed: { reason: "copyright", at: p.removed?.at }, replacement: p.replacement ?? null };
-  return { id: p.id, title: p.title, theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
+  return { id: p.id, title: p.title, ...(typeof p.description === 'string' && p.description.trim() ? { description: p.description } : {}), theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
 export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, options = {} }) {
