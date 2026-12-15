@@ -3,14 +3,18 @@ import json
 from pathlib import Path
 import subprocess
 
-ASSIGNED = {'spark-b': '882e0ddc03384665827eec99d8caeac9',
-            'spark-c': 'a0f08cd1d2c4461ab3f5430d473b464f'}
+# C is assigned to Blender, not catalog work. Do not refresh its marker.
+ASSIGNED = {'spark-b': '16ed7df457d3442788ed40f0eda353e7'}
+DEEPSEEK_B = 'd8f5824281754d0fbe4fe9a48dd86250'
 
 
 def allowed(machine):
+    own = ASSIGNED.get(machine['machine'])
     claims = machine.get('claims', [])
-    return (len(claims) == 1 and claims[0]['claim_id'] == ASSIGNED[machine['machine']]
-            and claims[0].get('owner_state') == 'reachable')
+    if not own or not all(c.get('owner_state') == 'reachable' for c in claims):
+        return False
+    ids = [c.get('claim_id') for c in claims]
+    return ids in ([own], [own, DEEPSEEK_B], [DEEPSEEK_B, own])
 
 
 if __name__ == '__main__':

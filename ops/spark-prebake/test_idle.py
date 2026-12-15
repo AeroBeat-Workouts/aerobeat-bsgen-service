@@ -17,6 +17,17 @@ class Scheduling(unittest.TestCase):
                 self.assertFalse(claims.allowed(dict(machine=host, claims=rows)))
             self.assertTrue(claims.allowed(dict(machine=host, claims=[own])))
 
+    def test_approved_b_sharing_only(self):
+        own = dict(claim_id=claims.ASSIGNED['spark-b'], owner_state='reachable')
+        shared = dict(claim_id=claims.DEEPSEEK_B, owner_state='reachable')
+        for rows in ([own, shared], [shared, own]):
+            self.assertTrue(claims.allowed(dict(machine='spark-b', claims=rows)))
+        for rows in ([shared], [own, own], [own, shared, own],
+                     [own, dict(shared, owner_state='unknown')]):
+            self.assertFalse(claims.allowed(dict(machine='spark-b', claims=rows)))
+        blender = dict(claim_id='c829358244bf431aa576abb374a5ab9b', owner_state='reachable')
+        self.assertFalse(claims.allowed(dict(machine='spark-c', claims=[blender])))
+
     def test_lock_and_lost_registry(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(idle, 'ROOT', Path(temp)):
             self.assertFalse(idle.permitted())

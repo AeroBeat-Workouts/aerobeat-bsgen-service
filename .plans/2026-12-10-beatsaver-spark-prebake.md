@@ -2,6 +2,18 @@
 
 **Date:** 2026-12-10
 
+## December 15 — Catalog claim change (maot4)
+
+- Problem: Restore the approved B marker after the 11:27 AM ET reassignment, without granting catalog work on Blender C.
+- Observed symptom: The installed checker returned false for B and C. C reported `claim unavailable or busy lock`.
+- Root cause: Each minute Pico compares the sole claim to an old ID. Both IDs changed and B now shares with the approved DeepSeek test. Either mismatch removes the marker.
+- Evidence: Source and installed checker matched. Passing current registry rows to `allowed` reproduced both rejections despite reachable owners. A lock could also stop work but cannot explain the local comparison.
+- Failed approaches: No retry. Updating IDs alone would reject shared B and wrongly admit Blender C.
+- Corrective action: Check only the approved B catalog claim, alone or alongside the exact DeepSeek claim. Stop renewing C. Leave load, lock, stale-marker and queue safeguards unchanged.
+- Verification test: Require B alone and approved sharing in either order, deny unknown or unreachable claims, missing B and Blender C. Compare live registry decisions before installing on Pico.
+- Related files/components: `ops/spark-prebake/claims.py`, `test_idle.py`, Pico minute timer.
+- Remaining uncertainty: Backend2 reports four catch-up workers and an empty queue. Marker eligibility does not prove processing. No direct B access, new leases or restarts.
+
 ## December 15 — Guest playback on Latest
 
 **11:08 AM ET — Resumed `rdwmv`.** The execution error cleared. Latest UI `SjnS_d6v` showed the Bon Jovi cover on Guest Home and opened Indie Energy (16 minutes). Game `f1H1YA5M` replaced `DvUJ7tS4` before testing. Coverage starts at 0/21,960. A25 started ExpertPlus. D27 did not start because Chrome was active; this is not a song failure.
@@ -10,7 +22,9 @@
 
 **11:36 AM ET — Guest Home and Preview confirmed on `B5q8lTqg`.** Daily returned 200. Selecting the Bon Jovi cover opened Indie Energy (16 minutes) with Flow selected. This is not playback. The 49 previous successful guest workouts matched the scheduled song order for Dec 12, 14 or 15, but the song events do not establish when those playlists were published.
 
-**Next check (4a82):** Recheck the claim and versions, then run guest Easy when the shared D browser is free (CPU, GET only, Flow, turns and knees off). Moving Latest tests are regressions only. Requested the fixed build and start signal from 467 for the cumulative sweep. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain unverified.
+**12:00 PM ET — Pico now admits only B for catalog work.** Installed at 11:52 AM ET. All four scheduling tests passed. The ordinary timer exited 0 at 11:59 AM ET. The installed checker accepted shared B and rejected A, C and D against the live registry. Backend2 has the pins. Await ordinary worker evidence; no new leases or retries.
+
+**Next check (4a82):** Collect D27 guest Easy on `B4aTJJxq` (CPU, GET only, Flow, turns and knees off). Shared D is approved alongside protected Latest tests. Do not touch their processes or locks. UI `DEfr6vF2` returned Daily 200 and opened Indie Energy from the Bon Jovi cover. Recheck both versions before crediting playback. Moving Latest tests are regressions only. Requested the fixed build and start signal from 467 for the cumulative sweep. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain unverified.
 
 **10:45 AM ET — Hard and Expert completed all four songs on `CFIYiOPX`.** UI `SjnS_d6v` opened Indie Energy (16 minutes). The game changed to `DvUJ7tS4` during playback. The completed workouts remain on `CFIYiOPX`.
 
