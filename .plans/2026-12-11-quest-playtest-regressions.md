@@ -3,7 +3,7 @@
 ## December 15 — Backend2, 9:38 AM ET
 
 - **dkhh6 — one run finished. Do not repeat.** Isolated Spark B CPU job used installed `pinnedCatalog` and 1.2.5 writer against the exact stored `32B4B` base. Normal idle checks and both ID spellings’ takedown checks passed. All 18 local results retained the original spelling. Nine knees-off variants passed 45 package checks. Nine knees-on V5 outputs remain unpublished.
-- One transaction checked the base and inserted nine previously absent keys. Strong readback matched all nine and the unchanged base. All 3,067,600 bytes matched storage; one existing identical object reused, eight added. No pointer replacements, worker changes or retry. Evidence `/tmp/silver-R04r/dkhh6/{before.json,transaction.json,live.json,readback/}`. Independent readback QA `9a59c899-a671-4b1c-ac6b-8c640cb9e598` verified running. No gameplay claim.
+- One transaction checked the base and inserted nine previously absent keys. Strong readback matched all nine and the unchanged base. All 3,067,600 bytes matched storage; one existing identical object reused, eight added. No pointer replacements, worker changes or retry. Evidence `/tmp/silver-R04r/dkhh6/{before.json,transaction.json,live.json,readback/}`. Independent readback QA `9a59c899-a671-4b1c-ac6b-8c640cb9e598` verified running then passed: unchanged original, nine exact conditional inserts, 45 tagged packages, no V5 insert. No actionable defect. Future OFF-only batches can omit held selections. No gameplay claim.
 
 ## December 15 — Backend2, 9:29 AM ET
 
