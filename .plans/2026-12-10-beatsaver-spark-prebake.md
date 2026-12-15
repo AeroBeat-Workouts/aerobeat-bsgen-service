@@ -26,7 +26,9 @@
 
 **12:12 PM ET — D27 guest Easy finished 4/4 on `B4aTJJxq`.** Indie Energy reached Results (`guest-d27/journey-UeWjJ7`). Both Latest versions still matched. These four emulator checks count only for this game build. Backend2 observed four sleeping workers and no ready jobs at 12:11 PM ET. No catch-up throughput confirmed.
 
-**Next check (4a82):** Reconfirm claim and builds for guest Normal (CPU, GET only, Flow, turns and knees off). Shared D is approved alongside protected Latest tests. Do not touch their processes or locks. UI `DEfr6vF2` returned Daily 200 and opened Indie Energy from the Bon Jovi cover. Recheck both versions before crediting playback. Moving Latest tests are regressions only. Requested the fixed build and start signal from 467 for the cumulative sweep. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain unverified.
+**12:35 PM ET — Fixed release candidate 0.1.4 started on D after 467’s go.** D28 Normal completed 4/4 on `B4aTJJxq`, bringing that build to eight song checks. Latest changed to `Yfop1WMZ` and UI `pAHp5-Sd`. Neither inherits earlier results. Keep Pico clear for R7.
+
+**Next check (4a82):** Collect `rc014-d01` Easy on the verified script `BWZTcaEM`. Send results to 467. Use D only, CPU and GET only, guest Flow with turns and knees off. Protect Latest processes and locks. Keep Pro with 467. The candidate starts at zero; no Latest or physical headset credit. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
 
 **10:45 AM ET — Hard and Expert completed all four songs on `CFIYiOPX`.** UI `SjnS_d6v` opened Indie Energy (16 minutes). The game changed to `DvUJ7tS4` during playback. The completed workouts remain on `CFIYiOPX`.
 

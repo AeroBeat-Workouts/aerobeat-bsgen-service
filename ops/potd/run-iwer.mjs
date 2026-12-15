@@ -36,7 +36,9 @@ const journeys = shards(table,Number(count))[Number(slot)];
 if (!build || !journeys?.length) throw Error('Expected date, build and nonempty shard');
 const evidenceDir = resolve(directory);
 mkdirSync(evidenceDir,{recursive:true});
-const url = 'https://www.aerobeat-workouts.com/review/latest-game/integration.html';
+const url = process.env.POTD_RC === '0.1.4'
+  ? 'https://www.aerobeat-workouts.com/review/release/0.1.4/'
+  : 'https://www.aerobeat-workouts.com/review/latest-game/integration.html';
 const browser = await chromium.launch({args:['--disable-gpu','--use-angle=swiftshader','--enable-unsafe-swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 try {
   for (const journey of journeys.slice(0,Number(limit ?? journeys.length))) {
