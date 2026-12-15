@@ -1,5 +1,10 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 10:26 AM ET
+
+- **zgv8s / d9kbq — waiting for 467 to confirm compatible Live.** No live chart reads or writes. First batch: 19 holiday songs (190 new keys), then 35 pointer swaps for 49f2, 4980, 23598, 90c3 and 860. Keep originals, playlist IDs and scores. No sixth song within the 40-pointer daily cap.
+- Offline rehearsal of `/tmp/silver-R04r/dec15_release.py` used cached files and intercepted all AWS commands. All 24 simulated transactions matched expected rows, including reuse only after byte comparison. Ten negative cases stopped before catalog writes: missing confirmation, first or second takedown check, changed catalog, and mismatched bytes for both transaction types. This does not prove AWS acceptance or playback. After confirmation, check real preconditions and read back one song at a time; stop on mismatch.
+
 ## December 15 — Backend2, 9:51 AM ET
 
 - **zgv8s**: the actual source delivery routine recovered all 190 holiday manifests from the 19 analyzed archives offline. Each reached provider verification with the original archive digest and matching audio entry and SHA. Stopped before the provider call; no timestamps added. This checks the fallback inputs, not live source availability. Await compatible Live confirmation from 467 before publishing or checking live delivery.
