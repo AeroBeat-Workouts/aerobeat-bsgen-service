@@ -60,13 +60,13 @@ test('old variants count once per converted song without requeueing selected-onl
   assert.match(ledger.summary, /regeneration pending 3 \(1 analyzed bases, 2 unresolved\)/);
 });
 
-test('held identity preserves only the exact ordinary catalog pair outside normalized pins', async () => {
-  const chartKey = '1b9c493ddcf34f05975b0d4fd05aba36a5590abc2a262bfac9ad5a5cf760f39d';
+test('mixed-case catalog IDs use normalized pins and honor takedowns', async () => {
+  const chartKey = 'base';
   const pin = { chartKey, packageSha256: 'sha', createdAt: '2026-12-12', bsgenVersion: '1.5.3' };
   const base = { ...pin, mapId: '32B4b', recipe: { musicalAnalysisVersion: '1.0.0' } };
-  async function run(catalog, stones = [], inventory = '32b4b\na') {
+  async function run(catalog, stones = []) {
     const tables = [];
-    const ledger = await buildLedger(inventory, '', async ({ TableName }) => {
+    const ledger = await buildLedger('32b4b\na', '', async ({ TableName }) => {
       tables.push(TableName);
       return { Items: { 'aerobeat-catalog': catalog, 'aerobeat-takedowns': stones }[TableName] ?? [] };
     });
@@ -75,13 +75,8 @@ test('held identity preserves only the exact ordinary catalog pair outside norma
   }
   const wrongKey = { ...base, mapId: '32b4B', chartKey: 'other', createdAt: '2026-12-11' };
   const ledger = await run([base, wrongKey]);
-  assert.deepEqual(ledger.heldBaseIdentity, { mapId: '32B4b', chartKey });
   assert.deepEqual(ledger.variantsPending, { '32b4b': pin });
-  for (const result of [await run([]), await run([wrongKey]), await run([{ ...base, mapId: 'a' }]),
-    await run([{ ...base, selectedMusicalProfile: {} }]), await run([base], [], 'a'),
-    await run([base], [{ mapId: '32B4B' }])]) {
-    assert.equal(Object.hasOwn(result, 'heldBaseIdentity'), false);
-  }
+  assert.deepEqual((await run([base], [{ mapId: '32B4B' }])).variantsPending, {});
 });
 
 test('reject malformed inventory before scanning', async () => {

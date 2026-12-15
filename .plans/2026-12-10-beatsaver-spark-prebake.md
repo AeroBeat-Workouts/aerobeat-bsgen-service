@@ -4,6 +4,8 @@
 
 ## December 15 — Guest playback on Latest
 
+**5:03 AM ET — Temporary diagnostic removed.** Backend2 confirmed the pair and requested removal. Ledger implementation matches the parent of `460dc57`; all ten offline tests passed, including mixed case and takedown. The map stays held. Rebuilt all 122,457 missing positions from the inventory; 310 popular maps come first. The 1.2.8 target has 173,916 outstanding selections on analyzed bases. No worker changes. Latest UI `index-6owOYLk0.js` reached guest Webcam setup, not Home. Post-refresh game playback is under way.
+
 **4:57 AM ET — All five guest difficulties passed for December 15.** ExpertPlus and December 12 Normal finished on `IXqi6qLL` without skips. The ordinary ledger finished at 4:38 AM ET. Its original `32B4B` matches the normalized `32b4b` assignment by chart key and package digest. Backend2 has the pair. Target `1.2.8` now has 9,662 analyzed bases pending plus 62 unresolved. The prior 562 count was for a different target. No restart or B access. Next: verify priority order and both Latest surfaces after refresh; these runs began before it completed.
 
 **4:36 AM ET — December 15 Hard and Expert passed on `IXqi6qLL`.** A and D each completed four songs through Results. December 15 ExpertPlus and December 12 Normal are running. Verified the public playlist validation section from docs `8eca576`: it distinguishes the requirement from installed enforcement and keeps held combinations in the total.
