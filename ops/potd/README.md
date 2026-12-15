@@ -28,7 +28,7 @@ AEROBEAT_IWER="$PWD/iwer.min.js" PLAYWRIGHT_BROWSERS_PATH="$PWD/browsers" \
   taskset -c 0-3 nice -n 19 node run-iwer.mjs 2026-12-14 "$script" 0 4 guest-run 1 1280x800
 ```
 
-For the approved fixed release candidate, set `POTD_RC=0.1.4` and use `integration-BWZTcaEM.js` as the script. Leave `POTD_RC` unset for Latest. Keep each build’s results separate.
+Set `POTD_RC` to the assigned published candidate (`0.1.4` or `0.1.5`). Supply the script served by that candidate, for example `integration-BWZTcaEM.js` for 0.1.4. Leave `POTD_RC` unset for Latest. Keep each build’s results separate.
 
 This uses software rendering and real menu controls with emulated controllers. It is not headset evidence. The runner refuses all writes, including conversion requests. Do not bypass a locked workout. Use `1600x900` for the high-contention comparison. Neither size changes the game's timeout. Check the per-journey timeline and request log when startup fails: the final visible phase may not be where the time was spent.
 
