@@ -1,5 +1,11 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 5:02 AM ET
+
+- **dkhh6 — cause confirmed, song still held.** The ordinary 4:38 AM ET refresh captured `32B4B`. Its chart key `1b9c493ddcf34f05975b0d4fd05aba36a5590abc2a262bfac9ad5a5cf760f39d` and package digest `0257ce233f1750b09374c35a922d5185ee836711a84510e20838c170d6ab5f6a` match the normalized `32b4b` entry and Spark C assignment. Earlier records lacked the original spelling. 4a82 can remove the temporary diagnostic.
+- `ledger.mjs` lowercases IDs. `split-catchup.mjs` passes the lowercase key, while `bake-stored-variant.js` copies the original ID. Catch-up supplies no expected output key. At `67126e2` the isolated `variants.mjs` guard reproduced `Unexpected output key` with the lowercase pin, accepted the original spelling and rejected a wrong expected key. This was not a worker run.
+- **Next:** seek clearance for a source-only repair. Compare the pinned base ID to the normalized lookup ID and require output to retain the exact base spelling. Keep digest, chart key and takedown checks intact. Test both spellings and reject unrelated IDs or keys. No catalog change, fetch, retry or worker restart. Compatible Live and release clearance are still required.
+
 ## December 15 — Backend2, 2:40 AM ET
 
 - **Offline QA complete (azxvz / d9kbq / 4t2d9).** 4a82’s clean a937b99 consumer passed the final 1,011 replacements on 194 songs. Including the pilot, all 1,114 replacements matched the previous knees-off selections except intentionally skipped Flow Off and Flow 90. Base hashes and audio manifests matched. Across the 400 songs below, all 2,800 selections and 14,000 difficulty packages passed offline. This does not verify gameplay or authorize publication.
