@@ -1,5 +1,11 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 15 — Backend2, 9:16 AM ET
+
+- **dkhh6 approved.** Derrick’s decision relayed by the Coordinator supersedes the hold below for this fix alone. Install just the two writer adapter modules from `cc3052d` on Spark B. At 9:15 AM ET PID 3224051 was already absent; the installed `aerobeat-prebake/variants.mjs` matched the parent exactly. Do not start or restart the worker. Coordinate with 4a82; after natural pickup process only `32b4b` and verify the original spelling and package. Other maot4 holds remain.
+- **zgv8s approved for compatible Live.** Before Dec 21, conditionally insert the 19 holiday songs with new identities. Keep originals, playlist IDs and scores. Offline lookup QA `0c98e5db-456a-47b8-b3cb-bcfc71887e72` verified running against the candidates and service lookup.
+- **d9kbq / azxvz**: on 467 confirmation of compatible Live, start nearest dates first. Verify each song, condition each replacement on the old pointer, retain old files and report daily. Maximum 40 pointer swaps per day. Six exclusions and knees-on hold unchanged. Backend2 session `session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb` tracks `holiday-off` and `live-regeneration`. Record installed results here and in Beads.
+
 ## December 15 — Backend2, 5:11 AM ET
 
 - **dkhh6 — source only, not deployed.** Coordinator approved branch `review/dkhh6-base-spelling`. Catch-up rejected a song solely because its ID used capital letters. The writer now compares IDs without regard to case at lookup and requires the exact original spelling on output. If deployment is approved, package `ops/spark-prebake/pinned-catalog.mjs` alongside `variants.mjs`. No change to the running producer or worker. Keep `32B4B` held pending Derrick’s decision; no retry, live access or installation.
