@@ -112,7 +112,7 @@ try {
       await page.goto(url,{waitUntil:'domcontentloaded'});
       if (!await page.locator('script[src]').evaluateAll((els,b)=>els.some(e=>new URL(e.src).pathname.split('/').pop()===b),build)) throw Error('Unexpected Latest build');
       await onboardIwer(page);
-      await page.waitForFunction(id=>[...(window.__integration?.round5?.kit?.items ?? [])].some(p=>p.alive && !p.hidden && p.playlist?.id===id),journey[0].playlistId,{timeout:45000});
+      await page.waitForFunction(id=>[...(window.__integration?.round5?.kit?.items ?? [])].some(p=>p.alive && !p.removing && p.playlist?.id===id),journey[0].playlistId,{timeout:45000});
       const rows = await playJourney({page,url,journey,evidenceDir});
       const timestamp = new Date().toISOString();
       for (const [i,outcome] of rows.entries()) appendFileSync(join(evidenceDir,'results.jsonl'),JSON.stringify({...journey[i],hardware,runType:'iwer',timestamp,...outcome})+'\n');

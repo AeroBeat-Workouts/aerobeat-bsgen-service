@@ -96,13 +96,19 @@ export async function onboardIwer(page) {
 }
 
 async function configure(page, cell) {
-  const tile = await page.evaluate(id => {
+  const visibleTile = () => page.evaluate(id => {
     const x = window.__integration;
     if (x.state.run) throw Error('Workout already active');
     if (x.round5.route === 'preview') return null;
     const part = [...x.round5.kit.items].find(p => p.alive && !p.hidden && !p.removing && p.playlist?.id === id);
     return part?.key ?? part?.name;
   }, cell.playlistId);
+  let tile = await visibleTile();
+  // Fresh Home starts on today. Older cards are clipped until Next reveals them.
+  for (let step = 0; tile === undefined && step < 9; step++) {
+    await select(page, 'v2-carousel-next');
+    tile = await visibleTile();
+  }
   if (tile !== null) {
     assert(tile, 'Requested playlist tile not visible');
     await select(page, tile);

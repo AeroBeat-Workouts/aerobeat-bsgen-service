@@ -4,6 +4,10 @@
 
 ## December 15 — Guest playback on Latest
 
+**3:41 AM ET — Both retests passed on `IXqi6qLL`.** Assembly `68a1a4a6` with audio `6b1c170c` caps native music position at decoded duration before the scoring tail. Verified the clamp in the served script. D repeated December 14 ExpertPlus with four native ends including `121f`, no retry or skip and full Results. A used the runner’s Next control and December 12 thumbnail to play Easy through Results. The hero stays on today by design. Next: continue guest replays; keep Pro serialized through 467 and knees on hold.
+
+**3:19 AM ET — Correct the runner, not the archive.** Both accessible Easy workouts passed `BC1WPoWf`. December 12 Easy and Normal timed out at `run-iwer.mjs:115` after 45 seconds on Home, before Preview. The runner waited for an already visible tile without navigating. The initial two thumbnails do not prove missing history. On `IXqi6qLL` the guest menu contained all nine prior cards; two real Next presses exposed December 12 and a third centered it (`nav1/home-3.png`). The hero still showed today, so select the actual thumbnail and verify Preview identity. No evidence of a song failure. Next: navigate hidden cards with the normal controller, then verify December 12 through Results. No timeout changes.
+
 **2:54 AM ET — Hold December 14 ExpertPlus pending 467’s fix.** Continue other guest settings. December 14 Normal and Hard finished on `BNX9FVao`, Expert on `97wYC74m`. Offline `a937b99` accepted 1,114 more cached replacements (5,570 packages across 214 maps).
 
 - Problem: December 14 Flow ExpertPlus should reach Results after `121f`. Spark D guest IWER, turns and knees off, 1280×800, `97wYC74m` reached `paused_manual` instead. `playJourney:256` → `verifyFrame:188`: “Preparation failed or playback paused”.
