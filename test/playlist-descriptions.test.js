@@ -19,6 +19,18 @@ test('curator draft derives copy, updates pace and preserves authored text', asy
   assert.equal(saved.description, 'Follow the bass.');
 });
 
+test('draft keeps ambiguous titles and describes the final tempo transition', async () => {
+  let saved;
+  const playlists = createPlaylists({ store: { get: async () => null, put: async p => { saved = p; } } });
+  await playlists.createDraft({ id: 'daily-2027-01-31', title: 'Radiant Signals', songs: [
+    { provider: 'beatsaver', mapId: '242c9', title: 'Zedd - Clarity - Zedd ft. Foxes', bpm: 128 },
+    { provider: 'beatsaver', mapId: '1311', title: 'Subtact - Restart', bpm: 155 },
+    { provider: 'beatsaver', mapId: '33321', title: 'YOASOBI - Idol', bpm: 166 },
+    { provider: 'beatsaver', mapId: 'a90b', title: 'TheFatRat - Xenogenesis', bpm: 145 },
+  ] }, 'editor');
+  assert.equal(saved.description, 'Radiant Signals opens with Zedd - Clarity - Zedd ft. Foxes. Ease back with Xenogenesis.');
+});
+
 test('all four public routes expose description, not notes or removed content', async () => {
   const p = { ...draft, status: 'scheduled', description: 'Follow the bass.' };
   const removed = { ...p, id: 'gone', status: 'removed', date: '2026-12-01', removed: { previousStatus: 'scheduled' } };

@@ -34,11 +34,17 @@ function dailyDescription(p) {
   const songs = p.songs.filter(s => typeof s?.title === 'string' && s.title.trim());
   const first = songs[0];
   if (!first) return `Find your rhythm with ${p.title}.`;
-  const name = (/** @type {typeof first} */ s) => String(s.title).split(' - ').slice(-1)[0].trim();
+  const name = (/** @type {typeof first} */ s) => {
+    const title = String(s.title).trim();
+    const parts = title.split(' - ');
+    return parts.length === 2 ? parts[1].trim() : title;
+  };
   const start = `${p.title} opens with ${name(first)}.`;
   if (songs.length === 1) return start;
   const last = songs[songs.length - 1];
-  const change = Number(first.bpm) > 0 && Number(last.bpm) > 0 ? Number(last.bpm) - Number(first.bpm) : NaN;
+  const previousBpm = Number(songs[songs.length - 2].bpm);
+  const lastBpm = Number(last.bpm);
+  const change = previousBpm > 0 && lastBpm > 0 ? lastBpm - previousBpm : NaN;
   const finish = change > 10 ? 'Pick up the pace' : change < -10 ? 'Ease back' : 'Finish';
   return `${start} ${finish} with ${name(last)}.`;
 }
