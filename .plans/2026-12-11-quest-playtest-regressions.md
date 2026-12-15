@@ -1,5 +1,12 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 14 — Backend2, 10:55 PM ET
+
+- **efh.5 / d9kbq:** Authoring a937b99 is the validator-only change on 54e0e17 with a focused test. Five suites passed. All 40 annotated knees-off difficulty bindings passed. All nine V5 packets remain rejected. C19 exercised that exact pin offline with the game patch: 35 packages, 400 stance samples and 150 turns passed. 467 has the pin. No live clearance yet.
+- **zgv8s / azxvz:** Coordinator approved isolated CPU analysis for these 19 only at 10:40 PM ET. Verified every published archive, original audio and legacy package digest. Spark B ran the pure analyzer with the recorded lead applied once. Temporary source media removed. No generator, worker or live catalog changes.
+- All 19 analyzed bases retain the exact five chart packages but get new identities. Spark B validated 171 knees-off variants (855 difficulties). All 57 full-circle routes end at home: 45 split evenly and 12 differ by one, with no run above three. Counted 427 alternating stance actions and none in Flow. Sent chart-only packets to 4a82 for the separate offline gate. No overlap with the six exclusions.
+- Await that gate, then report athlete impact and cost to the Coordinator. Publishing these new identities requires Derrick's decision, separately from game compatibility. Keep prior records. Service playlist and activity references use song or playlist IDs; ghosts require compatible chart identities. No live visibility or client migration claim.
+
 ## December 14 — Backend2, 10:24 PM ET
 
 - **4t2d9 / d9kbq:** Spark B CPU offline 7a64, service ea22bd1 and authoring 23ec274c. All 18 packets and 90 difficulty packages validated. Independent review of the nine knees-off packets confirmed Flow, Boxing and Mixed 360 now turn right/left 6/6, 5/5 and 4/4. Longest run three. All finish facing forward. Retained cuts keep their timing. Boxing reaches home at beat 255, so the redundant turn at 275.5 drops out and the final stance moves from 295 to 275.5.
