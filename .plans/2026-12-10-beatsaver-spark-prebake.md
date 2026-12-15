@@ -4,6 +4,8 @@
 
 ## December 15 — Guest playback on Latest
 
+**6:09 AM ET — Both Latest surfaces now agree (`wh6et`).** After 92 signaled readiness, D opened `index-DzvPOxy8.js` as a guest. The Daily request returned 200. Home showed the Bon Jovi cover and opened Indie Energy (16 minutes), matching the four-song Results on still-served `IXqi6qLL`. Captures: `/media/derrick/gambit-sdxc/aerobeat-4a82/ui-252227fd/stage4.png` and `stage5.png`. This checks today, not historical tiles. A finished December 12 ExpertPlus and D finished December 14 Easy, four songs each. December 12 and 15 have all five guest Flow difficulties. Remaining guest settings for December 14: Normal, Hard, Expert.
+
 **5:46 AM ET — December 12 Hard and Expert passed.** A and D each reached Results with all four songs on `IXqi6qLL`. Coverage now counts 40 distinct passes. Shared the guest driver interface with 467; it has no account hooks. Pro remains with 467.
 
 **5:25 AM ET — Latest surfaces disagree (`wh6et`).** Guest setup → Home → Playlist of the Day opened Morning Mix (63 minutes, Sunrise Run) in `index-6owOYLk0.js`, not Indie Energy. Captures: `/media/derrick/gambit-sdxc/aerobeat-4a82/ui-post15/stage4.png` and `stage5.png`. Coordinator routed to 92 and 467. Wait for readiness before rechecking. Guest Hard and Expert for December 12 are running on A and D.
