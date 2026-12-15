@@ -1,5 +1,5 @@
 {
-  "build": "integration-97wYC74m.js",
+  "build": "integration-BC1WPoWf.js",
   "playlists": [
     {"playlistId":"daily-2026-12-02","date":"2026-12-02","mapIds":["13760","2144","8553","fb"]},
     {"playlistId":"daily-2026-12-03","date":"2026-12-03","mapIds":["155","849a","2aa","17f38"]},
@@ -11,7 +11,7 @@
     {"playlistId":"daily-2026-12-09","date":"2026-12-09","mapIds":["751f","35766","6932","2f36a"]},
     {"playlistId":"daily-2026-12-10","date":"2026-12-10","mapIds":["b769","d771","37bb","fc05"]},
     {"playlistId":"daily-2026-12-11","date":"2026-12-11","mapIds":["63ea","a83b","b7aa","18cc"]},
-    {"playlistId":"daily-2026-12-12","date":"2026-12-12","mapIds":["473a","133b","13e9","bd3"]},
+    {"playlistId":"daily-2026-12-12","date":"2026-12-12","mapIds":["473a","133b","13e9","bd3"],"accessNote":"Dec 12 and older unreachable from guest Home. Dec 15 on integration-BC1WPoWf.js: A Easy and D Normal timed out before Preview. No playback credit. See guest-a8 and guest-d7 stopped.png."},
     {"playlistId":"daily-2026-12-13","date":"2026-12-13","mapIds":["200bd","d652","119ed","7a64"]},
     {"playlistId":"daily-2026-12-14","date":"2026-12-14","mapIds":["7b0b","9d7","120","121f"]},
     {"playlistId":"daily-2026-12-15","date":"2026-12-15","mapIds":["49f2","4980","23598","90c3"]},
