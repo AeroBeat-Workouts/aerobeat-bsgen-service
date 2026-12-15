@@ -2,6 +2,10 @@
 
 **Date:** 2026-12-10
 
+## December 15 — Guest playback on Latest
+
+**1:49 AM ET — Easy, Normal and Hard passed.** On `DbTABq5r`, all three guest Flow workouts reached Results with turns and knees off. A ran Easy and Hard; D ran Normal. The 12 completed song plays count toward 21,960 scheduled checks (0.05%). These are emulated VR runs, not headset results. Expert and ExpertPlus are running. The Coordinator clarified that `azxvz` permits only offline checks of Backend2's local candidates. No live song reads, writes or publication.
+
 ## December 15 — Unexpected pause on the second song
 
 **1:03 AM ET — Both failing settings now passed.** The game owner reproduced a stopped audio clock before the queued end event. Assembly `bbfc519e` with audio `d6f8b793` settles confirmed native ends before reporting the clock. On `DkeoiEUn`, A Easy and D Normal played all four songs through Results. Eight native ends, no gameplay pause. Diagnostics `c42a5ed` record pause reasons and optional media events. Latest moved to `DbTABq5r`; keep each journey on its own build. Next: paired stance sanity on A before resuming December 15 guest shards on A/D. No B or headset access. `d9kbq`: 252 offline selectors across 36 maps passed `a937b99` (1,260 difficulty packages), not publication clearance.
