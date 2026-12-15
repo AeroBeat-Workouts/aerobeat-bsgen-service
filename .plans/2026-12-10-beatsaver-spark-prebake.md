@@ -4,6 +4,10 @@
 
 ## December 15 — Guest playback on Latest
 
+**9:18 AM ET — Expert also finished 4 of 4 on `dTF1fVLB`.** Both Latest scripts remained unchanged. Coverage is 8 of 21,960 on this build. Backend2 received the last known worker paths for `dkhh6`; no Spark B access, staging or restart here.
+
+**9:07 AM ET — Both Latest surfaces agree.** UI `DEQ8cbul` opened Indie Energy. Game `dTF1fVLB` guest Flow Hard completed 4 of 4 without a skip. Both were still served at 9:06 AM ET. Evidence under `/media/derrick/gambit-sdxc/aerobeat-4a82/`: `ui-DEQ8cbul/ui-post15/stage5.png` and `guest-d22/journey-fp7EnS/results.png`. A returned at 8:52 AM ET after verified Pro teardown. The Coordinator confirmed the full sweep waits for a release candidate because no immutable hosted build is available. Continue per-build guest checks on A and D.
+
 **8:46 AM ET — Normal finished all four on `BF7t6oZ0`.** Latest now serves `dTF1fVLB`. Each recent workout finished on a different game build. The Coordinator confirmed no freeze. Latest remains a per-build regression check. Asked 467 for an existing immutable game URL for cumulative coverage; otherwise use the release candidate when available. No new hosting path. Keep evidence separate and finish any workout already in progress.
 
 **8:26 AM ET — ExpertPlus and Easy reached Results.** D finished all four songs on `BXJ0t9Pb` and A on `B9s9G4O1`. At 8:25 AM ET A went exclusively to 467 until verified teardown before 12:50 PM ET. D started Normal on `BF7t6oZ0`. The new UI `DEQ8cbul` returned Daily 200 and opened Indie Energy (16 minutes). No earlier game passes count on this build.
