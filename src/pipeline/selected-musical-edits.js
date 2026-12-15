@@ -10,7 +10,7 @@ const ordinary = beat => ['note', 'arc', 'burst'].includes(beat.type) || /^(stra
 const intersects = (a, b) => a.startMs <= b.endMs && b.startMs <= a.endMs;
 
 /** Edits address original chart IDs and full presentation/native spans. */
-export async function applySelectedMusicalEdits(entry, windows, additions, spanFor, replaceable = ordinary) {
+export async function applySelectedMusicalEdits(entry, windows, additions, spanFor, replaceable = ordinary, reason = 'selected-v1 derived song-modifier choreography') {
   const original = entry.package;
   const map = createAuthoredBeatToTimelineMs(original.song.timing);
   const pkg = { ...original, conversionTrace: structuredClone(original.conversionTrace), charts: [] };
@@ -32,7 +32,6 @@ export async function applySelectedMusicalEdits(entry, windows, additions, spanF
     if (!removed.length && !added.length) { pkg.charts.push(chart); continue; }
     const next = { ...chart, beats: [...retained, ...added].sort((a, b) => a.start - b.start) };
     const trace = chart.mode === 'flow' ? pkg.conversionTrace.flow[0] : pkg.conversionTrace.boxing.find(item => item.chartId === chart.chartId);
-    const reason = 'selected-v1 derived song-modifier choreography';
     const pending = [...removed];
     let remaining = removed.length;
     if (chart.mode === 'flow') {
