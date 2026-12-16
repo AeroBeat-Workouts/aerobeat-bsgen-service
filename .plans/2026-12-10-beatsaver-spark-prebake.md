@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**11:41 AM ET — RC 0.1.10 Dec 16 Easy passed in emulated VR.** Guest Flow off/off `journey-aTYKy8` completed all four songs. Entry page black; entry eye and both settled captures showed Alt Rock Rush 4/4 with 450 points. Notified 467. Total 8/21,960. Continue Dec 16 Normal for publication coverage, not release-matrix credit.
+
 **11:22 AM ET — D17 passed; switch the sweep to RC 0.1.10 per Coordinator.** Spark D emulated Quest `rc0110-d17/journey-Wf3ByV`: Dec 12 guest Flow Hard off/off completed `473a → 133b → 13e9 → bd3` without skips. Both `133b` requests returned 200 (1,919 and 2,323 ms). Both page and eye views at entry and settled Results showed Saturday Dance Floor 4/4, 11,350 points. No retry. Reported to Coordinator, 467 and 839. Current 4/21,960; RC019 76/21,960 separate, including the original failure record. Continue newest first with Dec 16 Easy, not Dec 16 Hard. Latest remains unverified.
 
 **11:03 AM ET — One Dec 12 Hard rerun on RC 0.1.10 (`9qn7g`).** Coordinator confirmed Backend2 deployed `fc88bdab` at 10:34 AM ET. This supersedes the RC019 hold. Use Spark D, `bbd632e9` / `integration-dvRaTBLC.js`, guest Flow off/off. Check all four songs in order and page and eye views at both Results checkpoints. Report first stop or completion. No additional attempt.
