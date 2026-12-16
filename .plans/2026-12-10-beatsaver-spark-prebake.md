@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**3:42 PM ET — Dec 14 Expert passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-ddFVun` completed all four songs in order. XR Results showed Arena Anthems 4/4, 3,300 points during entry fade and after settling. Both page captures were black; notified 467. As with Hard, which 467 independently reviewed, only XR captures support Results. Total 56/21,960. Next: Dec 14 ExpertPlus.
+
 **3:22 PM ET — Dec 14 Hard passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-s2AoqX` completed `7b0b → 9d7 → 120 → 121f`. Both XR captures showed Arena Anthems 4/4, 1,350 points. Both page captures were black; notified 467. Total 52/21,960. Next: Dec 14 Expert.
 
 **3:00 PM ET — Dec 14 Normal passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-n7IZ97` completed `7b0b → 9d7 → 120 → 121f`. Entry and settled page and XR views all showed Arena Anthems 4/4, 300 points. Total 48/21,960. Next: Dec 14 Hard.
