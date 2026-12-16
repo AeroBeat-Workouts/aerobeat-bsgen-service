@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**5:00 AM ET — RC019 Dec 16 Expert credited, 8/21,960.** All four songs completed in `rc019-d03/journey-fVq9Xv`. Both page captures were black, but rendered eye frames 2 and 6 showed Alt Rock Rush, 5,000 points and 4/4. No observer errors. 839 independently verified the settled eye. Coordinator accepts clear eye Results plus complete events for IWER playback. Likely page capture issue; not a headset or L3 performance pass. Informed 839 and 467. ExpertPlus underway, then Dec 15. Queue Dec 16 Easy for a later normal sweep with eye capture; no Dec 16 Hard. Ledger fix `17f36a8` pushed.
+
 **4:47 AM ET — Morning counts stale (c4z2b).** The ordinary refresh collected 145,967 records over 1,490 pages, not an eligible or ready count. At 4:36 AM ET the ledger failed before reconciliation or transfer. Keep Dec 15 counts dated. No manual scan, restart or B transfer. Verify the next routine run Dec 17 at 4:00 AM ET.
 
 **Diagnosis:** Expected the daily launcher to load the ledger and reconcile. Instead `daily.sh` → `ledger.mjs` → bake recipe → authoring planner failed with `ERR_MODULE_NOT_FOUND` for `@aerobeat/web-contracts`. Plain offline import reproduces it. Node follows the authoring link into a sibling missing both contracts and hash links. The service has both. `--preserve-symlinks` alone loaded the same ledger offline, ruling out missing service dependencies. No previous ledger workaround or retry. Applied the flag only to the ledger process. Shell syntax and 10/10 offline inventory, ledger and variant tests passed. Scheduled completion remains unverified.

@@ -30,7 +30,7 @@ AEROBEAT_IWER="$PWD/iwer.min.js" PLAYWRIGHT_BROWSERS_PATH="$PWD/browsers" \
 
 Set `POTD_RC` to the assigned published candidate (`0.1.4`, `0.1.5`, `0.1.7` or `0.1.9`). Supply the script served by that candidate, for example `integration-DhVc6xm4.js` for 0.1.9. Leave `POTD_RC` unset for Latest. Keep each build’s results separate.
 
-For a Results capture investigation, set `POTD_XR_MEDIA` to the absolute path of the assembly’s `scripts/feature-proof-media.mjs`. The runner saves the latest rendered left-eye still near each page capture and records sample timing or errors in `journey.json`. The samples are not frame-locked and do not prove headset presentation. They do not automatically grant coverage.
+For a Results capture investigation, set `POTD_XR_MEDIA` to the absolute path of the assembly’s `scripts/feature-proof-media.mjs`. The runner saves the latest rendered left-eye still near each page capture and records sample timing or errors in `journey.json`. The samples are not frame-locked and do not prove headset presentation. For IWER playback, a reviewed eye still that clearly shows the correct Results counts alongside complete four-song events even when the page is black. Keep both captures. This does not establish a performance pass.
 
 Inspect `results-entry.png` and `results.png` before importing a completed workout. The second capture follows 12 more game frames and another Results check. A blank frame alone cannot establish whether Results stayed black. If there is no readable completion screen, hold the evidence and investigate rather than replaying automatically.
 
