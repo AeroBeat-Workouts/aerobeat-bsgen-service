@@ -8,13 +8,13 @@
 
 - Problem: Guest Home → Saturday Dance Floor → Flow Hard, turns and knees off, should complete all four tracks through Results.
 - Observed symptom: `473a` completed; `133b` never started. Retry/Skip appeared. `verifyFrame` stopped with “Preparation failed or playback paused”. The recorded state was completed, not paused.
-- Root cause: package preparation changed from loading to error after 4.561 seconds. Underlying cause unknown. A transient delivery failure fits Easy and Normal passing; a Hard-specific package rejection remains possible.
+- Immediate cause: the second `133b` package GET returned HTTP 403 at 9:34:30 AM ET after 4,491 ms. The first returned 200 at 9:29:23 AM ET. Both Easy and Normal received 200 twice. The service’s reason for refusing the second Hard request remains unknown.
 - Evidence: `/media/derrick/gambit-sdxc/aerobeat-4a82/rc019-d17/journey-JOPGxK/journey.json`, final timeline entries, playback samples 969/0/0/0.
 - Failed approaches: none; no retry or skip selected.
 - Corrective action: compare existing response and package diagnostics with the successful runs before selecting a fix.
 - Verification test: after authorization, require uninterrupted Hard playback of all four songs and rendered Results on the corrected build.
 - Related components: game package preparation and `ops/potd/journey.mjs:173,194`.
-- Remaining uncertainty: the trace has no HTTP status or underlying preparation exception. A single occurrence does not establish repeatability.
+- Remaining uncertainty: `rc019-d17/requests.jsonl` records status but not request parameters or response bodies. `preparation.jsonl` confirms a package error, not a song preparation timeout. `stopped.png` shows “Couldn't load the next song” for PSY - Daddy. Backend2's Dec 15 offline snapshot lists all five difficulties; it cannot establish live delivery.
 
 **9:28 AM ET — RC019 Dec 12 guest Flow Normal, turns and knees off: 4/4.** `journey-PJYbTC` completed all four songs. Settled page matched the known black frame. Entry page and both rendered eye captures show Saturday Dance Floor, 650 points and 4/4. Reported to 467. Total 60/21,960. Continue Dec 12 Hard (index 12).
 
