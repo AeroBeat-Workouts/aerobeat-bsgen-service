@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**1:09 AM ET — Alt Rock Rush Normal completed 4/4** (`rc017-d03/journey-xfyMsR`). Guest Flow with turns and knees off reached Results on RC 0.1.7. Coverage: 12/21,960. Resume at Dec 16 Hard, index 12. B retains its approved share and C remains excluded. The claim refresh succeeded at 12:50 AM ET. No new variant throughput confirmed.
+
 **12:09 AM ET — Switch to RC 0.1.7** (`51f7a3c0`, served `integration-CrrQdYjO.js`). D has active Chrome and build work. Start guest Flow Easy, turns and knees off, newest available date first. Use cores 0–3 and 8–11 only, nice 10, CPU and GET only. Protect Latest processes and locks. Keep Pro with 467.
 
 **12:49 AM ET — The authorized quiet repeat passed with unchanged checks.** Before launch, two CPU samples showed 100% idle and Chrome was absent. Dec 15 Normal (`journey-odbiRH`) completed 4/4. Paradise drift peaked at 6.82 ms, versus 1.03 seconds previously. The cause remains unknown. Dec 16 Easy (`journey-l0xbY3`) also completed 4/4. Both Results screens matched. Guest emulation covers 8/21,960 (0.03%). Continue Dec 16 Normal through ExpertPlus. Check Latest UI `B5rqu49l` and game `RU-6BniA` separately. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
