@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**2:25 AM ET — Hard passed on the single authorized repeat.** Both Results images (`rc017-d07/journey-0nUd4f`) show Alt Rock Rush, 3,600 points and 4 of 4, matching all four completed song events. Black output did not recur. The original cause remains unknown. Credit only the repeat and do not rerun it. RC 0.1.7 guest Flow off/off now covers all five Dec 16 difficulties plus Dec 15 Normal: 24/21,960 (0.10%). Continue Dec 15 Easy, Hard, Expert and ExpertPlus.
+
 **2:05 AM ET — Expert and ExpertPlus each completed 4/4.** Alt Rock Rush Results matched the runs (`journey-KGgbfY`, `journey-kK0DjI`). The updated runner preserved ExpertPlus entry and checked again 12 frames later. Both showed 10,300 points and 4 of 4; the second panel was fully visible. Local tests passed 15/15. This does not resolve Hard’s missing image. Hold that run outside the 20/21,960 credited checks (0.09%). Continue Dec 15 Easy, Hard, Expert and ExpertPlus. Do not repeat its credited Normal.
 
 **1:29 AM ET — Hold Dec 16 Hard evidence (`hn1az`).** Expert launched independently on the existing runner. No Hard replay or import.
