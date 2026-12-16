@@ -28,7 +28,7 @@ AEROBEAT_IWER="$PWD/iwer.min.js" PLAYWRIGHT_BROWSERS_PATH="$PWD/browsers" \
   taskset -c 0-3 nice -n 19 node run-iwer.mjs 2026-12-14 "$script" 0 4 guest-run 1 1280x800
 ```
 
-Set `POTD_RC` to the assigned published candidate (`0.1.4`, `0.1.5` or `0.1.7`). Supply the script served by that candidate, for example `integration-CrrQdYjO.js` for 0.1.7. Leave `POTD_RC` unset for Latest. Keep each build’s results separate.
+Set `POTD_RC` to the assigned published candidate (`0.1.4`, `0.1.5`, `0.1.7` or `0.1.9`). Supply the script served by that candidate, for example `integration-DhVc6xm4.js` for 0.1.9. Leave `POTD_RC` unset for Latest. Keep each build’s results separate.
 
 Inspect `results-entry.png` and `results.png` before importing a completed workout. The second capture follows 12 more game frames and another Results check. A blank frame alone cannot establish whether Results stayed black. If there is no readable completion screen, hold the evidence and investigate rather than replaying automatically.
 
