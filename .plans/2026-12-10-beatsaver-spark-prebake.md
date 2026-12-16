@@ -4,6 +4,10 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**8:26 AM ET — RC019 Dec 14 guest Flow Expert, turns and knees off: 4/4.** `journey-saI1Fx` completed without skips. Entry page black; both eyes and settled page show Arena Anthems, 3,300 points and 4/4. Notified 467. Total 48/21,960. Next: Dec 14 ExpertPlus (index 24).
+
+Pico storage: all playback captures go to Spark D and SD. Moved both prior ledger JSON outputs to `/media/derrick/gambit-sdxc/aerobeat-4a82/pico-ledgers-dec16` and verified hashes. Preserved original read paths with links. Freed 8,445,952 bytes. The next routine ledger rename replaces the inventory link; use the ledger’s `asOf` date, not the link timestamp. No service or lock changes.
+
 **8:05 AM ET — RC019 Dec 14 guest Flow Hard, turns and knees off: 4/4.** `journey-Obpg5P` completed without a skip. Both page and rendered eye showed Arena Anthems, 1,350 points and 4/4 at entry and settled. Total 44/21,960. Continue Dec 14 Expert (index 18), then ExpertPlus. 839 confirmed the Normal capture finding and requests only evidence for open release checks going forward.
 
 **7:45 AM ET — RC019 Dec 14 guest Flow Normal, turns and knees off: 4/4.** `journey-A0DtB6` completed all four songs. Both page captures were black, but both rendered eyes showed Arena Anthems, 300 points and 4/4. Notified 839 and 467. Total 40/21,960. Next: Dec 14 Hard (index 12). Sent the Coordinator the dated Dec 15 catalog counts at 7:30 AM ET; no manual refresh.
