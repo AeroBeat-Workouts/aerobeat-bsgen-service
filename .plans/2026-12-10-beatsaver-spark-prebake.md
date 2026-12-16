@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**6:25 PM ET — Dec 11 Hard passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-RDatjy` completed `63ea → a83b → b7aa → 18cc`. Page and XR views at entry and after settling showed Heavy Metal Friday 4/4, 2,850 points. Total 88/21,960. Next: Dec 11 Expert.
+
 **6:05 PM ET — Dec 11 Normal passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-KTO7Li` completed `63ea → a83b → b7aa → 18cc`. All four page and XR captures showed Heavy Metal Friday 4/4, 1,750 points. Total 84/21,960. Next: Dec 11 Hard, not the held Dec 16 Hard.
 
 **5:45 PM ET — Dec 11 Easy passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-Z9wav7` completed `63ea → a83b → b7aa → 18cc` without skips. Entry and settled page and XR views showed Heavy Metal Friday 4/4, 1,100 points. Total 80/21,960 (20 workouts). Continue with Dec 11 Normal. Latest gameplay remains unverified. Backfill stays held pending separate clearance; check the routine Dec 17 ledger without a manual run.
