@@ -1,5 +1,9 @@
 # aerobeat-bsgen-service
 
+## Public package availability
+
+A BeatSaver metadata timeout on a cached package returns HTTP 503 with `retryable: true`. If only the ZIP check times out, delivery requires fresh explicit `nsfw: false`, a matching cached map and a previously available, non-NSFW song record. Otherwise retry later. Explicit denials, takedowns and Premium restrictions are not retryable timeouts.
+
 ## Playlist song video
 
 Create and Daily playlist songs may include `video`, a direct HTTPS URL ending in `.mp4` or `.webm`. Use same-origin media or allow anonymous cross-origin playback. Omit it for artwork only. It does not replace the song provider, map ID or audio. YouTube watch pages and private audio imports are not video sources.

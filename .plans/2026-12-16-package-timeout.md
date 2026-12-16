@@ -1,6 +1,12 @@
 # Public package timeouts — 4781l (mwfaq / 9qn7g)
 
-In progress. Backend2 e5a42381; maximum safe integer rounds. Coordinator approved API-only correction. Next: test ordinary guest base GET for 133b. No cache bust, generation or worker changes.
+API correction installed and reviewed. Backend2 e5a42381; goal cap: Maximum safe integer. Next: 467 owns bounded client retries and release handoff. Replay held. No cache bust, generation or worker changes.
+
+December 16, 10:34 AM ET: API revision fc88bdab-3cd8-45e0-9dc4-5a67bc22a786, code yF8O4y5ntc5u7Qy6PSBp+t/LCUpLkinRiznKnUqkjAs=. Preserved installed bundle outside the probe, eligibility and package lookup ordering; unchanged configuration and audio binaries. Five expected health responses before and after. Ordinary guest 133b GET 200 in 1.845 s. Source regressions 13/13; deployed bundle with mocked dependencies 10/10 including retryable 503, safe fallback and denial controls. No installed fault injection or gameplay. Two adjacent fake queue failures also failed on baseline. Fresh QA 44793568-730a-472e-8467-0393cfface4b verified running then passed installed artifact and bundled cases without findings. Vendor implementation 21d9c157-d168-430d-9610-2552787b6d33 returned tested probe. Evidence: /tmp/d17-uZkQS8JB on Pico.
+
+The guest response header and level-9 gzip digest 7282110b match the December 1 default row 158afb25. The December 15 snapshot sampled December 11 row 2c8eeb97 with musical analysis 1.0.0. These are different recipes, not evidence of regeneration. Same source archive and all five Flow charts identical including Hard 872 beats. Boxing and metadata differ; no claim about package-keyed scores.
+
+Backfill parked under 86sj9. One pass: 41 metadata HTTP 200 responses failed the combined guard, zero writes, no 429. No response bodies retained. Offline diagnosis 7663ee8c-9e94-4b34-801f-776c0469352a verified running then tested 19 older responses, all missing nsfw. All target version formats valid. Missing safety is plausible, not confirmed for these 41. Keep explicit false; no rerun.
 
 Problem: RC019 guest Flow Hard stopped between 473a and 133b instead of continuing. Second package GET 403 at 9:34:30 AM ET after 4491 ms. Matching Lambda d0d6cacc ran 4355 ms. Prior GET 200. No prior fix attempted. The deployed handler returns bytes directly. BeatSaver ZIP range timeout after four seconds becomes available:false then forbidden_tier. This path explains the delay better than instant premium denial; exact upstream response unlogged.
 

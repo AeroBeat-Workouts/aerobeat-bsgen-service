@@ -91,7 +91,7 @@ function selectedResult(record) {
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
  * @param {ReturnType<typeof import("../domain/achievements.js").createAchievements>} [deps.achievements] Account completion awards.
  * @param {ReturnType<typeof import("../domain/ghosts.js").createGhosts>} [deps.ghosts] Per-run opt-in numeric Friends ghosts.
- * @param {(song: string) => Promise<{tags?: string[], bpm?: number, artist?: string, title?: string, seconds?: number, available?: boolean, nsfw?: boolean, nps?: number | null, npsDifficulty?: string | null} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
+ * @param {(song: string, options?: {packageProbe: boolean}) => Promise<{tags?: string[], bpm?: number, artist?: string, title?: string, seconds?: number, available?: boolean, nsfw?: boolean, rangeTimedOut?: boolean, nps?: number | null, npsDifficulty?: string | null} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
  * @param {ReturnType<typeof import("../domain/friends.js").createFriends>} [deps.friends]  Friends profiles (age band, handle, code, share switches).
  * @param {ReturnType<typeof import("../domain/friend-graph.js").createFriendGraph>} [deps.graph]  Friend graph (requests, friends, blocks, invites, reports).
@@ -185,11 +185,30 @@ function normalizeMapId(r) {
       // Anonymous legal submission/locator and payment management stay available.
       if (token && parts[1] !== "dmca" && parts[1] !== "billing" && dmca?.accountStatus) await checkedIdentity(token);
 
-      const checkPublicEligibility = async (ref) => {
+      const checkPublicEligibility = async (ref, cached = null) => {
         if (!publicRef(ref)) return;
         if (await pipeline.isTakenDown?.(ref)) throw new ServiceError("taken_down", "This song was removed after a copyright notice.");
-        const info = fetchSongInfo ? await fetchSongInfo(songKey(ref)) : null;
+        const packageProbe = Boolean(cached && ref.provider === "beatsaver");
+        const timeout = () => new ServiceError("compute_unavailable", "Song availability check timed out. Try again.");
+        let info;
+        try {
+          info = await fetchSongInfo?.(songKey(ref), { packageProbe });
+        } catch (error) {
+          if (packageProbe && error?.name === "TimeoutError") throw timeout();
+          throw error;
+        }
         if (info && (info.available === false || info.nsfw === true)) throw new ServiceError("forbidden_tier", "This public song is not available for play.");
+        if (packageProbe && info?.rangeTimedOut) {
+          // Only the archive probe failed. Require both fresh safety and a safe catalog match.
+          // lookup already read the exact catalog row; avoid a full scan during playback.
+          if (info.nsfw === false && cached.provider === ref.provider && cached.mapId === normalizeMapId(ref)) {
+            let known;
+            try { known = await activity?.getSongInfo?.(songKey(ref)); }
+            catch { throw timeout(); }
+            if (known?.available === true && known.nsfw === false) return;
+          }
+          throw timeout();
+        }
         // A catalog entry can precede its cached metadata. A fresh safe provider
         // result is sufficient; it need not be persisted as an account side effect.
         if (info?.available === true && info.nsfw !== true) return;
@@ -543,7 +562,7 @@ function normalizeMapId(r) {
               && await isKnownPublicSong({ provider: "beatsaver", mapId: normalizeMapId(ref) }));
           if (!ok) throw new ServiceError("forbidden_tier", "Pick this song first (POST /v1/picks), or play it from a playlist.");
         }
-        await checkPublicEligibility(ref);
+        await checkPublicEligibility(ref, result.record);
         const bytes = await pipeline.fetchPackage(result.record);
         if (!bytes) throw new ServiceError("internal", "artifact record exists but its package is missing");
         return {
