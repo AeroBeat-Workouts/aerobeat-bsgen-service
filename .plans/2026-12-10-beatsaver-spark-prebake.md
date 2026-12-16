@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**12:21 PM ET — Dec 16 Expert passed on RC 0.1.10.** Spark D guest Flow off/off `journey-9w6QG2` completed all four songs. Entry page black again; both XR eye captures and settled page showed Alt Rock Rush 4/4, 4,800 points. Notified 467. Total 16/21,960. ExpertPlus remains untested; Hard remains held.
+
 **12:01 PM ET — RC 0.1.10 Dec 16 Normal passed in emulated VR.** Guest Flow off/off `journey-a70HgN`: all four completed. Entry page black; entry eye and settled page and eye showed Alt Rock Rush 4/4, 350 points. Notified 467. Total 12/21,960. Dec 16 Hard remains excluded from execution, not the denominator. Next eligible difficulty: Expert.
 
 **11:41 AM ET — RC 0.1.10 Dec 16 Easy passed in emulated VR.** Guest Flow off/off `journey-aTYKy8` completed all four songs. Entry page black; entry eye and both settled captures showed Alt Rock Rush 4/4 with 450 points. Notified 467. Total 8/21,960. Continue Dec 16 Normal for publication coverage, not release-matrix credit.
