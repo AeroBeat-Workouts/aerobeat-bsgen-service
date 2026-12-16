@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**6:50 AM ET — RC019 Dec 15 guest Flow, turns and knees off: 20/20 across five difficulties.** ExpertPlus `journey-aXZYTR` finished all four. Entry page black, entry eye showed the panel fading in; settled eye and page both show Indie Energy, 7,200 points and 4/4. Sent to 839 and 467. Current total 32/21,960. Next: Dec 14 Easy on the same guest path. Keep Dec 16 Easy queued for a later sweep; no Dec 16 Hard.
+
 **6:31 AM ET — RC019 Dec 15 Expert completed 4/4.** `journey-GeQoJT` shows Indie Energy, 12,400 points and 4/4 in all four Results captures. No observer errors. Total 28/21,960. ExpertPlus started.
 
 **6:11 AM ET — RC019 Dec 15 Hard completed 4/4.** `journey-mFSwKF` shows Indie Energy, 6,350 points and 4/4 on both page and rendered eye at entry and settled. No observer errors. Total 24/21,960. Continue Dec 15 Expert (index 18), then ExpertPlus (24).
