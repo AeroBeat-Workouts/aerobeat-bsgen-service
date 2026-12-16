@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**6:31 AM ET — RC019 Dec 15 Expert completed 4/4.** `journey-GeQoJT` shows Indie Energy, 12,400 points and 4/4 in all four Results captures. No observer errors. Total 28/21,960. ExpertPlus started.
+
 **6:11 AM ET — RC019 Dec 15 Hard completed 4/4.** `journey-mFSwKF` shows Indie Energy, 6,350 points and 4/4 on both page and rendered eye at entry and settled. No observer errors. Total 24/21,960. Continue Dec 15 Expert (index 18), then ExpertPlus (24).
 
 **5:51 AM ET — RC019 Dec 15 Normal completed 4/4.** `journey-wiPnkM` completed `4980` and the remaining slots without interruption. Both page and eye captures show Indie Energy, 1,800 points and 4/4. Total 20/21,960. Next Dec 15 Hard (index 12), Expert and ExpertPlus. The 5:32 AM ET claim check succeeded; no fresh catalog or variant totals.
