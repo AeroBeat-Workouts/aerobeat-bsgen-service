@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**8:45 AM ET — RC019 Dec 14 guest Flow, turns and knees off: 20/20 across five difficulties.** ExpertPlus `journey-0Axrvg` completed all four songs. Entry captures show Results fading in; settled page and rendered eye show Arena Anthems, 7,650 points and 4/4. Total 52/21,960. Keep Dec 13 (`7a64`) in scope without a historical retry. Continue Dec 12 Easy (index 0) via the guest carousel.
+
 **8:26 AM ET — RC019 Dec 14 guest Flow Expert, turns and knees off: 4/4.** `journey-saI1Fx` completed without skips. Entry page black; both eyes and settled page show Arena Anthems, 3,300 points and 4/4. Notified 467. Total 48/21,960. Next: Dec 14 ExpertPlus (index 24).
 
 Pico storage: all playback captures go to Spark D and SD. Moved both prior ledger JSON outputs to `/media/derrick/gambit-sdxc/aerobeat-4a82/pico-ledgers-dec16` and verified hashes. Preserved original read paths with links. Freed 8,445,952 bytes. The next routine ledger rename replaces the inventory link; use the ledger’s `asOf` date, not the link timestamp. No service or lock changes.
