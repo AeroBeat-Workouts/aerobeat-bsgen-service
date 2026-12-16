@@ -8,6 +8,10 @@
 
 When D is quiet, the Coordinator authorized one Dec 15 Normal repeat with unchanged checks. If drift recurs, send the trace to 467 and flag a Live blocker. Check Latest UI `B5rqu49l` and game `RU-6BniA` separately. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
 
+**12:12 AM ET — Dec 16 Easy started on D** (`rc017-d01`). Both remote files matched. RC 0.1.7 starts at 0/21,960. Latest UI returned Daily 200 and opened Alt Rock Rush (16 minutes) from Guest Home with Flow selected. No Latest game credit.
+
+Local test setup: `gate.mjs` imports authoring, whose `canonical.js` could not resolve `@aerobeat/web-hash` (`ERR_MODULE_NOT_FOUND`). Neither package tree linked this declared dependency. Preserving symlinks alone failed. Linking the sibling hash package in the service’s ignored dependencies and running `node --preserve-symlinks --test ops/potd/*.test.mjs` passed 15/15 without source changes to the gate. This does not verify installed enforcement.
+
 ## December 15 — Catalog claim change (maot4)
 
 - Problem: Restore the approved B marker after the 11:27 AM ET reassignment, without granting catalog work on Blender C.
