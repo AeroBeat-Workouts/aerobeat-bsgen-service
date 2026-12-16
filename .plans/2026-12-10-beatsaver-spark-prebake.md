@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**2:45 AM ET — Dec 15 Easy completed 4/4.** Both Indie Energy Results captures (`rc017-d08/journey-22lKuV`) showed 1,800 points and all four songs. RC 0.1.7 guest Flow off/off now covers 28/21,960 checks. Continue Dec 15 Hard, Expert and ExpertPlus. The claim refresh succeeded at 2:26 AM ET under the approved B share; C remains excluded. The ordinary ledger is due at 4:00 AM ET.
+
 **2:25 AM ET — Hard passed on the single authorized repeat.** Both Results images (`rc017-d07/journey-0nUd4f`) show Alt Rock Rush, 3,600 points and 4 of 4, matching all four completed song events. Black output did not recur. The original cause remains unknown. Credit only the repeat and do not rerun it. RC 0.1.7 guest Flow off/off now covers all five Dec 16 difficulties plus Dec 15 Normal: 24/21,960 (0.10%). Continue Dec 15 Easy, Hard, Expert and ExpertPlus.
 
 **2:05 AM ET — Expert and ExpertPlus each completed 4/4.** Alt Rock Rush Results matched the runs (`journey-KGgbfY`, `journey-kK0DjI`). The updated runner preserved ExpertPlus entry and checked again 12 frames later. Both showed 10,300 points and 4 of 4; the second panel was fully visible. Local tests passed 15/15. This does not resolve Hard’s missing image. Hold that run outside the 20/21,960 credited checks (0.09%). Continue Dec 15 Easy, Hard, Expert and ExpertPlus. Do not repeat its credited Normal.
