@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**10:02 AM ET — RC019 Dec 11 guest Flow Easy passed.** `journey-CnCecH` completed all four songs with turns and knees off. Both page and eye captures at entry and settled showed Heavy Metal Friday, 1,100 points and 4/4. Total 64/21,960. Continue Dec 11 Normal while Dec 12 Hard awaits Backend2’s deployment report.
+
 **9:35 AM ET — RC019 Dec 12 guest Flow Hard failed preparing song two (`9qn7g`).** No credit for this workout. Total remains 60/21,960. Coordinator, game and Backend2 notified. Do not retry. Continue with distinct eligible workouts.
 
 - Problem: Guest Home → Saturday Dance Floor → Flow Hard, turns and knees off, should complete all four tracks through Results.
@@ -11,8 +13,8 @@
 - Immediate cause: the second `133b` package GET returned HTTP 403 at 9:34:30 AM ET after 4,491 ms. The first returned 200 at 9:29:23 AM ET. Both Easy and Normal received 200 twice. The service’s reason for refusing the second Hard request remains unknown.
 - Evidence: `/media/derrick/gambit-sdxc/aerobeat-4a82/rc019-d17/journey-JOPGxK/journey.json`, final timeline entries, playback samples 969/0/0/0.
 - Failed approaches: none; no retry or skip selected.
-- Corrective action: compare existing response and package diagnostics with the successful runs before selecting a fix.
-- Verification test: after authorization, require uninterrupted Hard playback of all four songs and rendered Results on the corrected build.
+- Backend2 found a likely cause: the four-second BeatSaver ZIP range check treated a timeout as unavailable. A 4,355 ms service invocation fits, but the exact branch was not logged. Flow with turns and knees off is free at every difficulty. The game owner confirmed that a successful preload response does not guarantee a ready import.
+- Verification: keep the original failure. The Coordinator authorized one Dec 12 Hard rerun on RC019 only after Backend2 reports the fix deployed. Require uninterrupted playback of all four songs and rendered Results. Continue other cells meanwhile.
 - Related components: game package preparation and `ops/potd/journey.mjs:173,194`.
 - Remaining uncertainty: `rc019-d17/requests.jsonl` records status but not request parameters or response bodies. `preparation.jsonl` confirms a package error, not a song preparation timeout. `stopped.png` shows “Couldn't load the next song” for PSY - Daddy. Backend2's Dec 15 offline snapshot lists all five difficulties; it cannot establish live delivery.
 
