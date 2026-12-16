@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**5:45 PM ET — Dec 11 Easy passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-Z9wav7` completed `63ea → a83b → b7aa → 18cc` without skips. Entry and settled page and XR views showed Heavy Metal Friday 4/4, 1,100 points. Total 80/21,960 (20 workouts). Continue with Dec 11 Normal. Latest gameplay remains unverified. Backfill stays held pending separate clearance; check the routine Dec 17 ledger without a manual run.
+
 **5:21 PM ET — All five Dec 12 guest Flow off/off difficulties passed on RC 0.1.10.** Spark D emulated Quest ExpertPlus `journey-GnnqJU` completed `473a → 133b → 13e9 → bd3`. All four captures showed Saturday Dance Floor 4/4, 17,600 points. The earlier Hard recovery counts once. Total 76/21,960 on this build, separate from RC 0.1.9. Next eligible: Dec 11 Easy.
 
 **5:01 PM ET — Dec 12 Expert passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-kL30dg` completed `473a → 133b → 13e9 → bd3`. Both page and XR views at entry and after settling showed Saturday Dance Floor 4/4, 8,400 points. Total 72/21,960. Next: Dec 12 ExpertPlus.
