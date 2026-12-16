@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**1:41 PM ET — Dec 15 Hard passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-TsZ8Aa` completed all four songs in order. The settled page was black (reported to 467), but the entry page and both XR captures showed Indie Energy 4/4, 6,250 points. Total 32/21,960. Dec 15 Expert and ExpertPlus remain untested.
+
 **1:21 PM ET — Dec 15 Normal passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-04oujL` completed all four songs in order. Page and eye views at entry and settled Results showed Indie Energy 4/4, 1,800 points. Total 28/21,960. Dec 15 Hard remains untested on this build.
 
 **1:02 PM ET — Dec 15 Easy passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-PzNKPv` completed all four songs in order. Entry page black (reported to 467); entry eye and both settled views showed Indie Energy 4/4, 1,800 points. Total 24/21,960. Next eligible difficulty: Normal.
