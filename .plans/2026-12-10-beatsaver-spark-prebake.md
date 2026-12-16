@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**5:32 AM ET — RC019 Dec 15 Easy completed 4/4.** `journey-drz9Ze` shows Indie Energy, 1,800 points in all four Results captures. All four events completed including slot 2 `4980`. Total 16/21,960. Continue Dec 15 Normal (index 6), then Hard, Expert and ExpertPlus.
+
 **5:13 AM ET — RC019 Dec 16 ExpertPlus completed 4/4.** Both page and both eye captures show Alt Rock Rush, 10,250 points and 4/4 (`journey-G3GkWH`). Current total 12/21,960. Dec 15 Easy started. 839 reports independent reviewer 8aa44ac1 accepted Normal and Expert for K1 and L2 with the visible pre-shell entry path. L3 remains separate.
 
 **5:00 AM ET — RC019 Dec 16 Expert credited, 8/21,960.** All four songs completed in `rc019-d03/journey-fVq9Xv`. Both page captures were black, but rendered eye frames 2 and 6 showed Alt Rock Rush, 5,000 points and 4/4. No observer errors. 839 independently verified the settled eye. Coordinator accepts clear eye Results plus complete events for IWER playback. Likely page capture issue; not a headset or L3 performance pass. Informed 839 and 467. ExpertPlus underway, then Dec 15. Queue Dec 16 Easy for a later normal sweep with eye capture; no Dec 16 Hard. Ledger fix `17f36a8` pushed.
