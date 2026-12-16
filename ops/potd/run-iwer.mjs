@@ -37,7 +37,7 @@ if (!build || !journeys?.length) throw Error('Expected date, build and nonempty 
 const evidenceDir = resolve(directory);
 mkdirSync(evidenceDir,{recursive:true});
 const rc = process.env.POTD_RC;
-if (rc && !['0.1.4', '0.1.5', '0.1.7', '0.1.9'].includes(rc)) throw Error('Unsupported POTD_RC');
+if (rc && !['0.1.4', '0.1.5', '0.1.7', '0.1.9', '0.1.10'].includes(rc)) throw Error('Unsupported POTD_RC');
 const url = rc
   ? `https://www.aerobeat-workouts.com/review/release/${rc}/`
   : 'https://www.aerobeat-workouts.com/review/latest-game/integration.html';

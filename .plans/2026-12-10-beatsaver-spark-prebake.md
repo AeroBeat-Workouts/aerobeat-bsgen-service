@@ -4,6 +4,10 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**11:03 AM ET — One Dec 12 Hard rerun on RC 0.1.10 (`9qn7g`).** Coordinator confirmed Backend2 deployed `fc88bdab` at 10:34 AM ET. This supersedes the RC019 hold. Use Spark D, `bbd632e9` / `integration-dvRaTBLC.js`, guest Flow off/off. Check all four songs in order and page and eye views at both Results checkpoints. Report first stop or completion. No additional attempt.
+
+**11:02 AM ET — Dec 11 Expert passed on RC019.** `journey-5n0OwR` completed Heavy Metal Friday 4/4 with 7,950 points in all four Results captures. RC019 total 76/21,960, separate from RC 0.1.10. Runner allowlist extended for the new candidate; syntax and 15/15 offline tests passed.
+
 **10:44 AM ET — Dec 11 Hard passed on RC019.** Spark D guest Flow with turns and knees off (`journey-9zuwSx`) completed all four songs. Both page and eye views showed Heavy Metal Friday, 2,850 points and 4/4 at entry and settled Results. Total 72/21,960. Continue Dec 11 Expert while Dec 12 Hard awaits deployment confirmation.
 
 **10:22 AM ET — Dec 11 Normal passed on RC019.** Guest Flow with turns and knees off, `journey-X2t1lz`: Heavy Metal Friday 4/4, 1,750 points at both page and eye checkpoints. Total 68/21,960. Next eligible cell: Dec 11 Hard. The Dec 12 Hard rerun remains held until Backend2 confirms deployment.
