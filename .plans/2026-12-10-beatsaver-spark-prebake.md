@@ -6,7 +6,7 @@
 
 **12:09 AM ET — Switch to RC 0.1.7** (`51f7a3c0`, served `integration-CrrQdYjO.js`). D has active Chrome and build work. Start guest Flow Easy, turns and knees off, newest available date first. Use cores 0–3 and 8–11 only, nice 10, CPU and GET only. Protect Latest processes and locks. Keep Pro with 467.
 
-When D is quiet, the Coordinator authorized one Dec 15 Normal repeat with unchanged checks. If drift recurs, send the trace to 467 and flag a Live blocker. Check Latest UI `B5rqu49l` and game `RU-6BniA` separately. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
+**12:49 AM ET — The authorized quiet repeat passed with unchanged checks.** Before launch, two CPU samples showed 100% idle and Chrome was absent. Dec 15 Normal (`journey-odbiRH`) completed 4/4. Paradise drift peaked at 6.82 ms, versus 1.03 seconds previously. The cause remains unknown. Dec 16 Easy (`journey-l0xbY3`) also completed 4/4. Both Results screens matched. Guest emulation covers 8/21,960 (0.03%). Continue Dec 16 Normal through ExpertPlus. Check Latest UI `B5rqu49l` and game `RU-6BniA` separately. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
 
 **12:12 AM ET — Dec 16 Easy started on D** (`rc017-d01`). Both remote files matched. RC 0.1.7 starts at 0/21,960. Latest UI returned Daily 200 and opened Alt Rock Rush (16 minutes) from Guest Home with Flow selected. No Latest game credit.
 
