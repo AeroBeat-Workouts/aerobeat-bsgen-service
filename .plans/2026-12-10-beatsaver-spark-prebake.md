@@ -4,6 +4,10 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**3:10 AM ET — Dec 15 Expert running on Spark D.** Latest UI `mzByWciF` (`46b3bec8`) returned Daily 200. Guest Home opened Alt Rock Rush Preview with Flow, Auto and Workout visible. Latest game `D6VDoceB` remains unverified. No RC results transfer to Latest.
+
+**3:04 AM ET — Dec 15 Hard completed 4/4.** Both Results images (`rc017-d09/journey-zEqvq7`) showed Indie Energy, 6,350 points and four songs. All four song events and the workout ended normally. RC 0.1.7 guest Flow off/off now covers 32/21,960. Continue Dec 15 Expert and ExpertPlus.
+
 **2:45 AM ET — Dec 15 Easy completed 4/4.** Both Indie Energy Results captures (`rc017-d08/journey-22lKuV`) showed 1,800 points and all four songs. RC 0.1.7 guest Flow off/off now covers 28/21,960 checks. Continue Dec 15 Hard, Expert and ExpertPlus. The claim refresh succeeded at 2:26 AM ET under the approved B share; C remains excluded. The ordinary ledger is due at 4:00 AM ET.
 
 **2:25 AM ET — Hard passed on the single authorized repeat.** Both Results images (`rc017-d07/journey-0nUd4f`) show Alt Rock Rush, 3,600 points and 4 of 4, matching all four completed song events. Black output did not recur. The original cause remains unknown. Credit only the repeat and do not rerun it. RC 0.1.7 guest Flow off/off now covers all five Dec 16 difficulties plus Dec 15 Normal: 24/21,960 (0.10%). Continue Dec 15 Easy, Hard, Expert and ExpertPlus.
