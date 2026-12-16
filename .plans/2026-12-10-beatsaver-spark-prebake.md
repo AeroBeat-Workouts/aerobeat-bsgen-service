@@ -4,6 +4,10 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**3:47 AM ET — Switch to staged RC 0.1.9 per Coordinator.** Dec 15 ExpertPlus (`journey-5mrkqy`) finished 4/4. Both Results images showed Indie Energy, 7,300 points. RC 0.1.7 ends with 40/21,960 historical checks. 467 confirmed Expert completion but could not distinguish a capture issue from a blackout; 839 retains the separate L3 failure. No replay. Start fresh on `b842cd95` / `integration-DhVc6xm4.js`, newest guest dates first on Spark D, same CPU limits and two-frame capture.
+
+**3:35 AM ET — Dec 15 Expert completed 4/4.** The Coordinator accepted the visible Results entry for `rc017-d10/journey-CU1qR7`: Indie Energy, 12,400 points and 4 of 4. Coverage is 36/21,960 (0.16%). After 12 frames the capture was black, byte-identical to Dec 16 Hard’s original image. Sent both frames to 839 and 467 for L3 review. Whether this reflects the game or capture remains unknown. No replay. Dec 15 ExpertPlus is running.
+
 **3:10 AM ET — Dec 15 Expert running on Spark D.** Latest UI `mzByWciF` (`46b3bec8`) returned Daily 200. Guest Home opened Alt Rock Rush Preview with Flow, Auto and Workout visible. Latest game `D6VDoceB` remains unverified. No RC results transfer to Latest.
 
 **3:04 AM ET — Dec 15 Hard completed 4/4.** Both Results images (`rc017-d09/journey-zEqvq7`) showed Indie Energy, 6,350 points and four songs. All four song events and the workout ended normally. RC 0.1.7 guest Flow off/off now covers 32/21,960. Continue Dec 15 Expert and ExpertPlus.
