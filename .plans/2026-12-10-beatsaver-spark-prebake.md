@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-10
 
+## December 16 — Current decision (4a82, rdwmv)
+
+**12:09 AM ET — Switch to RC 0.1.7** (`51f7a3c0`, served `integration-CrrQdYjO.js`). D has active Chrome and build work. Start guest Flow Easy, turns and knees off, newest available date first. Use cores 0–3 and 8–11 only, nice 10, CPU and GET only. Protect Latest processes and locks. Keep Pro with 467.
+
+When D is quiet, the Coordinator authorized one Dec 15 Normal repeat with unchanged checks. If drift recurs, send the trace to 467 and flag a Live blocker. Check Latest UI `B5rqu49l` and game `RU-6BniA` separately. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
+
 ## December 15 — Catalog claim change (maot4)
 
 - Problem: Restore the approved B marker after the 11:27 AM ET reassignment, without granting catalog work on Blender C.
@@ -42,7 +48,19 @@
 
 **4:27 PM ET — Dec 15 Easy completed 4/4 on 0.1.5.** `rc015-d01/journey-pdfhCq` reached Indie Energy Results. This is guest Flow with turns and knees off in emulation, not real Quest credit.
 
-**Next check (4a82):** Verify Dec 15 Normal (`rc015-d02`, index 6), then Hard, Expert and ExpertPlus. Test newest dates first on shared D, cores 0–3, nice 10, CPU and GET only. Protect Latest processes and locks. Keep Pro with 467. Recheck Latest separately. Published history (`ghj01`) and installed enforcement (`m9mw3`) remain open.
+**4:38 PM ET — Normal did not reach Results.** No credit for this workout. The failure does not establish a skipped song.
+
+- Problem: RC 0.1.5 guest Dec 15 Flow Normal off/off must finish all four songs continuously.
+- Observed symptom: `rc015-d02/journey-AC4Vf5` completed `49f2`, then `playJourney` → `verifyFrame` raised `Audio discontinuity` in slot 2 (`4980`).
+- Root cause: The check requires less than one second of cumulative drift. Audio advanced 103.360726 seconds over 104.3911 seconds of browser time. Why the clocks diverged is unknown.
+- Evidence: All samples advanced, at most 1.287 seconds apart. Lag grew from 0.078 seconds near 79 seconds to 1.030 seconds at 103.46 seconds. Audio still reported playing. No pause, rollback or EOF observed.
+- Failed approaches: None. The previous EOF fix addressed a different symptom. No retry.
+- Corrective action: Asked 467 about clock diagnostics. Keep the check unchanged.
+- Verification test: Compare independent Hard samples and available audio context timing against browser time before attributing this to host load or the game. Easy stayed within 0.01 seconds at the corresponding sample.
+- Related files/components: `ops/potd/journey.mjs:229`, game audio clock, Spark-D IWER.
+- Remaining uncertainty: Host scheduling or audio rendering delay is plausible. The current trace cannot isolate either or establish an audible gap.
+
+**5:05 PM ET — Dec 15 Hard completed 4/4.** Indie Energy Results (`rc015-d03/journey-UszMDz`) agreed with the completed run. Slot 2 drift stayed below 0.007 seconds. RC 0.1.5 ended at 8/21,960 (0.03%). No Normal retry on that build. No 0.1.6 evidence exists to carry forward.
 
 **10:45 AM ET — Hard and Expert completed all four songs on `CFIYiOPX`.** UI `SjnS_d6v` opened Indie Energy (16 minutes). The game changed to `DvUJ7tS4` during playback. The completed workouts remain on `CFIYiOPX`.
 
