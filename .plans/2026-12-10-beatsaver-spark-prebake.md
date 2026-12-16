@@ -4,6 +4,18 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**9:35 AM ET — RC019 Dec 12 guest Flow Hard failed preparing song two (`9qn7g`).** No credit for this workout. Total remains 60/21,960. Coordinator, game and Backend2 notified. Do not retry. Continue with distinct eligible workouts.
+
+- Problem: Guest Home → Saturday Dance Floor → Flow Hard, turns and knees off, should complete all four tracks through Results.
+- Observed symptom: `473a` completed; `133b` never started. Retry/Skip appeared. `verifyFrame` stopped with “Preparation failed or playback paused”. The recorded state was completed, not paused.
+- Root cause: package preparation changed from loading to error after 4.561 seconds. Underlying cause unknown. A transient delivery failure fits Easy and Normal passing; a Hard-specific package rejection remains possible.
+- Evidence: `/media/derrick/gambit-sdxc/aerobeat-4a82/rc019-d17/journey-JOPGxK/journey.json`, final timeline entries, playback samples 969/0/0/0.
+- Failed approaches: none; no retry or skip selected.
+- Corrective action: compare existing response and package diagnostics with the successful runs before selecting a fix.
+- Verification test: after authorization, require uninterrupted Hard playback of all four songs and rendered Results on the corrected build.
+- Related components: game package preparation and `ops/potd/journey.mjs:173,194`.
+- Remaining uncertainty: the trace has no HTTP status or underlying preparation exception. A single occurrence does not establish repeatability.
+
 **9:28 AM ET — RC019 Dec 12 guest Flow Normal, turns and knees off: 4/4.** `journey-PJYbTC` completed all four songs. Settled page matched the known black frame. Entry page and both rendered eye captures show Saturday Dance Floor, 650 points and 4/4. Reported to 467. Total 60/21,960. Continue Dec 12 Hard (index 12).
 
 **9:08 AM ET — Dec 12 is playable from guest Home on RC019.** Flow Easy with turns and knees off completed 4/4 without skips (`journey-oMFdvx`). Both page and rendered eye showed Saturday Dance Floor, 1,500 points and 4/4 at entry and settled. Total 56/21,960. Next: Dec 12 Normal (index 6).
