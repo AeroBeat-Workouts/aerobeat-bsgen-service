@@ -272,14 +272,38 @@ export async function playJourney({ page, url, journey, evidenceDir }) {
       await page.waitForTimeout(250);
     }
     // The Results panel can be live before the compositor presents it.
-    await page.screenshot({ path: join(dir, 'results-entry.png') });
+    // Optional assembly observer: rendered eye, not headset presentation.
+    const media = process.env.POTD_XR_MEDIA;
+    if (media) {
+      evidence.eye = { samples: [] };
+      try {
+        const { installFeatureProofMedia } = await import(media);
+        await page.evaluate(installFeatureProofMedia, { maxDurationMs: 20000, maxStills: 2 });
+      } catch (error) { evidence.eye.error = error.message; }
+    }
+    const captureResults = async label => {
+      await page.screenshot({ path: join(dir, `${label}.png`) });
+      if (!media || evidence.eye.error) return;
+      try {
+        const { png, ...sample } = await page.evaluate(name => window.__featureProofMedia.still(name), label);
+        await writeFile(join(dir, `${label}-eye.png`), Buffer.from(png.split(',')[1], 'base64'));
+        evidence.eye.samples.push(sample);
+      } catch (error) { evidence.eye.samples.push({ label, error: error.message }); }
+    };
+    await captureResults('results-entry');
     const entryFrame = await page.evaluate(() => window.__integration.menu.app.frame);
     await page.waitForFunction(start => window.__integration.menu.app.frame >= start + 12,
       entryFrame, { timeout: 15000 });
     evidence.last = await observer.evaluate(o => o.read());
     verifyFrame(journey, tracks, evidence.last);
     assert(evidence.last.results, 'Results disappeared after entry');
-    await page.screenshot({ path: join(dir, 'results.png') });
+    await captureResults('results');
+    if (media && !evidence.eye.error) {
+      evidence.eye.summary = await page.evaluate(async () => {
+        const { frames, errors, source } = await window.__featureProofMedia.stop();
+        return { frames, errors, source };
+      }).catch(error => ({ errors: [error.message] }));
+    }
     assert(!blocked, 'Game requested /v1/picks; conversion forbidden');
     evidence.finished = new Date().toISOString();
     return tracks.map(() => ({ result: 'pass', complete: true, evidencePath }));

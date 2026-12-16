@@ -4,6 +4,20 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**4:34 AM ET — RC019 Dec 16 Normal completed 4/4.** `journey-lSM8L7` showed Alt Rock Rush, 350 points and 4/4 in both page captures and both rendered left-eye stills. Eight samples, no observer errors. Local tests 15/15. This does not resolve Easy’s black captures. Credit 4/21,960. Continue independent Expert and ExpertPlus; no replays.
+
+**4:14 AM ET — Hold RC019 Dec 16 Easy.** Both page images were black. No replay or credit. Sent to 839, 467 and Coordinator. Next: independent Normal with left-eye comparison. Morning ledger started at 4:00 AM ET.
+
+### Results diagnosis — rdwmv
+
+- **Observed vs expected:** `rc019-d01/journey-zRyalU` completed all four songs and reported Results. Both screenshots were solid black instead of readable Alt Rock Rush completion.
+- **Execution path:** guest IWER workout → run-end → `playJourney` checks Results → page screenshot → 12 game frames → another Results assertion and screenshot. Neither screenshot directly reads XR pixels.
+- **Hypotheses:** page compositor sampling a cleared buffer is plausible because RC017 Expert showed Results before the same blank image. A real black render remains possible. A missed entry transition alone does not explain the later blank frame. No cause proven.
+- **Prior approach and reproduction:** the second sample helped RC017 Expert but did not guarantee visibility. Intermittent on Spark D software rendering; RC017 ExpertPlus had two visible frames. No deterministic reproduction or physical headset evidence.
+- **Verification and recommendation:** compare postrender XR left eye near each unchanged page capture using 467’s bounded observer. A readable eye alongside a blank page supports a capture mismatch; neither proves physical presentation. Preserve failures and avoid changing game behavior until distinguished.
+
+Problem: unreadable completion. Observed symptom: two identical black PNGs. Root cause: unknown. Evidence: `journey-zRyalU`, SHA prefix `658bf3e9`. Failed approaches: delay alone. Corrective action: observe both boundaries. Verification test: Dec 16 Normal. Related files: `journey.mjs`, `feature-proof-media.mjs`. Remaining uncertainty: physical presentation.
+
 **3:47 AM ET — Switch to staged RC 0.1.9 per Coordinator.** Dec 15 ExpertPlus (`journey-5mrkqy`) finished 4/4. Both Results images showed Indie Energy, 7,300 points. RC 0.1.7 ends with 40/21,960 historical checks. 467 confirmed Expert completion but could not distinguish a capture issue from a blackout; 839 retains the separate L3 failure. No replay. Start fresh on `b842cd95` / `integration-DhVc6xm4.js`, newest guest dates first on Spark D, same CPU limits and two-frame capture.
 
 **3:35 AM ET — Dec 15 Expert completed 4/4.** The Coordinator accepted the visible Results entry for `rc017-d10/journey-CU1qR7`: Indie Energy, 12,400 points and 4 of 4. Coverage is 36/21,960 (0.16%). After 12 frames the capture was black, byte-identical to Dec 16 Hard’s original image. Sent both frames to 839 and 467 for L3 review. Whether this reflects the game or capture remains unknown. No replay. Dec 15 ExpertPlus is running.
