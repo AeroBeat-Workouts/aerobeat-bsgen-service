@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**8:05 AM ET — RC019 Dec 14 guest Flow Hard, turns and knees off: 4/4.** `journey-Obpg5P` completed without a skip. Both page and rendered eye showed Arena Anthems, 1,350 points and 4/4 at entry and settled. Total 44/21,960. Continue Dec 14 Expert (index 18), then ExpertPlus. 839 confirmed the Normal capture finding and requests only evidence for open release checks going forward.
+
 **7:45 AM ET — RC019 Dec 14 guest Flow Normal, turns and knees off: 4/4.** `journey-A0DtB6` completed all four songs. Both page captures were black, but both rendered eyes showed Arena Anthems, 300 points and 4/4. Notified 839 and 467. Total 40/21,960. Next: Dec 14 Hard (index 12). Sent the Coordinator the dated Dec 15 catalog counts at 7:30 AM ET; no manual refresh.
 
 **7:25 AM ET — Playback resumed. RC019 Dec 14 guest Flow Easy, turns and knees off, completed 4/4.** `journey-SQdOzB` finished `7b0b`, `9d7`, `120` and `121f` without a skip. Both page and eye show Arena Anthems at entry and settled (650 points). Total 36/21,960. Continue Dec 14 Normal (index 6). Catalog work remains held independently; the next routine ledger refresh is Dec 17 at 4:00 AM ET.
