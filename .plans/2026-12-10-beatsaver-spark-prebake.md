@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**3:22 PM ET — Dec 14 Hard passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-s2AoqX` completed `7b0b → 9d7 → 120 → 121f`. Both XR captures showed Arena Anthems 4/4, 1,350 points. Both page captures were black; notified 467. Total 52/21,960. Next: Dec 14 Expert.
+
 **3:00 PM ET — Dec 14 Normal passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-n7IZ97` completed `7b0b → 9d7 → 120 → 121f`. Entry and settled page and XR views all showed Arena Anthems 4/4, 300 points. Total 48/21,960. Next: Dec 14 Hard.
 
 **2:40 PM ET — Dec 14 Easy passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-WeXVia` completed `7b0b → 9d7 → 120 → 121f`. Entry and settled page and XR views all showed Arena Anthems 4/4, 650 points. Total 44/21,960. Normal remains untested for this date.
