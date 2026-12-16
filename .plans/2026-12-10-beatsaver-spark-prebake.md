@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**10:22 AM ET — Dec 11 Normal passed on RC019.** Guest Flow with turns and knees off, `journey-X2t1lz`: Heavy Metal Friday 4/4, 1,750 points at both page and eye checkpoints. Total 68/21,960. Next eligible cell: Dec 11 Hard. The Dec 12 Hard rerun remains held until Backend2 confirms deployment.
+
 **10:02 AM ET — RC019 Dec 11 guest Flow Easy passed.** `journey-CnCecH` completed all four songs with turns and knees off. Both page and eye captures at entry and settled showed Heavy Metal Friday, 1,100 points and 4/4. Total 64/21,960. Continue Dec 11 Normal while Dec 12 Hard awaits Backend2’s deployment report.
 
 **9:35 AM ET — RC019 Dec 12 guest Flow Hard failed preparing song two (`9qn7g`).** No credit for this workout. Total remains 60/21,960. Coordinator, game and Backend2 notified. Do not retry. Continue with distinct eligible workouts.
