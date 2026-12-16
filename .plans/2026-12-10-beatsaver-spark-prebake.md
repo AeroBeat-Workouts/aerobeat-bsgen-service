@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**4:41 PM ET — Dec 12 Normal passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-8oZThI` completed `473a → 133b → 13e9 → bd3`. The entry page caught the transition. Both XR captures and the settled page showed Saturday Dance Floor 4/4, 650 points. Total 68/21,960. Hard already passed; next eligible difficulty is Expert.
+
 **4:22 PM ET — Dec 12 Easy passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-47G86H` completed `473a → 133b → 13e9 → bd3`. Both XR captures showed Saturday Dance Floor 4/4, 1,500 points. Both page captures were black; notified 467. Total 64/21,960. Next: Dec 12 Normal. Do not repeat Hard.
 
 **4:01 PM ET — All five Dec 14 guest Flow off/off difficulties passed on RC 0.1.10.** Spark D emulated Quest ExpertPlus `journey-3lZZtA` completed `7b0b → 9d7 → 120 → 121f`. All four captures showed Arena Anthems 4/4, 7,550 points. 467 also independently confirmed Expert XR Results and invalid black page captures. Total 60/21,960. Dec 13 remains held for `7a64`. Next eligible: Dec 12 Easy, not the completed Hard retest.
