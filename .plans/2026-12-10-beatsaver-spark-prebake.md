@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**2:40 PM ET — Dec 14 Easy passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-WeXVia` completed `7b0b → 9d7 → 120 → 121f`. Entry and settled page and XR views all showed Arena Anthems 4/4, 650 points. Total 44/21,960. Normal remains untested for this date.
+
 **2:21 PM ET — All five Dec 15 guest Flow off/off difficulties passed on RC 0.1.10.** Spark D emulated Quest ExpertPlus `journey-BNbLvi` completed all four songs in order. Entry page and both XR captures showed Indie Energy 4/4, 7,000 points. Settled page black; notified 467. Total 40/21,960. Dec 14 is the next eligible date.
 
 **2:01 PM ET — Dec 15 Expert passed on RC 0.1.10.** Spark D emulated Quest guest Flow off/off `journey-L66LUt` completed all four songs in order. Entry captures caught the transition. Both settled views showed Indie Energy 4/4, 12,400 points. Total 36/21,960. ExpertPlus remains untested for this date.
