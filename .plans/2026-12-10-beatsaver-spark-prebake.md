@@ -4,6 +4,20 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**2:05 AM ET — Expert and ExpertPlus each completed 4/4.** Alt Rock Rush Results matched the runs (`journey-KGgbfY`, `journey-kK0DjI`). The updated runner preserved ExpertPlus entry and checked again 12 frames later. Both showed 10,300 points and 4 of 4; the second panel was fully visible. Local tests passed 15/15. This does not resolve Hard’s missing image. Hold that run outside the 20/21,960 credited checks (0.09%). Continue Dec 15 Easy, Hard, Expert and ExpertPlus. Do not repeat its credited Normal.
+
+**1:29 AM ET — Hold Dec 16 Hard evidence (`hn1az`).** Expert launched independently on the existing runner. No Hard replay or import.
+
+- Problem: Results should show the workout and completion count.
+- Observed symptom: `rc017-d04/journey-d23h5D` finished all four songs and the run, but its only Results image is black.
+- Root cause: The capture assumes panel state implies a rendered frame. `playJourney` breaks when `results-panel` first reports `show > 0` and immediately takes one screenshot. There is no later image to distinguish a transition from persistent black output.
+- Evidence: FFmpeg measured Results luma min=max=16. All four gameplay captures had a range. Normal on the same build showed Results. A skipped track is contradicted by the events. A transient frame is plausible, not proven.
+- Failed approaches: None. The original page closed after capture.
+- Corrective action: Preserve the first frame and capture again after rendering, without changing playback checks.
+- Verification test: Compare both images and completed events on the next independent workout. A persistently blank screen needs game-owner investigation.
+- Related files/components: `ops/potd/journey.mjs`, guest IWER on D.
+- Remaining uncertainty: Hard’s final visible state cannot be recovered from its trace.
+
 **1:09 AM ET — Alt Rock Rush Normal completed 4/4** (`rc017-d03/journey-xfyMsR`). Guest Flow with turns and knees off reached Results on RC 0.1.7. Coverage: 12/21,960. Resume at Dec 16 Hard, index 12. B retains its approved share and C remains excluded. The claim refresh succeeded at 12:50 AM ET. No new variant throughput confirmed.
 
 **12:09 AM ET — Switch to RC 0.1.7** (`51f7a3c0`, served `integration-CrrQdYjO.js`). D has active Chrome and build work. Start guest Flow Easy, turns and knees off, newest available date first. Use cores 0–3 and 8–11 only, nice 10, CPU and GET only. Protect Latest processes and locks. Keep Pro with 467.

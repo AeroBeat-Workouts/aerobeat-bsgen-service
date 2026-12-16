@@ -271,6 +271,14 @@ export async function playJourney({ page, url, journey, evidenceDir }) {
       if (frame.results) break;
       await page.waitForTimeout(250);
     }
+    // The Results panel can be live before the compositor presents it.
+    await page.screenshot({ path: join(dir, 'results-entry.png') });
+    const entryFrame = await page.evaluate(() => window.__integration.menu.app.frame);
+    await page.waitForFunction(start => window.__integration.menu.app.frame >= start + 12,
+      entryFrame, { timeout: 15000 });
+    evidence.last = await observer.evaluate(o => o.read());
+    verifyFrame(journey, tracks, evidence.last);
+    assert(evidence.last.results, 'Results disappeared after entry');
     await page.screenshot({ path: join(dir, 'results.png') });
     assert(!blocked, 'Game requested /v1/picks; conversion forbidden');
     evidence.finished = new Date().toISOString();
