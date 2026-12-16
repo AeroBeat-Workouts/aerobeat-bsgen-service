@@ -2,7 +2,7 @@
 
 In progress · Backend2 · assembly s92mu · Maximum safe integer
 
-Coordinator approved the ordinary shared song field December 15 at 5:59 PM ET. The Coordinator lifted the freeze at 6:36 PM ET. Installed ce26176 at 6:39 PM ET, settled revision 70be46d4-85c4-479a-b61a-0330906418b7. Do not redeploy. The four verified URLs from 467 were applied once at about 7:00 PM ET. Do not repeat. Next: verify Daily and detail at normal release, then await Derrick’s completion before removal.
+Coordinator approved the ordinary shared song field December 15 at 5:59 PM ET. The Coordinator lifted the freeze at 6:36 PM ET. Installed ce26176 at 6:39 PM ET, settled revision 70be46d4-85c4-479a-b61a-0330906418b7. Do not redeploy. The four verified URLs from 467 were applied once at about 7:00 PM ET. Do not repeat. December 16, 12:08 AM ET: guest Daily and detail returned the original four. Coordinator confirmed Derrick approved three replacement cuts. Served durations verified with ffprobe: 269.040, 173.173, 252.7525 and unchanged 268.893625 seconds. Next: one conditional three-field correction with health checks, exact final removal guard and both public reads. Backend2 checks one song on Latest after 467 releases Pico. Removal waits for Derrick.
 
 All four URLs returned 200 video/mp4. The guarded update and strong readback matched the original record plus only the four URLs, in order. The saved remove.json matches the exact updated songs. Pre/post health passed. At 7:00 PM ET the current Daily remained December 15, so the future detail returned 404 as expected. No early release.
 
