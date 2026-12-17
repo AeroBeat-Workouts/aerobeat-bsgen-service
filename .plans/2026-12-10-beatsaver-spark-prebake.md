@@ -4,6 +4,12 @@
 
 ## December 17 — Current decision (4a82, rdwmv)
 
+**9:47 AM ET — Release idle claims.** Derrick’s direction via the Coordinator supersedes the earlier Spark D reservation. No playback runs are active. The Coordinator confirmed release of claim `0a05cc7a` with the runner and journey evidence retained. No further Spark D use. Only obtain a new claim when cleared work needs it. Continue history and ledger monitoring only.
+
+Backend2 restored the locked dependencies and verified imports offline. Check the Dec 18 scheduled reconciliation at 4:00 AM ET for successful exit, fresh counts and transfer. Do not rerun manually.
+
+### Earlier decisions and evidence
+
 **4:36 AM ET — Scheduled ledger failed before reconciliation (c4z2b, qoawv).** Last valid totals are Dec 15: 145,932 eligible, 9,724 converted, 136,056 remaining, 152 failed and 9,724 pending regeneration. Dec 17 inventory finished 1,490 pages (146,036 raw records, not an eligibility count). No new ledger was transferred.
 
 - **Failure and cause:** `ledger.mjs:79` reported `Error: Cannot find module '@aws-sdk/client-dynamodb'`. The paired AWS manifest declares both DynamoDB packages but its dependency directory was absent. Offline `createRequire` resolution failed for both packages from that manifest and the service. The earlier symlink fix let authoring load, but the offline import test did not enter the CLI branch. AWS permissions cannot explain a failure before client construction.
