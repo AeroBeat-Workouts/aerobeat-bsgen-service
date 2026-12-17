@@ -12,6 +12,12 @@ The signed-in workout path requests a selected package. The last installed servi
 
 Coordinator approved only a no-publish CPU benchmark on Spark C: about 50 popular ready IDs including 198f3. Yield to the render owner. Measure conversion CPU and compressed size, record skips and project popular and full totals. No generation, publication, pointer changes, full batch or release. Report results here and on b05ce.
 
+## Search readiness — ec14h
+
+The Coordinator assigned the Latest API fix at 10:26 AM ET. Guest POST `/v1/charts/readiness` accepts 1–50 BeatSaver map IDs with sourceVersionHash. Match stored generated packages by ID and hash, check blob existence and respect takedowns even when cached. Return only readiness in input order. Do not call the provider, recover audio or generate. Test misses, mismatches, caps, cache, denied maps and real 198f3. Review the isolated change against the installed bundle, check health before and after rollout, then hand off to 467. No unrelated changes.
+
+Parallel QA b7c226ed-77c5-4299-8f70-0bdec011b16a verified running for the Spark C pilot. Earlier search trace ab442640-4fe0-4ded-b3c8-a35f214aa5ad finished on an older tree; use the pinned diagnosis above.
+
 ## Superseded local experiment
 
 Converting the original on each request costs about 0.8–0.95 CPU seconds in this local sample. Selected annotations add work. Do not deploy this change until the cost and original availability limits have been reviewed.
