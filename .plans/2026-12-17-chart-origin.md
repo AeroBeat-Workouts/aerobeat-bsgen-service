@@ -16,6 +16,8 @@ Coordinator approved only a no-publish CPU benchmark on Spark C: about 50 popula
 
 The Coordinator assigned the Latest API fix at 10:26 AM ET. Guest POST `/v1/charts/readiness` accepts 1–50 BeatSaver map IDs with sourceVersionHash. Match stored generated packages by ID and hash, check blob existence and respect takedowns even when cached. Return only readiness in input order. Do not call the provider, recover audio or generate. Test misses, mismatches, caps, cache, denied maps and real 198f3. Review the isolated change against the installed bundle, check health before and after rollout, then hand off to 467. No unrelated changes.
 
+**Installed Dec 17, 10:37 AM ET — ec14h #1884.** Source c8be9a3 and isolated candidate each passed 3/3 tests. Independent review found no blocking changes. Only the two readiness sections changed from API bb8f098e to 668f88d3. Configuration and five health checks were unchanged. Guest POST returned true for 198f3 at 09246637fa63ac55aa518718fd1eb4b876960480 and false for a wrong hash in 364 ms. Storage confirmed all five difficulties and analysis 1.0.0. Audio comes from BeatSaver, not server storage. Integration owner 467 has the contract. No playback claim. Use this new baseline for the separate metadata release.
+
 Parallel QA b7c226ed-77c5-4299-8f70-0bdec011b16a verified running for the Spark C pilot. Earlier search trace ab442640-4fe0-4ded-b3c8-a35f214aa5ad finished on an older tree; use the pinned diagnosis above.
 
 ## Superseded local experiment
