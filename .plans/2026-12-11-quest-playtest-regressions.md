@@ -1,5 +1,9 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 17 — Backend2, 12:21 PM ET — zgv8s #1532
+
+Derrick via bb75: “Remaining holiday songs, yeah.” Fill the 37 remaining songs on Spark C CPU only for 30–60 minutes. Share the existing 16 GiB claim and yield to 813. No GPU, bsgen, activation or replacement of originals. Verify eligible files in private staging and report exceptions. Input preparation worker d9c1a9fb-8a32-4253-bdf2-9108108ceabd verified running. Live compatibility and separate approval still gate activation.
+
 ## December 17 — Backend2, 11:22 AM ET — staged, not active
 
 **zgv8s #1532 / d9kbq #1606 / 4t2d9 #1596 / azxvz #1533.** All 19 holiday songs went first. In total 207 of 244 scheduled songs had matching retained files. No original files, active pointers, IDs, calendar entries or scores were changed. The six exclusions stayed out. No generation ran.
