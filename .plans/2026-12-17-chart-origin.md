@@ -2,6 +2,12 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 5:44 PM ET — 6,335 maps and 14,585 levels indexed
+
+Resume from index-6335 and late line 1,522. Of 6,417 attempts, 42 are lighting exclusions, 32 failed other checks and eight await retries. The 1,010 remaining first attempts are running. The retry input recheck-8.json contains 24 levels and no stored map. Use it only after the serial pass finishes, adding any further verified metadata cases.
+
+All 741 additional level checks passed. Installed 1fd0 Normal and e218 ExpertPlus matched both hashes without fallback. Missing e218 Expert and lighting exclusions 9023 and 11c71 returned 404. Keep unsupported relative note speed events and invalid obstacle durations excluded.
+
 ## Dec 17, 5:27 PM ET — 5,958 maps and 13,844 levels indexed
 
 Resume from index-5958 and late line 1,138. Of 6,033 attempts, 39 require excluded lighting, 28 failed other checks and eight need metadata-only retries. Spark C continues the remaining 1,394 first attempts. Afterward retry 15f11, 2eaae, a347, a12c, 3fa33, 4a8fe, 52f48 and 44ca0. The last two named ChroMapper as editor only. The recheck accepted both pinned archives and rejected 10b07 and 2d05e for explicit lighting.
