@@ -25,6 +25,9 @@ import { normalizeMusicalVariants } from "../domain/musical-variants.js";
 import { normalizeRecipe } from "../domain/identity.js";
 import { normalizeSelectedMusicalProfile } from "../domain/selected-musical-profile.js";
 
+/** @param {number} days */
+const validGoalDays = (days) => Number.isInteger(days) && days >= 1 && days <= 7;
+
 // Inspect explicit selection, not the normalized default dual-mode bundle.
 function premiumRecipe(input = {}) {
   const recipe = input ?? {};
@@ -283,7 +286,7 @@ function normalizeMapId(r) {
         const tz = request.query?.tz;
         const progress = achievements && me.subject !== "admin-token" && tz
           ? await achievements.progress(me.subject, tz).catch(() => null) : null;
-        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { ...(progress ? { progress } : {}), athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { ...(progress ? { progress: { ...progress, goalDays: validGoalDays(prefs.goalDays) ? prefs.goalDays : null } } : {}), athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
           ...(friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
       }
 
@@ -923,13 +926,19 @@ function normalizeMapId(r) {
         return { status: 200, body: await friendActivity.trends(principal.subject) };
       }
 
-      // PUT /v1/me/prefs  {captureOptOut?: boolean}  — athlete-controlled settings
+      // PUT /v1/me/prefs — merge and return only the submitted athlete settings
       if (request.method === "PUT" && parts[1] === "me" && parts[2] === "prefs" && tiers?.setPrefs) {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const b = /** @type {any} */ (request.body) ?? {};
-        const prefs = {}; if (typeof b.captureOptOut === "boolean") prefs.captureOptOut = b.captureOptOut; if (typeof b.regionOptOut === "boolean") prefs.regionOptOut = b.regionOptOut;
-        if (Object.keys(prefs).length === 0) throw new ServiceError("invalid_request", "known prefs: captureOptOut, regionOptOut (booleans)");
+        const prefs = {};
+        if (typeof b.captureOptOut === "boolean") prefs.captureOptOut = b.captureOptOut;
+        if (typeof b.regionOptOut === "boolean") prefs.regionOptOut = b.regionOptOut;
+        if (Object.hasOwn(b, "goalDays")) {
+          if (!validGoalDays(b.goalDays)) throw new ServiceError("invalid_request", "goalDays must be an integer from 1 to 7");
+          prefs.goalDays = b.goalDays;
+        }
+        if (Object.keys(prefs).length === 0) throw new ServiceError("invalid_request", "known prefs: captureOptOut, regionOptOut (booleans), goalDays (integer 1–7)");
         await tiers.setPrefs(principal.subject, prefs);
         return { status: 200, body: { prefs } };
       }

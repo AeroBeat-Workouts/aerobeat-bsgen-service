@@ -9,6 +9,7 @@ import { createAchievements } from "../src/domain/achievements.js";
 import { createFriends } from "../src/domain/friends.js";
 import { createFriendGraph } from "../src/domain/friend-graph.js";
 import { createApi } from "../src/api/handler.js";
+import { createLocalAthleteStore } from "../src/local/athlete-store.js";
 import { createLocalSocialStore, createLocalActivityStore } from "../src/local/settings-picks.js";
 
 suite("Achievements real HTTP and durable account awards");
@@ -35,6 +36,31 @@ test("Home progress is private, optional and isolated from identity failures", a
   assert.equal(degraded.body.athleteId, "a");
   assert.ok(!("progress" in degraded.body));
 }));
+test("Home saves the weekly goal without replacing account preferences", async () => boundary(async ({ call, root }) => {
+  const save = (body, token = "goal") => call("PUT", token, body, "/v1/me/prefs");
+  const me = async (token = "goal") => (await call("GET", token, undefined, "/v1/me?tz=UTC")).body;
+  const before = await me();
+  assert.equal(before.progress.goalDays, null);
+  const existing = { captureOptOut: true, regionOptOut: true, futureSetting: "keep" };
+  await createLocalAthleteStore({ root }).setPrefs(before.athleteId, existing);
+  for (const token of [null, "admin"]) assert.equal((await save({ goalDays: 3 }, token)).status, 401);
+  for (const goalDays of [1, 5, 7]) {
+    const saved = await save({ goalDays });
+    assert.equal(saved.status, 200);
+    assert.deepEqual(saved.body, { prefs: { goalDays } });
+    const current = await me();
+    assert.deepEqual(current.prefs, { ...existing, goalDays });
+    assert.deepEqual(current.progress, { ...before.progress, goalDays });
+  }
+  for (const goalDays of [0, 8, 2.5, "5", null, true]) {
+    assert.equal((await save({ goalDays, captureOptOut: false })).status, 400);
+  }
+  assert.deepEqual((await me()).prefs, { ...existing, goalDays: 7 });
+  assert.equal((await save({ regionOptOut: false })).status, 200);
+  assert.equal((await me()).progress.goalDays, 7);
+  assert.equal((await me("other")).progress.goalDays, null);
+}));
+
 async function boundary(run) {
   const root = await mkdtemp(join(tmpdir(), "achievement-http-"));
   const social = createLocalSocialStore({ root });
@@ -44,7 +70,15 @@ async function boundary(run) {
   const removed = [];
   const friends = createFriends({ social, removeAccount: async (id) => { removed.push(id); } });
   const graph = createFriendGraph({ social });
-  const api = createApi({ pipeline: /** @type {any} */ ({}), activity, achievements, friends, graph, resolveIdentity: async (token) => identities[token] ?? null });
+  const athletes = createLocalAthleteStore({ root });
+  const api = createApi({ pipeline: /** @type {any} */ ({}), activity, achievements, friends, graph,
+    tiers: /** @type {any} */ (athletes),
+    resolveIdentity: async (token) => {
+      if (token !== "goal") return identities[token] ?? null;
+      const athlete = await athletes.findOrCreateByIdentity("goal");
+      return { subject: athlete.athleteId, tier: athlete.tier, verified: true, prefs: athlete.prefs };
+    },
+  });
   const server = createServer(async (req, res) => {
     let raw = ""; for await (const chunk of req) raw += chunk;
     const url = new URL(req.url, "http://localhost");
