@@ -6,7 +6,7 @@
     {"playlistId":"daily-2026-12-04b","date":"2026-12-04","mapIds":["33ad","78f5","5df3","2db1"]},
     {"playlistId":"daily-2026-12-05","date":"2026-12-05","mapIds":["567","238a","16894","27306"]},
     {"playlistId":"daily-2026-12-06","date":"2026-12-06","mapIds":["66e6","6b8c","27d5b","2b1a"]},
-    {"playlistId":"daily-2026-12-07","date":"2026-12-07","mapIds":["15c6","2c785","11b49","1a0b8"]},
+    {"playlistId":"daily-2026-12-07","date":"2026-12-07","mapIds":["15c6","2c785","11b49","1a0b8"],"accessNote":"Dec 17 RC 0.1.10 guest Home (rc0110-d40) did not expose the Dec 7 playlist ID within 45 seconds. Stopped before Preview; no playback result."},
     {"playlistId":"daily-2026-12-08","date":"2026-12-08","mapIds":["5270","2e9e","26f6","4a2a"]},
     {"playlistId":"daily-2026-12-09","date":"2026-12-09","mapIds":["751f","35766","6932","2f36a"]},
     {"playlistId":"daily-2026-12-10","date":"2026-12-10","mapIds":["b769","d771","37bb","fc05"]},
