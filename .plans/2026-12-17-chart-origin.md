@@ -2,6 +2,12 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 6:04 PM ET — 6,737 maps and 15,383 levels indexed
+
+Resume from index-6737 and late line 1,931. Spark C is processing the remaining 601 first attempts. Of 6,826 attempted, 42 require excluded lighting, 37 failed validation and ten await retry. After the serial pass use recheck-10.json: the prior eight metadata cases, 1cdc0 (Noodles in the song title and audio filename), and 77be (temporary DNS failure). Keep all conversion checks intact. Reconcile against all 9,621 and obtain independent review before reporting final totals.
+
+Package checks passed 210, 191 and 397 more levels. Installed 1c80d ExpertPlus and 1ba97 Normal matched both hashes without fallback. Missing 1c80d Expert, pending 77be Expert and invalid 1f98 ExpertPlus returned 404.
+
 ## Dec 17, 5:44 PM ET — 6,335 maps and 14,585 levels indexed
 
 Resume from index-6335 and late line 1,522. Of 6,417 attempts, 42 are lighting exclusions, 32 failed other checks and eight await retries. The 1,010 remaining first attempts are running. The retry input recheck-8.json contains 24 levels and no stored map. Use it only after the serial pass finishes, adding any further verified metadata cases.
