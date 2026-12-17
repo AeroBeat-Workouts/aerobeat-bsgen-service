@@ -2,6 +2,12 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 4:02 PM ET — early pass complete; 325 rechecks running
+
+Backend2 reconciled all 4,895 distinct early attempts: 4,516 maps available (10,541 levels), 325 queued for recheck, 33 lighting exclusions and 21 other failures. The last lighting exclusion, 9c1a, suggests ChromaLight. The final 150 new levels passed package checks. Installed 5258 Expert matched both hashes with no fallback; its ExpertPlus and 9c1a Expert returned 404.
+
+Spark C started retry-325.json at 4:00 PM ET (PID 2314390, nice 19, recover.log). Compare recovered originals with index-4516 and verify installed availability before counting them. Run 2,532 late maps only after recovery ends. Report hourly and at completion, reconcile all 9,621 and obtain independent review.
+
 ## Dec 17, 3:46 PM ET — 4,244 maps and 9,993 levels indexed
 
 Hourly report sent. Through early line 4,617 plus the first map, 4,618 attempts reconcile to 4,244 available, 325 queued, 29 lighting exclusions and 20 other failures. Finish 277 early maps before retry-325.json, then run the 2,532 late maps. Use index-4244 as the previous snapshot. Exclude 142e3, 734b, 3c1f and 10683 for lighting. Hold 27c3a for negative obstacle start, 25e9d for unsupported metadata and 461f3 for unsupported relative jump speed events.
