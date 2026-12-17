@@ -377,7 +377,27 @@ export function createPipeline(deps) {
     return impl;
   }
 
+  // Search must never enter lookup: even a cache hit can recover audio.
+  const readiness = new Map();
   return {
+    /** @param {string} mapId @param {string} sourceVersionHash */
+    async storedBeatSaverChart(mapId, sourceVersionHash) {
+      if (takedowns && await takedowns.get('beatsaver', mapId)) return false;
+      const key = `${mapId}:${sourceVersionHash}`;
+      const cached = readiness.get(key);
+      if (cached && cached.until > Date.now()) return cached.ready;
+      const rows = await catalog.listByMap('beatsaver', mapId);
+      let ready = false;
+      for (const row of rows) {
+        if (row.provider !== 'beatsaver' || row.mapId !== mapId ||
+            row.sourceVersionHash?.toLowerCase() !== sourceVersionHash ||
+            !row.packageBlobKey || !row.difficulties?.length || row.recipe?.musicalVariants) continue;
+        if (await blobs.has(row.packageBlobKey)) { ready = true; break; }
+      }
+      if (readiness.size >= 1024) readiness.delete(readiness.keys().next().value);
+      readiness.set(key, { ready, until: Date.now() + 30000 });
+      return ready;
+    },
     /**
      * Cheap cache lookup. Returns the artifact if a valid one exists.
      * @param {{provider: string, mapId: string}} rawRef

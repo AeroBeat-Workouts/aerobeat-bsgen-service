@@ -4,7 +4,13 @@
 
 A BeatSaver metadata timeout on a cached package returns HTTP 503 with `retryable: true`. If only the ZIP check times out, delivery requires fresh explicit `nsfw: false`, a matching cached map and a previously available, non-NSFW song record. Otherwise retry later. Explicit denials, takedowns and Premium restrictions are not retryable timeouts.
 
-### Manual chart choice (local candidate, not deployed)
+### Search readiness
+
+Guest `POST /v1/charts/readiness` accepts `{"maps":[{"mapId":"198f3","sourceVersionHash":"09246637fa63ac55aa518718fd1eb4b876960480"}]}`. Send 1–50 BeatSaver IDs and full version hashes. The response repeats the normalized lowercase pairs in order, adding `ready` to each. Invalid batches return 400. Treat errors as unknown, not a miss.
+
+Ready means a matching generated base package exists, not that a particular workout or audio is available. The service caches results for 30 seconds and checks takedowns before cache hits. It never calls BeatSaver or prepares songs on this route.
+
+### Manual chart choice (superseded local experiment, do not deploy)
 
 For a manual BeatSaver choice only, append `originalDifficulty=Normal`, `Hard`, `Expert` or `ExpertPlus` to `GET /v1/maps/beatsaver/:mapId/package`. Keep the same encoded `musicalVariants` for selected-v1. Omit `originalDifficulty` for Auto, Easy and AeroBeat. The normal access and eligibility rules still apply.
 

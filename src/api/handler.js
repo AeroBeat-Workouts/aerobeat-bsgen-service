@@ -185,6 +185,25 @@ function normalizeMapId(r) {
       // Anonymous legal submission/locator and payment management stay available.
       if (token && parts[1] !== "dmca" && parts[1] !== "billing" && dmca?.accountStatus) await checkedIdentity(token);
 
+      if (request.method === 'POST' && request.path === '/v1/charts/readiness') {
+        const input = /** @type {any} */ (request.body)?.maps;
+        if (!Array.isArray(input) || !input.length || input.length > 50 || input.some(m =>
+          typeof m?.mapId !== 'string' || !/^[a-f0-9]{1,16}$/i.test(m.mapId) ||
+          typeof m.sourceVersionHash !== 'string' || !/^[a-f0-9]{40}$/i.test(m.sourceVersionHash))) {
+          throw new ServiceError('invalid_request', 'Expected 1–50 BeatSaver map IDs with source version hashes');
+        }
+        const maps = input.map(m => ({ mapId: m.mapId.toLowerCase(), sourceVersionHash: m.sourceVersionHash.toLowerCase() }));
+        const pending = new Map();
+        for (let i = 0; i < maps.length; i += 8) {
+          await Promise.all(maps.slice(i, i + 8).map(async m => {
+            const key = `${m.mapId}:${m.sourceVersionHash}`;
+            if (!pending.has(key)) pending.set(key, pipeline.storedBeatSaverChart(m.mapId, m.sourceVersionHash));
+            m.ready = await pending.get(key);
+          }));
+        }
+        return { status: 200, body: { maps } };
+      }
+
       const checkPublicEligibility = async (ref, cached = null) => {
         if (!publicRef(ref)) return;
         if (await pipeline.isTakenDown?.(ref)) throw new ServiceError("taken_down", "This song was removed after a copyright notice.");
