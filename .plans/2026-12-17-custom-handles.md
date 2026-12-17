@@ -8,6 +8,8 @@ Backend2 will reconcile existing base names and moderation reservations without 
 
 Derrick at 4:14 PM ET: “give the athlete the option to set their own handle... Would there be any issues with that?” Coordinator bb75 assigned backend. No deployment. Report first; deployment needs separate clearance, legacy name reconciliation and health checks.
 
+6:19 PM ET consistent scan: 15 active numbered identities across 13 base names. One group of three shares a base. 18 numbered reservations across 15 bases include two bases without active profiles. No base claims yet. Preserve all numbered identities. Vendor coder a087719a-dfa8-470e-b4a2-129efcfd42f3 verified running to keep shared and retired bases reserved without preventing rename or deletion.
+
 ## Dec 17, 4:40 PM ET — corrected local candidate passed
 
 Service 56116f0 and vendor 032d6f7 guard profile replacements against the snapshot read. Stale toggles no longer restore released names. The corrected pins went to ca2d and bb75 received the outcome. Await UI integration and separate rollout clearance. No live changes.
