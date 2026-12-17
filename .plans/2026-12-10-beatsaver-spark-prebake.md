@@ -4,6 +4,11 @@
 
 ## December 17 — Current decision (4a82, rdwmv)
 
+**4:36 AM ET — Scheduled ledger failed before reconciliation (c4z2b, qoawv).** Last valid totals are Dec 15: 145,932 eligible, 9,724 converted, 136,056 remaining, 152 failed and 9,724 pending regeneration. Dec 17 inventory finished 1,490 pages (146,036 raw records, not an eligibility count). No new ledger was transferred.
+
+- **Failure and cause:** `ledger.mjs:79` reported `Error: Cannot find module '@aws-sdk/client-dynamodb'`. The paired AWS manifest declares both DynamoDB packages but its dependency directory was absent. Offline `createRequire` resolution failed for both packages from that manifest and the service. The earlier symlink fix let authoring load, but the offline import test did not enter the CLI branch. AWS permissions cannot explain a failure before client construction.
+- **Next check:** Coordinator assigned Backend2 (e5a4) to restore declared dependencies from the existing lockfile and verify CLI imports offline. No version changes, manual reconciliation, AWS calls for diagnosis or worker changes. Check service exit, fresh `asOf`, totals and transfer after the next routine run. Why the directory was absent and whether reconciliation will succeed remain unknown. Keep Spark D reserved without runs.
+
 **1:06 AM ET — All 39 cleared guest workouts passed on RC 0.1.10, not Latest.** Dec 16 Boxing Easy `rc0110-d41/journey-dAsagV` stopped at Alt Rock Rush Preview before playback. Guest Preview shows premium badges for Boxing, Mix, Knee Strikes and Lane Changes. The RC Preview model also disables both non-off turn options without paid access. No song failed and no credit was added (156/21,960). No d42 attempt. Pro remains with 467. The Coordinator parked Dec 2–7 outside the Home window; no alternate route or admin runs. Keep Dec 13, Dec 16 Hard and Dec 17–18 held. Next: continue history QA and check the scheduled ledger after 4:00 AM ET.
 
 **1:13 AM ET — Coordinator: no new runs.** Keep the Spark D claim unchanged. Paid options are parked on rdwmv as “needs paid route, Derrick decision”. Derrick will decide in the morning whether to reassign D or use Pro through 467. History QA and ledger monitoring only. Across builds, all 129 successful journey files matched four scheduled songs and Results. Only 54 had same-date Eastern timestamps; these do not establish publication times.
