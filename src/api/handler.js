@@ -198,7 +198,7 @@ function normalizeMapId(r) {
           await Promise.all(maps.slice(i, i + 8).map(async m => {
             const key = `${m.mapId}:${m.sourceVersionHash}`;
             if (!pending.has(key)) pending.set(key, pipeline.storedBeatSaverChart(m.mapId, m.sourceVersionHash));
-            m.ready = await pending.get(key);
+            Object.assign(m, await pending.get(key));
           }));
         }
         return { status: 200, body: { maps } };
@@ -575,6 +575,18 @@ function normalizeMapId(r) {
         const ref = parseMapPath(parts);
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
         const recipe = recipeFromQuery(request.query ?? {});
+        if (request.query?.charts === 'beatsaver') {
+          if (ref.provider !== 'beatsaver' || !publicRef(ref) || !/^[2-5]$/.test(request.query.difficulty)) {
+            throw new ServiceError('invalid_request', 'Expected BeatSaver difficulty 2–5');
+          }
+          const mapId = normalizeMapId(ref);
+          const bytes = await pipeline.storedOriginalPackage(mapId, Number(request.query.difficulty));
+          if (!bytes) throw new ServiceError('provider_not_found', 'No stored BeatSaver chart at this difficulty');
+          await checkPublicEligibility(ref, { provider: 'beatsaver', mapId });
+          return { status: 200, body: bytes, headers: {
+            'content-type': 'application/json', 'x-aerobeat-sha256': createHash('sha256').update(bytes).digest('hex')
+          } };
+        }
         const difficulty = request.query?.originalDifficulty;
         const manual = difficulty !== undefined;
         if (manual && (ref.provider !== 'beatsaver' || !['Normal', 'Hard', 'Expert', 'ExpertPlus'].includes(difficulty) ||

@@ -8,6 +8,12 @@ Derrick via bb75: support BeatSaver now. This supersedes the storage-only limit 
 
 Classification worker collected: 170 of 179 archive holds are editor labels only. Retry Standard after narrowing the editor check. Exclude nine explicit Chroma lighting suggestions or warnings. Report counts hourly.
 
+## Dec 17, 1:12 PM ET — candidate reviewed
+
+Checkpoint 0672f9f. First independent review rejected the missing archive hash: the Guest loader rejected null before audio extraction. The corrected index matches each version to one catalog archive digest. A fresh reviewer extracted 3,688,095 byte-identical bytes from 570 and confirmed that null duration works. The isolated API based on 43742a39 passed 3,113 exact-level reads across 1,191 verified objects, unavailable level and excluded map 404, NSFW and takedown checks. Source tests passed 12/12 with Node --preserve-symlinks. Candidate and checks: /tmp/b05ce-api-dghumZNI. Integration passed local Guest playback using the prior fixture. Next: install and verify against Latest.
+
+Workers verified running then collected: 424c20da-17c9-46b2-881f-08447c82e990 prepared the narrow editor filter (170 cleared, nine held). Holiday worker 45cf34ca-3e62-48ba-ab56-2739d5fca9fb generated 238 selections for 34 IDs using paired authoring 23ec274. Rechecked all 1,190 packages, not yet staged.
+
 ## Dec 17, 12:48 PM ET — b05ce / #1881 progress
 
 1,065 attempted, 882 stored and checksum verified (2,400 charts), 179 archive holds and four other failures. Archive classification worker fe459efc-5b70-425d-bf11-2e7d75b03615 verified running. Report actual extension groups and recommendations with next hourly totals. Keep eligible work running.

@@ -10,6 +10,12 @@ Guest `POST /v1/charts/readiness` accepts `{"maps":[{"mapId":"198f3","sourceVers
 
 Ready means a matching generated base package exists, not that a particular workout or audio is available. The service caches results for 30 seconds and checks takedowns before cache hits. It never calls BeatSaver or prepares songs on this route.
 
+### Stored BeatSaver charts
+
+Each readiness result also has `beatsaverDifficulties`, independent of `ready`. These are verified Standard levels for that version: 2 Normal, 3 Hard, 4 Expert, 5 ExpertPlus. An empty list means none are available. Search never fetches a map archive.
+
+Use `GET /v1/maps/beatsaver/570/package?charts=beatsaver&difficulty=4` for the exact mapper chart. A missing map or level returns 404, never a generated substitute. Success returns one chart, `chartOrigin: "beatsaver"`, `chartFallback: false` and the audio manifest. The client verifies the original audio hash. No conversion runs on request. Omit `charts` for generated packages.
+
 ### Manual chart choice (superseded local experiment, do not deploy)
 
 For a manual BeatSaver choice only, append `originalDifficulty=Normal`, `Hard`, `Expert` or `ExpertPlus` to `GET /v1/maps/beatsaver/:mapId/package`. Keep the same encoded `musicalVariants` for selected-v1. Omit `originalDifficulty` for Auto, Easy and AeroBeat. The normal access and eligibility rules still apply.

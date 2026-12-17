@@ -15,6 +15,7 @@ import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
 import { annotateMusicalVariants } from "./musical-variants.js";
 import { gzipSync, gunzipSync } from "node:zlib";
+import { storedOriginals } from './stored-original.js';
 import { trimPastAudio } from "../domain/chart-sanity.js";
 import { unzipSync, zipSync } from "fflate";
 import { execFile } from "node:child_process";
@@ -379,13 +380,16 @@ export function createPipeline(deps) {
 
   // Search must never enter lookup: even a cache hit can recover audio.
   const readiness = new Map();
+  const originals = storedOriginals(blobs);
   return {
+    storedOriginalPackage: originals.package,
     /** @param {string} mapId @param {string} sourceVersionHash */
     async storedBeatSaverChart(mapId, sourceVersionHash) {
-      if (takedowns && await takedowns.get('beatsaver', mapId)) return false;
+      if (takedowns && await takedowns.get('beatsaver', mapId)) return { ready: false, beatsaverDifficulties: [] };
+      const beatsaverDifficulties = await originals.difficulties(mapId, sourceVersionHash);
       const key = `${mapId}:${sourceVersionHash}`;
       const cached = readiness.get(key);
-      if (cached && cached.until > Date.now()) return cached.ready;
+      if (cached && cached.until > Date.now()) return { ready: cached.ready, beatsaverDifficulties };
       const rows = await catalog.listByMap('beatsaver', mapId);
       let ready = false;
       for (const row of rows) {
@@ -396,7 +400,7 @@ export function createPipeline(deps) {
       }
       if (readiness.size >= 1024) readiness.delete(readiness.keys().next().value);
       readiness.set(key, { ready, until: Date.now() + 30000 });
-      return ready;
+      return { ready, beatsaverDifficulties };
     },
     /**
      * Cheap cache lookup. Returns the artifact if a valid one exists.
