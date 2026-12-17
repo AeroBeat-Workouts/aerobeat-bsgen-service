@@ -723,7 +723,7 @@ Guests and free athletes can use both reads. Send a bearer token only for a sign
 - `GET /v1/playlists/popular` returns `{window: '30d', playlists: [...]}` with public archive entries. Rank by completed playlist plays, newest first on ties. Preview by playlist ID. This is not the paid `/v1/stats/popular` distinct-athlete report.
 - `GET /v1/workouts/for-you` returns `state: 'ready'` with `basis` (`taste` or `popular-fallback`) and an unsaved `workout`. Preview `workout.songs` in order. If `state` is `insufficient_catalog`, there is no workout to preview.
 
-Marked discovery test plays count toward Library ranking, not paid, creator or community totals. See `.plans/2026-12-15-discovery.md` for deployment status.
+Only intentional discovery fixtures count toward Library ranking, not paid, creator or community totals. Workouts from server-marked test accounts stay in personal history but do not contribute to shared rankings, aggregate stats or For You popularity. See `.plans/2026-12-15-discovery.md` for deployment status.
 
 ## Athlete features (2026-12-01)
 
