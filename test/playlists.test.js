@@ -167,6 +167,56 @@ test("actual check handler reads controlled flag, labels stored exceptions and r
   assert.equal((await h.call("POST", "/v1/admin/playlists/short/status", "t-admin", { to: "submitted" })).status, 400);
 });
 
+test("song metadata PATCH preserves reviewed playlists and audits only changed fields", async () => {
+  const artist = "x".repeat(200);
+  for (const status of ["approved", "derrick_pending", "scheduled"]) {
+    const h = await harness();
+    await h.make(status, "2026-12-20", ["b", "a"], status);
+    const path = `/v1/admin/playlists/${status}/songs/beatsaver/A`;
+    const before = await h.playlists.get(status);
+    const day = await h.playlists.store.getDay(before.date);
+    const audit = { at: new Date(DAY).toISOString(), by: "test", from: status, to: status, reason: "song metadata updated", songKey: "beatsaver:a" };
+    const expected = structuredClone(before);
+    for (const [body, changes] of [
+      [{ title: " T ", artist: ` ${artist} ` }, { oldTitle: null, newTitle: "T", oldArtist: null, newArtist: artist }],
+      [{ title: "New", artist }, { oldTitle: "T", newTitle: "New" }],
+      [{ artist: " Band " }, { oldArtist: artist, newArtist: "Band" }],
+      [{ title: "Final" }, { oldTitle: "New", newTitle: "Final" }],
+    ]) {
+      const response = await h.call("PATCH", path, "t-admin", body);
+      assert.equal(response.status, 200);
+      Object.assign(expected.songs[1], Object.fromEntries(Object.entries(body).map(([k, v]) => [k, v.trim()])));
+      expected.log.push({ ...audit, ...changes });
+      assert.deepEqual(response.body, expected);
+      assert.deepEqual(await h.playlists.get(status), expected);
+    }
+    assert.equal(await h.playlists.store.getDay(before.date), day);
+    h.playlists.store.put = async () => assert.fail("no-op wrote playlist");
+    const same = await h.call("PATCH", path, "t-admin", { title: " Final ", artist: "Band" });
+    assert.equal(same.status, 200);
+    assert.deepEqual(same.body, expected);
+  }
+});
+
+test("song metadata PATCH rejects unauthorized, invalid, missing and ambiguous edits", async () => {
+  const h = await harness();
+  await h.make("edit", "2026-12-20", ["a", "b", "B"]);
+  await h.playlists.createDraft({ id: "draft", title: "Draft", songs: [{ provider: "beatsaver", mapId: "a" }] }, "curator");
+  const path = "/v1/admin/playlists/edit/songs/beatsaver/";
+  const valid = { title: "New" };
+  h.playlists.store.put = async () => assert.fail("rejected edit wrote playlist");
+  for (const [token, status] of [[undefined, 401], ["t-free", 403], ["t-paid", 403]]) {
+    assert.equal((await h.call("PATCH", path + "a", token, valid)).status, status);
+  }
+  for (const body of [null, [], {}, { ...valid, mapId: "c" }, { ...valid, unknown: true }, { ...valid, artist: " " },
+    { title: "\t" }, { title: 1 }, { artist: null }, { title: "x".repeat(201) }, { artist: "x".repeat(201) }]) {
+    assert.equal((await h.call("PATCH", path + "a", "t-admin", body)).status, 400, JSON.stringify(body));
+  }
+  for (const [target, status] of [[path + "c", 404], [path + "b", 400], [path.replace("edit", "missing") + "a", 404], [path.replace("edit", "draft") + "a", 400]]) {
+    assert.equal((await h.call("PATCH", target, "t-admin", valid)).status, status, String(target));
+  }
+});
+
 test("title metadata PATCH is admin-only and leaves denied requests unchanged", async () => {
   const h = await harness();
   await h.make("rename", "2026-12-20", ["second", "first"]);

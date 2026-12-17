@@ -2,6 +2,14 @@
 
 Backend2 · assembly mw7f / #260 · local only · Coordinator approved December 17 at 2:42 AM ET. No AWS, deployment or production edits. Derrick must approve live writes separately.
 
-1. Checkpoint main at 726f065 before implementation. Reuse playlist title permissions, status rules and audit convention. PATCH /v1/admin/playlists/:id/songs/:provider/:mapId accepts title, artist or both, trimmed 1–200. Require a single matching song. Preserve identity, order, calendar, review and evidence. No write for identical values.
+**Local checks passed.** Stand by for the Coordinator. Deployment needs coordination and any production write needs Derrick’s separate approval. Only then verify an authorized edit and compare the saved playlist, schedule and audit history. No historical corrections are queued by this change.
+
+## Scope and results
+
+1. Checkpoint db89cb7 on main at 726f065 before implementation. Reuse playlist title permissions, status rules and audit convention. PATCH /v1/admin/playlists/:id/songs/:provider/:mapId accepts title, artist or both, trimmed 1–200. Require a single matching song. Preserve identity, order, calendar, review and evidence. No write for identical values.
 2. Parent implements domain, handler and README. Worker tests the route using existing playlist harness. Verify local built HTTP with synthetic data, including denied and invalid edits, persistence and no-op. Independent review before handoff. Nonvisual acceptance: session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb keys song-edit-preserve and song-edit-reject.
 3. Push scoped work, update assembly Bead, report results and stand by. No historical data corrections.
+
+The handler, playlist domain and README now cover this admin edit. Node 22.22.3 passed 39/39 scoped tests in the bundled playlists and playlist-revisions suites (esbuild, test registration mapped to node:test). Build mw7f-26b687e8-6fb4317c: `node --test /tmp/mw7f-J2VaPI8G/*.mjs`, log `/tmp/mw7f-J2VaPI8G/check.log`. Of 25 loopback requests, five exercised the song route. The artist change survived reopening the store without changing the schedule or review evidence. Denied and invalid requests preserved the record. Repeating the edit added no audit entry.
+
+Fresh reviewer 63bbcca8 independently reran 39/39 and checked the HTTP flow, tests, implementation and README. No changes requested. The audit actor remains a caller-supplied label, separate from admin authorization. Synthetic identities and local storage only. No screenshots (API only), counterfactual, full-suite or installed claim.

@@ -740,6 +740,20 @@ into activity. Client integration makes a downgraded account's effective option
 Automatic and handles the server's fixed-activity 403. Existing capture/region
 preferences are unchanged.
 
+## Playlist song metadata (local candidate, not deployed)
+
+`PATCH /v1/admin/playlists/:id/songs/:provider/:mapId` corrects one song on an
+`approved`, `derrick_pending` or `scheduled` playlist. Use the provider and bare
+map ID (BeatSaver ignores case). Send `title`, `artist` or both as strings of
+1–200 JavaScript code units after trimming. Omitted fields are unchanged.
+For example, `{"artist":"Example Band"}` adds a missing artist without rewriting the title.
+
+Only admins may edit. A missing playlist or song returns 404. Ambiguous matches,
+unknown fields, invalid values and other statuses return 400. Success returns the
+full admin playlist (200). Changes append one log entry with the song key, actor,
+time, unchanged status and old/new values for changed fields. Identical edits do
+not write. Song identity, order, schedule, checks and review evidence stay intact.
+
 ## Playlist title metadata (server contract)
 
 `PATCH /v1/admin/playlists/:id` accepts exactly `{title: string}` for an

@@ -257,7 +257,22 @@ test("actual loopback HTTP runs candidate's own checks and review, atomically re
     assert.equal(await h.store.getDay(DATE), "candidate");
     assert.deepEqual(await createLocalPlaylistStore({ root: h.root }).get("original"), archived, "retained across store reopen");
     assert.deepEqual(await h.playlists.archive(), [], "archived original is not an athlete release");
+    const songPath = "/candidate/songs/beatsaver/B";
+    const edit = { artist: "  Example Band  " };
+    const beforeEdit = await h.snapshot();
+    await call("PATCH", songPath, edit, "operator", null, 401);
+    await call("PATCH", songPath, edit, "operator", "paid", 403);
+    await call("PATCH", songPath, { ...edit, mapId: "c" }, "operator", "admin", 400);
+    assert.equal(await h.snapshot(), beforeEdit);
+    const corrected = await call("PATCH", songPath, edit);
+    assert.deepEqual(corrected, { ...scheduled,
+      songs: scheduled.songs.map((s, i) => i === 1 ? { ...s, artist: "Example Band" } : s),
+      log: [...scheduled.log, { at: new Date(NOW).toISOString(), by: "operator", from: "scheduled", to: "scheduled",
+        reason: "song metadata updated", songKey: "beatsaver:b", oldArtist: null, newArtist: "Example Band" }] });
+    assert.deepEqual(await createLocalPlaylistStore({ root: h.root }).get("candidate"), corrected);
+    assert.equal(await h.store.getDay(DATE), "candidate");
     const after = await h.snapshot();
+    assert.deepEqual(await call("PATCH", songPath, edit), corrected);
     await call("POST", "/candidate/status", { to: "scheduled", reason: "Retry cannot replace again" }, "operator", "admin", 400);
     assert.equal(await h.snapshot(), after);
     const postSwap = await call("POST", "/candidate/check", undefined, "reviewer");

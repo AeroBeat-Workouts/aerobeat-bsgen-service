@@ -22,8 +22,8 @@ export const STATUS_FLOW = Object.freeze({
 });
 
 /**
- * @typedef {{id: string, title: string, description?: string, cover?: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, bpm?: number, seconds?: number, video?: string}[],
- *   status: keyof typeof STATUS_FLOW, date?: string, celebration?: boolean, revises?: string, replacedBy?: string, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string, oldTitle?: string, newTitle?: string, oldCelebration?: boolean, newCelebration?: boolean, oldDate?: string, newDate?: string, oldRevises?: string | null, newRevises?: string, replacedBy?: string}[]}} Playlist
+ * @typedef {{id: string, title: string, description?: string, cover?: string, theme?: string, themeId?: string, songs: {provider: string, mapId: string, title?: string, artist?: string, bpm?: number, seconds?: number, video?: string}[],
+ *   status: keyof typeof STATUS_FLOW, date?: string, celebration?: boolean, revises?: string, replacedBy?: string, log: {at: string, by: string, from: string, to: string, reason?: string, evidence?: string, songKey?: string, oldTitle?: string | null, newTitle?: string, oldArtist?: string | null, newArtist?: string, oldCelebration?: boolean, newCelebration?: boolean, oldDate?: string, newDate?: string, oldRevises?: string | null, newRevises?: string, replacedBy?: string}[]}} Playlist
  * @typedef {{put: (p: Playlist) => Promise<void>, get: (id: string) => Promise<Playlist | null>, all: () => Promise<Playlist[]>,
  *   setDay: (date: string, id: string | null) => Promise<void>, getDay: (date: string) => Promise<string | null>,
  *   atomicReplace: (change: {candidate: Playlist, original: Playlist, scheduled: Playlist, archived: Playlist, date: string}) => Promise<void>}} PlaylistStore
@@ -226,6 +226,33 @@ export function createPlaylists({ store, settings, now = Date.now, isBlocked = a
       if (!["approved", "derrick_pending", "scheduled"].includes(p.status)) throw Object.assign(new Error(`cannot rename playlist in ${p.status}`), { code: "invalid_request" });
       if (p.title === title) return p;
       const updated = { ...p, title, log: [...p.log, { at: new Date(now()).toISOString(), by, from: p.status, to: p.status, reason: "playlist title updated", oldTitle: p.title, newTitle: title }] };
+      await store.put(updated);
+      return updated;
+    },
+
+    /** Correct display fields on one reviewed song, not its source or position.
+     * @param {string} id @param {{provider: string, mapId: string}} ref @param {unknown} body @param {string} by */
+    async editSongMetadata(id, ref, body, by) {
+      const fields = body && typeof body === "object" && !Array.isArray(body) ? Object.entries(body) : [];
+      if (!fields.length || fields.some(([key, value]) => !["title", "artist"].includes(key) ||
+          typeof value !== "string" || !value.trim() || value.trim().length > 200)) {
+        throw Object.assign(new Error("supply only title and/or artist, 1–200 characters after trimming"), { code: "invalid_request" });
+      }
+      const p = await store.get(id);
+      if (!p) throw Object.assign(new Error("no such playlist"), { code: "provider_not_found" });
+      if (!["approved", "derrick_pending", "scheduled"].includes(p.status)) throw Object.assign(new Error(`cannot edit song in ${p.status}`), { code: "invalid_request" });
+      const key = songKey(ref);
+      const matches = p.songs.filter(s => songKey(s) === key);
+      if (!matches.length) throw Object.assign(new Error("no such song in playlist"), { code: "provider_not_found" });
+      if (matches.length !== 1) throw Object.assign(new Error("ambiguous song in playlist"), { code: "invalid_request" });
+      const song = matches[0];
+      const next = { ...song, ...Object.fromEntries(fields.map(([k, v]) => [k, v.trim()])) };
+      if (next.title === song.title && next.artist === song.artist) return p;
+      const entry = { at: new Date(now()).toISOString(), by, from: p.status, to: p.status,
+        reason: "song metadata updated", songKey: key,
+        ...(next.title !== song.title && { oldTitle: song.title ?? null, newTitle: next.title }),
+        ...(next.artist !== song.artist && { oldArtist: song.artist ?? null, newArtist: next.artist }) };
+      const updated = { ...p, songs: p.songs.map(s => s === song ? next : s), log: [...p.log, entry] };
       await store.put(updated);
       return updated;
     },

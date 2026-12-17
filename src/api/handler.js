@@ -320,6 +320,11 @@ function normalizeMapId(r) {
           const by = String(request.headers?.["x-aerobeat-actor"] ?? "admin");
           if (request.method === "GET" && !parts[3]) return { status: 200, body: { playlists: await playlists.store.all() } };
           if (request.method === "POST" && !parts[3]) { await playlists.createDraft(/** @type {any} */ (request.body), by); return { status: 200, body: await playlists.get(/** @type {any} */ (request.body).id) }; }
+          if (request.method === "PATCH" && parts[0] === "v1" && parts.length === 7 && parts[4] === "songs") {
+            const ref = { provider: parts[5], mapId: parts[6] };
+            try { return { status: 200, body: await playlists.editSongMetadata(parts[3], ref, request.body, by) }; }
+            catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
+          }
           // Exact title-only metadata update; never a draft replacement or status transition.
           if (request.method === "PATCH" && parts[0] === "v1" && parts.length === 4) {
             try { return { status: 200, body: await playlists.renameTitle(parts[3], request.body, by) }; }
