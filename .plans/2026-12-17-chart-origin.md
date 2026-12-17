@@ -2,6 +2,16 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 2:25 PM ET — 2,562 stored, 2,561 available
+
+Latest f2a5403f returned 154 Normal with exact hashes and no fallback. The index covers 6,265 levels. Two more lighting declarations (a6a0 and ac08) bring confirmed archive exclusions to 19. Continue serial conversion on Spark C.
+
+**Problem and observed symptom:** 22e58 failed `extension in Info`; bec5 passed conversion but digest.cjs reported a hold. Both should qualify only after exact version and extension checks.
+
+**Path and cause:** fetch.py scans all Info strings. On the pinned 22e58 ZIP only `_songName` matched: `Tokugawa Cup Noodle Kinshirei`. Removing just that field from the scan makes it pass. The editor fix correctly left titles untouched. For bec5 the only catalog row lacks a version, so the exact-version join returns nothing. A wrong ZIP is unlikely: a fresh download verified BeatSaver hash 29459ac4ac0fb53b038f9facfb402f3040f38c75 and matched catalog SHA-256 ed983a2120a5f8740a716d31bc96b271db44a51655f6195fd55873cb24e000b2. The original reader checks the indexed version and stored bytes independently of generated readiness. No prior fix attempted for either case.
+
+**Next checks and correction:** limit the exception to that exact root title. Confirm real extension declarations still fail and add the song to serial retries. Use the independently verified bec5 digest only for that stored identity, without catalog changes. Check both levels through the candidate and then Latest. Conversion of 22e58 and actual public responses remain unproven.
+
 ## Dec 17, 1:57 PM ET — 2,184 maps and 5,400 levels verified
 
 Installed readiness and packages matched 578 Expert and 730 Hard, including exact archive and version hashes. Include the 170 editor-only holds after normal checks. Exclude the nine lighting warnings and apply the same rule to later holds. Through 2,528 early rows, 17 lighting exclusions are confirmed. The serial recovery queue below contains all 170 and none of the nine.
