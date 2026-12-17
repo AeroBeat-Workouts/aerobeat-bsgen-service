@@ -2,6 +2,12 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 1:20 PM ET — Latest API installed; conversion continues
+
+Backend2 installed the reviewed change from 2ab89ed as a narrow overlay at 1:12 PM ET. Revision 4bfe9ef3-dbee-4926-9af3-680c36a67f07 is active and successful. Configuration stayed unchanged. All five health checks passed before, at the gate and after deployment. Latest returned 570 levels 2–4 and Expert bytes identical to the reviewed package. ExpertPlus and excluded 198f3 returned 404. Wrong-version readiness returned no levels. Integration owns the remaining installed Guest playback check; local playback alone does not close it.
+
+Initial index: 1,191 maps, 3,113 levels. Private storage now has 1,423 verified maps and 3,636 levels. Check the expansion before updating the index. Spark C switched to the reviewed editor filter at early.log line 1,750. Of the first 179 holds, 21 named the editor and 149 recorded editor settings only. Retry these 170 Standard charts. Exclude eight lighting suggestions and one explicit warning. Continue the popular run, retry earlier editor-only holds and report hourly and final counts.
+
 ## Dec 17, 12:50 PM ET — Latest API approved
 
 Derrick via bb75: support BeatSaver now. This supersedes the storage-only limit for the API, not Daily. Backend2 adds `beatsaverDifficulties` to readiness (2–5, exact version) and `charts=beatsaver&difficulty=4` to package GET. Verify 570 Expert from stored charts, 404 on unavailable levels, unchanged generated behavior, access and moderation. No fallback, request-time conversion, audio storage, GPU or bsgen. Document the contract. Test the narrow change against fresh installed code, review, deploy with health checks and notify bb75, 467 and 06f3. Integration owns Guest playback. Session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb rows b05ce-screen, b05ce-storage, b05ce-api, b05ce-playback (screenshots only for playback).
