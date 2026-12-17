@@ -380,15 +380,16 @@ export function createPipeline(deps) {
   return {
     /**
      * Cheap cache lookup. Returns the artifact if a valid one exists.
-     * @param {{provider: string, mapId: string}} ref
+     * @param {{provider: string, mapId: string}} rawRef
      * @param {Partial<import("../domain/identity.js").Recipe>} recipeInput
+     * @param {{includeArchive?:boolean}} [options]
      */
-    async lookup(rawRef, recipeInput) {
+    async lookup(rawRef, recipeInput, { includeArchive = false } = {}) {
       const recipe = safeRecipe(applyVersion(recipeInput, "lookup"));
       // A tombstone answers 410 before any provider call (the provider may not even exist here).
       await assertNotTakenDown(earlyRef(rawRef));
       const provider = providerFor(rawRef.provider);
-      const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId });
+      const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId }, { includeArchive });
       // The provider's normalized ref is the identity: a URL and a bare id for the
       // same video must be one cache entry, and takedowns must match either form.
       const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
@@ -411,7 +412,7 @@ export function createPipeline(deps) {
           currentDigest: meta.archiveDigest,
         });
       }
-      return { hit: true, record };
+      return { hit: true, record, ...(includeArchive ? { original: { ...meta, converterVersion: converter.converterVersion } } : {}) };
     },
 
     /**

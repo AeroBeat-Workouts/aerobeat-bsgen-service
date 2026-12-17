@@ -15,6 +15,7 @@ import { readFile } from "node:fs/promises";
 import { inspectBeatSaverArchive } from "@aerobeat/web-vendor-beatsaver";
 import {
   prepareAllStandardSourceMaterials,
+  prepareSourceMaterial,
   executeWorkerConversion,
   validateAuthoredPackage,
   canonicalJson,
@@ -71,6 +72,36 @@ export async function convertGeneratedPackage(packageBytes, source) {
   const prepared = await prepareAllStandardSourceMaterials(inspected, {
     sourceProvider: source.provider, sourceId: source.mapId, sourceVersionHash: source.sourceVersionHash,
   });
+  return convertPrepared(prepared, source);
+}
+
+/**
+ * Convert just the requested mapper chart, without generated audio edits.
+ * @param {Uint8Array} archiveBytes
+ * @param {Parameters<typeof convertGeneratedPackage>[1]} source
+ * @param {string} difficulty
+ */
+export async function convertOriginalDifficulty(archiveBytes, source, difficulty) {
+  if (!["Normal", "Hard", "Expert", "ExpertPlus"].includes(difficulty)) return null;
+  const inspected = await inspectBeatSaverArchive(archiveBytes);
+  let material;
+  try {
+    material = await prepareSourceMaterial(inspected, {
+      difficulty, sourceProvider: source.provider, sourceId: source.mapId, sourceVersionHash: source.sourceVersionHash,
+    });
+  } catch (error) {
+    if (/** @type {{code?: string}} */ (error).code === "difficulty_unavailable") return null;
+    throw error;
+  }
+  const { audioPath, audioContentHash } = material.requestManifest;
+  return convertPrepared({ materials: [material], audioPath, audioContentHash }, source);
+}
+
+/**
+ * @param {Pick<Awaited<ReturnType<typeof prepareAllStandardSourceMaterials>>, "materials" | "audioPath" | "audioContentHash">} prepared
+ * @param {Parameters<typeof convertGeneratedPackage>[1]} source
+ */
+async function convertPrepared(prepared, source) {
   const packages = [];
   for (const mat of prepared.materials) {
     const m = mat.requestManifest;
@@ -106,5 +137,5 @@ export async function convertGeneratedPackage(packageBytes, source) {
   if (!packages.length) throw Object.assign(new Error("generated package has no Standard difficulties"), { code: "generation_failed" });
   // The converter identity sits beside the packages: AeroBeat's validator requires the
   // package `source` block to hold exactly its own fields.
-  return { schema: CONVERTED_SCHEMA, version: 1, ...(source.converterVersion ? { converterVersion: source.converterVersion } : {}), songFilename: String(prepared.audioPath), audioContentHash: String(prepared.audioContentHash), packages };
+  return { schema: CONVERTED_SCHEMA, version: /** @type {const} */ (1), ...(source.converterVersion ? { converterVersion: source.converterVersion } : {}), songFilename: String(prepared.audioPath), audioContentHash: String(prepared.audioContentHash), packages };
 }

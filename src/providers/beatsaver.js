@@ -74,8 +74,8 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
   }
 
   return {
-    /** @param {SongRef} ref @returns {Promise<SongMetadata>} */
-    async resolve(ref) {
+    /** @param {SongRef} ref @param {{includeArchive?:boolean}} [options] @returns {Promise<SongMetadata>} */
+    async resolve(ref, { includeArchive = false } = {}) {
       if (ref.provider !== "beatsaver") {
         throw Object.assign(new Error(`not a BeatSaver ref: ${ref.provider}`), { code: "invalid_request" });
       }
@@ -107,6 +107,7 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
           ? versions[0].diffs.map((d) => String(d.difficulty ?? d.characteristic ?? "unknown"))
           : [],
         archiveDigest: digest,
+        ...(includeArchive ? { archiveBytes: bytes, sourceVersionHash: versions[0].hash } : {}),
       };
     },
 

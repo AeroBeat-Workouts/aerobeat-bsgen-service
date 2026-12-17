@@ -1,13 +1,38 @@
 # Manual BeatSaver chart choice
 
-In progress · Backend2 · assembly 0ruxr.44 / #1566 · service ticket requested from 839 · Maximum safe integer
+Local service verified; rollout held · Backend2 · assembly 0ruxr.44 / #1566 and 0ruxr.44.7 / #1738
+
+## Decision for Derrick
+
+Converting the original on each request costs about 0.8–0.95 CPU seconds in this local sample. Selected annotations add work. Do not deploy this change until the cost and original availability limits have been reviewed.
+
+| Package GET | Elapsed median / p95 (ms) | Process CPU median / p95 (ms) |
+|---|---:|---:|
+| Baseline unchanged | 4.9 / 7.9 | 4.9 / 9.0 |
+| Baseline original Hard | 755.8 / 785.5 | 814.0 / 872.4 |
+| Baseline missing Expert | 69.5 / 77.4 | 104.9 / 113.3 |
+| Selected unchanged | 5.8 / 6.5 | 6.0 / 7.2 |
+| Selected original Hard | 873.5 / 908.8 | 947.4 / 1027.9 |
+| Selected missing Expert | 79.8 / 87.4 | 84.3 / 123.2 |
+
+Node 22 on pico, 3 warmups then 30 alternating samples per case. Local package handler, synthetic 850-note chart and 6 MiB placeholder audio in a stored ZIP, real cached families with fixture hashes. Selected used Flow 90 without knees. Each family had 99 requests and 198 mocked provider calls. CPU includes user and system time. No network, blob decompression, audio decoding or cold start. These are not Lambda timings or a billing estimate. Measured before the converter version label correction.
+
+The last installed bundle (bb8f098e) can skip ZIP reads on warm hits. Without request-local bytes the only permitted answer is labeled AeroBeat fallback, even if BeatSaver lists that level. Its audio recovery can also fetch and write. Do not ship main over that bundle. If separately cleared, integrate against the current runtime, preserve verified archive reuse, bypass recovery for manual reads and test both warm and ZIP-present cases without extra reads or writes. No installed or playback proof yet.
+
+## Local evidence
+
+Checkpoint e0a3b9b. Source tests original-convert and package-timeout passed 13/13. Node 22 bundled original-convert passed 5/5 (SHA-256 3b826bbbdf76ae4b4a087c01ccc2404bba0ab7a372493a8baab2dfc46054db90). Independent reviewer bbbb2226 reran the bundle and confirmed the exact Standard source, selected timing and binding, labeled fallback despite OneSaber Hard, response digests, unchanged omission and guest denial. No blocking findings. Separate validation at the API and converter remains intentional. Stubbed catalog and generated sentinel do not prove playback or real cache selection. The earlier path mismatch was resolved in the assertion only.
 
 Decision: add an opt-in package read, not a new generation path. Release 467 owns the control and label. No deployment. First check: request Hard against a local BeatSaver archive and verify the converted chart uses the mapper's Hard file, never a neighboring level. A missing Hard must return an explicitly marked AeroBeat package.
+
+## Local test diagnosis
+
+Problem: both GET Hard tests expected `Standard-Hard.dat` but observed `standard-hard.dat` at original-convert.test.js:91. The ZIP reader canonicalizes paths (`archive.js` pathKey lowercases); the exact package and Standard difficulty matched, ruling out a neighboring chart. No previous fixes. Reproduce with the two synthetic ZIP GETs. Verify by asserting the canonical path plus source hash, then rerun both paths. Correct only the test expectation. Selected binding assertion not yet reached. Coder returned both converter tests passing and was collected.
 
 ## Scope
 
 1. Preserve package access, eligibility, takedown, timeout and cache checks. Use only the existing BeatSaver lookup and archive. No paid calls, job submission, bsgen, regeneration, cache writes or cache bust. Omission keeps today's response. Auto and Easy remain AeroBeat-only.
-2. On explicit original preference, match Standard Normal, Hard, Expert or ExpertPlus exactly. Return the requested playable original with source timing, or label the cached generated fallback. Never reuse generated annotations on different notes. Confirm selected-v1 in-memory annotation scope with Coordinator before applying it.
+2. On explicit original preference, match Standard Normal, Hard, Expert or ExpertPlus exactly. Return the requested playable original with source timing, or label the cached generated fallback. Never reuse generated annotations on different notes. Coordinator confirmed local CPU-only selected annotations from cached analysis. Record CPU and latency and stop before rollout for Derrick’s decision. Coder fb9511d3-1d82-477d-aa16-5fcf8387ebb0 verified running: convert only exact Standard mapper file and test with synthetic ZIP. Parent owns handler, integration and runtime checks.
 3. Document fields in README. Exercise local baseline, selected-v1 and fallback through the package handler with real conversion and stubbed external I/O. Verify package integrity, unchanged defaults and no extra provider calls. Fresh independent review, scoped push and handoff to 467 and Coordinator. Installed verification requires a separate coordinated release.
 
 References: December 12 generated chart service decisions; assembly 0ruxr.44; session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb acceptance keys origin-baseline, origin-selected, origin-fallback (nonvisual HTTP, screenshots N/A). Installed source-audio and archive reuse paths differ from main; verify the local candidate against the last installed bundle rather than replacing those paths.

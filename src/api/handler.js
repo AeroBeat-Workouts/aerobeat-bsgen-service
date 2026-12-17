@@ -551,7 +551,13 @@ function normalizeMapId(r) {
         const ref = parseMapPath(parts);
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
         const recipe = recipeFromQuery(request.query ?? {});
-        const result = await pipeline.lookup(ref, recipe);
+        const difficulty = request.query?.originalDifficulty;
+        const manual = difficulty !== undefined;
+        if (manual && (ref.provider !== 'beatsaver' || !['Normal', 'Hard', 'Expert', 'ExpertPlus'].includes(difficulty) ||
+            (recipe.musicalVariants && !selectedProfile(recipe)))) {
+          throw new ServiceError('invalid_request', 'originalDifficulty requires BeatSaver Normal, Hard, Expert or ExpertPlus and baseline or selected-v1');
+        }
+        const result = await pipeline.lookup(ref, recipe, { includeArchive: manual });
         if (!result.hit) {
           throw new ServiceError("provider_not_found", "no package is cached for this map");
         }
@@ -566,8 +572,13 @@ function normalizeMapId(r) {
           if (!ok) throw new ServiceError("forbidden_tier", "Pick this song first (POST /v1/picks), or play it from a playlist.");
         }
         await checkPublicEligibility(ref, result.record);
-        const bytes = await pipeline.fetchPackage(result.record);
+        let bytes = await pipeline.fetchPackage(result.record);
         if (!bytes) throw new ServiceError("internal", "artifact record exists but its package is missing");
+        if (manual) {
+          const { originalPackage } = await import('../pipeline/original-package.js');
+          const bundle = await originalPackage(JSON.parse(Buffer.from(bytes).toString()), result.original, difficulty, recipe.musicalVariants);
+          bytes = Buffer.from(JSON.stringify(bundle));
+        }
         return {
           status: 200,
           body: bytes,
@@ -575,7 +586,7 @@ function normalizeMapId(r) {
             "content-type": "application/json",
             // Converted Flow/Boxing packages + audio manifest. No song: the client
             // attaches its own audio and exports AEROPKG1.
-            "x-aerobeat-sha256": result.record.packageSha256,
+            "x-aerobeat-sha256": manual ? createHash('sha256').update(bytes).digest('hex') : result.record.packageSha256,
           },
         };
       }

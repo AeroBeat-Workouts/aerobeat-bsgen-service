@@ -26,6 +26,8 @@
  * @property {number | null} durationSeconds
  * @property {string[]} difficulties
  * @property {string} archiveDigest   sha256 of the provider archive; part of cache identity
+ * @property {Uint8Array} [archiveBytes] Request-local BeatSaver ZIP for manual selection only.
+ * @property {string} [sourceVersionHash]
  */
 
 /**
@@ -42,7 +44,7 @@
 
 /**
  * @typedef {object} Provider
- * @property {(ref: SongRef) => Promise<SongMetadata>} resolve
+ * @property {(ref: SongRef, options?: {includeArchive?:boolean}) => Promise<SongMetadata>} resolve
  * @property {(ref: SongRef) => Promise<AudioHandle>} audio
  */
 

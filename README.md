@@ -4,6 +4,15 @@
 
 A BeatSaver metadata timeout on a cached package returns HTTP 503 with `retryable: true`. If only the ZIP check times out, delivery requires fresh explicit `nsfw: false`, a matching cached map and a previously available, non-NSFW song record. Otherwise retry later. Explicit denials, takedowns and Premium restrictions are not retryable timeouts.
 
+### Manual chart choice (local candidate, not deployed)
+
+For a manual BeatSaver choice only, append `originalDifficulty=Normal`, `Hard`, `Expert` or `ExpertPlus` to `GET /v1/maps/beatsaver/:mapId/package`. Keep the same encoded `musicalVariants` for selected-v1. Omit `originalDifficulty` for Auto, Easy and AeroBeat. The normal access and eligibility rules still apply.
+
+- `chartOrigin: "beatsaver", chartFallback: false`: one exact Standard chart using original timing. Use the returned package and its bindings, not the generated lookup metadata.
+- `chartOrigin: "aerobeat", chartFallback: true`: the cached generated family. This includes missing levels, missing request-local ZIP, incompatible audio or unavailable selected analysis. Do not label it original.
+
+Separate client cache entries by difficulty and selection. The package response SHA-256 covers the returned bytes. The service does not fetch a second ZIP, analyze audio or store converted originals.
+
 ## Playlist song video
 
 Create and Daily playlist songs may include `video`, a direct HTTPS URL ending in `.mp4` or `.webm`. Use same-origin media or allow anonymous cross-origin playback. Omit it for artwork only. It does not replace the song provider, map ID or audio. YouTube watch pages and private audio imports are not video sources.
