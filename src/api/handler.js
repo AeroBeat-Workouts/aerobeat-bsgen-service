@@ -108,7 +108,8 @@ function selectedResult(record) {
 function publicPlaylist(p) {
   if (p.status === "removed") return { id: p.id, title: p.title, date: p.date, songs: [], removed: { reason: "copyright", at: p.removed?.at }, replacement: p.replacement ?? null };
   return { id: p.id, title: p.title, ...(typeof p.description === 'string' && p.description.trim() ? { description: p.description } : {}),
-    ...(p.cover ? { cover: p.cover } : {}), theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
+    ...(p.cover ? { cover: p.cover } : {}), ...(p.coverLarge ? { coverLarge: p.coverLarge } : {}),
+    theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
 export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, options = {} }) {
@@ -1040,6 +1041,19 @@ function normalizeMapId(r) {
           catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
         }
         throw new ServiceError("invalid_request", `no inbox route for ${request.method} ${request.path}`);
+      }
+
+      // Only the linked artwork of a released playlist is public. The bucket remains private.
+      if (request.method === 'GET' && parts[1] === 'playlist-covers' && playlists) {
+        const file = parts[3];
+        const format = parts.length === 4 && /^[a-f0-9]{64}\.(webp|ktx2)$/.exec(file)?.[1];
+        const p = format && (await playlists.archive()).find((/** @type {any} */ row) => row.id === parts[2]);
+        if (!p || p.status === 'removed' || !p.coverLarge?.[format]?.endsWith(`/v1/playlist-covers/${p.id}/${file}`)
+          || !p.songs[0] || await pipeline.isTakenDown?.(p.songs[0])) {
+          throw new ServiceError('provider_not_found', 'no such playlist cover');
+        }
+        return { status: 200, body: await pipeline.playlistCover(file),
+          headers: { 'content-type': `image/${format}`, 'cache-control': 'public, max-age=300' } };
       }
 
       // Public released playlists: daily, archive and /v1/playlists/:id.

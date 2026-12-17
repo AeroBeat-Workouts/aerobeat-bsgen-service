@@ -34,6 +34,7 @@ test('draft keeps ambiguous titles and describes the final tempo transition', as
 test('all four public routes expose description and cover, not notes or removed content', async () => {
   const p = { ...draft, songs: [{ ...draft.songs[0], video: 'https://media.example.org/song.webm' }, draft.songs[1]],
     status: 'scheduled', description: 'Follow the bass.',
+    coverLarge: { webp: 'https://example.org/art.webp', ktx2: 'https://example.org/art.ktx2' },
     cover: 'https://cfcdn.beatsaver.com/172b9d6d206a3fb679426b2934daad3191b10ec7.jpg' };
   const removed = { ...p, id: 'gone', status: 'removed', date: '2026-12-01', removed: { previousStatus: 'scheduled' } };
   const playlists = { daily: async () => p, archive: async () => [p], get: async id => id === 'gone' ? removed : p, today: async () => '2026-12-15' };
@@ -44,7 +45,38 @@ test('all four public routes expose description and cover, not notes or removed 
     const row = body.playlists?.[0] ?? body;
     assert.equal(row.description, path === '/gone' ? undefined : p.description);
     assert.equal(row.cover, path === '/gone' ? undefined : p.cover);
+    assert.deepEqual(row.coverLarge, path === '/gone' ? undefined : p.coverLarge);
     assert.deepEqual(row.songs, path === '/gone' ? [] : p.songs);
     assert.ok(!('themeNotes' in row));
   }
+  delete p.coverLarge;
+  assert.ok(!('coverLarge' in (await api.handle({ method: 'GET', path: '/v1/playlists/daily' })).body));
+});
+
+test('playlist artwork serves only linked released files and honors opener takedown', async () => {
+  const prefix = '/v1/playlist-covers/day/';
+  const p = { ...draft, id: 'day', status: 'scheduled', coverLarge: {} };
+  const reads = [];
+  let held = false;
+  const api = createApi({ playlists: { archive: async () => [p] }, pipeline: {
+    isTakenDown: async ref => held && ref === p.songs[0],
+    playlistCover: async file => { reads.push(file); return Uint8Array.of(7); },
+  }, resolveIdentity: async () => null });
+  const get = path => api.handle({ method: 'GET', path });
+  for (const ext of ['webp', 'ktx2']) {
+    const file = 'a'.repeat(64) + '.' + ext;
+    p.coverLarge[ext] = 'https://example.org' + prefix + file;
+    const res = await get(prefix + file);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers['content-type'], `image/${ext}`);
+    assert.deepEqual(res.body, Uint8Array.of(7));
+    assert.equal(reads.at(-1), file);
+    assert.equal((await get(prefix + file.replace('a', 'b'))).status, 404);
+    assert.equal((await get(prefix.replace('day', 'future') + file)).status, 404);
+    held = true;
+    assert.equal((await get(prefix + file)).status, 404);
+    held = false;
+  }
+  assert.equal((await get(prefix + '../secret')).status, 404);
+  assert.equal(reads.length, 2);
 });

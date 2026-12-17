@@ -383,6 +383,8 @@ export function createPipeline(deps) {
   const originals = storedOriginals(blobs);
   return {
     storedOriginalPackage: originals.package,
+    /** @param {string} file */
+    playlistCover: file => blobs.get(`playlist-covers/${file}`),
     /** @param {string} mapId @param {string} sourceVersionHash */
     async storedBeatSaverChart(mapId, sourceVersionHash) {
       if (takedowns && await takedowns.get('beatsaver', mapId)) return { ready: false, beatsaverDifficulties: [] };
