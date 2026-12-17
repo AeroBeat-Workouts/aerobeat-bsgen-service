@@ -2,6 +2,12 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 3:46 PM ET — 4,244 maps and 9,993 levels indexed
+
+Hourly report sent. Through early line 4,617 plus the first map, 4,618 attempts reconcile to 4,244 available, 325 queued, 29 lighting exclusions and 20 other failures. Finish 277 early maps before retry-325.json, then run the 2,532 late maps. Use index-4244 as the previous snapshot. Exclude 142e3, 734b, 3c1f and 10683 for lighting. Hold 27c3a for negative obstacle start, 25e9d for unsupported metadata and 461f3 for unsupported relative jump speed events.
+
+Installed 642 returned all three expected levels. The first 1194 Expert request returned 503; the test tried to access a missing audio manifest without saving the error body. Cause unknown. The same request then returned 200 with exact hashes and no fallback, as did control 642. ExpertPlus on 1194 and Expert on both latest holds returned 404. Capture the response status and error body before parsing packages in subsequent checks.
+
 ## Dec 17, 3:12 PM ET — 3,558 maps and 8,494 levels indexed
 
 Backend2 resumed after a session context failure. Spark C kept running. Through early line 3,924 plus the first map, 3,925 attempts reconcile to 3,558 indexed, 325 awaiting recheck, 25 lighting exclusions and 17 other failures. 3,502 candidates remain untouched. The latest batch passed all 376 new level checks. Exclude 3cfe, b330 and aebf for explicit Chroma lighting; hold a804 for a negative obstacle start. Installed 1175 Hard matched both hashes without fallback; 3cfe Expert returned 404.
