@@ -4,6 +4,14 @@ Backend2 · aerobeat-web-ui-agyb.1 under #420 · local R2 only · Maximum safe i
 
 Derrick at 4:14 PM ET: “give the athlete the option to set their own handle... Would there be any issues with that?” Coordinator bb75 assigned backend. No deployment. Report first; deployment needs separate clearance, legacy name reconciliation and health checks.
 
+## Dec 17, 4:40 PM ET — corrected local candidate passed
+
+Service 56116f0 and vendor 032d6f7 guard profile replacements against the snapshot read. Stale toggles no longer restore released names. The corrected pins went to ca2d and bb75 received the outcome. Await UI integration and separate rollout clearance. No live changes.
+
+61/61 focused tests passed, including 114 loopback requests and the delayed preference regression. Vendor 7/7 mocked checks passed. Fresh QA b88eae07-947b-4043-8995-f8ba8c105614 verified running and returned GO after 17/17 independent cases. Evidence: /tmp/agyb-http-1638.log. All seven earlier broad failures reproduced on the clean f04f157 baseline: five referral cases and two unsupported AEROPKG1 schema cases. They are not handle regressions.
+
+## Earlier work
+
 Dec 17, 4:32 PM ET: local service 2146022, contract 4b50984 and vendor 4fe6b55 pushed. UI ca2d has the candidate. The loopback test proved one winner and a clear 409 for simultaneous Sky_7 and sky_7, then another successful choice. Focused Friends and moderation tests passed 29/29 (114 HTTP requests; /tmp/agyb-http-1629.log). Vendor transaction tests passed 5/5 against a mock client. Earlier broad run: 420/427, five referral failures and two musical baker failures; compare with baseline. No installed claim.
 
 Vendor coder 76200e07-4c0e-4478-8362-ca838979216a verified running, finished atomic Dynamo writes. Fresh QA 8016150f-543c-4f0f-a34a-cb70365ced6c verified running to exercise local saves and review the store contracts.

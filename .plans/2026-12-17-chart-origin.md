@@ -2,6 +2,10 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 4:40 PM ET — 5,045 maps and 11,988 levels indexed
+
+Through late line 211, 5,106 attempts reconcile to 5,045 available, 35 lighting exclusions, 22 failures and four metadata rechecks. 96a3 and b0d8 both explicitly say Chroma Lights. Installed 1963 Hard and 1764 Expert matched both hashes with no fallback. 1764 ExpertPlus and both lighting holds at Expert returned 404. Continue from index-5045. Spark C PID 2327564 is already running; do not start another pass.
+
 ## Dec 17, 4:31 PM ET — recovery indexed; late pass running
 
 320 of 325 rechecks succeeded. All 4,895 early attempts now reconcile: 4,836 available (11,569 levels), 33 lighting exclusions, 22 other failures including 41791 invalid obstacle duration, and four metadata-only rechecks. Hash-verified 15f11 says Non/No Noodle Extensions in credits and label, 2eaae uses chromappermoment.png as a contributor icon, a347 and a12c name ChroMapper/0.6.0 Beta 2. Retry these four after the late pass with only those metadata fields exempted. Never exempt extension use.
