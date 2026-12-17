@@ -2,7 +2,9 @@
 
 Backend2 · assembly mw7f / #260 · local only · Coordinator approved December 17 at 2:42 AM ET. No AWS, deployment or production edits. Derrick must approve live writes separately.
 
-**Local checks passed.** Stand by for the Coordinator. Deployment needs coordination and any production write needs Derrick’s separate approval. Only then verify an authorized edit and compare the saved playlist, schedule and audit history. No historical corrections are queued by this change.
+**December 17 release preparation.** Coordinator reports Derrick’s 9:46 AM ET decision: endpoint only. No production song edits. Check health before and after, and compare the deployed revision with the Home baseline before any rollout. Do not deploy main. Preserve the separate production authority boundary. Collect proposed corrections for Derrick. Update the README after rollout.
+
+Backend2 verified two read-only children running and collected both: 0b2feba6-806e-4721-b4d4-c31ff1c8ba54 traced the Home bundle and identified two insertions from db02ab4; 68aee210-0978-40bc-be77-0c2191633675 checked daily visibility for zgv8s. The archive excludes future dates. Daily reads today’s calendar key only, but assumes it points to the correct date. Verify the mapping before chart publication. Release reported the 0.1.2 client pin, not backend compatibility. Keep chart publication separate from the endpoint. For cqku2, change only the admin test account role after authority is confirmed; verify by readback and retain no identifying details.
 
 ## Scope and results
 
