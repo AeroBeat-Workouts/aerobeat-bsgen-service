@@ -2,6 +2,14 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 3:12 PM ET — 3,558 maps and 8,494 levels indexed
+
+Backend2 resumed after a session context failure. Spark C kept running. Through early line 3,924 plus the first map, 3,925 attempts reconcile to 3,558 indexed, 325 awaiting recheck, 25 lighting exclusions and 17 other failures. 3,502 candidates remain untouched. The latest batch passed all 376 new level checks. Exclude 3cfe, b330 and aebf for explicit Chroma lighting; hold a804 for a negative obstacle start. Installed 1175 Hard matched both hashes without fallback; 3cfe Expert returned 404.
+
+Integration’s installed Latest Guest run (Game 7d85fec6, UI e3307663) offered Normal, Hard and Expert for 570. Expert started with the exact original chart and no writes. The IWER capture shows Mr. Blue Sky at 0:05. This verifies a start, not a full song or physical headset. See b05ce-playback in session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb.
+
+Continue early, then retry-325.json as recover.log, then late serially. Check the next index against index-3558 and verify an exact installed package. Report hourly and at completion. Reconcile all 9,621 and obtain independent review before closure.
+
 ## Dec 17, 2:56 PM ET — 3,262 maps and 7,832 levels indexed
 
 Use **retry-325.json** (e8654f62) after early, then late. This replaces retry-324 and adds 112aa. Spark C switched to fetch-title.py a0322c19 at early line 3,493. The exact mapper credit passed and real requirements, warnings and suggestions still failed. Latest returned 1847 Hard and 1663 Expert with both identities. It kept generated readiness but no originals for 8e84 and 8101 (Chroma lighting) and 3cba5 (unsupported metadata). Of 3,622 attempted, 325 await recheck, 22 are excluded for lighting and 13 failed other checks. 3,805 remain unattempted.
