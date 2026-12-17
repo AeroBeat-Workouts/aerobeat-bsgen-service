@@ -4,7 +4,7 @@
 
 37 filled, zero missing from private staging. This covers 244 scheduled songs, not playback. No active references changed. Keep activation on hold until the Coordinator confirms compatible 0.1.12 Live headset playback and separately approves the switch.
 
-Spark C CPU prepared seven changed selections each for 34 songs and nine each for three legacy songs. The legacy songs (567, 238a, 66e6) used hash-matched audio and retained the original lead time. All 271 additional objects passed server checksum and size checks (100,234,069 bytes). Rechecked 37 takedowns and 40 catalog identities. Evidence: /tmp/zgv8s-fill-V04vQlve. Independent storage QA cc994257-ca02-44d9-94cc-84d175c0fca7 verified running, checking actual files against inputs and private staging logs. Tracker session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb row zgv8s-fill, nonvisual.
+Spark C CPU prepared seven changed selections each for 34 songs and nine each for three legacy songs. The legacy songs (567, 238a, 66e6) used hash-matched audio and retained the original lead time. All 271 additional objects passed server checksum and size checks (100,234,069 bytes). Rechecked 37 takedowns and 40 catalog identities. Evidence: /tmp/zgv8s-fill-V04vQlve. Independent storage QA cc994257-ca02-44d9-94cc-84d175c0fca7 verified running then collected: GO for private staging only. All 271 receipts matched local files. All 265 selections were knees-off 1.2.8. The reviewer checked 1,340 difficulty package identities and legacy audio timing. No actionable mismatch. No independent remote permissions or gameplay verdict. Tracker session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb row zgv8s-fill, nonvisual.
 
 ## December 17 — Backend2, 12:21 PM ET — zgv8s #1532
 
