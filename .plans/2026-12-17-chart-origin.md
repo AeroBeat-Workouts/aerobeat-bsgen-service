@@ -2,6 +2,12 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 1:36 PM ET — 1,735 maps and 4,377 levels available
+
+Latest returned 479 and 679 Expert with the expected archive hashes and no fallback after two verified expansions. Keep c09f and 719e excluded: both suggest Chroma lighting.
+
+**Problem and symptom:** Spark skipped 467e9 with `source hash mismatch` before conversion. Its version 4.0.1 archive should match the advertised BeatSaver identity. **Cause and evidence:** bake.mjs calls fetch.py, whose v4 branch hashes Info followed by each beatmap and lightshow pair. On the same ZIP (SHA-256 7c818a2e…939f), that gives 72f4ce60…; including the referenced AudioData.dat immediately after Info gives the advertised b99822695e541dcd1c6fc0557540d4c00a35fb19. Reordering or deduplicating the pairs did not match. No previous code fix attempted. **Next:** include the named audio data in v4 only. Verify the exact version passes and a wrong hash still fails; retry through the serial Spark queue. Converter compatibility remains unproven. Keep every other guard.
+
 ## Dec 17, 1:28 PM ET — Guest playback against installed API passed
 
 Integration used local Game 6c4c0789 and SDK a06eca0e in emulated Quest, without interception. Search offered 570 levels 2–4. Expert fetched the exact package and matching ZIP and reached playing as Guest with no writes or errors. Backend2 checked live3.log lines 100–175 under /media/derrick/gambit-sdxc/aerobeat-467/rc0112/latest570-9T9guStD. This verifies the installed API, not a published client or physical headset. After all 3,636 level reads passed, the index expanded to 1,423 maps. Latest returned 94 Expert with the correct archive hash and no fallback. Continue storing eligible maps. The 320-entry retry-editor.json queue excludes the nine confirmed warnings and includes one timeout. Run it after early.json, then late.json.
