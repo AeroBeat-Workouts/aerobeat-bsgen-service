@@ -2,6 +2,10 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 1:57 PM ET — 2,184 maps and 5,400 levels verified
+
+Installed readiness and packages matched 578 Expert and 730 Hard, including exact archive and version hashes. Include the 170 editor-only holds after normal checks. Exclude the nine lighting warnings and apply the same rule to later holds. Through 2,528 early rows, 17 lighting exclusions are confirmed. The serial recovery queue below contains all 170 and none of the nine.
+
 ## Dec 17, 1:37 PM ET — recovery queue updated
 
 After checkpoint ee5a919 the v4 reader accepted the exact 467e9 archive and rejected a wrong version. Only the v4 hash input changed. Spark C switched to fetch-v4.py (ffdbd94c) as fetch.py at early.log line 2,134. After early.json finishes, run **retry-321.json** instead of retry-editor.json, logging recover.log. It adds only 467e9. Then run late.json. Both queues remain serial. Verify conversion before including 467e9.
