@@ -2,7 +2,13 @@
 
 Local service verified; rollout held · Backend2 · assembly 0ruxr.44 / #1566 and 0ruxr.44.7 / #1738
 
-## Dec 17 decision — b05ce / #1881
+## Dec 17, 11:40 AM ET approval — b05ce / #1881
+
+Derrick approved the 9,621 popular ready maps through bb75. Backend2 owns conversion and server storage, not a public rollout. Use Spark C CPU only under existing claim 3197410188144214bdb872c1545556f1. Yield to 813. No GPU or bsgen. Count and hold entire maps with Chroma or Noodle Extensions. Keep source identity, availability, takedown and chart validation checks. Report hourly and at completion.
+
+Next: convert Spider Dance separately for local playback only (explicit exception from bb75; both extensions, no server publication). With 467 and 06f3 capture a short Guest Flow BeatSaver Preview v3 WebM and prove an ordinary eligible song end to end before batch completion. Verify stored results, document counts, holds and failures here. No change to Daily activation. Extension research 17cf4806-0490-4cce-afd2-ad1538021cb8 and pilot handoff b7c226ed-77c5-4299-8f70-0bdec011b16a verified running.
+
+## Dec 17 earlier decision — b05ce / #1881
 
 No-publish Spark C pilot: b7c226ed-77c5-4299-8f70-0bdec011b16a (verified running, collected) measured 49 of 50 maps, including Spider Dance. One interrupted input was not retried. All 49 converted, yielding 122 charts in 61.98 CPU seconds including packing and 8.94 MB compressed. Linear estimate for the 146,036-map inventory: 51.3 core-hours and 26.6 GB, excluding download time. This is not gameplay evidence. Estimates sent to bb75. No full batch or publication without confirmation.
 
