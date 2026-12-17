@@ -8,6 +8,14 @@ Derrick approved the 9,621 popular ready maps through bb75. Backend2 owns conver
 
 Next: convert Spider Dance separately for local playback only (explicit exception from bb75; both extensions, no server publication). With 467 and 06f3 capture a short Guest Flow BeatSaver Preview v3 WebM and prove an ordinary eligible song end to end before batch completion. Verify stored results, document counts, holds and failures here. No change to Daily activation. Extension research 17cf4806-0490-4cce-afd2-ad1538021cb8 and pilot handoff b7c226ed-77c5-4299-8f70-0bdec011b16a verified running.
 
+### December 17, 11:55 AM ET — batch running
+
+Checkpoint `110b94a`. The Dec 15 ready ledger intersected with the 23,539 popular IDs gives exactly 9,621 maps. Current metadata for all 9,621: 1,368 Chroma only, 57 Noodle only and 388 both. Hold all 1,813. Another 373 failed the initial difficulty or format screen and eight were held separately. Zero takedown rows. Of 7,427 eligible at intake, 4,895 are in the first group and 2,532 in the next group. Do not count an intake pass as successful conversion.
+
+Spark C `/tmp/b05ce-Llx3hs8E`, process 1930277 runs `early.json` at nice 19. Check `early.log` and `early.err` before starting `late.json` after the first group. Pico `/tmp/b05ce-run-2QH9FvSR`: `prepare.py` reads the original metadata including omitted optional flags, not the preliminary safe field in screen.jsonl. Sync completed logs and out/ before running `store.cjs` from the AeroBeat workspace. First 52 private chart-only bundles passed package identity, SHA and installed checksum/length checks under `beatsaver-original/4e37959e4ead/`. No catalog or active API changes. Check failed inputs separately; do not rerun the first group.
+
+Both children collected. The converter accepts some modded charts without implementing their effects. Inline fake notes may become real targets. Both original archives and audio hashes were checked for local play. Sent 467 Spider Dance ExpertPlus (local only, both extensions) and Mr. Blue Sky Expert (ordinary map 570). The static package responses use original audio, no timing or gain edits and no fallback. Waiting for the actual Preview capture.
+
 ## Dec 17 earlier decision — b05ce / #1881
 
 No-publish Spark C pilot: b7c226ed-77c5-4299-8f70-0bdec011b16a (verified running, collected) measured 49 of 50 maps, including Spider Dance. One interrupted input was not retried. All 49 converted, yielding 122 charts in 61.98 CPU seconds including packing and 8.94 MB compressed. Linear estimate for the 146,036-map inventory: 51.3 core-hours and 26.6 GB, excluding download time. This is not gameplay evidence. Estimates sent to bb75. No full batch or publication without confirmation.
