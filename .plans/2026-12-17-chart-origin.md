@@ -2,6 +2,12 @@
 
 Local service verified; rollout held · Backend2 · assembly 0ruxr.44 / #1566 and 0ruxr.44.7 / #1738
 
+## Dec 17, 12:21 PM ET — b05ce / #1881 decision
+
+Derrick: “For Chroma and Noodle, I'm not currently thinking about supporting them.” Leave all 1,813 flagged maps out. Integration canceled the Spider Dance capture before running it. Only verify Mr. Blue Sky 570 Expert in Guest Preview with 467. Storage is private. The earlier Spider instructions below are superseded.
+
+Map 943e identified a false positive: the editor label ChroMapper is not an extension. Exempt only that exact editor value. The 23 checks included Spider Dance. Recheck the first 14 holds with the corrected reader after the first group. Keep real extension declarations excluded.
+
 ## Dec 17, 11:40 AM ET approval — b05ce / #1881
 
 Derrick approved the 9,621 popular ready maps through bb75. Backend2 owns conversion and server storage, not a public rollout. Use Spark C CPU only under existing claim 3197410188144214bdb872c1545556f1. Yield to 813. No GPU or bsgen. Count and hold entire maps with Chroma or Noodle Extensions. Keep source identity, availability, takedown and chart validation checks. Report hourly and at completion.

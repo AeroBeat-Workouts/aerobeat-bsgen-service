@@ -1,6 +1,6 @@
 # Correct one playlist song’s display metadata
 
-Backend2 · assembly mw7f / #1720 (supersedes #260) · endpoint installed. No production song edits.
+Backend2 · assembly mw7f / #1720 (supersedes #260) · endpoint installed. December 17 at 12:21 PM ET, Derrick approved one correction via bb75: “That song label is fine, its good enough.” Backend2 will set only the artist on daily-2026-12-23 slot 2 BeatSaver 1744 to Trans-Siberian Orchestra via the endpoint. Read back and compare the full playlist, allowing only that correction and the normal audit entry.
 
 December 17, 10:59 AM ET: installed API revision a58980da-10e8-4c65-b74f-e59eab58b77a. Rebased only the two approved additions onto 2693df2a. Fresh independent QA confirmed all five archive entries and unchanged admin checks; local proof passed 401/403/400/200/200, actor, persistence and no-op. Installed synthetic unauthenticated PATCH returned 401. No real edit attempted. Health before and after: 200/200/200/403/200, configuration unchanged. Guest readiness still returned true for the exact Spider Dance version. Daily showed December 17, archive December 2–17 only. Integration confirmed the separate role-only account checks, four themes and sign-out.
 
