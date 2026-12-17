@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**9:14 PM ET — Dec 9 Easy passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-LqHW4e` completed `751f → 35766 → 6932 → 2f36a`. Entry and settled XR and the settled page showed Bass Drop 4/4, 900 points. Excluded the black entry page and notified 467. Total 120/21,960 (30 workouts), not Latest. Continue Dec 9 Normal through ExpertPlus. Backfill remains held pending the scheduled ledger check and clearance.
+
 **8:51 PM ET — Dec 10 passed all five guest Flow difficulties with turns and knees off.** RC 0.1.10 Spark D emulated Quest ExpertPlus `journey-XBPHei` completed `b769 → d771 → 37bb → fc05`. Both XR views and the entry page showed Seoul to Tokyo 4/4, 14,500 points. Excluded the black settled page and notified 467. Total 116/21,960 (29 workouts), not Latest. Next: Dec 9 Easy. Keep catalog work held and check the scheduled Dec 17 ledger run.
 
 **8:31 PM ET — Dec 10 Expert passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-QxF41w` completed `b769 → d771 → 37bb → fc05`. Both XR views and the settled page showed Seoul to Tokyo 4/4, 13,500 points. The entry page caught the fade. Total 112/21,960 (28 workouts). Next: Dec 10 ExpertPlus.
