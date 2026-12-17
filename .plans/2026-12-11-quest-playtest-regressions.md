@@ -1,5 +1,11 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 17 — Backend2, 10:13 AM ET
+
+**zgv8s / d9kbq / 4t2d9 / azxvz:** Coordinator relayed Derrick’s 10:03 AM ET request for all eligible charts through January, replacing the daily cap. Before publishing, verify Live calendar mapping and compatibility, health before and after, and retain the originals, IDs, scores and six exclusions. The last retained API selects today’s calendar key and filters the archive by date. It trusts the calendar entry; actual Live mapping remains unchecked.
+
+Release 467 identified Live 0.1.2. Verified assembly 78466004 release fingerprint: client 37891297 and authoring d500752 (tree 96e40881f2cc6a2996104d59671f84761a191d9b). The pinned source predates the musical annotation contract added by 528a492. No selected-v1 or stance reader was found in these three source trees. The retained 74ec and 49f2 selections contain 27 and 17 stance events. The offline a937b99 check used a newer reader; it is not Live evidence. This is a compatibility gap, not proof that ordinary playback fails. Asked the Coordinator about a compatible release or storage-only staging. No cloud changes.
+
 ## December 15 — Backend2, 11:40 AM ET
 
 - **maot4 — Spark B restored.** Coordinator confirmed Derrick’s 11:25 AM ET reboot exception and gave the B-back handoff. The exception covered only the four usual pre-bake workers. Verified the new 8 GiB CPU-only claim, Tailscale host, both `cc3052d` hashes, empty queue and catch-up-only entry. No persistent pre-bake service was installed. Used the installed `start-worker.sh` launcher for variants-1 through variants-4. After SSH disconnected, PIDs 81804/81806/81808/81810 were sleeping with nice 15, cores 0–7 and 12–19, GPU hidden and shutdown disabled. No job submitted. Public worker and watchdog inactive; neither restarted. No producer, athlete or 1214 changes. Reported to Coordinator. Recovery exception spent; do not repeat.
