@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-10
 
-## December 16 — Current decision (4a82, rdwmv)
+## December 17 — Current decision (4a82, rdwmv)
+
+**12:10 AM ET — Dec 8 Expert passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-22fmpu` completed `5270 → 2e9e → 26f6 → 4a2a`. Both XR captures showed Anime Power-Up 4/4, 10,900 points. Excluded both black page captures and notified 467. Total 152/21,960 (38 workouts), not Latest. Next: Dec 8 ExpertPlus. Keep backfill held and check the routine 4:00 AM ET ledger.
+
+## December 16 — Playback history (4a82, rdwmv)
 
 **11:50 PM ET — Dec 8 Hard passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-RadiKp` completed `5270 → 2e9e → 26f6 → 4a2a`. Both XR captures showed Anime Power-Up 4/4, 4,400 points. Excluded both black page captures and reported them to 467. Total 148/21,960 (37 workouts), not Latest. Next: Dec 8 Expert.
 
