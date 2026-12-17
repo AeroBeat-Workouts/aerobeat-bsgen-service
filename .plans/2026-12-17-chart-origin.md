@@ -2,7 +2,17 @@
 
 Local service verified; rollout held · Backend2 · assembly 0ruxr.44 / #1566 and 0ruxr.44.7 / #1738
 
-## Decision for Derrick
+## Dec 17 decision — b05ce
+
+The Coordinator relayed Derrick's direction at 10:12 AM ET. Pre-convert BeatSaver charts on Spark only. Never convert on request or on the device. Choosing Difficulty must not change Chart. The request-time experiment below is superseded and must not ship.
+
+Spider Dance by nyri0 (198f3) appears without an AeroBeat result or a BeatSaver choice. To reproduce, search for it, filter by AeroBeat, then open the unfiltered result in Preview. Game 33f7c079 filters by song provider in searchScreenModel, not generated readiness. Only playlistSearchResults supplies AeroBeat rows. previewScreenModel locks Chart to AeroBeat regardless of cache. This affects all BeatSaver rows, including 9,724 Dec 15 ready IDs still in the Dec 17 inventory. A title search in retained UI files could not establish this; the Spark popularity list and ledger identified the map. These are not 9,724 proven playback failures.
+
+The signed-in workout path requests a selected package. The last installed service can derive it from an analyzed generated base, unlike a direct mapper chart. The map is listed as analyzed. This does not verify current source, audio, package import or playback. Guest selection requires sign-in. The UI owners have the affected references. Search needs stored map ID and source version readiness, not a package request per row.
+
+Coordinator approved only a no-publish CPU benchmark on Spark C: about 50 popular ready IDs including 198f3. Yield to the render owner. Measure conversion CPU and compressed size, record skips and project popular and full totals. No generation, publication, pointer changes, full batch or release. Report results here and on b05ce.
+
+## Superseded local experiment
 
 Converting the original on each request costs about 0.8–0.95 CPU seconds in this local sample. Selected annotations add work. Do not deploy this change until the cost and original availability limits have been reviewed.
 
