@@ -24,6 +24,13 @@ const HANDLE_CHANGE_DAYS = 30;
 // Reserved service identities retain their existing normalization/substrings;
 // profanity is a separate pinned, exact-candidate policy (not substring matching).
 const RESERVED = ["admin", "aerobeat", "moderator", "official"];
+// Match short role names only in full so names like Devon and Modern stay usable.
+const RESERVED_EXACT = new Set([
+  "athlete", "gambitgames", "gambitgamesllc", "beatsaver",
+  "system", "root", "superuser", "bot", "noreply", "security",
+  "staff", "support", "helpdesk", "supportteam", "customersupport",
+  "mod", "moderation", "owner", "dev", "developer", "devteam", "team",
+]);
 
 const bad = (/** @type {string} */ m) => { throw Object.assign(new Error(m), { code: "invalid_request" }); };
 
@@ -67,7 +74,7 @@ export function currentBand(p, now) {
 export function checkHandleName(name) {
   if (typeof name !== "string" || !HANDLE_RE.test(name)) bad("handle must be 3–16 letters, digits or underscores");
   const flat = name.toLowerCase().replace(/_/g, "").replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s").replace(/7/g, "t");
-  if (flat === "athlete" || RESERVED.some((w) => flat.includes(w)) || isOffensiveHandle(name)) bad("that handle isn't allowed; please choose another");
+  if (RESERVED_EXACT.has(flat) || RESERVED.some((w) => flat.includes(w)) || isOffensiveHandle(name)) bad("that handle isn't allowed; please choose another");
   return name;
 }
 

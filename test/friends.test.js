@@ -84,6 +84,18 @@ test("handles: shape and word filter (including leet spellings)", () => {
   for (const h of ["ab", "way_too_long_handle_x", "sam!", "big_d1ck", "AeroBeat_team", "5h1t"]) assert.throws(() => checkHandleName(h), h);
 });
 
+test("handles: reserve normalized identities without banning ordinary names containing short roles", () => {
+  for (const name of ["Aero_Beat_team", "Gambit_Games", "Beat_Saver", "_Ath_Lete_", "SyS__tem", "R00t",
+    "No_Reply", "Security", "Bot", "Super_User", "Staff", "SuP_port", "Help_Desk", "Support_Team",
+    "CustomerSupport", "M_o_d", "Moderation", "Owner", "Dev", "Developer", "Dev_Team", "Team",
+    "A_dm1n_7", "Moderator_7", "Official_7"]) {
+    assert.throws(() => checkHandleName(name), { code: "invalid_request" }, name);
+  }
+  for (const name of ["Devon", "Modern", "Stafford", "Roots", "Robotics", "Team_Red", "Athlete_7"]) {
+    assert.equal(checkHandleName(name), name);
+  }
+});
+
 test("/v1/me says age is required; friends routes refuse until it is answered", async () => {
   const h = await harness();
   const me = /** @type {any} */ ((await h.call("GET", "/v1/me", "a")).body);
