@@ -24,7 +24,7 @@ test("anonymous intake, adjudication, warnings, restrictions and preserved priva
   const friendActivity = createFriendActivity({ social });
   const music = createMusic({ social, settings, pipeline: {}, picks: stores.createLocalPickStore({ root }) });
   const dmca = createDmca({ social, settings, pipeline: {}, playlists: {}, library: music });
-  const identities = Object.fromEntries(["target", "reporter", "other", "spare", "root"].map(subject => [subject, { subject, verified: true, tier: subject === "root" ? "admin" : "paid" }]));
+  const identities = Object.fromEntries(["target", "reporter", "other", "spare", "root", "first", "second"].map(subject => [subject, { subject, verified: true, tier: subject === "root" ? "admin" : "paid" }]));
   const api = createApi({ pipeline: {}, friends, graph, friendActivity, music, dmca, settings,
     activity: stores.createLocalActivityStore({ root }), ratings: stores.createLocalRatingStore({ root }),
     resolveIdentity: async token => identities[token] ?? null });
@@ -52,6 +52,25 @@ test("anonymous intake, adjudication, warnings, restrictions and preserved priva
       assert.equal(response.status, expected, `${method} ${path}: ${JSON.stringify(result)}`);
       checks++; return result;
     };
+    const contenders = ["first", "second"];
+    for (const token of contenders) await call("PUT", "/v1/me/age", token, { month: 2, year: 1988 });
+    for (const handle of ["a_d_m1n", "f_u_c_k123", "ab", "Athlete"]) {
+      await call("PUT", "/v1/friends/me", "first", { handle }, 400);
+    }
+    const race = await Promise.all(contenders.map(async (token, i) => {
+      const response = await fetch(base + "/v1/friends/me", { method: "PUT",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify({ handle: i ? "sky_7" : "Sky_7" }) });
+      return { token, status: response.status, body: await response.json() };
+    }));
+    const [winner, loser] = race.sort((a, b) => a.status - b.status);
+    assert.deepEqual([winner.status, loser.status], [200, 409]);
+    assert.match(winner.body.handle, /^sky_7#\d{4}$/i);
+    assert.equal(loser.body.code, "handle_taken");
+    assert.equal(loser.body.retryable, false);
+    assert.match(loser.body.message, /taken/);
+    assert.equal((await call("GET", "/v1/friends/me", winner.token)).handle, winner.body.handle);
+    await call("PUT", "/v1/friends/me", loser.token, { handle: "NewChoice" });
     for (const [subject, handle] of [["target", "Scunthorpe"], ["reporter", "SkyRunner"], ["other", "River"], ["spare", "Garden"]]) {
       await call("PUT", "/v1/me/age", subject, { month: 2, day: 29, year: 1988 });
       await call("PUT", "/v1/friends/me", subject, { handle });

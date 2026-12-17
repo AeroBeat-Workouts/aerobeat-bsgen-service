@@ -161,6 +161,30 @@ export function createLocalSocialStore({ root }) {
     async putProfile(a, p) { const d = await f.load(); (d.profiles ??= {})[a] = p; await f.save(d); },
     /** @param {string} a */
     async deleteProfile(a) { const d = await f.load(); delete d.profiles?.[a]; await f.save(d); },
+    /** Save the profile and both handle lookups in one serialized file replacement. */
+    async saveHandle(a, cur, next) {
+      const d = await f.load();
+      if (!isDeepStrictEqual(d.profiles?.[a], cur)) return "stale";
+      const keys = d.keys ??= {};
+      if (next?.handle) {
+        const base = next.handle.toLowerCase();
+        const name = `name#${base}`, full = `handle#${base}#${next.number}`;
+        const retained = cur.handle?.toLowerCase() === base;
+        if ((keys[name] && (!retained || keys[name] !== a)) ||
+            (keys[full] && (!retained || keys[full] !== a))) return "taken";
+        keys[name] = keys[full] = a;
+      }
+      if (cur.handle && cur.handle.toLowerCase() !== next?.handle?.toLowerCase()) {
+        const base = cur.handle.toLowerCase();
+        for (const key of [`name#${base}`, `handle#${base}#${cur.number}`]) {
+          if (keys[key] === a) delete keys[key];
+        }
+      }
+      if (next) d.profiles[a] = next;
+      else delete d.profiles[a];
+      await f.save(d);
+      return "saved";
+    },
     /** Claim a unique key; false if taken. @param {string} k @param {string} a */
     async claim(k, a) { const d = await f.load(); d.keys ??= {}; if (d.keys[k]) return false; d.keys[k] = a; await f.save(d); return true; },
     /** @param {string} k */
@@ -187,7 +211,7 @@ export function createLocalSocialStore({ root }) {
   // HTTP decisions have the same conditional-claim behavior as the Dynamo store,
   // without losing items or racing the temporary-file rename.
   let tail = Promise.resolve();
-  for (const name of ["putProfile", "deleteProfile", "claim", "release", "put", "putIfAbsent", "del", "bump"]) {
+  for (const name of ["putProfile", "deleteProfile", "saveHandle", "claim", "release", "put", "putIfAbsent", "del", "bump"]) {
     const operation = store[name];
     store[name] = (...args) => {
       const result = tail.then(() => operation(...args));

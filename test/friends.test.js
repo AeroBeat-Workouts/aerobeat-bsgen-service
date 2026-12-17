@@ -150,14 +150,27 @@ test("under 13: no profile, account removal requested", async () => {
   assert.equal(await h.social.getProfile("k"), null);
 });
 
-test("handles are unique per name+number, changeable once in 30 days; old key released", async () => {
+test("simultaneous case-insensitive handle claims have one winner; deletion frees the name", async () => {
+  const h = await harness();
+  for (const id of ["a", "b"]) await h.call("PUT", "/v1/me/age", id, { month: 3, year: 1988 });
+  const results = await Promise.all([h.call("PUT", "/v1/friends/me", "a", { handle: "Sky_7" }), h.call("PUT", "/v1/friends/me", "b", { handle: "sky_7" })]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+  const winner = results[0].status === 200 ? "a" : "b";
+  assert.equal(await h.social.owner("name#sky_7"), winner);
+  assert.equal((await h.call("DELETE", "/v1/friends/me", winner, null)).status, 200);
+  assert.equal((await h.call("PUT", "/v1/friends/me", winner === "a" ? "b" : "a", { handle: "Sky_7" })).status, 200);
+});
+
+test("handles are unique by base, changeable once in 30 days; old key released", async () => {
   let t = NOW;
   const h = await harness(() => t);
   await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 1988 });
   await h.call("PUT", "/v1/me/age", "b", { month: 3, year: 1990 });
   const pa = /** @type {any} */ ((await h.call("PUT", "/v1/friends/me", "a", { handle: "sam" })).body);
-  const pb = /** @type {any} */ ((await h.call("PUT", "/v1/friends/me", "b", { handle: "Sam" })).body);
-  assert.notEqual(pa.handle.split("#")[1], pb.handle.split("#")[1], "same name, different numbers");
+  const pb = await h.call("PUT", "/v1/friends/me", "b", { handle: "Sam" });
+  assert.equal(pb.status, 409);
+  assert.deepEqual(pb.body, { code: "handle_taken", message: "That handle is taken. Choose another.", retryable: false });
+  assert.equal((await h.social.getProfile("b")).handle, undefined);
   assert.equal((await h.call("PUT", "/v1/friends/me", "a", { handle: "sammy" })).status, 400, "30-day limit");
   t += 31 * 86_400_000;
   const pa2 = /** @type {any} */ ((await h.call("PUT", "/v1/friends/me", "a", { handle: "sammy" })).body);

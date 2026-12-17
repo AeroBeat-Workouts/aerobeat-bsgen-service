@@ -12,6 +12,7 @@
 // - Friend codes are 6 characters with no look-alikes (no 0/O, 1/I/L), shown "K7QM-2P".
 
 import { createHash, randomInt, randomUUID } from "node:crypto";
+import { ServiceError } from "./errors.js";
 import { stopSms, teenNotifyPreferences } from "./notify.js";
 import { isOffensiveHandle } from "./handle-filter.js";
 import { getFriendsModeration } from "./friends-moderation.js";
@@ -66,7 +67,7 @@ export function currentBand(p, now) {
 export function checkHandleName(name) {
   if (typeof name !== "string" || !HANDLE_RE.test(name)) bad("handle must be 3–16 letters, digits or underscores");
   const flat = name.toLowerCase().replace(/_/g, "").replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s").replace(/7/g, "t");
-  if (RESERVED.some((w) => flat.includes(w)) || isOffensiveHandle(name)) bad("that handle isn't allowed; please choose another");
+  if (flat === "athlete" || RESERVED.some((w) => flat.includes(w)) || isOffensiveHandle(name)) bad("that handle isn't allowed; please choose another");
   return name;
 }
 
@@ -134,6 +135,7 @@ export function profileView(p, now) {
 /**
  * Friends service, slice 2. Stores are vendor-neutral seams.
  * @param {{social: import("./friend-graph.js").SocialItems & {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any) => Promise<void>, deleteProfile: (a: string) => Promise<void>,
+ *   saveHandle: (a: string, cur: any, next: any) => Promise<string>,
  *   claim: (key: string, athleteId: string) => Promise<boolean>, release: (key: string) => Promise<void>},
  *   removeAccount?: (athleteId: string) => Promise<void>, now?: () => number}} o
  */
@@ -191,12 +193,15 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       let next = applyProfileChanges(cur, body, now());
       if (body.handle !== undefined) {
         const name = checkHandleName(body.handle);
-        if (cur.handle?.toLowerCase() !== name.toLowerCase() || cur.handle !== name) {
+        if (cur.handle !== name) {
           if (!handleChangeAllowed(cur, now())) bad("handles can be changed once every 30 days");
-          const key = await claimFresh(() => `handle#${name.toLowerCase()}#${handleNumber()}`, a);
-          if (cur.handle) await social.release(`handle#${cur.handle.toLowerCase()}#${cur.number}`);
-          next = { ...next, handle: name, number: key.split("#")[2], handleChangedAt: new Date(now()).toISOString() };
+          const number = cur.handle?.toLowerCase() === name.toLowerCase() ? cur.number : handleNumber();
+          next = { ...next, handle: name, number, handleChangedAt: new Date(now()).toISOString() };
         }
+        const result = await social.saveHandle(a, cur, next);
+        if (result === "taken") throw new ServiceError("handle_taken", "That handle is taken. Choose another.");
+        if (result !== "saved") throw new ServiceError("input_stale", "Your profile changed. Reload and try again.");
+        return ownView(a, next);
       }
       await social.putProfile(a, next);
       return ownView(a, next);
@@ -251,10 +256,9 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
     async forget(a, o = {}) {
       const cur = await social.getProfile(a);
       if (!cur) return;
-      if (cur.handle) await social.release(`handle#${cur.handle.toLowerCase()}#${cur.number}`);
+      const next = o.keepAge && cur.ageBand ? { ...defaultProfile(cur.ageBand, cur.adultFrom), enabled: false, createdAt: new Date(now()).toISOString() } : null;
+      if (await social.saveHandle(a, cur, next) !== "saved") throw new ServiceError("input_stale", "Your profile changed. Reload and try again.");
       if (cur.code) await social.release(`code#${cur.code}`);
-      if (o.keepAge && cur.ageBand) await social.putProfile(a, { ...defaultProfile(cur.ageBand, cur.adultFrom), enabled: false, createdAt: new Date(now()).toISOString() });
-      else await social.deleteProfile(a);
     },
     view: (/** @type {any} */ p) => profileView(p, now()),
   };
