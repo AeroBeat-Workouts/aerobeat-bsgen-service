@@ -1,6 +1,10 @@
 # Claim a custom handle on save
 
-Backend2 · aerobeat-web-ui-agyb.1 under #420 · local R2 only · Maximum safe integer
+Backend2 · aerobeat-web-ui-agyb.1 under #420 · deployment authorized · Maximum safe integer
+
+## Dec 17, 6:13 PM ET — rollout approved via bb75
+
+Backend2 will reconcile existing base names and moderation reservations without changing numbered identities. Reserved-name coder 2d9fe314-99bb-435f-b747-e66d247afd5b verified running on validator and tests. Check health before and after the scoped API update. Restore the previous artifact on any regression. Notify 467, ca2d and bb75 after installed verification. Serialize the separate 55fdl Global backend deployment with a6479cff after this change.
 
 Derrick at 4:14 PM ET: “give the athlete the option to set their own handle... Would there be any issues with that?” Coordinator bb75 assigned backend. No deployment. Report first; deployment needs separate clearance, legacy name reconciliation and health checks.
 
