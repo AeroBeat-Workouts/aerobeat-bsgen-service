@@ -2,6 +2,10 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 1:28 PM ET — Guest playback against installed API passed
+
+Integration used local Game 6c4c0789 and SDK a06eca0e in emulated Quest, without interception. Search offered 570 levels 2–4. Expert fetched the exact package and matching ZIP and reached playing as Guest with no writes or errors. Backend2 checked live3.log lines 100–175 under /media/derrick/gambit-sdxc/aerobeat-467/rc0112/latest570-9T9guStD. This verifies the installed API, not a published client or physical headset. After all 3,636 level reads passed, the index expanded to 1,423 maps. Latest returned 94 Expert with the correct archive hash and no fallback. Continue storing eligible maps. The 320-entry retry-editor.json queue excludes the nine confirmed warnings and includes one timeout. Run it after early.json, then late.json.
+
 ## Dec 17, 1:20 PM ET — Latest API installed; conversion continues
 
 Backend2 installed the reviewed change from 2ab89ed as a narrow overlay at 1:12 PM ET. Revision 4bfe9ef3-dbee-4926-9af3-680c36a67f07 is active and successful. Configuration stayed unchanged. All five health checks passed before, at the gate and after deployment. Latest returned 570 levels 2–4 and Expert bytes identical to the reviewed package. ExpertPlus and excluded 198f3 returned 404. Wrong-version readiness returned no levels. Integration owns the remaining installed Guest playback check; local playback alone does not close it.
