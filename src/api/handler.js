@@ -15,7 +15,7 @@
 
 import { ServiceError, toClientError } from "../domain/errors.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
-import { normalizeEvent, popularity, forYou, communityTotals } from "../domain/activity.js";
+import { normalizeEvent, popularity, forYou, communityTotals, isTestAccount } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
 import { createForYouWorkouts } from "../domain/for-you-service.js";
 import { summarizeReviewQueue } from "../domain/dmca-review.js";
@@ -125,7 +125,7 @@ function normalizeMapId(r) {
   // Seeded workouts belong in discovery, not paid, operator or community totals.
   async function realActivity(/** @type {number} */ days) {
     const events = await activity.since(new Date(Date.now() - days * 86_400_000).toISOString());
-    return events.filter((/** @type {any} */ e) => !String(e.testAccount ?? '').startsWith('AB-Test-Discovery-'));
+    return events.filter((/** @type {any} */ e) => !isTestAccount(e));
   }
   /** Popularity over 30 days, rebuilt at most once a day (cheap at current scale). */
   async function popularRows() {
@@ -681,6 +681,7 @@ function normalizeMapId(r) {
         const principal = principalFromClaims(me);
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
         let e; try { e = normalizeEvent(request.body, principal.subject, Date.now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+        if (isTestAccount(me)) e.testAccount = true;
         const fixed = e.difficulty?.mode === "fixed";
         if (fixed && me.tier !== "paid") throw new ServiceError("forbidden_tier", "Fixed difficulty is part of AeroBeat Premium.");
         // Country opt-out: the region is never stored for athletes who turned it off.
@@ -956,6 +957,7 @@ function normalizeMapId(r) {
           if (existing) return { status: 200, body: { captureId: id, recorded: true, repeat: true } };
           const b = /** @type {any} */ (request.body) ?? {};
           let e; try { e = normalizeEvent({ ...b, kind: "capture", song: b.map, captureId: id }, principal.subject, Date.now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+          if (isTestAccount(me)) e.testAccount = true;
           await activity.add(e);
           return { status: 201, body: { captureId: id, recorded: true } };
         }
@@ -1081,7 +1083,8 @@ function normalizeMapId(r) {
           const events = await activity.since(new Date(Date.now() - 30 * 86_400_000).toISOString());
           const counts = new Map(), seen = new Set();
           for (const e of events) {
-            // Older playlist finishes lack context and a retry ID. Marked discovery athletes count here.
+            // Only the intentional discovery seeds count here, never test sign-ins.
+            if (e.testAccount === true) continue;
             if (e.kind !== "playlist_play" || e.completed !== true || e.partial === true || !e.playlist) continue;
             if (e.context !== undefined && e.context !== "workout") continue;
             if (e.completionId) {

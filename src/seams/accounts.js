@@ -22,6 +22,7 @@
  * @property {AthleteTier} tier
  * @property {string[]} identities   Linked sign-in identities
  * @property {string} [email]
+ * @property {boolean} [testAccount] Server-managed; never an athlete preference.
  * @property {string} [billingRef]   Payment provider's customer reference
  * @property {string} createdAt
  * @property {string} updatedAt

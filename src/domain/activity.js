@@ -10,13 +10,19 @@
 import { normalizeDifficulty } from "./difficulty.js";
 
 export const ACTIVITY_SCHEMA = 3;
+
+/** Server-owned athlete or stored event, never the submitted request body.
+ * @param {{testAccount?: boolean|string}} record */
+export function isTestAccount(record) {
+  return record.testAccount === true || String(record.testAccount ?? '').startsWith('AB-Test-Discovery-');
+}
 const KINDS = new Set(["song_play", "playlist_play", "capture"]);
 export const RATING_KEYS = ["flow-webcam", "flow-vr", "boxing-webcam", "boxing-vr"];
 const MODES = new Set(["flow", "boxing"]);
 const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]);
 
 /**
- * @typedef {{athleteId: string, at: string, id: string, schema: number, kind: string, song?: string, playlist?: string,
+ * @typedef {{athleteId: string, at: string, id: string, schema: number, kind: string, testAccount?: boolean|string, song?: string, playlist?: string,
  *   durationSec?: number, completed?: boolean, completionId?: string, context?: string, partial?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
  *   score?: {points?: number, accuracy?: number, combo?: number}, calories?: number}} ActivityEvent
  * @typedef {{add: (e: ActivityEvent) => Promise<void>, recent: (athleteId: string, sinceIso: string) => Promise<ActivityEvent[]>,

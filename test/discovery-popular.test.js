@@ -1,6 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApi } from '../src/api/handler.js';
+import { createAccounts } from '../src/domain/accounts.js';
+import { isTestAccount } from '../src/domain/activity.js';
+
+test('server-owned test status follows both sign-ins and excludes plays before aggregation', async () => {
+  const rows = [], athlete = athleteId => ({ athleteId, tier: 'paid', testAccount: athleteId === 'pool' });
+  const { resolveIdentity } = createAccounts({ identity: async identity => ({ identity, emailVerified: true }),
+    athletes: { get: athlete, findOrCreateByIdentity: athlete }, sessionTokens: { verify: () => 'pool' } });
+  const activity = { add: async e => rows.push(e), since: async () => rows, getPopularity: async () => null, putPopularity: async () => {} };
+  const api = createApi({ playlists, resolveIdentity, activity });
+  for (const token of ['real', 'pool', 'abs1.device']) {
+    const headers = { authorization: `Bearer ${token}` };
+    for (const kind of ['playlist_play','song_play']) {
+      const body = { kind, completed: true, context: 'workout', playlist: token === 'real' ? 'winner' : 'idle', song: token === 'real' ? 'beatsaver:123' : 'beatsaver:abc', testAccount: token === 'real' };
+      const result = await api.handle({ method: 'POST', path: token === 'pool' ? '/v1/plays' : '/v1/activity', headers, body });
+      assert.equal(result.status, 201);
+      assert.equal(isTestAccount(rows.at(-1)), token !== 'real');
+    }
+  }
+  assert.equal(rows.length, 6);
+  assert.equal((await api.handle(request)).body.playlists[0].id, 'winner');
+  const stats = await api.handle({ method: 'GET', path: '/v1/stats/popular', headers: { authorization: 'Bearer real' } });
+  assert.equal(stats.body.songs.length, 1);
+  assert.equal(stats.body.playlists.length, 1);
+  assert.equal((await api.handle({ method: 'GET', path: '/v1/community' })).body.global.athletes, 1);
+  assert.equal(isTestAccount({testAccount:'AB-Test-Discovery-01'}), true);
+});
 import { createPlaylists } from '../src/domain/playlists.js';
 
 const request = { method: 'GET', path: '/v1/playlists/popular' };
