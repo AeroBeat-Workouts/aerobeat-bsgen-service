@@ -6,6 +6,12 @@ Backend2 · assembly mw7f / #260 · local only · Coordinator approved December 
 
 Backend2 verified two read-only children running and collected both: 0b2feba6-806e-4721-b4d4-c31ff1c8ba54 traced the Home bundle and identified two insertions from db02ab4; 68aee210-0978-40bc-be77-0c2191633675 checked daily visibility for zgv8s. The archive excludes future dates. Daily reads today’s calendar key only, but assumes it points to the correct date. Verify the mapping before chart publication. Release reported the 0.1.2 client pin, not backend compatibility. Keep chart publication separate from the endpoint. For cqku2, change only the admin test account role after authority is confirmed; verify by readback and retain no identifying details.
 
+## Endpoint-only candidate
+
+After checkpoint 61a7236, applied only the two db02ab4 additions to the retained Home ZIP (SHA-256 12152794a812be0836f914b20f1f3e4d00ee66d47bb1bacf4e57870d4f3729d1). Only index.mjs changed among five entries. The resulting entry SHA-256 is 0b5a9bce6a000371d9d0513b15b32a4a81a8f402993fd83b32871f69176285a8. The bundle’s actor variable is by2. Candidate and proof: /tmp/mw7f-release-NftgfKBX. A separate test copy exports the bundled API and initializes the local store. The first harness attempt skipped that initializer and stopped before requests. With the initializer, the real bundled handler returned 401, 403, 400, 200 and 200; actor, persistence and no-op checks passed. Not installed. Verify the current backend separately; the Live assembly tag 78466004 and client pin 37891297 do not identify the deployed Lambda.
+
+The December 15 snapshot had one leading blank credit among 61 playlists: December 23, Ghost of Christmas, BeatSaver 1744. Sent the proposed credit for confirmation. No data edits.
+
 ## Scope and results
 
 1. Checkpoint db89cb7 on main at 726f065 before implementation. Reuse playlist title permissions, status rules and audit convention. PATCH /v1/admin/playlists/:id/songs/:provider/:mapId accepts title, artist or both, trimmed 1–200. Require a single matching song. Preserve identity, order, calendar, review and evidence. No write for identical values.
