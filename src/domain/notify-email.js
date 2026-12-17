@@ -42,7 +42,13 @@ function bodyHtml(value) {
  */
 export function renderNotificationEmail({ subject, text, unsubscribeUrl = "", postalAddress, opsNightly = false }) {
   // Internal operational mail is not marketing: no navigation, postal or unsubscribe footer.
-  if (opsNightly) return { text, html: `<!doctype html><html lang="en"><head><meta charset="UTF-8"><title>${escape(subject)}</title></head><body><h1>${escape(subject)}</h1><div>${bodyHtml(text)}</div></body></html>` };
+  if (opsNightly) {
+    const marker = "\n\nTechnical details:\n";
+    const split = text.indexOf(marker);
+    const main = split < 0 ? text : text.slice(0, split);
+    const details = split < 0 ? "" : `<details><summary>Technical details</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${escape(text.slice(split + marker.length))}</pre></details>`;
+    return { text, html: `<!doctype html><html lang="en"><head><meta charset="UTF-8"><title>${escape(subject)}</title></head><body><h1>${escape(subject)}</h1><div>${bodyHtml(main)}</div>${details}</body></html>` };
+  }
   const postal = mailingAddress(postalAddress);
   const unsub = webUrl(unsubscribeUrl);
   const plain = `${text}\n\nOpen AeroBeat: ${OPEN_URL}${unsubscribeUrl ? `\n\nUnsubscribe: ${unsubscribeUrl}` : ""}\n\n${COMPANY}\n${postal}`;

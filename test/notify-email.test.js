@@ -30,6 +30,18 @@ check("branded inline HTML has one labelled CTA, unsubscribe and no visible raw 
   assert.ok(text.includes(`Unsubscribe: ${message.unsubscribeUrl}`));
 });
 
+check("only nightly HTML folds escaped diagnostics after the first exact heading", () => {
+  const marker = "\n\nTechnical details:\n";
+  const text = `Check <queue>${marker}</pre> & https://example.test/log${marker}second`;
+  const nightly = renderNotificationEmail({ ...message, text, opsNightly: true });
+  assert.equal(nightly.text, text);
+  assert.ok(nightly.html.includes("<div>Check &lt;queue&gt;</div><details><summary>Technical details</summary>"));
+  assert.ok(nightly.html.endsWith(`&lt;/pre&gt; &amp; https://example.test/log${marker}second</pre></details></body></html>`));
+  assert.doesNotMatch(renderNotificationEmail({ ...message, text }).html, /<details/);
+  const legacy = renderNotificationEmail({ ...message, opsNightly: true, text: "Check\nTechnical details:\nvisible" });
+  assert.ok(legacy.html.includes("<div>Check<br>Technical details:<br>visible</div>"));
+});
+
 const company = "AeroBeat by Gambit Games LLC";
 const address = "123 Placeholder Street, Suite 7, Sample City, ZZ 00000-1234";
 const footer = (html) => html.split('<div style="max-width:520px')[1].split("</body>")[0];
