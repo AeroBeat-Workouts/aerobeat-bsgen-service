@@ -2,6 +2,10 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 6:29 PM ET — 7,130 maps and 16,140 levels indexed
+
+Published through late line 2,331. Installed 2704 Expert returned the exact archive and source hashes with no fallback. Spark reached line 2,487 without further failures. Map 4a900 contains ChroMapper editor metadata only. Use recheck-11.json after late finishes, with unchanged fetch-recheck.py. Reconcile every result and review before final reporting.
+
 ## Dec 17, 6:04 PM ET — 6,737 maps and 15,383 levels indexed
 
 Resume from index-6737 and late line 1,931. Spark C is processing the remaining 601 first attempts. Of 6,826 attempted, 42 require excluded lighting, 37 failed validation and ten await retry. After the serial pass use recheck-10.json: the prior eight metadata cases, 1cdc0 (Noodles in the song title and audio filename), and 77be (temporary DNS failure). Keep all conversion checks intact. Reconcile against all 9,621 and obtain independent review before reporting final totals.

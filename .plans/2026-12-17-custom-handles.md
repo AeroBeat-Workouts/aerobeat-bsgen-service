@@ -2,6 +2,10 @@
 
 Backend2 · aerobeat-web-ui-agyb.1 under #420 · deployment authorized · Maximum safe integer
 
+## Dec 17, 6:29 PM ET — reserved names and legacy support tested locally
+
+Service 66efa9a and vendor 3cd4b4b pushed. Parent rerun: 24 service and nine store tests passed. Next: build only the approved handle changes over installed 84ed4331, verify existing numbered owners, seed conditional base reservations and run the guarded deployment. No live handle writes yet.
+
 ## Dec 17, 6:13 PM ET — rollout approved via bb75
 
 Backend2 will reconcile existing base names and moderation reservations without changing numbered identities. Reserved-name coder 2d9fe314-99bb-435f-b747-e66d247afd5b verified running on validator and tests. Check health before and after the scoped API update. Restore the previous artifact on any regression. Notify 467, ca2d and bb75 after installed verification. Serialize the separate 55fdl Global backend deployment with a6479cff after this change.
