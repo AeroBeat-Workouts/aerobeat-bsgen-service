@@ -1,5 +1,13 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 17 — Backend2, 11:04 AM ET
+
+The 10:12 AM ET decision relayed by bb75 supersedes the earlier daily cap. Stage eligible holiday and Daily chart files only through January 31. No activation before compatible Live confirmation. Keep original files, scores, calendar, identifiers and all six exclusions intact. No catalog changes, generation or worker runs.
+
+Installed API a58980da returned December 17 as today. Strong reads verified 61 calendar owners and 244 ordered provider/map identities against the prior schedule. Public archive included exactly the 16 dates through today, including the original December 4 alternate ID. All 45 later dates were absent. Health passed. QA child 3ffd0916-05b0-43cb-a842-fe1ee78868e6 verified running to check selected chart and stance handling against the pinned 0.1.12 release and Live.
+
+Next: reconcile retained packets with current source identities. Start with the 19 holiday songs (209 files), then eligible daily replacements. Use only new, unreferenced storage objects, verify checksums and health, and log gaps. No activation script or catalog writes. Storage proof is not installed gameplay.
+
 ## December 17 — Backend2, 10:13 AM ET
 
 **zgv8s / d9kbq / 4t2d9 / azxvz:** Coordinator relayed Derrick’s 10:03 AM ET request for all eligible charts through January, replacing the daily cap. Before publishing, verify Live calendar mapping and compatibility, health before and after, and retain the originals, IDs, scores and six exclusions. The last retained API selects today’s calendar key and filters the archive by date. It trusts the calendar entry; actual Live mapping remains unchecked.
