@@ -2,6 +2,10 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 1:37 PM ET — recovery queue updated
+
+After checkpoint ee5a919 the v4 reader accepted the exact 467e9 archive and rejected a wrong version. Only the v4 hash input changed. Spark C switched to fetch-v4.py (ffdbd94c) as fetch.py at early.log line 2,134. After early.json finishes, run **retry-321.json** instead of retry-editor.json, logging recover.log. It adds only 467e9. Then run late.json. Both queues remain serial. Verify conversion before including 467e9.
+
 ## Dec 17, 1:36 PM ET — 1,735 maps and 4,377 levels available
 
 Latest returned 479 and 679 Expert with the expected archive hashes and no fallback after two verified expansions. Keep c09f and 719e excluded: both suggest Chroma lighting.
