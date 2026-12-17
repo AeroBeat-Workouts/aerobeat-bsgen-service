@@ -2,6 +2,12 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 5:27 PM ET — 5,958 maps and 13,844 levels indexed
+
+Resume from index-5958 and late line 1,138. Of 6,033 attempts, 39 require excluded lighting, 28 failed other checks and eight need metadata-only retries. Spark C continues the remaining 1,394 first attempts. Afterward retry 15f11, 2eaae, a347, a12c, 3fa33, 4a8fe, 52f48 and 44ca0. The last two named ChroMapper as editor only. The recheck accepted both pinned archives and rejected 10b07 and 2d05e for explicit lighting.
+
+Package checks passed 181 then 919 additional levels. Installed 34285 ExpertPlus and 4b077 Hard matched both hashes without fallback. 34285 Normal and both new lighting exclusions at Expert returned 404.
+
 ## Dec 17, 4:57 PM ET — 5,413 maps and 12,744 levels indexed
 
 Continue from index-5413 and late line 583. Of 5,478 attempts, 37 are lighting exclusions (af21 suggests Chromalite for RGB; 89ab says Chroma Lights), 22 failed other checks and six await conversion retries. The separate fetch-recheck.py passed all six pinned archives and rejected 36 nested extension controls. Use it only after the running late pass.
