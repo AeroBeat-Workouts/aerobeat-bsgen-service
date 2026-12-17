@@ -1,5 +1,0 @@
-# Home My Goal — assembly 59i55
-
-In progress · Backend2 · Maximum safe integer. Coordinator requested read-only /v1/me progress and web-api SDK, tested and reviewed, then scoped API install with health checks and handoff to 467. No personal account queries or logs, migrations or data writes.
-
-Problem: Home My Goal shows no stats in playtest. Expected: optional progress {goalDays, completedDays, level, points, days}, seven athlete-local Monday–Sunday booleans. SDK refresh reads /v1/me; handler returns identity, preferences and social fields only. AthleteView has no progress. Even complete history cannot reach Home on this path. A missing UI mapping alone cannot explain the missing response. No prior backend attempt. Unknown: persisted goal, rating units, and completion shape. Inspect domain and test synthetic signed-in GET through SDK, including missing data, time zones and read failures. Then add only the missing projection, document contract and verify installed artifact without personal queries. 467 owns Home UI.
