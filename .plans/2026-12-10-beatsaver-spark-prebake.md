@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**10:35 PM ET — Dec 9 passed all five guest Flow difficulties with turns and knees off.** On RC 0.1.10 Spark D emulated Quest, ExpertPlus `journey-AfUSDM` completed `751f → 35766 → 6932 → 2f36a`. Both page and XR captures showed Bass Drop 4/4, 22,850 points at entry and after settling. Total 136/21,960 (34 workouts), not Latest. Next: Dec 8 Easy. Keep backfill held and check the Dec 17 scheduled ledger.
+
 **10:16 PM ET — Dec 9 Expert passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-qcFVkt` completed `751f → 35766 → 6932 → 2f36a`. Both XR captures and the settled page showed Bass Drop 4/4, 12,500 points. The entry page caught the fade. Total 132/21,960 (33 workouts), not Latest. Next: Dec 9 ExpertPlus.
 
 **9:56 PM ET — Dec 9 Hard passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-SMXn5J` completed `751f → 35766 → 6932 → 2f36a`. Both XR captures and the settled page showed Bass Drop 4/4, 3,250 points. Excluded the black entry page and notified 467. Total 128/21,960 (32 workouts), not Latest. Next: Dec 9 Expert. Keep backfill held; ledger still dated Dec 15.
