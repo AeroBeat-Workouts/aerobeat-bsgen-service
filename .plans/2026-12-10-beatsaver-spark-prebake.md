@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**7:53 PM ET — Dec 10 Normal passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-thS6Qm` completed `b769 → d771 → 37bb → fc05`. Both XR views and the settled page showed Seoul to Tokyo 4/4, 2,000 points. The entry page caught the fade. Total 104/21,960 (26 workouts). Next: Dec 10 Hard, not Dec 16 Hard.
+
 **7:33 PM ET — Dec 10 Easy passed after the session resumed.** Spark D emulated Quest guest Flow off/off on RC 0.1.10 (`journey-GScQaC`) completed `b769 → d771 → 37bb → fc05`. Both XR views and the settled page showed Seoul to Tokyo 4/4, 2,650 points. The entry page caught the fade. Total 100/21,960 (25 workouts). Continue Dec 10 Normal through ExpertPlus without replays. Latest remains unverified. Keep backfill held; verify the ledger fix only at the routine Dec 17 run.
 
 **7:04 PM ET — All five Dec 11 guest Flow off/off difficulties passed on RC 0.1.10.** Spark D emulated Quest ExpertPlus `journey-2jUoLB` completed `63ea → a83b → b7aa → 18cc`. Both XR captures and the settled page showed Heavy Metal Friday 4/4, 16,500 points. Excluded the black entry page and notified 467. Total 96/21,960 (24 workouts), not Latest. Next: Dec 10 Easy.
