@@ -2,6 +2,10 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 2:47 PM ET — 3,108 maps and 7,499 levels indexed
+
+The 2:46 PM ET hourly report used the prior verified snapshot of 3,022 maps. Latest returned 484 and 72 Expert with both hashes. Hold 139b for invalid beats. The pinned 112aa archive (ad77a5fb…) failed `extension in Info` only because `_levelAuthorName` is `Ramen Noodle`. Removing only the mapper credit cleared the scan, ruling out the editor record. Prior fixes cover titles and artists, not mappers. Test just this exact credit with and without genuine requirements, then queue it for conversion. No change to actual extension exclusions.
+
 ## Dec 17, 2:30 PM ET — 2,771 maps and 6,743 levels available
 
 At 3,126 unique attempts: 2,771 stored and indexed, 324 queued for normal checks, 20 confirmed lighting exclusions including 3c94, and 11 other failures. Of 7,427 candidates, 4,301 remain unattempted. All 165 newly indexed levels passed package checks.
