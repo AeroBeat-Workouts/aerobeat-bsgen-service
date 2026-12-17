@@ -2,6 +2,12 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 4:49 PM ET — 5,251 maps and 12,413 levels indexed
+
+Resume from index-5251 and late line 419. Of 5,314 attempts, 35 are lighting exclusions, 22 failed other checks and six await metadata-only retries. The two new holds (3fa33, 4a8fe) identify ChroMapper in `_customData.editors` as well as `_customData._editors`. Check both editor paths without ignoring their contents. Leave the running Spark pass unchanged.
+
+All 425 added levels passed package checks. Installed 19053 ExpertPlus and 3c437 Normal returned matching hashes without fallback. 19053 Expert and both new holds at Expert returned 404. Hourly report sent at 4:47 PM ET before this expansion.
+
 ## Dec 17, 4:40 PM ET — 5,045 maps and 11,988 levels indexed
 
 Through late line 211, 5,106 attempts reconcile to 5,045 available, 35 lighting exclusions, 22 failures and four metadata rechecks. 96a3 and b0d8 both explicitly say Chroma Lights. Installed 1963 Hard and 1764 Expert matched both hashes with no fallback. 1764 ExpertPlus and both lighting holds at Expert returned 404. Continue from index-5045. Spark C PID 2327564 is already running; do not start another pass.
