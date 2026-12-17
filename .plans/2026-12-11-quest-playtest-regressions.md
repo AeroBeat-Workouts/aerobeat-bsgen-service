@@ -1,5 +1,17 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 17 — Backend2, 11:22 AM ET — staged, not active
+
+**zgv8s #1532 / d9kbq #1606 / 4t2d9 #1596 / azxvz #1533.** All 19 holiday songs went first. In total 207 of 244 scheduled songs had matching retained files. No original files, active pointers, IDs, calendar entries or scores were changed. The six exclusions stayed out. No generation ran.
+
+**Next:** Backend2 waits for the Coordinator to confirm a compatible 0.1.12 Live and authorize activation. Before any switch recheck dates, health, source identities, exclusions and takedowns. Do not run the earlier release helper. Storage is not playback or publication approval.
+
+- Starting from checkpoint `03b7271`, created only new objects under `staging/backend2/2026-12-17/` in the chart bucket. The 209 holiday files include 19 analyzed ZIPs, 19 bases and 171 knees-off selections. The other 188 songs each added seven changed or missing selections, including Dec 2 `8553` and Dec 13 `7a64` recovered from separate rehearsals.
+- Installed storage checks: 1,525 unique objects, 557,131,006 bytes. All lengths and SHA-256 checks matched. Independent reviewer `edadf7cc` recomputed hashes and checked all four receipt batches in `/tmp/ab-stage-Mr8Z8gB0/`. The two one-song helpers are disposable; no new production tooling needed. API a58980da configuration and all five health responses were identical before and after (200/200/200/expected 403/200). Dec 2–17 only, no future date exposed.
+- Dec 17–Jan 31: 163/184 songs staged (1,217 files). Dec 2–16: 44/60 (308 files). Of 37 unchanged songs, 34 have 18 older 1.2.5 selections but no matching retained upgrade found. Dec 5 `567`, `238a` and Dec 6 `66e6` have only unanalyzed bases. These are not passes for updated charts. The 21 current/future gaps fall on Dec 21, 23–25, 27, 29, 31 and Jan 1, 9. See `rest.json` minus `8553` and `7a64`.
+- Live 0.1.2 assembly `7846600` lacks selected-v1 and stance handling. Reviewer `3ffd0916` checked candidate 0.1.12 `6a896a5` locally: selected-v1 except baseline Flow/off/knees-off; 40/40 bindings passed across eight annotated `74ec` bundles, with 27 stance and 140 turn cues in the timeline. No installed gameplay, V5 or full Live dependency verification.
+- Tracker `session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb`: `dec17-staged-files`, `dec17-daily-visibility` installed, nonvisual; `live-regeneration` remains pending. The earlier daily limit does not apply to staging.
+
 ## December 17 — Backend2, 11:04 AM ET
 
 The 10:12 AM ET decision relayed by bb75 supersedes the earlier daily cap. Stage eligible holiday and Daily chart files only through January 31. No activation before compatible Live confirmation. Keep original files, scores, calendar, identifiers and all six exclusions intact. No catalog changes, generation or worker runs.
