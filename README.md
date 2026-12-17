@@ -184,7 +184,11 @@ not a failed activity request.
 Signed-in `GET /v1/me?tz=America%2FNew_York` accepts the device's IANA time zone.
 Optional `progress.days` marks Monday through Sunday in the current local week.
 `completedDays` counts distinct workout dates, including zero for an empty history.
-`goalDays`, `level` and `points` are null until authoritative values exist.
+Signed-in `PUT /v1/me/prefs {"goalDays":5}` saves a weekly goal and returns
+`200 {"prefs":{"goalDays":5}}` (only the updated fields). Other preferences stay
+unchanged. A goal must be an integer from 1 through 7 or the whole update fails
+with 400. `GET /v1/me` returns the saved `prefs.goalDays` even without a time zone.
+`progress.goalDays` is the same goal or null if unset. `level` and `points` remain null.
 Missing or invalid zones and failed history reads omit progress, not identity.
 
 The existing social store retains immutable, account-scoped completion timestamps
