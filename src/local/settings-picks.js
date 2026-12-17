@@ -157,8 +157,14 @@ export function createLocalSocialStore({ root }) {
   const store = {
     /** @param {string} a */
     async getProfile(a) { return (await f.load()).profiles?.[a] ?? null; },
-    /** @param {string} a @param {any} p */
-    async putProfile(a, p) { const d = await f.load(); (d.profiles ??= {})[a] = p; await f.save(d); },
+    /** @param {string} a @param {any} p @param {any} [expected] */
+    async putProfile(a, p, expected) {
+      const d = await f.load();
+      if (expected !== undefined && !isDeepStrictEqual(d.profiles?.[a] ?? null, expected)) return false;
+      (d.profiles ??= {})[a] = p;
+      await f.save(d);
+      return true;
+    },
     /** @param {string} a */
     async deleteProfile(a) { const d = await f.load(); delete d.profiles?.[a]; await f.save(d); },
     /** Save the profile and both handle lookups in one serialized file replacement. */

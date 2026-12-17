@@ -134,7 +134,7 @@ export function profileView(p, now) {
 
 /**
  * Friends service, slice 2. Stores are vendor-neutral seams.
- * @param {{social: import("./friend-graph.js").SocialItems & {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any) => Promise<void>, deleteProfile: (a: string) => Promise<void>,
+ * @param {{social: import("./friend-graph.js").SocialItems & {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any, expected: any) => Promise<boolean>, deleteProfile: (a: string) => Promise<void>,
  *   saveHandle: (a: string, cur: any, next: any) => Promise<string>,
  *   claim: (key: string, athleteId: string) => Promise<boolean>, release: (key: string) => Promise<void>},
  *   removeAccount?: (athleteId: string) => Promise<void>, now?: () => number}} o
@@ -145,6 +145,7 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
     for (let i = 0; i < 20; i++) { const k = make(); if (await social.claim(k, who)) return k; }
     throw Object.assign(new Error("could not allocate a unique value; try again"), { code: "internal" });
   }
+  const stale = () => new ServiceError("input_stale", "Your profile changed. Reload and try again.");
   /** Standing is returned only in the athlete's own profile, never persisted in it.
    * @param {string} a @param {any} p */
   const ownView = async (a, p) => profileView({ ...p, moderation: await getFriendsModeration(social, a) }, now());
@@ -158,10 +159,10 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
      * @param {string} a @param {any} body
      */
     async setAge(a, body) {
-      const cur = await social.getProfile(a);
       const t = now(), r = ageBand(body, t);
-      const previous = currentBand(cur, t);
       if (r.band !== "adult") await stopSms(social, a, "age_change", t);
+      const cur = await social.getProfile(a);
+      const previous = currentBand(cur, t);
       if (r.band === "under13") {
         if (removeAccount) await removeAccount(a);
         await this.forget(a);
@@ -181,7 +182,10 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
         p.share = { ...p.share, score: false };
         p.notify = teenNotifyPreferences(p);
       }
-      await social.putProfile(a, p);
+      if (!await social.putProfile(a, p, cur)) {
+        if (!cur) await social.release(`code#${p.code}`);
+        throw stale();
+      }
       if (previous && previous !== r.band) await social.put(`ath#${a}`, `audit#${new Date(t).toISOString()}#${randomUUID()}`, { action: "age_band_changed", from: previous, to: r.band, at: new Date(t).toISOString() });
       return { band: r.band, profile: await ownView(a, p) };
     },
@@ -200,10 +204,10 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
         }
         const result = await social.saveHandle(a, cur, next);
         if (result === "taken") throw new ServiceError("handle_taken", "That handle is taken. Choose another.");
-        if (result !== "saved") throw new ServiceError("input_stale", "Your profile changed. Reload and try again.");
+        if (result !== "saved") throw stale();
         return ownView(a, next);
       }
-      await social.putProfile(a, next);
+      if (!await social.putProfile(a, next, cur)) throw stale();
       return ownView(a, next);
     },
 
@@ -212,9 +216,12 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       const cur = await social.getProfile(a);
       if (!cur?.ageBand) throw Object.assign(new Error("age is required first"), { code: "age_required" });
       const key = await claimFresh(() => `code#${newFriendCode()}`, a);
-      if (cur.code) await social.release(`code#${cur.code}`);
       const next = { ...cur, code: key.slice(5) };
-      await social.putProfile(a, next);
+      if (!await social.putProfile(a, next, cur)) {
+        await social.release(key);
+        throw stale();
+      }
+      if (cur.code) await social.release(`code#${cur.code}`);
       return ownView(a, next);
     },
 
@@ -224,7 +231,7 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       if (!cur) throw Object.assign(new Error("no friends profile"), { code: "provider_not_found" });
       const key = await claimFresh(() => `handle#athlete#${handleNumber()}`, a);
       const next = { ...cur, handle: "athlete", number: key.split("#")[2], handleChangedAt: null, handleResetAt: new Date(now()).toISOString() };
-      await social.putProfile(a, next);
+      if (!await social.putProfile(a, next, cur)) throw stale();
       return ownView(a, next);
     },
 
@@ -244,7 +251,7 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       const cur = await social.getProfile(a);
       if (!matches(cur)) return { reset: false };
       const next = { ...cur, handle: "athlete", number: key.split("#")[2], handleChangedAt: null, handleResetAt: new Date(now()).toISOString() };
-      await social.putProfile(a, next);
+      if (!await social.putProfile(a, next, cur)) throw stale();
       return { reset: true, profile: await ownView(a, next) };
     },
 
@@ -257,7 +264,7 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       const cur = await social.getProfile(a);
       if (!cur) return;
       const next = o.keepAge && cur.ageBand ? { ...defaultProfile(cur.ageBand, cur.adultFrom), enabled: false, createdAt: new Date(now()).toISOString() } : null;
-      if (await social.saveHandle(a, cur, next) !== "saved") throw new ServiceError("input_stale", "Your profile changed. Reload and try again.");
+      if (await social.saveHandle(a, cur, next) !== "saved") throw stale();
       if (cur.code) await social.release(`code#${cur.code}`);
     },
     view: (/** @type {any} */ p) => profileView(p, now()),

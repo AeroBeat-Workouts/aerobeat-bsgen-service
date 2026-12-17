@@ -161,6 +161,29 @@ test("simultaneous case-insensitive handle claims have one winner; deletion free
   assert.equal((await h.call("PUT", "/v1/friends/me", winner === "a" ? "b" : "a", { handle: "Sky_7" })).status, 200);
 });
 
+test("a delayed preference save cannot restore a released handle", async () => {
+  let t = NOW;
+  const h = await harness(() => t);
+  for (const id of ["a", "b"]) await h.call("PUT", "/v1/me/age", id, { month: 3, year: 1988 });
+  const path = "/v1/friends/me";
+  assert.equal((await h.call("PUT", path, "a", { handle: "Nova" })).status, 200);
+  t += 32 * 86_400_000;
+  // Force the rename between the preference read and its write.
+  const put = h.social.putProfile;
+  h.social.putProfile = async (...args) => {
+    h.social.putProfile = put;
+    assert.equal((await h.call("PUT", path, "a", { handle: "Moon" })).status, 200);
+    return put(...args);
+  };
+  const delayed = await h.call("PUT", path, "a", { enabled: false });
+  assert.equal(delayed.body.code, "input_stale");
+  assert.equal((await h.call("PUT", path, "b", { handle: "Nova" })).status, 200);
+  for (const [id, name] of [["a", "Moon"], ["b", "Nova"]]) {
+    assert.equal((await h.social.getProfile(id)).handle, name);
+    assert.equal(await h.social.owner(`name#${name.toLowerCase()}`), id);
+  }
+});
+
 test("handles are unique by base, changeable once in 30 days; old key released", async () => {
   let t = NOW;
   const h = await harness(() => t);

@@ -12,6 +12,22 @@
 
 import { randomInt, randomUUID, createHmac } from "node:crypto";
 import { renderNotificationEmail } from "./notify-email.js";
+import { ServiceError } from "./errors.js";
+import { isDeepStrictEqual } from "node:util";
+
+/** Apply only the notification fields, never an old handle. Retry an unrelated profile change.
+ * @param {any} social @param {string} a @param {any} p @param {any} patch */
+async function saveNotify(social, a, p, patch) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const next = { ...p, notify: { ...p.notify, ...patch } };
+    if (await social.putProfile(a, next, p)) return;
+    const fresh = await social.getProfile(a);
+    if (!fresh || fresh.ageBand !== p.ageBand || fresh.adultFrom !== p.adultFrom ||
+        fresh.createdAt !== p.createdAt || !isDeepStrictEqual(fresh.notify, p.notify)) break;
+    p = fresh;
+  }
+  throw new ServiceError("input_stale", "Your profile changed. Reload and try again.");
+}
 
 const OPS_NIGHTLY_TO = "aerobeat.workouts@gmail.com";
 const OPS_NIGHTLY_SUBJECT = "AeroBeat nightly readiness needs attention";
@@ -66,7 +82,7 @@ export function teenNotifyPreferences(p) {
 }
 
 /** Shared by Settings/STOP and age corrections; retain consent proof, not SMS ownership.
- * @param {import("./friend-graph.js").SocialItems & {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any) => Promise<void>}} social
+ * @param {import("./friend-graph.js").SocialItems & {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any, expected: any) => Promise<boolean>}} social
  * @param {string} a @param {string} via @param {number} now
  */
 export async function stopSms(social, a, via, now) {
@@ -79,12 +95,12 @@ export async function stopSms(social, a, via, now) {
   await social.put(`sms#${phone}`, `optout#${at}`, { athleteId: a, at, via }, keep);
   for (const c of await social.query(`sms#${phone}`, "consent#")) if (!c.exp) { const { sk, exp: _e, ...d } = c; await social.put(`sms#${phone}`, sk, d, keep); }
   await social.del(`sms#${phone}`, "owner");
-  await social.putProfile(a, { ...p, notify: { ...(p.notify ?? {}), sms: null } });
+  await saveNotify(social, a, p, { sms: null });
   return { on: false };
 }
 
 /**
- * @param {{social: import("./friend-graph.js").SocialItems & {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any) => Promise<void>},
+ * @param {{social: import("./friend-graph.js").SocialItems & {getProfile: (a: string) => Promise<any>, putProfile: (a: string, p: any, expected: any) => Promise<boolean>},
  *   athletes: {get: (a: string) => Promise<any>}, settings?: {all: () => Promise<Record<string, unknown>>},
  *   email?: {send: (to: string, subject: string, text: string, unsubscribeUrl: string, html?: string, tracking?: {notificationId: string}) => Promise<void | {messageId: string}>},
  *   sms?: {send: (to: string, text: string) => Promise<void>},
@@ -122,7 +138,7 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
         }
       }
       if (b?.tz !== undefined) n.tz = checkTz(b.tz);
-      await social.putProfile(a, { ...p, notify: { ...(p.notify ?? {}), email: n.email, tz: n.tz } });
+      await saveNotify(social, a, p, { email: n.email, tz: n.tz });
       return this.get(a);
     },
 
@@ -135,7 +151,7 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
       // Quiet hours need the athlete's own time zone: the game sends the browser's.
       const tz = b?.tz !== undefined ? checkTz(b.tz) : prefsOf(p).tz;
       if (!tz) bad("time zone is required (the game sends the browser's)");
-      if (tz !== prefsOf(p).tz) await social.putProfile(a, { ...p, notify: { ...(p.notify ?? {}), tz } });
+      if (tz !== prefsOf(p).tz) await saveNotify(social, a, p, { tz });
       const n = await social.bump(`smsstart#${a}#${iso().slice(0, 10)}`, 2 * 86_400);
       if (n > 5) throw err("rate_limited", "too many codes today");
       const code = String(randomInt(1_000_000)).padStart(6, "0");
@@ -156,7 +172,7 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
       // Proof of consent, kept 5 years after opt-out (TCPA's 4-year window plus margin).
       await social.put(`sms#${pend.phone}`, `consent#${iso()}`, { athleteId: a, version: CONSENT_VERSION, text: CONSENT_TEXT, at: iso(), ip: pend.ip, method: "web double opt-in" });
       await social.put(`sms#${pend.phone}`, "owner", { athleteId: a });
-      await social.putProfile(a, { ...p, notify: { ...(p.notify ?? {}), sms: { phone: pend.phone, since: iso(), version: CONSENT_VERSION } } });
+      await saveNotify(social, a, p, { sms: { phone: pend.phone, since: iso(), version: CONSENT_VERSION } });
       return { on: true };
     },
     /** Opt out (Settings, or STOP). @param {string} a @param {string} via */
@@ -177,7 +193,7 @@ export function createNotify({ social, athletes, settings, email, sms, unsubscri
       if (token !== unsubToken(a)) bad("invalid unsubscribe link");
       const p = await social.getProfile(a);
       if (!p) return { unsubscribed: true };
-      await social.putProfile(a, { ...p, notify: { ...(p.notify ?? {}), email: Object.fromEntries(EVENTS.map((e) => [e, false])) } });
+      await saveNotify(social, a, p, { email: Object.fromEntries(EVENTS.map((e) => [e, false])) });
       return { unsubscribed: true };
     },
     unsubscribeUrl: (/** @type {string} */ a) => `https://api.aerobeat-workouts.com/v1/notify/unsubscribe?a=${encodeURIComponent(a)}&t=${unsubToken(a)}`,
