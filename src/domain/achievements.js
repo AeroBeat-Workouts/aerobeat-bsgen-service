@@ -39,6 +39,25 @@ export function createAchievements({ social, now = Date.now }) {
       const inserted = await social.putIfAbsent(PK(athlete), completionKey(event.completionId), { at: event.at });
       return { counted: inserted };
     },
+    /** @param {string} athlete @param {string} timeZone */
+    async progress(athlete, timeZone) {
+      // Compare calendar dates, not elapsed hours: DST weeks can be 167 or 169 hours.
+      const calendar = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "numeric", day: "numeric" });
+      const localDay = (ms) => {
+        const [month, day, year] = calendar.format(ms).split("/").map(Number);
+        return Date.UTC(year, month - 1, day) / 86400000;
+      };
+      const instant = now(), today = localDay(instant);
+      const monday = today - (new Date(today * 86400000).getUTCDay() + 6) % 7;
+      const days = Array(7).fill(false);
+      for (const row of await social.query(PK(athlete), "completion#")) {
+        const at = Date.parse(row.at);
+        if (!Number.isFinite(at) || at > instant || instant - at > 8 * 86400000) continue;
+        const index = localDay(at) - monday;
+        if (index >= 0 && index < 7) days[index] = true;
+      }
+      return { goalDays: null, completedDays: days.filter(Boolean).length, level: null, points: null, days };
+    },
     /** @param {string} athlete @param {string} tier */
     async view(athlete, tier) {
       const rows = (await social.query(PK(athlete), "completion#")).filter((r) => Number.isFinite(Date.parse(r.at))).sort((a, b) => a.at.localeCompare(b.at));

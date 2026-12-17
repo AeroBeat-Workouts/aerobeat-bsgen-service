@@ -12,6 +12,29 @@ import { createApi } from "../src/api/handler.js";
 import { createLocalSocialStore, createLocalActivityStore } from "../src/local/settings-picks.js";
 
 suite("Achievements real HTTP and durable account awards");
+
+test("Home counts local workout days across fall DST, not retries or prior weeks", async () => {
+  const rows = ["2026-10-26T03:59Z", "2026-10-26T04:00Z", "2026-10-26T05:00Z", "2026-11-02T04:20Z", "2026-11-02T04:59Z"].map(at => ({ at }));
+  const awards = createAchievements({ social: { query: async () => rows }, now: () => Date.parse("2026-11-02T04:30Z") });
+  assert.deepEqual(await awards.progress("a", "America/New_York"), { goalDays: null, completedDays: 2, level: null, points: null, days: [true, false, false, false, false, false, true] });
+  assert.deepEqual((await awards.progress("a", "UTC")).days, [true, false, false, false, false, false, false]);
+});
+
+test("Home progress is private, optional and isolated from identity failures", async () => boundary(async ({ call, social }) => {
+  const me = (token, suffix = "?tz=America%2FNew_York") => call("GET", token, undefined, "/v1/me" + suffix);
+  await call("POST", "free", complete("one"));
+  await call("POST", "free", complete("two"));
+  const result = await me("free");
+  assert.equal(result.cache, "private, no-store");
+  assert.equal(result.body.progress.completedDays, 1);
+  assert.deepEqual((await me("other")).body.progress.days, Array(7).fill(false));
+  assert.equal((await me(null)).status, 401);
+  for (const response of [await me("admin"), await me("free", ""), await me("free", "?tz=invalid")]) assert.ok(!("progress" in response.body));
+  social.query = async () => { throw Error("unavailable"); };
+  const degraded = await me("free");
+  assert.equal(degraded.body.athleteId, "a");
+  assert.ok(!("progress" in degraded.body));
+}));
 async function boundary(run) {
   const root = await mkdtemp(join(tmpdir(), "achievement-http-"));
   const social = createLocalSocialStore({ root });
@@ -24,7 +47,8 @@ async function boundary(run) {
   const api = createApi({ pipeline: /** @type {any} */ ({}), activity, achievements, friends, graph, resolveIdentity: async (token) => identities[token] ?? null });
   const server = createServer(async (req, res) => {
     let raw = ""; for await (const chunk of req) raw += chunk;
-    const out = await api.handle({ method: req.method, path: req.url, headers: /** @type {any} */ (req.headers), body: raw ? JSON.parse(raw) : undefined });
+    const url = new URL(req.url, "http://localhost");
+    const out = await api.handle({ method: req.method, path: url.pathname, query: Object.fromEntries(url.searchParams), headers: /** @type {any} */ (req.headers), body: raw ? JSON.parse(raw) : undefined });
     res.writeHead(out.status, { "content-type": "application/json", ...out.headers }); res.end(JSON.stringify(out.body));
   });
   try {

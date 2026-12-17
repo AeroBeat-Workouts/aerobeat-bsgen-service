@@ -260,7 +260,10 @@ function normalizeMapId(r) {
         // capture: recording is on for every signed-in athlete unless they opted out (Derrick, 2026-12-01).
         // ageRequired: the game shows the birth month/year step before anything else.
         const social = friends && me.subject !== "admin-token" ? await friends.get(me.subject) : null;
-        return { status: 200, body: { athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
+        const tz = request.query?.tz;
+        const progress = achievements && me.subject !== "admin-token" && tz
+          ? await achievements.progress(me.subject, tz).catch(() => null) : null;
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { ...(progress ? { progress } : {}), athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
           ...(friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
       }
 

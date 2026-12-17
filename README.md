@@ -136,6 +136,12 @@ submit completion from the collection UI. The response adds
 `achievements:{counted:boolean}`; retry false means already recorded or ineligible,
 not a failed activity request.
 
+Signed-in `GET /v1/me?tz=America%2FNew_York` accepts the device's IANA time zone.
+Optional `progress.days` marks Monday through Sunday in the current local week.
+`completedDays` counts distinct workout dates, including zero for an empty history.
+`goalDays`, `level` and `points` are null until authoritative values exist.
+Missing or invalid zones and failed history reads omit progress, not identity.
+
 The existing social store retains immutable, account-scoped completion timestamps
 with atomic first-write-wins insertion. Readback derives awards deterministically;
 there is no client grant route, new anti-cheat service, or browser-storage backfill.
