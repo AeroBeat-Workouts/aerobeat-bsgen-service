@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**9:56 PM ET — Dec 9 Hard passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-SMXn5J` completed `751f → 35766 → 6932 → 2f36a`. Both XR captures and the settled page showed Bass Drop 4/4, 3,250 points. Excluded the black entry page and notified 467. Total 128/21,960 (32 workouts), not Latest. Next: Dec 9 Expert. Keep backfill held; ledger still dated Dec 15.
+
 **9:35 PM ET — Dec 9 Normal passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-BRre6H` completed `751f → 35766 → 6932 → 2f36a`. Both XR captures and the settled page showed Bass Drop 4/4, 1,000 points. Excluded the black entry page and notified 467. Total 124/21,960 (31 workouts), not Latest. Next: Dec 9 Hard, not Dec 16 Hard.
 
 **9:14 PM ET — Dec 9 Easy passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-LqHW4e` completed `751f → 35766 → 6932 → 2f36a`. Entry and settled XR and the settled page showed Bass Drop 4/4, 900 points. Excluded the black entry page and notified 467. Total 120/21,960 (30 workouts), not Latest. Continue Dec 9 Normal through ExpertPlus. Backfill remains held pending the scheduled ledger check and clearance.
