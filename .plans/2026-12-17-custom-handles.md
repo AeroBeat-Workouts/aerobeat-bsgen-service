@@ -4,8 +4,23 @@ Backend2 · aerobeat-web-ui-agyb.1 under #420 · local R2 only · Maximum safe i
 
 Derrick at 4:14 PM ET: “give the athlete the option to set their own handle... Would there be any issues with that?” Coordinator bb75 assigned backend. No deployment. Report first; deployment needs separate clearance, legacy name reconciliation and health checks.
 
-1. In progress: keep the existing signed-in PUT, age rules, filter, 30-day cooldown and numbered public identity. Claim the case-insensitive base name with the profile and numbered lookup atomically. Return 409 handle_taken to a losing save. Preserve existing identities.
-2. Pending: exercise simultaneous saves, validation, rename and deletion on synthetic local accounts. Verify AWS transaction construction locally, not on live data. Document API and send candidate pins to UI ca2d.
-3. Pending: fresh local review, record results and push scoped changes. No UI or release edits.
+Dec 17, 4:32 PM ET: local service 2146022, contract 4b50984 and vendor 4fe6b55 pushed. UI ca2d has the candidate. The loopback test proved one winner and a clear 409 for simultaneous Sky_7 and sky_7, then another successful choice. Focused Friends and moderation tests passed 29/29 (114 HTTP requests; /tmp/agyb-http-1629.log). Vendor transaction tests passed 5/5 against a mock client. Earlier broad run: 420/427, five referral failures and two musical baker failures; compare with baseline. No installed claim.
+
+Vendor coder 76200e07-4c0e-4478-8362-ca838979216a verified running, finished atomic Dynamo writes. Fresh QA 8016150f-543c-4f0f-a34a-cb70365ced6c verified running to exercise local saves and review the store contracts.
+
+1. Complete locally: keep the existing signed-in PUT, age rules, filter, 30-day cooldown and numbered public identity. Claim the case-insensitive base name with the profile and numbered lookup atomically. Return 409 handle_taken to a losing save. Preserve existing identities.
+2. Complete locally: exercise simultaneous saves, validation, rename and deletion on synthetic local accounts. Verify AWS transaction construction locally, not on live data. Document API and send candidate pins to UI ca2d.
+3. In progress: QA rejected 2146022. Hold integration; ca2d notified. Correct stale writes, rerun affected checks and request a fresh review. No UI or release edits.
+
+### Dec 17, 4:33 PM ET — debugging record
+
+- Problem and expected behavior: a preference save must never restore a released name.
+- Observed symptom and minimal reproduction: reviewer set A to Nova, advanced 32 days, then raced rename to Moon with enabled:false. Both succeeded. B claimed Nova and both profiles showed Nova.
+- Root cause and execution path: both updates read Nova. saveHandle atomically releases Nova and saves Moon. The unconditional putProfile at friends.js:206 then writes the stale Nova snapshot over Moon.
+- Evidence and alternatives: name#nova was unowned after the race. A key collision cannot explain the restored profile. File corruption is unlikely: writes serialize but reads happen outside that queue.
+- Failed approach: guarding only handle writes missed other whole-profile writers.
+- Verification test: race the same operations and compare both profile names with their owners. Check age, code rotation, moderation and notifications too.
+- Corrective action: condition whole-profile replacements on the identity read by the caller. Reject stale saves without releasing current keys. Keep moderation reservations intact.
+- Related components: Friends, notifications, local and Dynamo social stores. Remaining uncertainty: live contention is untested and out of scope.
 
 References: assembly Friends design and UI account ceremony plans. Service owns domain, local store and handler. Vendor AWS owns DynamoDB writes. Screenshot N/A for backend. Acceptance owner session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb, row agyb-handle.
