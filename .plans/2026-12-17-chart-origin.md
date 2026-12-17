@@ -2,6 +2,10 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 2:56 PM ET — 3,262 maps and 7,832 levels indexed
+
+Use **retry-325.json** (e8654f62) after early, then late. This replaces retry-324 and adds 112aa. Spark C switched to fetch-title.py a0322c19 at early line 3,493. The exact mapper credit passed and real requirements, warnings and suggestions still failed. Latest returned 1847 Hard and 1663 Expert with both identities. It kept generated readiness but no originals for 8e84 and 8101 (Chroma lighting) and 3cba5 (unsupported metadata). Of 3,622 attempted, 325 await recheck, 22 are excluded for lighting and 13 failed other checks. 3,805 remain unattempted.
+
 ## Dec 17, 2:47 PM ET — 3,108 maps and 7,499 levels indexed
 
 The 2:46 PM ET hourly report used the prior verified snapshot of 3,022 maps. Latest returned 484 and 72 Expert with both hashes. Hold 139b for invalid beats. The pinned 112aa archive (ad77a5fb…) failed `extension in Info` only because `_levelAuthorName` is `Ramen Noodle`. Removing only the mapper credit cleared the scan, ruling out the editor record. Prior fixes cover titles and artists, not mappers. Test just this exact credit with and without genuine requirements, then queue it for conversion. No change to actual extension exclusions.
