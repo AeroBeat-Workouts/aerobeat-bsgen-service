@@ -1,5 +1,11 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 17 — Backend2, 1:23 PM ET — zgv8s #1532, storage filled
+
+37 filled, zero missing from private staging. This covers 244 scheduled songs, not playback. No active references changed. Keep activation on hold until the Coordinator confirms compatible 0.1.12 Live headset playback and separately approves the switch.
+
+Spark C CPU prepared seven changed selections each for 34 songs and nine each for three legacy songs. The legacy songs (567, 238a, 66e6) used hash-matched audio and retained the original lead time. All 271 additional objects passed server checksum and size checks (100,234,069 bytes). Rechecked 37 takedowns and 40 catalog identities. Evidence: /tmp/zgv8s-fill-V04vQlve. Independent storage QA cc994257-ca02-44d9-94cc-84d175c0fca7 verified running, checking actual files against inputs and private staging logs. Tracker session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb row zgv8s-fill, nonvisual.
+
 ## December 17 — Backend2, 12:21 PM ET — zgv8s #1532
 
 Derrick via bb75: “Remaining holiday songs, yeah.” Fill the 37 remaining songs on Spark C CPU only for 30–60 minutes. Share the existing 16 GiB claim and yield to 813. No GPU, bsgen, activation or replacement of originals. Verify eligible files in private staging and report exceptions. Input preparation worker d9c1a9fb-8a32-4253-bdf2-9108108ceabd verified running. Live compatibility and separate approval still gate activation.
