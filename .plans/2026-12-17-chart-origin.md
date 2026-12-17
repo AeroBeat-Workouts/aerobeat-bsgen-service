@@ -2,6 +2,12 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 2:30 PM ET — 2,771 maps and 6,743 levels available
+
+At 3,126 unique attempts: 2,771 stored and indexed, 324 queued for normal checks, 20 confirmed lighting exclusions including 3c94, and 11 other failures. Of 7,427 candidates, 4,301 remain unattempted. All 165 newly indexed levels passed package checks.
+
+Spark C switched to fetch-title.py (272057b5) at early.log line 3,115. The three pinned metadata-only archives passed; extra extension requirements, suggestions and warnings still failed. After early finishes use **retry-324.json** (54ead6a5, replaces retry-321.json) as recover.log, then late.json. Keep execution serial and yield to rendering.
+
 ## Dec 17, 2:27 PM ET — 2,699 maps and 6,578 levels available
 
 After 313 new level checks the conditional index update passed. Latest returned bec5 Expert and ExpertPlus with both hashes, Hard 404, and no levels for a wrong hash. Generated readiness remains false, as expected for a missing version. No catalog change.
