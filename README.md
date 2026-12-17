@@ -1,12 +1,12 @@
 # aerobeat-bsgen-service
 
-## Custom handles (local candidate only)
+## Custom handles (API installed December 17)
 
 After the age step, signed-in athletes can `PUT /v1/friends/me` with `{"handle":"Sky_7"}`. The response is the updated profile, including a numbered public handle such as `Sky_7#1234`. The base name is unique regardless of case. Save directly: a separate availability check cannot guarantee ownership.
 
 Use 3–16 ASCII letters, digits or underscores. Invalid, offensive or reserved names (including the moderation placeholder `athlete`) and changes within 30 days return 400 `invalid_request`. A conflicting save returns 409 `handle_taken`, not a suggestion to retry the same name. Reload on `input_stale`. Rename and deletion free the old name; a moderation reset keeps the reported name reserved.
 
-Before rollout, reconcile existing duplicate names and backfill active and moderated reservations. Do not deploy against numbered lookups alone.
+Existing shared numbered identities remain valid. Shared and retired base names stay reserved even after an owner renames or deletes their account.
 
 ## Public package availability
 

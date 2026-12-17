@@ -2,6 +2,12 @@
 
 Backend2 · aerobeat-web-ui-agyb.1 under #420 · deployment authorized · Maximum safe integer
 
+## Dec 17, 6:35 PM ET — backend live; signed Latest check next
+
+API 88e74939-4391-4153-bd9d-451ef22cb954 passed preflight and both postflight health rounds. Anonymous PUT returned 401. The atomic migration verified all 15 active identities and 18 numbered keys. Twelve sole owners and three shared or retired bases were confirmed before and after activation. No rollback needed. Notified bb75, 467 and ca2d.
+
+QA a67ab95a-ffff-41b4-ad58-64ce929fa3f1 verified running then passed the built API with synthetic storage: simultaneous case variants 200/409, invalid names 400 and delayed preferences preserved rename. Parent reran it. Per bb75, provision two separate flagged free test accounts for ca2d through 467. Verify signed save, conflict and sign-out on Latest. Do not touch the Pro pool.
+
 ## Dec 17, 6:29 PM ET — reserved names and legacy support tested locally
 
 Service 66efa9a and vendor 3cd4b4b pushed. Parent rerun: 24 service and nine store tests passed. Next: build only the approved handle changes over installed 84ed4331, verify existing numbered owners, seed conditional base reservations and run the guarded deployment. No live handle writes yet.

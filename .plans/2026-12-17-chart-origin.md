@@ -2,6 +2,12 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 6:40 PM ET — all 9,621 accounted for
+
+Spark C serial CPU pass finished and all eleven retries passed. Published 7,342 maps and 16,585 levels. Excluded 2,194 during screening, 42 for extension lighting and 43 for validation (21 conversion, 20 intake, two difficulty mismatches). No GPU or bsgen. Spider Dance absent.
+
+QA 21f15877-3267-49a3-8c8d-d3ae72b19347 verified running then reconciled all IDs and all 7,342 file hashes. Guest 4a900 Expert equaled stored data. Missing 3cf5 Hard returned 404. At review 7,328 were indexed. The final 14 lacked version fields in the catalog. Fresh ZIP checks matched both BeatSaver version and catalog archive digest for all 14. All 37 additional level checks passed before publication. No catalog edits.
+
 ## Dec 17, 6:29 PM ET — 7,130 maps and 16,140 levels indexed
 
 Published through late line 2,331. Installed 2704 Expert returned the exact archive and source hashes with no fallback. Spark reached line 2,487 without further failures. Map 4a900 contains ChroMapper editor metadata only. Use recheck-11.json after late finishes, with unchanged fetch-recheck.py. Reconcile every result and review before final reporting.
