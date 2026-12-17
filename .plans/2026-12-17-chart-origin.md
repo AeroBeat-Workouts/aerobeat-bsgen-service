@@ -2,6 +2,12 @@
 
 Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
 
+## Dec 17, 2:27 PM ET — 2,699 maps and 6,578 levels available
+
+After 313 new level checks the conditional index update passed. Latest returned bec5 Expert and ExpertPlus with both hashes, Hard 404, and no levels for a wrong hash. Generated readiness remains false, as expected for a missing version. No catalog change.
+
+Two additional `extension in Info` failures reproduced on the pinned archives. The substring scan matched only the artist `Chroma` in 7bc7 and the warning `Difficult for Achromatopsia colorblind` in d51e. Removing those values alone cleared the filter. The exact title correction cannot match either field. Restrict exceptions to those literal credits and warnings in their observed fields. Verify genuine requirements, suggestions and additional warnings remain held before queuing both alongside 22e58. Normal conversion checks still apply.
+
 ## Dec 17, 2:25 PM ET — 2,562 stored, 2,561 available
 
 Latest f2a5403f returned 154 Normal with exact hashes and no fallback. The index covers 6,265 levels. Two more lighting declarations (a6a0 and ac08) bring confirmed archive exclusions to 19. Continue serial conversion on Spark C.
