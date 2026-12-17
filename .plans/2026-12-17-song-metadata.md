@@ -1,6 +1,10 @@
 # Correct one playlist song’s display metadata
 
-Backend2 · assembly mw7f / #260 · local only · Coordinator approved December 17 at 2:42 AM ET. No AWS, deployment or production edits. Derrick must approve live writes separately.
+Backend2 · assembly mw7f / #1720 (supersedes #260) · approved endpoint only. No production song edits.
+
+December 17, 10:12 AM ET: bb75 relayed Derrick’s endpoint approval. Rebase the two additions onto the installed API after the separate nightly email rollout. Recheck health, authorization and preservation of installed features. Do not correct Sarajevo without artist confirmation.
+
+Related account cqku2 / #1828: bb75 confirmed recreation at 10:38 AM ET. Matched one confirmed native identity to both account aliases. Granted only the admin role by conditional update and verified by consistent readback. Tier unchanged by direction. The role enables developer mode, not tier-restricted admin requests. Integration owns theme sign-in checks.
 
 **December 17 release preparation.** Coordinator reports Derrick’s 9:46 AM ET decision: endpoint only. No production song edits. Check health before and after, and compare the deployed revision with the Home baseline before any rollout. Do not deploy main. Preserve the separate production authority boundary. Collect proposed corrections for Derrick. Update the README after rollout.
 

@@ -6,6 +6,8 @@ Coordinator approved the ordinary shared song field December 15 at 5:59 PM ET. T
 
 Next: wait for Derrick's finish signal. Do not remove videos early.
 
+December 17: research child 69c406b6-365b-4768-9104-728ca4ef83bb (verified running, collected) checked stored Easy charts and the first 90 seconds of Mixed 360 knees off for C19. All four songs have a default and all 18 selections. The parent cross-checked 80 stored digests and Easy availability including four additional bases. Sent timings to C19. Storage proof only; no generation or changes.
+
 December 16, 12:38 AM ET: Latest 0.1.4 build 72049352+ (integration-DcKgTfCo), guest Flow Expert in emulated Quest. Native controls reached Daily 860. Green Day lyrics advanced in the right panel. The first observer missed the detached media element. A read-only browser query found the final PUNf0yoXS7c MP4 muted and playing at all three samples: 169 → 378 → 589 frames. Video led the song clock by 49, 59 and 55 ms. Independent QA eb8c45e4-0707-4fc2-896f-b7a68fec762f (verified running, collected) reviewed the clock samples, observer and screenshots. Pass for sampled one-song playback only. The last frame is partly obscured by gameplay. Not continuous sync, Results or physical Quest evidence. Browser released to 06f3. Evidence: /media/derrick/gambit-sdxc/aerobeat-backend2/s92mu/clock.log and public-20261216-053849/{media0–2.json,round5-vr-flow-mouse-video0–2.png} beside it.
 
 All four URLs returned 200 video/mp4. The guarded update and strong readback matched the original record plus only the four URLs, in order. The saved remove.json matches the exact updated songs. Pre/post health passed. At 7:00 PM ET the current Daily remained December 15, so the future detail returned 404 as expected. No early release.

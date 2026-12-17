@@ -2,7 +2,9 @@
 
 Local service verified; rollout held · Backend2 · assembly 0ruxr.44 / #1566 and 0ruxr.44.7 / #1738
 
-## Dec 17 decision — b05ce
+## Dec 17 decision — b05ce / #1881
+
+No-publish Spark C pilot: b7c226ed-77c5-4299-8f70-0bdec011b16a (verified running, collected) measured 49 of 50 maps, including Spider Dance. One interrupted input was not retried. All 49 converted, yielding 122 charts in 61.98 CPU seconds including packing and 8.94 MB compressed. Linear estimate for the 146,036-map inventory: 51.3 core-hours and 26.6 GB, excluding download time. This is not gameplay evidence. Estimates sent to bb75. No full batch or publication without confirmation.
 
 The Coordinator relayed Derrick's direction at 10:12 AM ET. Pre-convert BeatSaver charts on Spark only. Never convert on request or on the device. Choosing Difficulty must not change Chart. The request-time experiment below is superseded and must not ship.
 
