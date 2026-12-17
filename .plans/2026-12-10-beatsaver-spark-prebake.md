@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**11:50 PM ET — Dec 8 Hard passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-RadiKp` completed `5270 → 2e9e → 26f6 → 4a2a`. Both XR captures showed Anime Power-Up 4/4, 4,400 points. Excluded both black page captures and reported them to 467. Total 148/21,960 (37 workouts), not Latest. Next: Dec 8 Expert.
+
 **11:28 PM ET — Dec 8 Normal passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-8hKBDx` completed `5270 → 2e9e → 26f6 → 4a2a`. All four page and XR captures showed Anime Power-Up 4/4, 950 points. Total 144/21,960 (36 workouts), not Latest. Next: Dec 8 Hard, not Dec 16 Hard.
 
 **11:08 PM ET — Dec 8 Easy passed.** Recovered the completed RC 0.1.10 Spark D emulated Quest run `journey-23DfQN` without replay. Guest Flow with turns and knees off completed `5270 → 2e9e → 26f6 → 4a2a`. Entry and settled page and XR views showed Anime Power-Up 4/4, 1,900 points. Total 140/21,960 (35 workouts), not Latest. Next: collect Dec 8 Normal `rc0110-d36`. Backfill remains held until further direction; check the Dec 17 routine ledger.
