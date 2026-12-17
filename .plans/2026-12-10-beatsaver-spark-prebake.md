@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**11:08 PM ET — Dec 8 Easy passed.** Recovered the completed RC 0.1.10 Spark D emulated Quest run `journey-23DfQN` without replay. Guest Flow with turns and knees off completed `5270 → 2e9e → 26f6 → 4a2a`. Entry and settled page and XR views showed Anime Power-Up 4/4, 1,900 points. Total 140/21,960 (35 workouts), not Latest. Next: collect Dec 8 Normal `rc0110-d36`. Backfill remains held until further direction; check the Dec 17 routine ledger.
+
 **10:35 PM ET — Dec 9 passed all five guest Flow difficulties with turns and knees off.** On RC 0.1.10 Spark D emulated Quest, ExpertPlus `journey-AfUSDM` completed `751f → 35766 → 6932 → 2f36a`. Both page and XR captures showed Bass Drop 4/4, 22,850 points at entry and after settling. Total 136/21,960 (34 workouts), not Latest. Next: Dec 8 Easy. Keep backfill held and check the Dec 17 scheduled ledger.
 
 **10:16 PM ET — Dec 9 Expert passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-qcFVkt` completed `751f → 35766 → 6932 → 2f36a`. Both XR captures and the settled page showed Bass Drop 4/4, 12,500 points. The entry page caught the fade. Total 132/21,960 (33 workouts), not Latest. Next: Dec 9 ExpertPlus.
