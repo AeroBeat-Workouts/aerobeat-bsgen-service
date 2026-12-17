@@ -1,6 +1,12 @@
 # Manual BeatSaver chart choice
 
-Local service verified; rollout held · Backend2 · assembly 0ruxr.44 / #1566 and 0ruxr.44.7 / #1738
+Backend2 · assembly b05ce / #1881 · in progress · goal cap Maximum safe integer
+
+## Dec 17, 12:50 PM ET — Latest API approved
+
+Derrick via bb75: support BeatSaver now. This supersedes the storage-only limit for the API, not Daily. Backend2 adds `beatsaverDifficulties` to readiness (2–5, exact version) and `charts=beatsaver&difficulty=4` to package GET. Verify 570 Expert from stored charts, 404 on unavailable levels, unchanged generated behavior, access and moderation. No fallback, request-time conversion, audio storage, GPU or bsgen. Document the contract. Test the narrow change against fresh installed code, review, deploy with health checks and notify bb75, 467 and 06f3. Integration owns Guest playback. Session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb rows b05ce-screen, b05ce-storage, b05ce-api, b05ce-playback (screenshots only for playback).
+
+Classification worker collected: 170 of 179 archive holds are editor labels only. Retry Standard after narrowing the editor check. Exclude nine explicit Chroma lighting suggestions or warnings. Report counts hourly.
 
 ## Dec 17, 12:48 PM ET — b05ce / #1881 progress
 
