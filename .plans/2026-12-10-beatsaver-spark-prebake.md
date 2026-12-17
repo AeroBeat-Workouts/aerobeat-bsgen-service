@@ -4,6 +4,8 @@
 
 ## December 16 — Current decision (4a82, rdwmv)
 
+**8:31 PM ET — Dec 10 Expert passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-QxF41w` completed `b769 → d771 → 37bb → fc05`. Both XR views and the settled page showed Seoul to Tokyo 4/4, 13,500 points. The entry page caught the fade. Total 112/21,960 (28 workouts). Next: Dec 10 ExpertPlus.
+
 **8:12 PM ET — Dec 10 Hard passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-WzNVBO` completed `b769 → d771 → 37bb → fc05`. Both XR views and the settled page showed Seoul to Tokyo 4/4, 3,050 points. Excluded the black entry page and notified 467. Total 108/21,960 (27 workouts). Next: Dec 10 Expert.
 
 **7:53 PM ET — Dec 10 Normal passed.** RC 0.1.10 Spark D emulated Quest guest Flow off/off `journey-thS6Qm` completed `b769 → d771 → 37bb → fc05`. Both XR views and the settled page showed Seoul to Tokyo 4/4, 2,000 points. The entry page caught the fade. Total 104/21,960 (26 workouts). Next: Dec 10 Hard, not Dec 16 Hard.
