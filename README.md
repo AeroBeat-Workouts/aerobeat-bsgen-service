@@ -942,11 +942,12 @@ and age rules before sending, and holds email without `notify.postalAddress`.
 Store the complete mailing address only in live settings; never copy it into
 source, fixtures, screenshots or logs.
 
-Email has a lightweight AeroBeat HTML view and a plain-text alternative. The HTML
-uses one labelled Open AeroBeat button, a labelled Unsubscribe link for social
-alerts, and a small grey two-line mailing footer: “AeroBeat by Gambit Games LLC”,
-then the complete street/city/state/postal address without repeating the company.
-The wordmark is one blue. Legally required notices retain their complete text
+Email pairs a branded HTML card with a plain-text alternative. The wrist mark and
+optional fonts use fixed files at `https://www.aerobeat-workouts.com/email/v1/`.
+The name stays readable as text when assets are blocked. Internal alerts omit
+navigation and mailing details. Customer messages include an Open AeroBeat button,
+a labelled Unsubscribe link for social alerts, and “AeroBeat by Gambit Games LLC”
+above the complete mailing address. Legally required notices retain their complete text
 and omit the social unsubscribe link. Both formats go through the
 injected `email.send(to, subject, text, unsubscribeUrl, html)` adapter. A permanent
 `email_suppressed` result drops that row; other provider errors retain it for retry.

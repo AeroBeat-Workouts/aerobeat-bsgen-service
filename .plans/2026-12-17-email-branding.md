@@ -1,0 +1,7 @@
+# Approved email branding · aerobeat-web-ui-ljri / web-ui #407
+
+Derrick approved revision 1 on December 17, 2026. Owner session-0431cf64-bf11-48b1-b196-bea9b6d29769. Base 062dcee. Apply one card in src/domain/notify-email.js. Preserve text, legal fields, unsubscribe behavior and internal diagnostics. Use fixed website assets only. Verify synthetic renders and focused notification tests. Document asset paths, review and hand isolated commits to the backend owner. No test sends. Cognito template staged only pending paid-mode approval.
+
+UI fidelity: see approved declaration in web-ui .plans/2026-12-17-email-branding.md (mail-r1, structural, 320 and 720 px; security, social, copyright, operations and relay). Tracker keys service-render, relay-render, hosted-assets, staged-auth and live-service. Local evidence is not delivery proof.
+
+32 focused tests passed. Local Chromium rendered 18 synthetic cases at both widths with enabled and disabled assets. Initial QA found a stripped fixture URL. The corrected capture asserts the counter-notice link and records same-load computed tokens, pixel regions and composites in the local email proof directory. All mapped tokens matched. Copy reflow, a labelled link and the diagnostic disclosure spacing differ without changing hierarchy. Public trace loaded; cross-origin fonts fell back to Arial. Independent review confirmed all ten anchor comparisons and expanded diagnostics. Backend owner verifies deployment separately.
