@@ -2,6 +2,10 @@
 
 Local service verified; rollout held · Backend2 · assembly 0ruxr.44 / #1566 and 0ruxr.44.7 / #1738
 
+## Dec 17, 12:48 PM ET — b05ce / #1881 progress
+
+1,065 attempted, 882 stored and checksum verified (2,400 charts), 179 archive holds and four other failures. Archive classification worker fe459efc-5b70-425d-bf11-2e7d75b03615 verified running. Report actual extension groups and recommendations with next hourly totals. Keep eligible work running.
+
 ## Dec 17, 12:21 PM ET — b05ce / #1881 decision
 
 Derrick: “For Chroma and Noodle, I'm not currently thinking about supporting them.” Leave all 1,813 flagged maps out. Integration canceled the Spider Dance capture before running it. Only verify Mr. Blue Sky 570 Expert in Guest Preview with 467. Storage is private. The earlier Spider instructions below are superseded.
