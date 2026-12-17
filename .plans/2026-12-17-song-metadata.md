@@ -1,6 +1,8 @@
 # Correct one playlist song’s display metadata
 
-Backend2 · assembly mw7f / #1720 (supersedes #260) · approved endpoint only. No production song edits.
+Backend2 · assembly mw7f / #1720 (supersedes #260) · endpoint installed. No production song edits.
+
+December 17, 10:59 AM ET: installed API revision a58980da-10e8-4c65-b74f-e59eab58b77a. Rebased only the two approved additions onto 2693df2a. Fresh independent QA confirmed all five archive entries and unchanged admin checks; local proof passed 401/403/400/200/200, actor, persistence and no-op. Installed synthetic unauthenticated PATCH returned 401. No real edit attempted. Health before and after: 200/200/200/403/200, configuration unchanged. Guest readiness still returned true for the exact Spider Dance version. Daily showed December 17, archive December 2–17 only. Integration confirmed the separate role-only account checks, four themes and sign-out.
 
 December 17, 10:12 AM ET: bb75 relayed Derrick’s endpoint approval. Rebase the two additions onto the installed API after the separate nightly email rollout. Recheck health, authorization and preservation of installed features. Do not correct Sarajevo without artist confirmation.
 

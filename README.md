@@ -746,7 +746,9 @@ into activity. Client integration makes a downgraded account's effective option
 Automatic and handles the server's fixed-activity 403. Existing capture/region
 preferences are unchanged.
 
-## Playlist song metadata (local candidate, not deployed)
+## Playlist song metadata (deployed December 17)
+
+Requires the admin account tier. The developer-mode admin role alone is not enough.
 
 `PATCH /v1/admin/playlists/:id/songs/:provider/:mapId` corrects one song on an
 `approved`, `derrick_pending` or `scheduled` playlist. Use the provider and bare
