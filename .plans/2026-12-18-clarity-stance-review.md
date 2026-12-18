@@ -1,0 +1,37 @@
+# Clarity stance timing and catalog decision
+
+Backend2 · Assembly d9kbq #1606 and 4t2d9 #1596 · December 18 · active
+
+**Do not regenerate the catalog yet.** Two of 22 authored changes miss the required two-second separation. This is chart evidence, not rendered evidence. Derrick’s exact request is on d9kbq. No Live change, generation job or paid compute.
+
+1. Check each one-second stance interval against every actual lane and mode cut. Treat a gap of two seconds or less as a conflict. Also report advance warnings separately.
+2. Record all four private 1.2.8 selections in the local 25c0a28f game with its playing HUD. Use the assigned Chip window after C19, exclusive capture lock, and IWER emulation, not a headset. Review the visible switches and deliver the WebMs and timing table to Cookie. No account or served requests. This checks presentation, not paid menu access.
+3. Report the result, proposed correction and catalog scope to bb75. Keep old serving bytes and all holds. Only a subsequent explicit release decision can authorize activation.
+
+## Authored timing
+
+Clarity 242c9, archive 393ef1ac, audio 496b2b70. Private compressed files: Boxing 90 8ed25cf5, Boxing 360 adf07282 (not the superseded chart), Mixed 90 e2732b7b, Mixed 360 4a768457. Times below are seconds from song start. Each row applies to both angles. R/L = right/left foot forward. All 22 start in Boxing. No mode cut falls within two seconds.
+
+| Mode | Start–end | Foot | Nearest mode cut | Nearest lane cut | Closest cut gap | Cut rule |
+|---|---|---|---:|---:|---:|---|
+| Boxing | 43.008–44.008 | R | — | 37.969 | 5.039 | Pass |
+| Boxing | 71.016–72.016 | L | — | 65.977 | 5.039 | Pass |
+| Boxing | 123.048–124.048 | R | — | 118.946 | 4.102 | Pass |
+| Boxing | 149.533–150.533 | L | — | 144.493 | 5.039 | Pass |
+| Boxing | 183.517–184.517 | R | — | 189.494 | 4.977 | Pass |
+| Boxing | 213.517–214.517 | L | — | 197.463 | 16.055 | Pass |
+| Boxing | 261.448–262.448 | R | — | 253.948 | 7.500 | Pass |
+| Mixed | 43.008–44.008 | R | 31.524 | 37.969 | 5.039 | Pass |
+| Mixed | 123.048–124.048 | L | 144.493 | 118.946 | 4.102 | Pass |
+| Mixed | 191.486–192.486 | R | 178.478 | 189.494 | 1.992 | Fail |
+| Mixed | 261.448–262.448 | L | 244.455 | 253.948 | 7.500 | Pass |
+
+Counting the entire warning through the cut would flag eight actions, not two. The 123.048 actions have 1.336 s clearance, Boxing 183.517 and Mixed 191.486 have 0.867 s. Proposal: reject phrase candidates whose stance window comes within two seconds of any mode or lane warning-through-cut interval. Choose another eligible phrase or omit that switch, then alternate feet over accepted actions. Check both producers before any rebuild.
+
+## Scope and estimate
+
+December 18, 4:38 AM ET ledger: 9,725 converted bases, 9,663 analyzed, 62 unresolved. All 18 selections on analyzed bases equal 173,934 bundles, or 175,050 if all holds clear. Boxing and Mixed alone equal 115,956; the current writer can emit stances in at most 106,293 (five Boxing plus six Mixed per base). This is not a count of nonempty stance tracks. No new base generation is needed for a variant-only repair.
+
+Using one measured Mixed 90 five-level bundle at 1.346 seconds as a single-core proxy, budget about 65 core-hours for all 18, 43 for all Boxing and Mixed, or 40 for the 11 stance-capable choices. Actual mix and holds will vary. Prior eight-worker throughput was 173,854 assignments in 14 h 35 min including holds. Prioritize nearest Playlist of the Day dates by absolute distance, upcoming first on ties, deduplicate base and selector, then popularity. Preserve the phased daily limit and per-song checks; require compatible Live and separate approval before any serving swap.
+
+Resume: Pico scratch `/tmp/clarity-e5-6pmpGsdO`, isolated Chip `/mnt/dsh-volume/aerobeat-captures/e5-6pmpGsdO`. Entry integration-BgUMmZ_L.js e2daf4b8, UI 1128c9a1. Input hashes verified on Chip. Browser execution pending handoff.
