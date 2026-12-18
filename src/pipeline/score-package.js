@@ -23,12 +23,20 @@ export function packageScores(base, bundle, input) {
   return scores;
 }
 
-export const scoreKey = sha => `song-scores/v1/${sha}.json.gz`;
+// Flow and Boxing can share identical chart bytes but score different targets.
+export function scoreKey(sha, selection, baseSha) {
+  if (!selection) return `song-scores/v1/${sha}.json.gz`;
+  if (selection.profile !== 'selected-v1' || !/^[a-f0-9]{64}$/.test(baseSha)) return null;
+  const { mode, lane, knees } = selection;
+  return `song-scores/v1/${sha}/${baseSha}-${mode}-${lane}-${knees}.json.gz`;
+}
 
 // Older chart bundles stay immutable. A missing backfill must not stop playback.
-export async function cachedScores(blobs, sha) {
+export async function cachedScores(blobs, sha, selection, baseSha) {
+  const key = scoreKey(sha, selection, baseSha);
+  if (!key) return null;
   try {
-    const bytes = await blobs.get(scoreKey(sha));
+    const bytes = await blobs.get(key);
     return bytes ? JSON.parse(gunzipSync(bytes)) : null;
   } catch {
     return null;

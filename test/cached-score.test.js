@@ -28,6 +28,23 @@ test('only an exact score file enriches old charts; absence or corruption keeps 
   assert.deepEqual(files.get('chart.gz'), gzipSync(plain));
 });
 
+test('identical chart bytes select separate Flow and Boxing scores only for the bound base', async () => {
+  const files = new Map([['chart.gz', bytes]]);
+  const pipeline = createPipeline({ blobs: files });
+  const base = 'd'.repeat(64);
+  const flow = { profile: 'selected-v1', mode: 'flow', lane: 'off', knees: false };
+  const boxing = { ...flow, mode: 'boxing' };
+  files.set(scoreKey(sha, flow, base), gzipSync(JSON.stringify(scores)));
+  files.set(scoreKey(sha, boxing, base), gzipSync(JSON.stringify({ Hard: scores.Expert })));
+  const load = async (selectedMusicalProfile, basePackageSha256) => JSON.parse(new TextDecoder().decode(await pipeline.fetchPackage({
+    ...record, selectedMusicalProfile, basePackageSha256,
+  }))).packages[0].scoreMetadata;
+  assert.deepEqual(await load(flow, base), scores.Hard);
+  assert.deepEqual(await load(boxing, base), scores.Expert);
+  assert.equal(await load(flow, 'a'.repeat(64)), undefined);
+  assert.equal(await load(flow), undefined);
+});
+
 test('stored mapper response carries only the requested difficulty and its score', async () => {
   const prefix = 'beatsaver-original/4e37959e4ead';
   const index = { [id]: { hash, sha, archiveSha256: 'd'.repeat(64), difficulties: [3, 4] } };

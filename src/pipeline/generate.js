@@ -646,7 +646,8 @@ export function createPipeline(deps) {
       if (!bytes) return null;
       const plain = record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;
       if (!record.packageSha256 || createHash('sha256').update(bytes).digest('hex') !== record.packageSha256) return plain;
-      const scores = await cachedScores(blobs, record.packageSha256);
+      const scores = await cachedScores(blobs, record.packageSha256,
+        record.selectedMusicalProfile ?? record.recipe?.musicalVariants, record.basePackageSha256);
       if (!scores) return plain;
       const bundle = JSON.parse(Buffer.from(plain).toString());
       attachScores(bundle, scores);
