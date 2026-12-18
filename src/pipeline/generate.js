@@ -95,7 +95,8 @@ export function createPipeline(deps) {
         try {
           await mkdir(runDir, { recursive: true });
           audio = await provider.audio({ provider: ref.provider, mapId: ref.mapId }, meta);
-          if (ref.provider === 'beatsaver' && meta.sourceVersionHash) {
+          if (ref.provider === 'beatsaver') {
+            if (!meta.sourceVersionHash) throw new ServiceError('provider_payload', 'Missing BeatSaver version for cover conversion');
             if (audio.sha256 !== meta.archiveDigest) throw new ServiceError('generation_failed', 'BeatSaver archive changed before cover conversion');
             await ensureSongCovers(blobs, ref.mapId, meta.sourceVersionHash, audio.path);
           }

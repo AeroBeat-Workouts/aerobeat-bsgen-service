@@ -146,6 +146,14 @@ const REF = { provider: "beatsaver", mapId: "5aa2" };
 
 suite("pipeline");
 
+test('missing BeatSaver version cannot publish a chart without covers', async () => {
+  const { pipeline, deps, runs } = await harness();
+  const resolve = deps.providers.beatsaver.resolve;
+  deps.providers.beatsaver.resolve = async ref => ({ ...await resolve(ref), sourceVersionHash: null });
+  await assert.rejects(pipeline.generate(REF, RECIPE), /Missing BeatSaver version for cover conversion/);
+  assert.equal(runs.count, 0);
+});
+
 test('queued pre-bake checks versioned cover siblings before compute', async () => {
   const { pipeline, coverChecks } = await harness();
   await pipeline.submit(REF, RECIPE, { priority: 0 });
