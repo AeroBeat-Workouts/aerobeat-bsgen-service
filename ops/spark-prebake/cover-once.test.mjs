@@ -32,7 +32,7 @@ async function fixture(t) {
     await pipeline.processNext({provider:'beatsaver',purpose:'backfill',minPriority:0,maxPriority:Number(process.env.MAX ?? 0)}).catch(()=>{});
     appendFileSync('calls','continued;');`;
   async function run(outcome, extra = {}) {
-    const env = { WORKER_POOL:'spark', NO_SHUTDOWN:'1', SPARK_COVER_CANARY_MARKER:join(cwd,'spent'), OUTCOME:outcome, ...extra };
+    const env = { AWS_MAX_ATTEMPTS:'1', WORKER_POOL:'spark', NO_SHUTDOWN:'1', SPARK_COVER_CANARY_MARKER:join(cwd,'spent'), OUTCOME:outcome, ...extra };
     return promisify(execFile)(process.execPath, ['--preserve-symlinks','--input-type=module','-e',code], { cwd, env, timeout:5000 })
       .then(r => ({ ...r, code:0 }), e => e);
   }
@@ -57,7 +57,7 @@ test('two concurrent processes share a single admission', async t => {
 test('missing or unsafe launcher settings never reach claim', async t => {
   const { run, calls } = await fixture(t);
   for (const extra of [{SPARK_COVER_CANARY_MARKER:undefined},{SPARK_COVER_CANARY_MARKER:'relative'},
-    {WORKER_POOL:'ec2'},{NO_SHUTDOWN:'0'},{SPARK_FIRST_WAIT_MS:'1'},{MAX:'1'}]) {
+    {AWS_MAX_ATTEMPTS:undefined},{AWS_MAX_ATTEMPTS:'3'},{WORKER_POOL:'ec2'},{NO_SHUTDOWN:'0'},{SPARK_FIRST_WAIT_MS:'1'},{MAX:'1'}]) {
     assert.equal((await run('success', extra)).code, 1);
   }
   await assert.rejects(calls(), {code:'ENOENT'});
