@@ -2,6 +2,8 @@
 
 Active Dec 18. UI pqbf.2 under pqbf #443. Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Maximum safe integer rounds. bb75 assigned isolated implementation and local QA. c5fe owns Game. No GPU, Live or production workers.
 
+5:10 PM ET: c5fe confirmed IWER Workout playback on 012c92b. Integrated a647’s board patch and fixed the package response digest to hash the returned bytes. Upload refs now carry owner-specific songId, visibility, title and artist. Current membership and takedowns control access. Music and board tests passed 22/22, including identical audio across owners and link revocation. Local HTTP retry reached ready and Personal 12345. Next: combined Game QA, Lambda wiring and bundled digest regression before serialized installation. No installed change.
+
 4:28 PM ET: c5fe reached Workout with HTTP 200 but Game refused missing audio. Conversion validated a temporary audio copy and returned the bare package. Bind the manifest SHA and filename after trimming and before variant bindings for uploads. My Music 12/12 and synthetic retry HTTP Easy 261, Normal 388 passed; browser retest pending. No inference. Next: music.uploadAccess(songId, viewer) returns public, personal or null for upload-UUIDs, separate from SHA. Include songId and visibility in refs, integrate a647 2db469f and wire Lambda. Recheck response digest after adding cached scores before deployment.
 
 3:44 PM ET: Separate browser fixture handed to c5fe. Synthetic 186-second audio and an existing two-level chart fixture replaced inference only. Loopback PUT, failure, retry, ready and package GET passed (Easy 261, Normal 388). This is not browser, installed or additional CPU proof. Next check client results and review the integrated API candidate.

@@ -667,9 +667,8 @@ function normalizeMapId(r) {
           body: bytes,
           headers: {
             "content-type": "application/json",
-            // Converted Flow/Boxing packages + audio manifest. No song: the client
-            // attaches its own audio and exports AEROPKG1.
-            "x-aerobeat-sha256": manual ? createHash('sha256').update(bytes).digest('hex') : result.record.packageSha256,
+            // Score metadata can change the response without changing stored chart bytes.
+            "x-aerobeat-sha256": createHash('sha256').update(bytes).digest('hex'),
           },
         };
       }
