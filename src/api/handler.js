@@ -28,6 +28,19 @@ import { normalizeSelectedMusicalProfile } from "../domain/selected-musical-prof
 /** @param {number} days */
 const validGoalDays = (days) => Number.isInteger(days) && days >= 1 && days <= 7;
 
+/** @param {Array<import('../domain/activity.js').ActivityEvent>} events */
+function lifetimeWorkoutTotals(events) {
+  let seconds = null, calories = null;
+  for (const event of events) {
+    // Playlist summaries cover the same songs. Older song producers omit context.
+    if (event.kind !== 'song_play' || (event.context && event.context !== 'workout')) continue;
+    const { durationSec, calories: estimate } = event;
+    if (typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec >= 0) seconds = (seconds ?? 0) + durationSec;
+    if (typeof estimate === 'number' && Number.isFinite(estimate) && estimate >= 0) calories = (calories ?? 0) + estimate;
+  }
+  return { lifetimeWorkoutMinutes: seconds === null ? null : seconds / 60, lifetimeEstimatedCalories: calories };
+}
+
 // Inspect explicit selection, not the normalized default dual-mode bundle.
 function premiumRecipe(input = {}) {
   const recipe = input ?? {};
@@ -304,7 +317,10 @@ function normalizeMapId(r) {
         const tz = request.query?.tz;
         const progress = achievements && me.subject !== "admin-token" && tz
           ? await achievements.progress(me.subject, tz).catch(() => null) : null;
-        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { ...(progress ? { progress: { ...progress, goalDays: validGoalDays(prefs.goalDays) ? prefs.goalDays : null } } : {}), athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
+        const totals = progress && activity?.recent
+          ? await activity.recent(me.subject, "0").then(lifetimeWorkoutTotals).catch(() => lifetimeWorkoutTotals([]))
+          : lifetimeWorkoutTotals([]);
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { ...(progress ? { progress: { ...progress, ...totals, goalDays: validGoalDays(prefs.goalDays) ? prefs.goalDays : null } } : {}), athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
           ...(friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
       }
 

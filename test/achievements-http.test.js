@@ -61,6 +61,27 @@ test("Home saves the weekly goal without replacing account preferences", async (
   assert.equal((await me("other")).progress.goalDays, null);
 }));
 
+test("Home lifetime totals use only the athlete's workout songs and distinguish zero from missing", async () => boundary(async ({ call, root }) => {
+  const totals = async (token = "free") => {
+    const { body, cache } = await call("GET", token, undefined, "/v1/me?tz=UTC");
+    assert.equal(cache, "private, no-store");
+    return [body.progress.lifetimeWorkoutMinutes, body.progress.lifetimeEstimatedCalories];
+  };
+  const play = async extra => assert.equal((await call("POST", "free", { kind: "song_play", song: "beatsaver:a", ...extra })).status, 201);
+  assert.deepEqual(await totals(), [null, null]);
+  await play({ durationSec: 90 });
+  assert.deepEqual(await totals(), [1.5, null]);
+  await play({ calories: 0 });
+  assert.deepEqual(await totals(), [1.5, 0]);
+  await play({ context: "workout", durationSec: 30, calories: 12 });
+  for (const context of ["test", "replay", "preview"]) await play({ context, durationSec: 60, calories: 99 });
+  await call("POST", "free", { kind: "playlist_play", playlist: "daily", durationSec: 120, calories: 12 });
+  const at = "2020-01-01T00:00:00.000Z";
+  await createLocalActivityStore({ root }).add({ kind: "song_play", athleteId: "a", at, id: at + "#old", durationSec: 60, calories: 3 });
+  assert.deepEqual(await totals(), [3, 15]);
+  assert.deepEqual(await totals("other"), [null, null]);
+}));
+
 async function boundary(run) {
   const root = await mkdtemp(join(tmpdir(), "achievement-http-"));
   const social = createLocalSocialStore({ root });

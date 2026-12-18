@@ -189,7 +189,13 @@ Signed-in `PUT /v1/me/prefs {"goalDays":5}` saves a weekly goal and returns
 unchanged. A goal must be an integer from 1 through 7 or the whole update fails
 with 400. `GET /v1/me` returns the saved `prefs.goalDays` even without a time zone.
 `progress.goalDays` is the same goal or null if unset. `level` and `points` remain null.
-Missing or invalid zones and failed history reads omit progress, not identity.
+Missing or invalid zones and failed achievement reads omit progress, not identity.
+
+`progress.lifetimeWorkoutMinutes` sums reported song seconds and divides by 60.
+`progress.lifetimeEstimatedCalories` sums reported estimates in kcal. Each is null
+when unavailable, including an activity read failure. Hide missing tiles; a measured
+zero is not missing. Playlist summaries, captures and explicit preview, replay or
+test events do not count. Estimates stored only on a device are not account history.
 
 The existing social store retains immutable, account-scoped completion timestamps
 with atomic first-write-wins insertion. Readback derives awards deterministically;
