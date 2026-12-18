@@ -41,7 +41,11 @@ test('score counts travel outside the authored package for base and selected con
     for (const input of ['xr', 'camera']) {
       assert.equal(entry.scoreMetadata[input].forward, 1);
       assert.ok(Number.isInteger(entry.scoreMetadata[input].selected));
-      if (!profile) assert.equal(entry.scoreMetadata[input].selected, 1);
+      if (!profile) {
+        assert.equal(entry.scoreMetadata[input].selected, 1);
+        assert.equal(entry.scoreMetadata.boxing[input].forward, 1);
+        assert.ok(Number.isInteger(entry.scoreMetadata.boxing[input].selected));
+      } else assert.equal(entry.scoreMetadata.boxing, undefined);
     }
     assert.equal((await validateAuthoredPackage(entry.package)).packageHash, entry.packageHash);
   }

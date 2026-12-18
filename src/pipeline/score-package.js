@@ -6,9 +6,22 @@ const forward = { mode: 'flow', lane: 'off', knees: false };
 // Keep the original charts for the denominator: turns and knees can remove notes.
 // Scores live on the transport wrapper, never in the hashed authored package.
 export async function annotateScorePackage(bundle, input) {
-  const selection = input?.profile === 'selected-v1' ? input : forward;
   const base = input ? { packages: structuredClone(bundle.packages) } : bundle;
   await annotateMusicalVariants(bundle, input);
-  const scores = songScoreMetadata(base, bundle, selection);
+  attachScores(bundle, packageScores(base, bundle, input));
+}
+
+// A base package can be played as either Flow or Boxing without a new request.
+export function packageScores(base, bundle, input) {
+  const selected = input?.profile === 'selected-v1';
+  const scores = songScoreMetadata(base, bundle, selected ? input : forward);
+  if (!selected) {
+    const boxing = songScoreMetadata(base, bundle, { ...forward, mode: 'boxing' });
+    for (const level of Object.keys(scores)) scores[level].boxing = boxing[level];
+  }
+  return scores;
+}
+
+export function attachScores(bundle, scores) {
   for (const entry of bundle.packages) entry.scoreMetadata = scores[entry.difficulty];
 }
