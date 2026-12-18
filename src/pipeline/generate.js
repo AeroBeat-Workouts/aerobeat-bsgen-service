@@ -10,6 +10,7 @@
 // stored, because storing it would create a cache entry that can only ever fail.
 
 import { createHash } from "node:crypto";
+import { ensureSongCovers } from './song-covers.js';
 import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
@@ -94,6 +95,10 @@ export function createPipeline(deps) {
         try {
           await mkdir(runDir, { recursive: true });
           audio = await provider.audio({ provider: ref.provider, mapId: ref.mapId }, meta);
+          if (ref.provider === 'beatsaver' && meta.sourceVersionHash) {
+            if (audio.sha256 !== meta.archiveDigest) throw new ServiceError('generation_failed', 'BeatSaver archive changed before cover conversion');
+            await ensureSongCovers(blobs, ref.mapId, meta.sourceVersionHash, audio.path);
+          }
 
           // The provider hands back an archive; bsgen needs a decodable audio file.
           const { extractAudio } = await import("./extract-audio.js");

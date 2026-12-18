@@ -93,7 +93,7 @@ async function harness(options = {}) {
       return {
         path: zip,
         entry: "song.egg",
-        sha256: "c".repeat(64),
+        sha256: digest,
         async dispose() {},
       };
     },
@@ -129,15 +129,31 @@ async function harness(options = {}) {
     workDir: join(root, "work"),
     converter: { converterVersion: "1.0.0", profileHash: "p1" },
   };
+  const has = deps.blobs.has;
+  const coverChecks = [];
+  deps.blobs.has = async key => {
+    if (!key.startsWith('playlist-covers/')) return has(key);
+    coverChecks.push({ key, runs: runs.count });
+    return true; // This fake audio archive has no artwork; its cover set is already stored.
+  };
   const pipeline = createPipeline(deps);
 
-  return { pipeline, runs, root, deps };
+  return { pipeline, runs, root, deps, coverChecks };
 }
 
 /** @type {import("../src/seams/provider.js").SongRef} */
 const REF = { provider: "beatsaver", mapId: "5aa2" };
 
 suite("pipeline");
+
+test('queued pre-bake checks versioned cover siblings before compute', async () => {
+  const { pipeline, coverChecks } = await harness();
+  await pipeline.submit(REF, RECIPE, { priority: 0 });
+  assert.equal((await pipeline.processNext()).ok, true);
+  assert.deepEqual(coverChecks, ['256.png', '256.ktx2', '512.ktx2'].map(ext => ({
+    key: `playlist-covers/5aa2-${SOURCE_VERSION}.${ext}`, runs: 0,
+  })));
+});
 
 test("a cold request generates, gates, stores, and then hits cache", async () => {
   const { pipeline, runs } = await harness();
@@ -380,21 +396,9 @@ test("an invalid recipe is rejected before any compute runs", async () => {
   assert.equal(runs.count, 0, "bad input must not reach the GPU");
 });
 test("a converter change re-runs conversion only, never generation", async () => {
-  const root = await mkdtemp(join(tmpdir(), "aerobeat-reconvert-"));
-  const runs = { count: 0 };
-  /** @param {string} converterVersion */
-  const make = async (converterVersion) => {
-    const h = await harness({ computeRuns: runs });
-    return h;
-  };
-  void make; void root;
-  // Two pipelines sharing stores, differing only in converter fingerprint.
-  const { createLocalBlobStore } = await import("../src/local/blob-store.js");
-  const { createLocalCatalogStore } = await import("../src/local/catalog-store.js");
-  const { createLocalQueueStore } = await import("../src/local/queue-store.js");
-  const shared = { blobs: createLocalBlobStore({ root: join(root, "b") }), catalog: createLocalCatalogStore({ root: join(root, "c") }), queue: createLocalQueueStore({ root: join(root, "q") }) };
-  const base = await harness({ computeRuns: runs });
-  const deps = (/** @type {string} */ v) => ({ ...base.deps, ...shared, converter: { converterVersion: v, profileHash: "p1" } });
+  // Both pipelines share the harness stores, including the existing cover set.
+  const { deps: shared, runs } = await harness();
+  const deps = (/** @type {string} */ v) => ({ ...shared, converter: { converterVersion: v, profileHash: "p1" } });
   const v1 = createPipeline(deps("1.0.0"));
   await v1.generate(REF, RECIPE);
   assert.equal(runs.count, 1);
