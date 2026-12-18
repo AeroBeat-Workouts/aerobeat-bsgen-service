@@ -44,7 +44,10 @@ function fixture() {
       if (mapId !== map.mapId) return [];
       return [{ ...map, provider, packageBlobKey: 'converted/base.json.gz', difficulties: ['Easy'] }];
     } },
-    blobs: { async get() { return null; }, async has(key) { assert.equal(key, 'converted/base.json.gz'); state.heads++; return state.exists; } }
+    blobs: { async get() { return null; }, async has(key) {
+      if (key.startsWith('playlist-covers/')) return state.covers === true;
+      assert.equal(key, 'converted/base.json.gz'); state.heads++; return state.exists;
+    } }
   });
   const api = createApi({ pipeline });
   return { state, post: maps => api.handle({ method: 'POST', path: '/v1/charts/readiness', body: { maps } }) };
@@ -64,6 +67,17 @@ test('Guest Search checks stored versions only, in order, with duplicate and war
   assert.equal(state.heads, 1);
   state.denied = true;
   assert.equal((await post([map])).body.maps[0].ready, false);
+});
+
+test('Search only links stored siblings of a ready version and honors takedowns on warm hits', async () => {
+  const { state, post } = fixture();
+  state.covers = true;
+  const [hit, miss] = (await post([map, { ...map, sourceVersionHash: '0'.repeat(40) }])).body.maps;
+  const base = `https://api.aerobeat-workouts.com/v1/song-covers/beatsaver/${map.mapId}-${map.sourceVersionHash}`;
+  assert.deepEqual(hit.coverVariants, { png: `${base}.256.png`, ktx256: `${base}.256.ktx2`, ktx512: `${base}.512.ktx2` });
+  assert.equal(miss.coverVariants, undefined);
+  state.denied = true;
+  assert.equal((await post([map])).body.maps[0].coverVariants, undefined);
 });
 
 test('Catalog record without an object is not ready', async () => {

@@ -1,5 +1,9 @@
 # aerobeat-bsgen-service
 
+## Menu covers (source, pending deployment)
+
+Released playlist songs and version-matched `POST /v1/charts/readiness` maps can include `coverVariants` with HTTPS links `png` (256), `ktx256` and `ktx512`. A playlist uses its first song’s variants. Keep `cover` and `coverLarge` as existing fallbacks. Use the PNG if KTX2 decoding fails. The cover route checks released playlist membership or exact chart availability and honors takedowns. No image conversion runs on menu reads.
+
 ## Global playlist scores (API installed December 17 for Latest)
 
 `GET /v1/leaderboards/{playlistId}?mode=flow&difficulty=auto&provider=aerobeat` returns up to ten `{rank,handle,points}` entries in `rows`. Ties share rank. Use `flow`, `boxing` or `mixed`; `auto` or `1`–`5`; `aerobeat` or `beatsaver` for chart source. For a varying selection, send one comma-separated value per song in order.

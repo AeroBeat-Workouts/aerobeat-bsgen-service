@@ -385,6 +385,12 @@ export function createPipeline(deps) {
     storedOriginalPackage: originals.package,
     /** @param {string} file */
     playlistCover: file => blobs.get(`playlist-covers/${file}`),
+    /** @param {string} stem */
+    async hasSongCovers(stem) {
+      const present = await Promise.all(['256.png', '256.ktx2', '512.ktx2'].map(suffix =>
+        blobs.has(`playlist-covers/${stem}.${suffix}`)));
+      return present.every(Boolean);
+    },
     /** @param {string} mapId @param {string} sourceVersionHash */
     async storedBeatSaverChart(mapId, sourceVersionHash) {
       if (takedowns && await takedowns.get('beatsaver', mapId)) return { ready: false, beatsaverDifficulties: [] };

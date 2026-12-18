@@ -109,6 +109,7 @@ function publicPlaylist(p) {
   if (p.status === "removed") return { id: p.id, title: p.title, date: p.date, songs: [], removed: { reason: "copyright", at: p.removed?.at }, replacement: p.replacement ?? null };
   return { id: p.id, title: p.title, ...(typeof p.description === 'string' && p.description.trim() ? { description: p.description } : {}),
     ...(p.cover ? { cover: p.cover } : {}), ...(p.coverLarge ? { coverLarge: p.coverLarge } : {}),
+    ...(p.songs[0]?.coverVariants ? { coverVariants: p.songs[0].coverVariants } : {}),
     theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
@@ -198,7 +199,12 @@ function normalizeMapId(r) {
         for (let i = 0; i < maps.length; i += 8) {
           await Promise.all(maps.slice(i, i + 8).map(async m => {
             const key = `${m.mapId}:${m.sourceVersionHash}`;
-            if (!pending.has(key)) pending.set(key, pipeline.storedBeatSaverChart(m.mapId, m.sourceVersionHash));
+            if (!pending.has(key)) pending.set(key, pipeline.storedBeatSaverChart(m.mapId, m.sourceVersionHash).then(async chart => {
+              const stem = `${m.mapId}-${m.sourceVersionHash}`;
+              if ((!chart.ready && !chart.beatsaverDifficulties.length) || !await pipeline.hasSongCovers(stem).catch(() => false)) return chart;
+              const base = `https://api.aerobeat-workouts.com/v1/song-covers/beatsaver/${stem}`;
+              return { ...chart, coverVariants: { png: `${base}.256.png`, ktx256: `${base}.256.ktx2`, ktx512: `${base}.512.ktx2` } };
+            }));
             Object.assign(m, await pending.get(key));
           }));
         }
@@ -1055,6 +1061,29 @@ function normalizeMapId(r) {
           catch (e) { throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
         }
         throw new ServiceError("invalid_request", `no inbox route for ${request.method} ${request.path}`);
+      }
+
+      // Playlist artwork is pinned to a released song. Search uses its own exact chart version.
+      if (request.method === 'GET' && parts[0] === 'v1' && parts[1] === 'song-covers') {
+        const file = parts[3];
+        const match = parts.length === 4 && /^([a-f0-9]{1,16})-([a-f0-9]{40})\.(256\.png|256\.ktx2|512\.ktx2)$/.exec(file);
+        const missing = () => new ServiceError('provider_not_found', 'no such song cover');
+        if (!match) throw missing();
+        const [, mapId, hash, suffix] = match;
+        if (parts[2] === 'beatsaver') {
+          const chart = await pipeline.storedBeatSaverChart(mapId, hash);
+          if (!chart.ready && !chart.beatsaverDifficulties.length) throw missing();
+        } else {
+          const p = (await playlists?.archive())?.find(row => row.id === parts[2] && row.status === 'scheduled');
+          const field = suffix === '256.png' ? 'png' : suffix === '256.ktx2' ? 'ktx256' : 'ktx512';
+          const song = p?.songs.find(s => s.provider === 'beatsaver' && s.mapId === mapId &&
+            s.coverVariants?.[field] === `https://api.aerobeat-workouts.com/v1/song-covers/${p.id}/${file}`);
+          if (!song || await pipeline.isTakenDown(song)) throw missing();
+        }
+        const body = await pipeline.playlistCover(file);
+        if (!body) throw missing();
+        return { status: 200, body, headers: { 'content-type': file.endsWith('.png') ? 'image/png' : 'image/ktx2',
+          'cache-control': 'public, max-age=300' } };
       }
 
       // Only the linked artwork of a released playlist is public. The bucket remains private.
