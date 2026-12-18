@@ -12,7 +12,8 @@ from PIL import Image, ImageCms, ImageOps
 def artwork(archive):
     with zipfile.ZipFile(archive) as z:
         names = {n.lower(): n for n in z.namelist()}
-        info = next(n for n in names if PurePosixPath(n).name == 'info.dat')
+        # Autosaves may precede the actual map metadata in archive order.
+        info = min((n for n in names if PurePosixPath(n).name == 'info.dat'), key=lambda n: n.count('/'))
         if z.getinfo(names[info]).file_size > 2_000_000:
             raise ValueError('Oversized map metadata')
         meta = json.loads(z.read(names[info]).decode('utf-8-sig'))
