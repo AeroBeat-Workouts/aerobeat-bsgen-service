@@ -14,14 +14,14 @@ const run = (completionId, points) => ({ kind: 'playlist_play', playlist: 'daily
   durationSec: 200, completed: true, partial: false, score: { points }, leaderboard: { ...query,
     songs: [{ id: 'abc', difficulty: 2, points }, { id: 'def', difficulty: 3, points: 0 }] } });
 
-async function fixture(check) {
+async function fixture(check, uploadAccess) {
   const root = await mkdtemp(join(tmpdir(), 'global-'));
   try {
     const social = createLocalSocialStore({ root });
     const accounts = new Map(), events = [];
     const playlists = { today: async () => '2026-12-17', get: async id => ({ status: 'scheduled',
       date: id === 'daily' ? '2026-12-17' : '2026-12-18', songs: [{ mapId: 'abc', seconds: 100 }, { id: 'def', seconds: 100 }] }) };
-    const leaderboard = createLeaderboard({ social, athletes: { get: async id => accounts.get(id) }, playlists });
+    const leaderboard = createLeaderboard({ social, athletes: { get: async id => accounts.get(id) }, playlists, uploadAccess });
     const { handle } = createApi({ leaderboard, resolveIdentity: async id => id ? { subject: id, tier: 'paid' } : null,
       activity: { add: async e => events.push(e) } });
     const call = (method, path, id, body, q) => handle({ method, path: '/v1/' + path, body, query: q,
@@ -103,6 +103,51 @@ test('top ten share competition ranks on one exact ordered board', () => fixture
 if (!process.env.NODE_TEST_CONTEXT) suite('Song leaderboards');
 const song = (completionId, points, patch) => ({ kind: 'song_play', song: 'beatsaver:570', completed: true,
   partial: false, completionId, score: { points }, leaderboard: { id: '570' }, ...patch });
+
+test('upload boards deny unknown IDs and audio hashes without a resolver', () => fixture(async ({ getSong, post, social }) => {
+  for (const id of ['upload-a', 'a'.repeat(64)]) {
+    await post('a', song(id, 100, { song: `upload:${id}`, leaderboard: { id } }));
+    assert.equal((await getSong('global', null, id)).status, 404);
+    assert.ok(!await social.get(`song#${id}`, 'best#a'));
+  }
+}));
+
+test('upload access follows live visibility while private finishes stay Personal across changes', async () => {
+  const uploads = new Map([['upload-a', 'private'], ['upload-b', 'unlisted']]);
+  const resolve = async (id, viewer) => uploads.get(id) === 'public' ? 'public'
+    : uploads.has(id) && viewer === 'a' ? 'personal' : null;
+  await fixture(async ({ getSong, post, rows, add, opt, social }) => {
+    for (const athlete of ['a', 'b']) {
+      await add(athlete);
+      await social.putProfile(athlete, { ...await social.getProfile(athlete), enabled: true, share: { bests: true } });
+      await opt(athlete, true);
+    }
+    await social.put('ath#a', 'friend#b', {});
+    await social.put('ath#b', 'friend#a', {});
+    const finish = (who, id, points) => post(who, song(`${id}-${points}`, points,
+      { song: `upload:${id}`, leaderboard: { id }, visibility: 'public' }));
+    for (const [id, points] of [['upload-a', 100], ['upload-b', 80]]) {
+      await finish('a', id, points);
+      await finish('b', id, 999);
+      assert.equal((await rows('personal', 'a', id))[0].points, points);
+      assert.equal((await getSong('personal', 'b', id)).status, 404);
+      assert.equal((await getSong('friends', 'a', id)).status, 404);
+      assert.equal((await getSong('global', null, id)).status, 404);
+    }
+    uploads.set('upload-a', 'public');
+    assert.deepEqual(await rows('personal', 'b', 'upload-a'), []);
+    assert.deepEqual(await rows('friends', 'b', 'upload-a'), []);
+    assert.deepEqual(await rows('global', null, 'upload-a'), []);
+    await finish('a', 'upload-a', 50);
+    assert.deepEqual((await rows('personal', 'a', 'upload-a')).map(r => r.points), [100, 50]);
+    assert.equal((await rows('friends', 'b', 'upload-a'))[0].points, 50);
+    assert.equal((await rows('global', null, 'upload-a'))[0].points, 50);
+    uploads.set('upload-a', 'private');
+    assert.equal((await getSong('global', null, 'upload-a')).status, 404);
+    assert.equal((await getSong('friends', 'b', 'upload-a')).status, 404);
+    assert.deepEqual((await rows('personal', 'a', 'upload-a')).map(r => r.points), [100, 50]);
+  }, resolve);
+});
 
 test('Personal persists best and latest across chart edits, playlist changes, quits and duplicate finishes', () => fixture(async ({ events, post, rows }) => {
   await post('a', song('first', 100, { playlist: 'daily', chartHash: 'old', achievedAt: 'fake' }));
