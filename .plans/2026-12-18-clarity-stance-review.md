@@ -8,6 +8,8 @@ Backend2 · Assembly d9kbq #1606 and 4t2d9 #1596 · December 18 · active
 2. Record all four private 1.2.8 selections in the local 25c0a28f game with its playing HUD. Use the assigned Chip window after C19, exclusive capture lock, and IWER emulation, not a headset. Review the visible switches and deliver the WebMs and timing table to Cookie. No account or served requests. This checks presentation, not paid menu access.
 3. Report the result, proposed correction and catalog scope to bb75. Keep old serving bytes and all holds. Only a subsequent explicit release decision can authorize activation.
 
+3:44 PM ET: Mixed 360 and 90 captured both switches each. Maximum WebM gaps 0.858 and 0.869 seconds. Boxing 90 captured all five stills but froze for 10.272 seconds from 77.411 seconds, so do not deliver it. Asked bb75 for another window. First Boxing 360 missed two samples. After 9924 handed back the lock at 3:31 PM ET, Mixed 90 finished and Boxing 360 restarted. Check packet gaps, visible HUD and removed windows before delivery.
+
 3:02 PM ET: 5ba9 released the lock. Verified bb75’s claim and started Mixed 360, Boxing 90, Boxing 360 and Mixed 90 in order under the exclusive lock. Notify 9924 and 5ba9 on release. Validate actual frame gaps before delivery.
 
 ## Capture handoff at 2:09 PM ET
