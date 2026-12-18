@@ -197,6 +197,22 @@ export function createLocalSocialStore({ root }) {
     async release(k) { const d = await f.load(); delete d.keys?.[k]; await f.save(d); },
     /** @param {string} k */
     async owner(k) { return (await f.load()).keys?.[k] ?? null; },
+    async recordSong(board, athleteId, completionId, points, achievedAt, epoch) {
+      const x = await f.load();
+      const items = x.items ??= {};
+      const finishes = items[`song-finish#${athleteId}`] ??= {};
+      const finish = `run#${completionId}`;
+      if (finishes[finish]) return false;
+      finishes[finish] = {};
+      const scores = items[board] ??= {};
+      const best = `best#${athleteId}`, latest = `latest#${athleteId}`, global = `global#${athleteId}`;
+      const row = sk => ({ d: { athleteId, points, achievedAt, epoch, sk } });
+      if (!scores[best] || points > scores[best].d.points) scores[best] = row(best);
+      if (!scores[latest] || achievedAt >= scores[latest].d.achievedAt) scores[latest] = row(latest);
+      if (epoch && (scores[global]?.d.epoch !== epoch || points > scores[global].d.points)) scores[global] = row(global);
+      await f.save(x);
+      return true;
+    },
     async recordGlobal(board, athleteId, completionId, points, epoch) {
       const x = await f.load();
       const items = x.items ??= {};
@@ -230,7 +246,7 @@ export function createLocalSocialStore({ root }) {
   // HTTP decisions have the same conditional-claim behavior as the Dynamo store,
   // without losing items or racing the temporary-file rename.
   let tail = Promise.resolve();
-  for (const name of ["putProfile", "deleteProfile", "saveHandle", "claim", "release", "put", "putIfAbsent", "recordGlobal", "del", "bump"]) {
+  for (const name of ["putProfile", "deleteProfile", "saveHandle", "claim", "release", "put", "putIfAbsent", "recordSong", "recordGlobal", "del", "bump"]) {
     const operation = store[name];
     store[name] = (...args) => {
       const result = tail.then(() => operation(...args));
