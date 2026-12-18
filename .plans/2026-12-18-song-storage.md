@@ -7,4 +7,6 @@ Assembly xyquq.1 under xyquq #1933. Active December 18. Backend2 session-e5a4238
 3. Inventory eligible catalog selections and test CPU-only metadata extraction locally first. Backfill private metadata add-only with checksum readback and rollback list of new objects only. Keep existing packages untouched. Report missing coverage.
 4. Document interfaces in READMEs. Review actual integrated candidate with fresh QA. Tell bb75 before serialized API install. Verify health before and after with exact guarded rollback to previous ZIP. Hand off signed Latest checks to 467. No client work here.
 
+At 11:02 AM ET coder 3b5d9b1e-ae40-4edd-82c7-30b02b7a45f2 was verified running on review/xyquq-song-storage. Assignment: implement and test idempotent DynamoDB recordSong with best, latest and epoch-specific global scores. Parent owns the pipeline and integrated QA.
+
 Functional tracker keys song-storage, song-conversion, song-backfill, song-api. Screenshots N/A for backend checks. References: xyquq #1933, feia6, generated chart service API December 12 decisions. Create is our own server, not a BeatSaver upload.
