@@ -2,6 +2,10 @@
 
 Backend2 · aerobeat-web-ui-agyb.1 under #420 · deployment authorized · Maximum safe integer
 
+## Dec 17, 6:50 PM ET — signed Latest passed
+
+ca2d reported Game 432421fa: first save 200, case conflict 409 stayed on Handle, distinct second save 200. Both accounts signed out globally. A third free account was flagged, checked and signed out for the requested client retest. Only variable aliases went to ca2d and 467. Await post-fix sign-out.
+
 ## Dec 17, 6:35 PM ET — backend live; signed Latest check next
 
 API 88e74939-4391-4153-bd9d-451ef22cb954 passed preflight and both postflight health rounds. Anonymous PUT returned 401. The atomic migration verified all 15 active identities and 18 numbered keys. Twelve sole owners and three shared or retired bases were confirmed before and after activation. No rollback needed. Notified bb75, 467 and ca2d.

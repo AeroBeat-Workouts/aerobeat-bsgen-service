@@ -112,7 +112,7 @@ function publicPlaylist(p) {
     theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, options = {} }) {
+export function createApi({ leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -268,6 +268,16 @@ function normalizeMapId(r) {
           return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted: false, jobId: submitted.jobId, chartKey: submitted.chartKey } };
         }
         if (ref.provider !== "upload") throw new ServiceError("invalid_request", "unsupported public song reference");
+      }
+
+      if (leaderboard && parts.length === 3 && parts[1] === "leaderboards" && request.method === "GET") {
+        return { status: 200, headers: { "cache-control": "no-store" }, body: await leaderboard.top(parts[2], request.query) };
+      }
+      if (leaderboard && parts.length === 3 && parts[1] === "me" && parts[2] === "leaderboard" && ["GET", "PUT"].includes(request.method)) {
+        const me = await checkedIdentity(token);
+        if (!me?.subject || me.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        return { status: 200, headers: { "cache-control": "private, no-store" },
+          body: await leaderboard.preference(me.subject, request.method === "PUT" ? request.body ?? null : undefined) };
       }
 
       // GET /v1/me  — the signed-in athlete (id, email, tier)
@@ -698,6 +708,8 @@ function normalizeMapId(r) {
           rating = ratingView(out.record);
         }
         await activity.add(e);
+        // Global is optional; malformed runs or storage failures cannot undo private activity.
+        if (leaderboard && request.body?.leaderboard) await leaderboard.record(e, request.body).catch(() => {});
         const achievementUpdate = achievements && principal.subject !== "admin-token" ? await achievements.onActivity(principal.subject, e) : null;
         // Friends: fold the play into the athlete's summary (a failure here never loses the play).
         if (friendActivity) await friendActivity.onActivity(e).catch(() => {});

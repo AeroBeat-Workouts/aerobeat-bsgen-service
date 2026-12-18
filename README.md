@@ -1,5 +1,13 @@
 # aerobeat-bsgen-service
 
+## Global playlist scores (Latest candidate)
+
+`GET /v1/leaderboards/{playlistId}?mode=flow&difficulty=auto&provider=aerobeat` returns up to ten `{rank,handle,points}` entries in `rows`. Ties share rank. Use `flow`, `boxing` or `mixed`; `auto` or `1`–`5`; `aerobeat` or `beatsaver` for chart source. For a varying selection, send one comma-separated value per song in order.
+
+Signed `GET /v1/me/leaderboard` returns `{enabled,eligible}`. `PUT` with `{"enabled":true}` requires an eligible adult with a handle. Sharing is off by default, independent of Friends. Turning it off hides scores. Turning it back on starts fresh.
+
+For a complete `playlist_play` on `POST /v1/activity`, include `completed:true`, `partial:false`, a stable `completionId`, `durationSec`, `score.points` and `leaderboard:{mode,difficulty,provider,songs}`. Each ordered song needs its map `id`, integer `points` and, for Auto, resolved integer `difficulty` (1–5). Scores must add up. Private activity success does not imply leaderboard qualification.
+
 ## Custom handles (API installed December 17)
 
 After the age step, signed-in athletes can `PUT /v1/friends/me` with `{"handle":"Sky_7"}`. The response is the updated profile, including a numbered public handle such as `Sky_7#1234`. The base name is unique regardless of case. Save directly: a separate availability check cannot guarantee ownership.
