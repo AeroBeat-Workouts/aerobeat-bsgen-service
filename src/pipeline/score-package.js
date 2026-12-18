@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import { annotateMusicalVariants } from './musical-variants.js';
 import { songScoreMetadata } from './song-score.js';
 
@@ -20,6 +21,18 @@ export function packageScores(base, bundle, input) {
     for (const level of Object.keys(scores)) scores[level].boxing = boxing[level];
   }
   return scores;
+}
+
+export const scoreKey = sha => `song-scores/v1/${sha}.json.gz`;
+
+// Older chart bundles stay immutable. A missing backfill must not stop playback.
+export async function cachedScores(blobs, sha) {
+  try {
+    const bytes = await blobs.get(scoreKey(sha));
+    return bytes ? JSON.parse(gunzipSync(bytes)) : null;
+  } catch {
+    return null;
+  }
 }
 
 export function attachScores(bundle, scores) {

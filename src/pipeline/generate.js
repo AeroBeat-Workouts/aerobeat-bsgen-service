@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
-import { annotateScorePackage } from "./score-package.js";
+import { annotateScorePackage, attachScores, cachedScores } from "./score-package.js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { storedOriginals } from './stored-original.js';
 import { ensureSongCovers } from './song-covers.js';
@@ -644,7 +644,13 @@ export function createPipeline(deps) {
       await assertNotTakenDown(record);
       const bytes = await blobs.get(record.packageBlobKey);
       if (!bytes) return null;
-      return record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;
+      const plain = record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;
+      if (!record.packageSha256 || createHash('sha256').update(bytes).digest('hex') !== record.packageSha256) return plain;
+      const scores = await cachedScores(blobs, record.packageSha256);
+      if (!scores) return plain;
+      const bundle = JSON.parse(Buffer.from(plain).toString());
+      attachScores(bundle, scores);
+      return Buffer.from(JSON.stringify(bundle));
     },
   };
 }

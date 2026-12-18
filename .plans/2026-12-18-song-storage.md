@@ -15,4 +15,6 @@ At 11:10 AM ET, integrated a647 count export 22b68bd on the isolated branch. Add
 
 At 11:14 AM ET, added separate unmodified Boxing counts on base wrappers. Verified 25 difficulty wrappers on the exact private Clarity base and four selected bundles after checking their stored SHA-256 and base binding. First level: 300 forward targets, 204 Boxing and 225 Mixed. Selected conversion tests 12/12. a647 is adding Auto timing arrays and hand-specific knee support. Recheck compressed response sizes before backfill; the uncompressed base alone is 7,469,532 bytes.
 
+11:28 AM ET: Cached package and stored mapper readers now join compressed score files by verified package digest. Two focused tests passed, including absent and corrupt files. Real Clarity pipeline reads returned unmodified bytes without metadata and matched all 25 difficulty scores with it. Removing the new fields restored identical chart data. Local only. Next: verify Create intake and prepare the offline backfill.
+
 Functional tracker keys song-storage, song-conversion, song-backfill, song-api. Screenshots N/A for backend checks. References: xyquq #1933, feia6, generated chart service API December 12 decisions. Create is our own server, not a BeatSaver upload.
