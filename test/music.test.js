@@ -176,6 +176,43 @@ test("share with a free friend: they see it, get the package and the owner's aud
   assert.equal(/** @type {any} */ ((await h.call("GET", "/v1/music", "free")).body).sharedWithMe.length, 0, "no longer friends: the share is gone");
 });
 
+test("signed discovery, link playback and revocation use current owner visibility", async () => {
+  const h = await harness(), bytes = await tone(h.root, 650);
+  await h.upload("paid", bytes);
+  assert.equal((await h.pipeline.processNext({ leaseMs: 60000 }))?.ok, true);
+  const path = "/v1/music/playlists", song = { provider: "upload", mapId: sha(bytes) };
+  const p = /** @type {any} */ ((await h.call("POST", path, "paid", { title: "Test", songs: [song] })).body);
+  const link = `/v1/music/shared/paid/${p.id}`, edit = `${path}/${p.id}`;
+  const browse = async () => /** @type {any} */ ((await h.call("GET", "/v1/music/public", "free")).body).playlists;
+  const play = async (/** @type {string} */ athlete, /** @type {boolean} */ allowed) => {
+    const map = `/v1/maps/upload/${song.mapId}`;
+    assert.equal((await h.call("GET", `${map}/audio`, athlete)).status, allowed ? 302 : 403);
+    assert.equal((await h.call("GET", `${map}/package`, athlete, undefined, RECIPE)).status, allowed ? 200 : 403);
+  };
+  assert.equal(p.visibility, "private");
+  assert.equal((await h.call("GET", "/v1/music/public", null)).status, 401);
+  assert.equal((await h.call("GET", link, "free")).status, 404);
+  assert.equal((await h.call("PUT", edit, "paid", { visibility: "other" })).status, 400);
+  assert.equal((await h.call("PUT", edit, "paid2", { visibility: "public" })).status, 404);
+  assert.equal((await h.call("PUT", edit, "paid", { visibility: "unlisted" })).status, 200);
+  assert.deepEqual(await browse(), []);
+  await play("free", false);
+  const opened = /** @type {any} */ ((await h.call("GET", link, "free")).body);
+  assert.equal(opened.visibility, "unlisted");
+  assert.equal(opened.shares, undefined);
+  await play("free", true);
+  await play("stranger", false);
+  await h.call("PUT", edit, "paid", { visibility: "private" });
+  await play("free", false);
+  await h.call("PUT", edit, "paid", { visibility: "public" });
+  assert.deepEqual((await browse()).map((/** @type {any} */ row) => row.id), [p.id]);
+  assert.equal((await h.call("GET", link, "stranger")).status, 200);
+  await play("stranger", true);
+  await h.call("DELETE", edit, "paid");
+  assert.deepEqual(await browse(), []);
+  await play("stranger", false);
+});
+
 test("YouTube link: relay fetch, then stored and generated like an upload", async () => {
   const h = await harness();
   const r = await h.call("POST", "/v1/music/youtube", "paid", { url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", title: "Clip", attest: true });

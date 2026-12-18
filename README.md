@@ -1,5 +1,11 @@
 # aerobeat-bsgen-service
 
+## Create playlist visibility (local candidate)
+
+Signed `POST /v1/music/playlists` defaults to `visibility: "private"`. `PUT /v1/music/playlists/:id` preserves omitted visibility. Premium owners can use `unlisted` for link access or `public` for signed discovery. Private playlists retain explicit friend shares. `GET /v1/music/public` returns `{playlists}` without the friend lists. Discovery alone does not authorize playback.
+
+Open `GET /v1/music/shared/:owner/:id` with the listening athlete’s credentials before playing a linked playlist. Reopen after edits or an hour. New audio and chart requests check current membership and visibility. Already issued audio URLs remain valid until expiry unless the object is removed.
+
 ## Menu covers (API installed December 18; worker deployment pending)
 
 Released playlist songs and version-matched `POST /v1/charts/readiness` maps can include `coverVariants` with HTTPS links `png` (256), `ktx256` and `ktx512`. A playlist uses its first song’s variants. Keep `cover` and `coverLarge` as existing fallbacks. Use the PNG if KTX2 decoding fails. The cover route checks released playlist membership or exact chart availability and honors takedowns. No image conversion runs on menu reads.

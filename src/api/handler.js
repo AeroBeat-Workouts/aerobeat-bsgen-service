@@ -1042,6 +1042,7 @@ function normalizeMapId(r) {
             return { status: 200, body: await music.acceptRights(a) };
           }
           if (m === "GET" && !parts[2]) return { status: 200, body: await music.view(a, tier, priority) };
+          if (m === "GET" && parts[2] === "public" && !parts[3]) return { status: 200, headers: { "cache-control": "private, no-store" }, body: await music.discover() };
           if (parts[2] === "uploads" && m === "POST" && !parts[3]) return { status: 201, body: await music.startUpload(a, tier, b, dmca) };
           if (parts[2] === "uploads" && m === "POST" && parts[4] === "complete") return { status: 200, body: await music.completeUpload(a, id, priority) };
           if (parts[2] === "youtube" && m === "POST") {
@@ -1052,7 +1053,7 @@ function normalizeMapId(r) {
             if (usage) await usage.charge(a, { cold: 0, youtube: 1 });
             return { status: out.state === "fetching" ? 202 : 201, body: out };
           }
-          if (parts[2] === "shared" && m === "GET" && parts[3] && parts[4]) return { status: 200, body: await music.shared(a, id, decodeURIComponent(parts[4])) };
+          if (parts[2] === "shared" && m === "GET" && parts[3] && parts[4]) return { status: 200, headers: { "cache-control": "private, no-store" }, body: await music.shared(a, id, decodeURIComponent(parts[4])) };
           if (parts[2] === "playlists") {
             if (m === "POST" && !parts[3]) return { status: 201, body: await music.createPlaylist(a, tier, b) };
             if (m === "PUT" && parts[3] && !parts[4]) return { status: 200, body: await music.updatePlaylist(a, tier, id, b) };
