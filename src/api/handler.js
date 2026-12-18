@@ -294,6 +294,15 @@ function normalizeMapId(r) {
         if (ref.provider !== "upload") throw new ServiceError("invalid_request", "unsupported public song reference");
       }
 
+      if (leaderboard && parts.length === 4 && parts.slice(0, 3).join("/") === "v1/leaderboards/songs" && request.method === "GET") {
+        const audience = request.query?.audience;
+        if (!["global", "personal", "friends"].includes(audience)) throw new ServiceError("invalid_request", "invalid song audience");
+        const me = audience === "global" ? null : await checkedIdentity(token);
+        if (audience !== "global" && (!me?.subject || me.subject === "admin-token")) throw new ServiceError("unauthenticated", "not signed in");
+        let id;
+        try { id = decodeURIComponent(parts[3]); } catch { throw new ServiceError("invalid_request", "invalid song ID"); }
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await leaderboard.song(id, audience, me?.subject) };
+      }
       if (leaderboard && parts.length === 3 && parts[1] === "leaderboards" && request.method === "GET") {
         return { status: 200, headers: { "cache-control": "no-store" }, body: await leaderboard.top(parts[2], request.query) };
       }
@@ -735,7 +744,7 @@ function normalizeMapId(r) {
           rating = ratingView(out.record);
         }
         await activity.add(e);
-        // Global is optional; malformed runs or storage failures cannot undo private activity.
+        // Leaderboards are optional; malformed runs or storage failures cannot undo private activity.
         if (leaderboard && request.body?.leaderboard) await leaderboard.record(e, request.body).catch(() => {});
         const achievementUpdate = achievements && principal.subject !== "admin-token" ? await achievements.onActivity(principal.subject, e) : null;
         // Friends: fold the play into the athlete's summary (a failure here never loses the play).

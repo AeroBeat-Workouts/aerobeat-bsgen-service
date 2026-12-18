@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { suite, test } from '../scripts/run-tests.js';
+// Importing the project runner starts every service test. Keep node --test focused.
+const { suite, test } = process.env.NODE_TEST_CONTEXT ? await import('node:test') : await import('../scripts/run-tests.js');
 import { createApi } from '../src/api/handler.js';
 import { createLeaderboard } from '../src/domain/leaderboard.js';
 import { createLocalSocialStore } from '../src/local/settings-picks.js';
 
-suite('Global playlist leaderboard');
+if (!process.env.NODE_TEST_CONTEXT) suite('Global playlist leaderboard');
 const query = { mode: 'flow', difficulty: 'auto', provider: 'aerobeat,beatsaver' };
 const run = (completionId, points) => ({ kind: 'playlist_play', playlist: 'daily', completionId,
   durationSec: 200, completed: true, partial: false, score: { points }, leaderboard: { ...query,
@@ -32,7 +33,14 @@ async function fixture(check) {
       accounts.set(id, {});
       await social.putProfile(id, { enabled: false, ageBand, handle: `Sky_${id}`, number: '1234' });
     };
-    await check({ social, accounts, events, call, opt, post, top, add });
+    const getSong = (audience, id, song = '570') => call('GET', `leaderboards/songs/${song}`, id, null, { audience });
+    const rows = async (...args) => {
+      const result = await getSong(...args);
+      assert.equal(result.status, 200);
+      assert.equal(result.headers['cache-control'], 'private, no-store');
+      return result.body.rows;
+    };
+    await check({ social, accounts, events, call, opt, post, top, add, getSong, rows });
   } finally { await rm(root, { recursive: true, force: true }); }
 }
 
@@ -90,4 +98,95 @@ test('top ten share competition ranks on one exact ordered board', () => fixture
   assert.deepEqual((await top()).map(r => r.rank), [1, 1, 3, 4, 5, 6, 7, 8, 9, 10]);
   for (const q of [{ mode: 'boxing' }, { difficulty: '2,3' }, { provider: 'beatsaver,aerobeat' }])
     assert.deepEqual(await top({ ...query, ...q }), []);
+}));
+
+if (!process.env.NODE_TEST_CONTEXT) suite('Song leaderboards');
+const song = (completionId, points, patch) => ({ kind: 'song_play', song: 'beatsaver:570', completed: true,
+  partial: false, completionId, score: { points }, leaderboard: { id: '570' }, ...patch });
+
+test('Personal persists best and latest across chart edits, playlist changes, quits and duplicate finishes', () => fixture(async ({ events, post, rows }) => {
+  await post('a', song('first', 100, { playlist: 'daily', chartHash: 'old', achievedAt: 'fake' }));
+  await post('a', song('next', 60, { playlist: 'other', chartHash: 'edited', mode: 'boxing' }));
+  await post('a', { ...run('quit', 60), completed: false, partial: true });
+  await post('a', song('next', 999));
+  assert.deepEqual(await rows('personal', 'a'), [
+    { rank: 1, handle: 'Best', points: 100, achievedAt: events[0].at },
+    { rank: 2, handle: 'Latest', points: 60, achievedAt: events[1].at },
+  ]);
+  assert.equal(new Date(events[0].at).toISOString(), events[0].at);
+  assert.deepEqual(await rows('personal', 'b'), []);
+  assert.deepEqual(await rows('personal', 'a', '571'), []);
+  assert.deepEqual(await rows('global'), []);
+}));
+
+test('only authenticated completed scored songs qualify; private reads require an athlete', () => fixture(async ({ call, getSong, post, rows }) => {
+  for (const audience of ['friends', 'personal']) {
+    for (const id of [null, 'admin-token']) assert.equal((await getSong(audience, id)).status, 401);
+  }
+  assert.equal((await getSong('bad')).status, 400);
+  assert.equal((await call('POST', 'activity', null, song('guest', 90))).status, 401);
+  for (const [i, patch] of [{ partial: true }, { partial: undefined }, { completed: false }, { completionId: undefined },
+    { context: 'replay' }, { context: 'preview' }, { context: 'test' }, { score: { points: 0.5 } },
+    { score: { points: -1 } }, { song: 'beatsaver:571' }].entries()) await post('a', song(`bad${i}`, 90, patch));
+  assert.deepEqual(await rows('personal', 'a'), []);
+}));
+
+test('Friends uses current mutual edges, age, blocks, standing and best sharing independently of Global', () => fixture(async ({ social, add, post, rows, getSong }) => {
+  const change = async (id, patch) => social.putProfile(id, { ...await social.getProfile(id), ...patch });
+  for (const id of ['a', 'b', 'c']) {
+    await add(id, 'teen');
+    await change(id, { enabled: true, share: { bests: true } });
+    await post(id, song('one', id === 'a' ? 50 : 60));
+  }
+  const names = async () => (await rows('friends', 'a')).map(r => r.handle);
+  await social.put('ath#a', 'friend#b', {});
+  assert.deepEqual(await names(), ['You']);
+  await social.put('ath#b', 'friend#a', {});
+  assert.deepEqual(await names(), ['Sky_b#1234', 'You']);
+  await change('b', { share: { score: true } });
+  assert.deepEqual(await names(), ['You']);
+  await change('b', { share: { bests: true }, enabled: false });
+  assert.deepEqual(await names(), ['You']);
+  await change('b', { enabled: true });
+  await social.put('ath#b', 'block#a', {});
+  assert.deepEqual(await names(), ['You']);
+  await social.del('ath#b', 'block#a');
+  for (let i = 0; i < 3; i++) await social.put('moderation#b', `strike#${i}`, {});
+  assert.deepEqual(await names(), ['You']);
+  assert.equal((await getSong('friends', 'b')).status, 403);
+  await change('a', { ageBand: null });
+  assert.equal((await getSong('friends', 'a')).status, 403);
+}));
+
+test('Global uses only current epoch best; rejoining and retrying never resurrect withdrawn scores', () => fixture(async ({ add, post, opt, rows, accounts }) => {
+  await add('a');
+  await post('a', song('private', 150));
+  await opt('a', true);
+  await post('a', song('private', 150));
+  assert.deepEqual(await rows('global'), []);
+  await post('a', song('public', 90));
+  await post('a', song('lower', 80));
+  assert.equal((await rows('global'))[0].points, 90);
+  await opt('a', false);
+  assert.deepEqual(await rows('global'), []);
+  await opt('a', true);
+  await post('a', song('public', 99));
+  assert.deepEqual(await rows('global'), []);
+  await post('a', song('fresh', 30));
+  assert.equal((await rows('global'))[0].points, 30);
+  assert.equal((await rows('personal', 'a'))[0].points, 150);
+  accounts.set('a', { testAccount: true });
+  assert.deepEqual(await rows('global'), []);
+}));
+
+test('Guest Global sees ten eligible rows with competition ranks and no account data', () => fixture(async ({ add, post, opt, rows, events }) => {
+  for (let i = 0; i < 11; i++) {
+    const id = `p${i}`;
+    await add(id);
+    await opt(id, true);
+    await post(id, song('same', i === 2 ? 99 : 100 - i));
+  }
+  const top = await rows('global');
+  assert.deepEqual(top.map(r => r.rank), [1, 2, 2, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(top[0], { rank: 1, handle: 'Sky_p0#1234', points: 100, achievedAt: events[0].at });
 }));

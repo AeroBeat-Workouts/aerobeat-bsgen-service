@@ -12,6 +12,15 @@ function selection(value, allowed, count) {
   return new Set(parts).size === 1 ? parts[0] : value;
 }
 
+const validSong = id => typeof id === "string" && /^[A-Za-z0-9_:-][A-Za-z0-9_.:-]{0,127}$/.test(id);
+const byPoints = (a, b) => b.points - a.points || a.sk.localeCompare(b.sk);
+
+function addRow(rows, handle, { points, achievedAt }) {
+  const previous = rows.at(-1);
+  const rank = previous?.points === points ? previous.rank : rows.length + 1;
+  rows.push({ rank, handle, points, ...(achievedAt ? { achievedAt } : {}) });
+}
+
 export function createLeaderboard({ social, athletes, playlists, now = Date.now }) {
   async function board(id, choices) {
     const p = await playlists.get(id);
@@ -36,7 +45,51 @@ export function createLeaderboard({ social, athletes, playlists, now = Date.now 
     return { profile, eligible, enabled: eligible && Boolean(profile.globalEpoch) };
   }
 
+  async function globalTop(key, prefix) {
+    const rows = [];
+    for (const best of (await social.query(key, prefix)).sort(byPoints)) {
+      const { profile, enabled } = await current(best.athleteId);
+      if (!enabled || profile.globalEpoch !== best.epoch) continue;
+      addRow(rows, `${profile.handle}#${profile.number}`, best);
+      if (rows.length === 10) break;
+    }
+    return { rows };
+  }
+
+  async function activeFriend(id) {
+    const p = await social.getProfile(id);
+    if (!p?.enabled || !["teen", "adult"].includes(currentBand(p, now())) ||
+        (await getFriendsModeration(social, id)).restricted) return null;
+    return p;
+  }
+
   return {
+    async song(id, audience, viewer) {
+      if (!validSong(id)) throw new ServiceError("invalid_request", "invalid song ID");
+      const key = `song#${id}`;
+      if (audience === "global") return globalTop(key, "global#");
+      const rows = [];
+      if (audience === "personal") {
+        const [best, latest] = await Promise.all([social.get(key, `best#${viewer}`), social.get(key, `latest#${viewer}`)]);
+        if (best) addRow(rows, "Best", best);
+        if (latest) addRow(rows, "Latest", latest);
+        return { rows };
+      }
+      if (audience !== "friends" || !await activeFriend(viewer)) throw new ServiceError("forbidden_tier", "Friends must be enabled and unrestricted");
+      const edges = await social.query(`ath#${viewer}`, "friend#");
+      const bests = await Promise.all([viewer, ...edges.map(e => e.sk.slice(7))].map(async owner => {
+        const best = await social.get(key, `best#${owner}`);
+        if (!best) return null;
+        if (owner === viewer) return { ...best, handle: "You" };
+        const p = await activeFriend(owner);
+        if (!p?.share?.bests || !p.handle || !p.number || !await social.get(`ath#${owner}`, `friend#${viewer}`) ||
+            await social.get(`ath#${owner}`, `block#${viewer}`) || await social.get(`ath#${viewer}`, `block#${owner}`)) return null;
+        return { ...best, handle: `${p.handle}#${p.number}` };
+      }));
+      for (const best of bests.filter(Boolean).sort(byPoints)) addRow(rows, best.handle, best);
+      return { rows };
+    },
+
     async preference(id, update) {
       const { profile, eligible, enabled } = await current(id);
       if (update === undefined) return { enabled, eligible };
@@ -54,8 +107,16 @@ export function createLeaderboard({ social, athletes, playlists, now = Date.now 
 
     async record(event, body) {
       const run = body.leaderboard;
-      if (!run || event.kind !== "playlist_play" || !event.completionId || body.completed !== true || body.partial !== false ||
-          event.playlist !== body.playlist || isTestAccount(event) || (event.context && event.context !== "workout")) return false;
+      if (!run || !event.completionId || body.completed !== true || body.partial !== false ||
+          isTestAccount(event) || (event.context && event.context !== "workout")) return false;
+      if (event.kind === "song_play") {
+        const points = event.score?.points;
+        if (event.athleteId === "admin-token" || !validSong(run.id) || !Number.isInteger(points) ||
+            !event.song || (event.song !== run.id && event.song.slice(event.song.indexOf(":") + 1) !== run.id)) return false;
+        const { profile, enabled } = await current(event.athleteId);
+        return social.recordSong(`song#${run.id}`, event.athleteId, event.completionId, points, event.at, enabled ? profile.globalEpoch : null);
+      }
+      if (event.kind !== "playlist_play" || event.playlist !== body.playlist) return false;
       const { profile, enabled } = await current(event.athleteId);
       if (!enabled) return false;
       const { key, songs, levels } = await board(event.playlist, run);
@@ -75,17 +136,7 @@ export function createLeaderboard({ social, athletes, playlists, now = Date.now 
 
     async top(id, choices) {
       const { key } = await board(id, choices);
-      const bests = await social.query(key, "best#");
-      const rows = [];
-      for (const best of bests.sort((a, b) => b.points - a.points || a.sk.localeCompare(b.sk))) {
-        const { profile, enabled } = await current(best.athleteId);
-        if (!enabled || profile.globalEpoch !== best.epoch) continue;
-        const previous = rows.at(-1);
-        const rank = previous?.points === best.points ? previous.rank : rows.length + 1;
-        rows.push({ rank, handle: `${profile.handle}#${profile.number}`, points: best.points });
-        if (rows.length === 10) break;
-      }
-      return { rows };
+      return globalTop(key, "best#");
     },
   };
 }
