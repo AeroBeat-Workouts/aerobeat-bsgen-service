@@ -2,6 +2,8 @@
 
 Assembly xyquq.1 under xyquq #1933. Active December 18. Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Maximum safe integer rounds. bb75 confirmed at 10:59 AM ET. Start isolated on service fbd2c0e and vendor a85a3dd. No Live, worker changes, chart regeneration or GPU.
 
+Current decision, 11:25 AM ET: a647’s endpoint and timing arrays merged through 231d9fd5. Song tests 12/12. On 25 verified Clarity wrappers, both inputs had sorted timing arrays matching their counts. Gzip sizes were 530,335 bytes for base and 417,777–447,887 for selections. Vendor Lambda compresses responses over 4 MB. Next verify cached responses with optional gzip score files keyed by the SHA-256 of the actual stored bytes. Missing metadata must not interrupt playback. Then check Create and inventory coverage.
+
 1. Test private, latest and current public epoch scores with duplicate and out-of-order song events. Vendor social.recordSong stores per-song data, not playlist data. a647 owns score calculation, API domain, handler and local adapter.
 2. Integrate a647’s songScoreMetadata with exact forward Flow and served selection packages for BeatSaver and AeroBeat Create. Verify per-level XR and camera counts with real local packages. Resolve Auto spans with a647. Do not guess missing counts or substitute regenerated charts.
 3. Inventory eligible catalog selections and test CPU-only metadata extraction locally first. Backfill private metadata add-only with checksum readback and rollback list of new objects only. Keep existing packages untouched. Report missing coverage.
