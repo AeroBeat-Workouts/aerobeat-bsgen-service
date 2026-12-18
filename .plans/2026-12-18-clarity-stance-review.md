@@ -8,6 +8,8 @@ Backend2 · Assembly d9kbq #1606 and 4t2d9 #1596 · December 18 · active
 2. Record all four private 1.2.8 selections in the local 25c0a28f game with its playing HUD. Use the assigned Chip window after C19, exclusive capture lock, and IWER emulation, not a headset. Review the visible switches and deliver the WebMs and timing table to Cookie. No account or served requests. This checks presentation, not paid menu access.
 3. Report the result, proposed correction and catalog scope to bb75. Keep old serving bytes and all holds. Only a subsequent explicit release decision can authorize activation.
 
+3:02 PM ET: 5ba9 released the lock. Verified bb75’s claim and started Mixed 360, Boxing 90, Boxing 360 and Mixed 90 in order under the exclusive lock. Notify 9924 and 5ba9 on release. Validate actual frame gaps before delivery.
+
 ## Capture handoff at 2:09 PM ET
 
 9924 handed over Chip. The exclusive lock was already held by kft3r, so no browser started. The revised recorder is staged in the isolated Clarity directory. bb75 confirmed the handoff order: 5ba9 directly to Clarity, then 9924 for retest.
