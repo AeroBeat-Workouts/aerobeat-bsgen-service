@@ -4,6 +4,8 @@
 
 Released playlist songs and version-matched `POST /v1/charts/readiness` maps can include `coverVariants` with HTTPS links `png` (256), `ktx256` and `ktx512`. A playlist uses its first song’s variants. Keep `cover` and `coverLarge` as existing fallbacks. Use the PNG if KTX2 decoding fails. The cover route checks released playlist membership or exact chart availability and honors takedowns. No image conversion runs on menu reads.
 
+For new BeatSaver generation, the worker needs Pillow (tested with 10.2.0) in its `PYTHON` interpreter and Khronos KTX 4.4.2 on `PATH`. Keep `src/pipeline/bake-cover.py` beside `song-covers.js`. Use the vendor adapter with conditional image writes (97eec0c or later). The worker verifies the source archive digest, creates missing PNG and KTX2 siblings on CPU, then proceeds to audio extraction and chart generation. Existing complete cover sets skip encoding.
+
 ## Global playlist scores (API installed December 17 for Latest)
 
 `GET /v1/leaderboards/{playlistId}?mode=flow&difficulty=auto&provider=aerobeat` returns up to ten `{rank,handle,points}` entries in `rows`. Ties share rank. Use `flow`, `boxing` or `mixed`; `auto` or `1`–`5`; `aerobeat` or `beatsaver` for chart source. For a varying selection, send one comma-separated value per song in order.

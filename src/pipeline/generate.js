@@ -16,6 +16,7 @@ import { alignMusicalAnalysis } from "./musical-analysis.js";
 import { annotateMusicalVariants } from "./musical-variants.js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { storedOriginals } from './stored-original.js';
+import { ensureSongCovers } from './song-covers.js';
 import { trimPastAudio } from "../domain/chart-sanity.js";
 import { unzipSync, zipSync } from "fflate";
 import { execFile } from "node:child_process";
@@ -102,6 +103,10 @@ export function createPipeline(deps) {
         try {
           await mkdir(runDir, { recursive: true });
           audio = await provider.audio({ provider: ref.provider, mapId: ref.mapId });
+          if (ref.provider === 'beatsaver' && meta.sourceVersionHash) {
+            if (audio.sha256 !== meta.archiveDigest) throw new ServiceError('generation_failed', 'BeatSaver archive changed before cover conversion');
+            await ensureSongCovers(blobs, ref.mapId, meta.sourceVersionHash, audio.path);
+          }
 
           // The provider hands back an archive; bsgen needs a decodable audio file.
           const { extractAudio } = await import("./extract-audio.js");
@@ -157,7 +162,7 @@ export function createPipeline(deps) {
           // Convert on the server (standard for every provider): the client only attaches
           // the song. The same manifest describes the song for the converted packages.
           const converted = await convertGeneratedPackage(new Uint8Array(await readFile(generated.packagePath)), {
-            provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.archiveDigest.slice(0, 40), title: meta.title !== "unknown" ? meta.title : undefined, converterVersion: converter.converterVersion,
+            provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.sourceVersionHash || meta.archiveDigest.slice(0, 40), title: meta.title !== "unknown" ? meta.title : undefined, converterVersion: converter.converterVersion,
           });
           const manifestJson = JSON.parse((await run("unzip", ["-p", join(runDir, "charts.zip"), MANIFEST_ENTRY])).stdout);
           const { audioContentHash: _bsgenSongHash, ...convertedCharts } = converted;
@@ -188,6 +193,7 @@ export function createPipeline(deps) {
             provider: ref.provider,
             mapId: ref.mapId,
             inputDigest: meta.archiveDigest,
+            ...(meta.sourceVersionHash ? { sourceVersionHash: meta.sourceVersionHash.toLowerCase() } : {}),
             generatorFingerprint: generatorFingerprint(recipe),
             converterFingerprint: cfp,
             packageBlobKey: packageKey,

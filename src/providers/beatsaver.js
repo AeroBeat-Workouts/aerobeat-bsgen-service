@@ -107,7 +107,8 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
           ? versions[0].diffs.map((d) => String(d.difficulty ?? d.characteristic ?? "unknown"))
           : [],
         archiveDigest: digest,
-        ...(includeArchive ? { archiveBytes: bytes, sourceVersionHash: versions[0].hash } : {}),
+        sourceVersionHash: versions[0].hash,
+        ...(includeArchive ? { archiveBytes: bytes } : {}),
       };
     },
 

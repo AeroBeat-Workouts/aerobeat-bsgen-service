@@ -119,6 +119,25 @@ test("a cold request generates, gates, stores, and then hits cache", async () =>
   assert.equal(runs.count, 1, "a cache hit must not run compute");
 });
 
+test('pinned BeatSaver generation checks both cover sizes and PNG before compute', async () => {
+  const { pipeline, deps, runs } = await harness({ digest: 'c'.repeat(64) });
+  const hash = 'f'.repeat(40);
+  const resolve = deps.providers.beatsaver.resolve;
+  deps.providers.beatsaver.resolve = async ref => ({ ...await resolve(ref), sourceVersionHash: hash });
+  const has = deps.blobs.has;
+  const checked = [];
+  deps.blobs.has = async key => {
+    if (!key.startsWith('playlist-covers/')) return has(key);
+    assert.equal(runs.count, 0);
+    checked.push(key);
+    return true;
+  };
+  const result = await pipeline.generate(REF, RECIPE);
+  assert.equal(result.record.sourceVersionHash, hash);
+  assert.deepEqual(checked, ['256.png', '256.ktx2', '512.ktx2'].map(ext => `playlist-covers/5aa2-${hash}.${ext}`));
+  assert.equal(runs.count, 1);
+});
+
 test("lookup reports a hit only for a stored artifact", async () => {
   const { pipeline } = await harness();
   const before = await pipeline.lookup(REF, RECIPE);
