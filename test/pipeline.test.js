@@ -44,6 +44,7 @@ async function harness(options = {}) {
         durationSeconds: 180,
         difficulties: ["Expert"],
         archiveDigest: digest,
+        sourceVersionHash: 'f'.repeat(40),
       };
     },
     async audio(ref) {
@@ -63,7 +64,7 @@ async function harness(options = {}) {
       await promisify(execFile)("zip", ["-qr", zip, "Info.dat", "song.egg"], { cwd: stage });
       return {
         path: zip,
-        sha256: "c".repeat(64),
+        sha256: digest,
         async dispose() {},
       };
     },
@@ -97,9 +98,16 @@ async function harness(options = {}) {
     workDir: join(root, "work"),
     converter: { converterVersion: "1.0.0", profileHash: "p1" },
   };
+  const has = deps.blobs.has;
+  const coverChecks = [];
+  deps.blobs.has = async key => {
+    if (!key.startsWith('playlist-covers/')) return has(key);
+    coverChecks.push({ key, runs: runs.count });
+    return true; // The fake audio archive has no artwork; its covers are already stored.
+  };
   const pipeline = createPipeline(deps);
 
-  return { pipeline, runs, root, deps };
+  return { pipeline, runs, root, deps, coverChecks };
 }
 
 /** @type {import("../src/seams/provider.js").SongRef} */
@@ -119,22 +127,22 @@ test("a cold request generates, gates, stores, and then hits cache", async () =>
   assert.equal(runs.count, 1, "a cache hit must not run compute");
 });
 
-test('pinned BeatSaver generation checks both cover sizes and PNG before compute', async () => {
-  const { pipeline, deps, runs } = await harness({ digest: 'c'.repeat(64) });
-  const hash = 'f'.repeat(40);
+test('missing BeatSaver version cannot publish a chart without covers', async () => {
+  const { pipeline, deps, runs } = await harness();
   const resolve = deps.providers.beatsaver.resolve;
-  deps.providers.beatsaver.resolve = async ref => ({ ...await resolve(ref), sourceVersionHash: hash });
-  const has = deps.blobs.has;
-  const checked = [];
-  deps.blobs.has = async key => {
-    if (!key.startsWith('playlist-covers/')) return has(key);
-    assert.equal(runs.count, 0);
-    checked.push(key);
-    return true;
-  };
+  deps.providers.beatsaver.resolve = async ref => ({ ...await resolve(ref), sourceVersionHash: null });
+  await assert.rejects(pipeline.generate(REF, RECIPE), /Missing BeatSaver version for cover conversion/);
+  assert.equal(runs.count, 0);
+});
+
+test('pinned BeatSaver generation checks both cover sizes and PNG before compute', async () => {
+  const { pipeline, coverChecks, runs } = await harness({ digest: 'c'.repeat(64) });
+  const hash = 'f'.repeat(40);
   const result = await pipeline.generate(REF, RECIPE);
   assert.equal(result.record.sourceVersionHash, hash);
-  assert.deepEqual(checked, ['256.png', '256.ktx2', '512.ktx2'].map(ext => `playlist-covers/5aa2-${hash}.${ext}`));
+  assert.deepEqual(coverChecks, ['256.png', '256.ktx2', '512.ktx2'].map(ext => ({
+    key: `playlist-covers/5aa2-${hash}.${ext}`, runs: 0,
+  })));
   assert.equal(runs.count, 1);
 });
 
@@ -200,25 +208,10 @@ test("an invalid recipe is rejected before any compute runs", async () => {
   assert.equal(runs.count, 0, "bad input must not reach the GPU");
 });
 test("a converter change re-runs conversion only, never generation", async () => {
-  const root = await mkdtemp(join(tmpdir(), "aerobeat-reconvert-"));
-  const runs = { count: 0 };
-  /** @param {string} converterVersion */
-  const make = async (converterVersion) => {
-    const h = await harness({ computeRuns: runs });
-    return h;
-  };
-  void make; void root;
-  // Two pipelines sharing stores, differing only in converter fingerprint.
-  const { createLocalBlobStore } = await import("../src/local/blob-store.js");
-  const { createLocalCatalogStore } = await import("../src/local/catalog-store.js");
-  const { createLocalQueueStore } = await import("../src/local/queue-store.js");
-  const shared = { blobs: createLocalBlobStore({ root: join(root, "b") }), catalog: createLocalCatalogStore({ root: join(root, "c") }), queue: createLocalQueueStore({ root: join(root, "q") }) };
-  const base = await harness({ computeRuns: runs });
-  const deps = (/** @type {string} */ v) => ({ ...base.deps, ...shared, converter: { converterVersion: v, profileHash: "p1" } });
-  const v1 = createPipeline(deps("1.0.0"));
+  const { pipeline: v1, deps, runs } = await harness();
   await v1.generate(REF, RECIPE);
   assert.equal(runs.count, 1);
-  const v2 = createPipeline(deps("2.0.0"));
+  const v2 = createPipeline({ ...deps, converter: { ...deps.converter, converterVersion: "2.0.0" } });
   const out = await v2.generate(REF, RECIPE);
   assert.equal(out.reconverted, true);
   assert.equal(runs.count, 1, "no new GPU run for a converter change");

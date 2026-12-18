@@ -29,11 +29,16 @@ async function harness({ failCompute = false } = {}) {
     const zip = join(root, "audio", `${ref.mapId}.zip`); await run("zip", ["-qr", zip, "Info.dat", "song.egg"], { cwd: dir });
     return { path: zip, sha256: "c", async dispose() {} };
   };
-  const provider = { async resolve(ref) { return { ref, title: "T", artist: "A", bpm: 120, durationSeconds: 60, difficulties: [], archiveDigest: `d-${ref.mapId}`.padEnd(64, "0") }; }, audio: audioFor };
+  const digestFor = (ref) => `d-${ref.mapId}`.padEnd(64, "0");
+  const provider = { async resolve(ref) { return { ref, title: "T", artist: "A", bpm: 120, durationSeconds: 60, difficulties: [], sourceVersionHash: "f".repeat(40), archiveDigest: digestFor(ref) }; },
+    async audio(ref) { return { ...await audioFor(ref), sha256: digestFor(ref) }; } };
   const youtube = { async resolve(ref) { return { ref, title: "Y", artist: "A", bpm: null, durationSeconds: 60, difficulties: [], archiveDigest: `y-${ref.mapId}`.padEnd(64, "0") }; },
     async audio(ref) { const h = await audioFor(ref); return h; } };
+  const blobs = createLocalBlobStore({ root: join(root, "b") });
+  const has = blobs.has.bind(blobs);
+  blobs.has = async (key) => key.startsWith("playlist-covers/") || has(key);
   const pipeline = createPipeline({
-    blobs: createLocalBlobStore({ root: join(root, "b") }), catalog: createLocalCatalogStore({ root: join(root, "c") }), queue: createLocalQueueStore({ root: join(root, "q") }),
+    blobs, catalog: createLocalCatalogStore({ root: join(root, "c") }), queue: createLocalQueueStore({ root: join(root, "q") }),
     compute: { async run() { runs.count += 1; if (failCompute) throw Object.assign(new Error("gpu fell over"), { code: "generation_failed" }); return { packagePath: await writeFakePackage(join(root, "out"), `p${runs.count}`), elapsedMs: 1, bsgenVersion: "1.5.3" }; },
       async capacity() { return { available: true, devices: 1 }; }, async weightsHash() { return "a".repeat(64); } },
     providers: { beatsaver: provider, youtube }, gate: createPermissiveGate(), workDir: join(root, "w"), converter: { converterVersion: "1.0.0", profileHash: "p" },
