@@ -131,7 +131,8 @@ export async function annotateMusicalVariants(bundle, input) {
     activityIntervalsMs: structuredClone(selection.activityIntervalsMs), chartBindings, plans,
     ...(kneePlans ? { kneePlans } : {}),
     ...(typed ? { stanceActions: phraseStances(readRulebookMoments(bundle, durationMs).sections,
-      plans.find(plan => plan.variant === 'mixed'), durationMs, globalReservations) } : {}),
+      plans.find(plan => plan.variant === 'mixed'), durationMs, globalReservations,
+      plans.find(plan => plan.variant === 'lane-turns')) } : {}),
   };
   validateMusicalVariantAnnotations(annotation);
   bundle.musicalVariants = annotation;

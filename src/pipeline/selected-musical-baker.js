@@ -47,7 +47,7 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
   const modePlan = selection.mode === 'boxing' && (!selection.knees || selection.lane !== 'off')
     ? { variant: 'mixed', initialState: { mode: 'boxing' }, transitions: [] } : mixed.plan;
   const stanceActions = phraseStances(moments.sections, modePlan, durationMs,
-    [...windows, ...lane.windows, ...configuration.activityIntervalsMs]);
+    [...windows, ...lane.windows, ...configuration.activityIntervalsMs], lane.plan);
   const stanceWindows = stanceActions.map(({ startTimeMs, endTimeMs }) => ({ startMs: startTimeMs, endMs: endTimeMs }));
   const packages = await Promise.all(bundle.packages.map(async (entry, index) => {
     const laneEdits = lane.editsByPackage[index];
