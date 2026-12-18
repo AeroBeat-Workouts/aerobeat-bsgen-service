@@ -2,6 +2,10 @@
 
 Backend2 · aerobeat-web-ui-agyb.1 under #420 · deployment authorized · Maximum safe integer
 
+## Dec 17, 7:07 PM ET — complete
+
+ca2d confirmed the third flagged account on corrected Latest Game aad9a7d7. Adult birthday passed. A case-only conflict returned 409 with the visible notice. A different first choice saved with 200, rights returned 200 and Home opened. Both local and global sign-out succeeded. All three accounts remain flagged and separate from the Pro pool. No backend work remains for agyb.1.
+
 ## Dec 17, 6:50 PM ET — signed Latest passed
 
 ca2d reported Game 432421fa: first save 200, case conflict 409 stayed on Handle, distinct second save 200. Both accounts signed out globally. A third free account was flagged, checked and signed out for the requested client retest. Only variable aliases went to ca2d and 467. Await post-fix sign-out.
