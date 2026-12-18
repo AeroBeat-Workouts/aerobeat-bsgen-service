@@ -87,12 +87,22 @@ try {
   const meta = await call('GET', path);
   const bytes = await call('GET', `${path}/package`);
   assert.equal(meta.chartKey, job.record.chartKey);
-  assert.equal(meta.packageSha256, sha256(bytes));
+  // The digest covers the stored gzip, not the decoded, score-annotated response.
+  assert.equal(meta.packageSha256, sha256(await blobs.get(job.record.packageBlobKey)));
   const { audioManifest, packages } = JSON.parse(Buffer.from(bytes).toString());
   assert.equal(audioManifest.source.mapId, sha);
   assert.equal(audioManifest.verify.sha256, sha);
   assert.ok(packages.length);
-  console.log('CPU package verified:', meta.chartKey, meta.packageSha256, packages.map(p => p.packageId));
+  for (const { scoreMetadata } of packages) {
+    for (const mode of [scoreMetadata, scoreMetadata.boxing]) {
+      for (const counts of [mode.camera, mode.xr]) {
+        assert.ok(counts.forward > 0 && counts.selected > 0);
+        assert.equal(counts.forward, counts.forwardMs.length);
+        assert.equal(counts.selected, counts.selectedMs.length);
+      }
+    }
+  }
+  console.log('CPU package verified:', meta.chartKey, meta.packageSha256, packages.map(p => p.package.packageId));
 } finally {
   server.close();
   await rm(root, { recursive: true, force: true });
