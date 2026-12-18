@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
-import { annotateMusicalVariants } from "./musical-variants.js";
+import { annotateScorePackage } from "./score-package.js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { storedOriginals } from './stored-original.js';
 import { ensureSongCovers } from './song-covers.js';
@@ -71,7 +71,7 @@ import {
  */
 export function createPipeline(deps) {
   const { blobs, catalog, queue, compute, providers, gate, workDir, converter, takedowns, versions } = deps;
-  const annotate = deps.annotateMusicalVariants ?? annotateMusicalVariants;
+  const annotate = deps.annotateMusicalVariants ?? annotateScorePackage;
   const isSelected = recipe => recipe?.musicalVariants?.profile === "selected-v1";
   let selectedConversionTail = Promise.resolve();
   let selectedEnqueueTail = Promise.resolve();
