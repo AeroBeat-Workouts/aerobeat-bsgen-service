@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-10
 
-## December 17 — Current decision (4a82, rdwmv)
+## December 18 — Scheduled ledger recovered (4a82, c4z2b, qoawv)
+
+The 4:00 AM ET run finished at 4:38:08 AM ET with exit 0 after copying the ledger to Spark B and renaming it there. The Coordinator was notified to release the transfer claim. Continue history QA and scheduled monitoring only. No new runs or idle reservations.
+
+The 4:38:04 AM ET ledger reconciled 146,057 records minus one takedown: 146,056 eligible = 9,725 converted + 136,179 remaining (121,073 missing and 15,106 queued or running) + 152 failed. Zero popular entries were classified as missing; that does not mean all were converted. Version 1.2.8 still needs work on 9,725 bases (9,663 analyzed and 62 unresolved). This verifies the scheduled service, not playback on Latest. Next: morning count and routine monitoring.
+
+## December 17 — Prior decision (4a82, rdwmv)
 
 **9:47 AM ET — Release idle claims.** Derrick’s direction via the Coordinator supersedes the earlier Spark D reservation. No playback runs are active. The Coordinator confirmed release of claim `0a05cc7a` with the runner and journey evidence retained. No further Spark D use. Only obtain a new claim when cleared work needs it. Continue history and ledger monitoring only.
 
