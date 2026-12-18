@@ -1,5 +1,11 @@
 # Quest playtest regressions — December 11, 23:30 ET
 
+## December 17 — Backend2, 7:10 PM ET — 4t2d9 #1596 Clarity correction
+
+Use the reviewed 242c9 Boxing 360 file **adf07282**, not 31f80072 from the initial staging list. The staging helper selected the original folder. With bb75 clearance, added only the corrected file under `staging/backend2/2026-12-17/converted/42ec87bdb1a1418acd6d2a962833ae7852257b803532d02faded3dc8705f7710/adf0728235aedb93727b8e0dd5efc84ccbbd9ac49b172a87872e284fdec678f4.json.gz`. Server checksum and 362,965 bytes matched. No pointer or Live change. At release preparation require this digest for that key; do not replay the original list. Tracker row `4t2d9-clarity`.
+
+For we2 #29, installed 1.2.5 has no stance actions and matches the reported Mixed 180° and Boxing 210° at 43.6s. Private 1.2.8 Mixed has four actions and 300°; corrected Boxing has seven and 270°. Both start right-front at 43.008s. C19 received the comparison. Activation still held.
+
 ## December 17 — Backend2, 1:23 PM ET — zgv8s #1532, storage filled
 
 37 filled, zero missing from private staging. This covers 244 scheduled songs, not playback. No active references changed. Keep activation on hold until the Coordinator confirms compatible 0.1.12 Live headset playback and separately approves the switch.
