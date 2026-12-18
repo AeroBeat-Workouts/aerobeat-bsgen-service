@@ -2,6 +2,8 @@
 
 Assembly xyquq.1 under xyquq #1933. Active December 18. Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Maximum safe integer rounds. bb75 confirmed at 10:59 AM ET. Start isolated on service fbd2c0e and vendor a85a3dd. No Live, worker changes, chart regeneration or GPU.
 
+3:53 PM ET: Built local integrated Lambda eef617e1 from rollback ZIP 51fd6465. Candidate tests passed 2/2 for conditional HTTP and 3/3 for generated and mapper delivery using the bundled pipeline. Independent QA 9d455058-5cf3-4643-a6a5-f76412f72962 verified running on the candidate. Check signed visibility, score recording and installed behavior preservation for song-api and create-api. Not deployed.
+
 3:48 PM ET: Verified 32,581 distinct keys through group 1723 including pilot. Recheck covered 18,871 files and 94,355 levels, with 17,117 new writes and health 5/5. Three conditional writes landed at 2:44:55–56 PM ET just after the last recorded writes at 2:44:54 PM ET. Recovered these three receipts using matching checksum readbacks and storage timestamps; marked recovered separately. No missing or extra keys. Started groups 1724–2723. Check apply1724.log, then run reconcile.mjs 2724 before advancing.
 
 3:03 PM ET: Groups through 723 passed, 13,711 distinct keys including pilot, 68,535 bound levels. Host interruption left 15,461 distinct ledger entries, no process and no final result for 724–1724. Resumed this range with conditional writes and checksum comparison of existing objects. Check reconcile724.log, health and ledger before advancing. Never count an existing object as a new creation.
