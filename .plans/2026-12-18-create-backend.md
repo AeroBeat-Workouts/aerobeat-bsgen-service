@@ -2,6 +2,8 @@
 
 Active Dec 18. UI pqbf.2 under pqbf #443. Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Maximum safe integer rounds. bb75 assigned isolated implementation and local QA. c5fe owns Game. No GPU, Live or production workers.
 
+4:28 PM ET: c5fe reached Workout with HTTP 200 but Game refused missing audio. Conversion validated a temporary audio copy and returned the bare package. Bind the manifest SHA and filename after trimming and before variant bindings for uploads. My Music 12/12 and synthetic retry HTTP Easy 261, Normal 388 passed; browser retest pending. No inference. Next: music.uploadAccess(songId, viewer) returns public, personal or null for upload-UUIDs, separate from SHA. Include songId and visibility in refs, integrate a647 2db469f and wire Lambda. Recheck response digest after adding cached scores before deployment.
+
 3:44 PM ET: Separate browser fixture handed to c5fe. Synthetic 186-second audio and an existing two-level chart fixture replaced inference only. Loopback PUT, failure, retry, ready and package GET passed (Easy 261, Normal 388). This is not browser, installed or additional CPU proof. Next check client results and review the integrated API candidate.
 
 3:30 PM ET: One CPU-only run passed. Synthetic upload d765e2a9 failed its first lease, retried and reached ready. Verified stored SHA 0adf822307758f34bd22d8c7aaf0146f5de311a9ae489353999859231eeeab0c and positive Flow and Boxing XR and camera counts across Easy through Expert+. Both scratch directories removed, including packages. bb75 released Spark B. No rerun. For c5fe use a separate local test fixture to check client retry and playback, not as CPU evidence. Visibility also passed loopback create, discover and open (201/200/200). No installed change.

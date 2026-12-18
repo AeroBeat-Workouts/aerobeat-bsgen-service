@@ -96,7 +96,15 @@ test("paid upload: attest, presign, complete, charts generate, owner-only playba
   assert.equal(bundle.audioManifest.source.serverDelivered, true);
   assert.equal(bundle.audioManifest.verify.sha256, sha(bytes));
   assert.ok(bundle.packages.length);
-  for (const { scoreMetadata } of bundle.packages) {
+  const { validateAuthoredPackage } = await import('@aerobeat/web-content-authoring');
+  for (const { scoreMetadata, package: authored, packageHash } of bundle.packages) {
+    assert.deepEqual(authored.song.audio, { filePath: bundle.songFilename, contentHash: `sha256:${sha(bytes)}` });
+    const checked = await validateAuthoredPackage(authored);
+    assert.ok(checked.valid);
+    assert.equal(checked.packageHash, packageHash);
+    for (const binding of bundle.musicalVariants?.chartBindings ?? []) {
+      if (binding.packageId === authored.packageId) assert.equal(binding.packageHash, packageHash);
+    }
     for (const input of ['xr', 'camera']) {
       const flow = scoreMetadata[input], boxing = scoreMetadata.boxing[input];
       assert.ok(flow.forward > 0 && boxing.selected > 0);
