@@ -17,4 +17,16 @@ At 11:14 AM ET, added separate unmodified Boxing counts on base wrappers. Verifi
 
 11:28 AM ET: Cached package and stored mapper readers now join compressed score files by verified package digest. Two focused tests passed, including absent and corrupt files. Real Clarity pipeline reads returned unmodified bytes without metadata and matched all 25 difficulty scores with it. Removing the new fields restored identical chart data. Local only. Next: verify Create intake and prepare the offline backfill.
 
+### Local Create diagnosis, 11:29 AM ET
+
+Problem: The paid upload should return playable scored packages after local queue processing.
+Observed symptom: `generation_failed` at music.test.js:86; six of eleven cases failed.
+Root cause: The test compute adapter calls writeFakePackage before conversion. It cannot copy the ignored bsgen-two-diff.zip in this worktree.
+Evidence: queue.json in /tmp/aerobeat-music-qRhpOE/q records `ENOENT` on that copy. The source fixture exists in the main service tree. Conversion and new score assertions are downstream, so neither caused this error.
+Failed approaches: No code fixes attempted. The paired loader alone cannot supply the fixture.
+Corrective action: Supply the existing ZIP locally only, not a product change.
+Verification test: Run the same music suite before and after restoring the fixture; require successful generation and score checks on the authenticated package response.
+Related files/components: test/music.test.js, test/fixtures, local queue.
+Result at 11:29 AM ET: Restoring only the fixture fixed all six cases. All 11 music tests passed. Local authenticated upload, queue, conversion and package retrieval exposed both Flow and Boxing timings for XR and camera. Compute used the existing two-difficulty ZIP, not GPU generation. Installed UI and worker behavior remain unverified. Next: inventory existing chart objects and verify offline count extraction.
+
 Functional tracker keys song-storage, song-conversion, song-backfill, song-api. Screenshots N/A for backend checks. References: xyquq #1933, feia6, generated chart service API December 12 decisions. Create is our own server, not a BeatSaver upload.

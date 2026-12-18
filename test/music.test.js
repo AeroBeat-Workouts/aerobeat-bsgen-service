@@ -95,6 +95,16 @@ test("paid upload: attest, presign, complete, charts generate, owner-only playba
   const bundle = JSON.parse(new TextDecoder().decode(/** @type {Uint8Array} */ (pkg.body)));
   assert.equal(bundle.audioManifest.source.serverDelivered, true);
   assert.equal(bundle.audioManifest.verify.sha256, sha(bytes));
+  assert.ok(bundle.packages.length);
+  for (const { scoreMetadata } of bundle.packages) {
+    for (const input of ['xr', 'camera']) {
+      const flow = scoreMetadata[input], boxing = scoreMetadata.boxing[input];
+      assert.ok(flow.forward > 0 && boxing.selected > 0);
+      assert.deepEqual(flow.selectedMs, flow.forwardMs);
+      assert.deepEqual(boxing.forwardMs, flow.forwardMs);
+      assert.equal(boxing.selectedMs.length, boxing.selected);
+    }
+  }
   assert.equal((await h.blobs.list("transient-audio/")).length, 0, "no 24 h transient copy for library songs");
   const a = await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "paid");
   assert.equal(a.status, 302);
