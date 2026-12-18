@@ -40,4 +40,24 @@ December 18, 4:38 AM ET ledger: 9,725 converted bases, 9,663 analyzed, 62 unreso
 
 Using one measured Mixed 90 five-level bundle at 1.346 seconds as a single-core proxy, budget about 65 core-hours for all 18, 43 for all Boxing and Mixed, or 40 for the 11 stance-capable choices. Actual mix and holds will vary. Prior eight-worker throughput was 173,854 assignments in 14 h 35 min including holds. Prioritize nearest Playlist of the Day dates by absolute distance, upcoming first on ties, deduplicate base and selector, then popularity. Preserve the phased daily limit and per-song checks; require compatible Live and separate approval before any serving swap.
 
-Resume: Pico scratch `/tmp/clarity-e5-6pmpGsdO`, isolated Chip `/mnt/dsh-volume/aerobeat-captures/e5-6pmpGsdO`. Entry integration-BgUMmZ_L.js e2daf4b8, UI 1128c9a1. Input hashes verified on Chip. Browser execution pending handoff.
+Resume: Pico scratch `/tmp/clarity-e5-6pmpGsdO`, isolated Chip `/mnt/dsh-volume/aerobeat-captures/e5-6pmpGsdO`. Entry integration-BgUMmZ_L.js e2daf4b8, UI 1128c9a1. Input hashes verified on Chip. Handed Chip to 5ba9 at 10:13 AM ET. bb75 confirmed next slot after 813. Before then prepare capture diagnostics. Goal round limit: Maximum safe integer.
+
+## Recording diagnosis · 10:14 AM ET
+
+**Exact failure and expectation.** Mixed 360 hit `Timeout 100000ms exceeded` waiting for the next sample. Boxing 90 reached Results but failed `result.samples.every` in capture.cjs:79. Every requested interval must be present in actual playing footage with HUD. Earlier stills show the 43s switch in both modes, not full acceptance.
+
+**Execution path and likely cause.** The guest starts playback on the private selection. Playwright waits for the song clock, then reads the left eye after a second browser round trip. In boxing90-1797606292773, the 71.516s sample arrived at 87.893s. The 261.948s sample arrived in Between. The WebM itself has 601 packets over 302s, with gaps of 10.56s and 14.22s near those cues. Frame delivery stalls while the song advances; increasing the timeout allowed completion but cannot recover missing frames.
+
+**Alternatives and unknowns.** SwiftShader render stalls are more likely than encoder loss alone because page samples also jump. The initiating load and whether Mixed has the same cause remain unknown. Reproduce on the same local build with stereo IWER, private audio and HUD. Compare postrender timestamps and song times against packet gaps with and without recording before changing rendering settings. Sample inside postrender rather than after polling. Preserve all cue and removed-window checks. Repeat all four on Chip only after handoff.
+
+```text
+Problem: incomplete Clarity recording
+Observed symptom: late samples, missing footage
+Root cause: frame starvation; underlying load unconfirmed
+Evidence: report.json and boxing90.webm in boxing90-1797606292773
+Failed approaches: longer waits and faster import alone
+Corrective action: instrument frame cadence and capture in frame
+Verification test: complete retained and removed windows with playing HUD
+Related files/components: scratch body.txt, feature-proof-media.mjs, IWER
+Remaining uncertainty: renderer versus recording overhead
+```
