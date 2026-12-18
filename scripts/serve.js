@@ -23,6 +23,10 @@ import { createBeatSaverProvider } from "../src/providers/beatsaver.js";
 import { createAeroBeatGate } from "../src/pipeline/beatsaver-gate.js";
 import { createPipeline } from "../src/pipeline/generate.js";
 import { createApi } from "../src/api/handler.js";
+import { createLeaderboard } from "../src/domain/leaderboard.js";
+import { createPlaylists } from "../src/domain/playlists.js";
+import { createLocalAthleteStore } from "../src/local/athlete-store.js";
+import { createLocalActivityStore, createLocalPlaylistStore, createLocalSettingsStore, createLocalSocialStore } from "../src/local/settings-picks.js";
 
 /** @param {string} flag */
 function arg(flag) {
@@ -58,8 +62,15 @@ const pipeline = createPipeline({
   converter: { converterVersion: "1.0.0", profileHash: "local" },
 });
 
+const local = { root: dataDir };
 const api = createApi({
   pipeline,
+  activity: createLocalActivityStore(local),
+  leaderboard: createLeaderboard({
+    social: createLocalSocialStore(local),
+    athletes: createLocalAthleteStore(local),
+    playlists: createPlaylists({ store: createLocalPlaylistStore(local), settings: createLocalSettingsStore(local) }),
+  }),
   // Local mode trusts a header rather than a real token. This must never ship: the
   // AWS adapter supplies real identity.
   resolveIdentity: async (token) => {
