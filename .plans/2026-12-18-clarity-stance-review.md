@@ -4,6 +4,8 @@ Backend2 · Assembly d9kbq #1606 and 4t2d9 #1596 · December 18 · active
 
 **Latest Playlist of the Day only.** After delivery to Cookie (32 files verified), Derrick stopped videos because playback was uneven. At 4:49 PM ET he directed CPU-only conversion for Latest dates instead. bb75 approved 68 distinct December 2–18 songs × 11 stance-capable selections = 748 bundles, estimated 0.28 CPU hours excluding I/O. No full catalog rebuild, GPU, paid spend, future dates or Live changes. Derrick will judge VR after the performance fix.
 
+5:33 PM ET: Local CPU conversion finished for 65 songs: 715 bundles, 3,575 levels and 1,842 cues. All 65 bases match catalog selection bindings. bb75 scoped deployment to those 65 after verifying Live isolation. Follow-up only: 66e6, 567 and 238a lack an analyzed base. Do not build them from new inputs. Local Live 0.1.2 requests base charts, but no served pin yet. The same selected request from any client resolves to the same key. Hold until served Live isolation is confirmed or use a separately approved Latest namespace.
+
 5:12 PM ET: Worker f08a1d95-7528-49b4-831f-81fcc7b106b3 is preparing local conversions in /tmp/latest68-QKOjik0G. 51 local inputs plus 14 verified downloads. Neither stored base for 66e6, 567 or 238a declares musical analysis. Resolve those inputs without guessing. Verify output and isolation from Live before deploying to Latest one at a time with health checks and rollback.
 
 **Prior Clarity review.** The private correction removes eight conflicting cues. All 14 remaining cues pass the stronger warning rule. This is chart evidence, not rendered evidence. Derrick’s exact request is on d9kbq. No Live change, generation job or paid compute.
