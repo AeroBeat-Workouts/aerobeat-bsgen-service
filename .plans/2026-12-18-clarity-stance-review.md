@@ -8,6 +8,10 @@ Backend2 · Assembly d9kbq #1606 and 4t2d9 #1596 · December 18 · active
 2. Record all four private 1.2.8 selections in the local 25c0a28f game with its playing HUD. Use the assigned Chip window after C19, exclusive capture lock, and IWER emulation, not a headset. Review the visible switches and deliver the WebMs and timing table to Cookie. No account or served requests. This checks presentation, not paid menu access.
 3. Report the result, proposed correction and catalog scope to bb75. Keep old serving bytes and all holds. Only a subsequent explicit release decision can authorize activation.
 
+## Capture handoff at 2:09 PM ET
+
+9924 handed over Chip. The exclusive lock was already held by kft3r, so no browser started. The revised recorder is staged in the isolated Clarity directory. bb75 confirmed the handoff order: 5ba9 directly to Clarity, then 9924 for retest.
+
 ## Correction approved at 8:50 AM ET
 
 Derrick approved the generator fix via bb75. Protect the entire lane and mode warning through the cut plus two seconds on each side in both producers. Regenerate only Clarity on CPU and require all remaining cues to pass before recording. No catalog rebuild decision yet. Tracker session session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb: clarity-gaps and clarity-vr.
