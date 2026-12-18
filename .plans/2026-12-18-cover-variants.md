@@ -48,3 +48,5 @@ At 9:07 AM ET, 1,993 complete private sets verified (244 Daily plus 1,749 others
 ## Backfill · 9:34 AM ET
 
 Verified 2,528 complete sets, including 244 Daily. Resume at offset 2284 with no gap. The 5664b archive returned 404 from Pico and Spark. With bb75 approval, conversions used the exact pinned 5399eb141bc50130346f11bc418b3495002ca705 thumbnail (256 square), not a newer version. The 512 texture is upscaled. All three files matched the manifest. Health stayed unchanged before and after each batch. Recheck For You after the 24-hour metadata window on December 19.
+
+At 10:04 AM ET the verified count reached 3,305 complete sets (244 Daily and 3,061 catalog). Batches 2284–2483 and 2483–3061 added 597 and 1,734 files. All checksums, lengths and content types matched. Four guest routes returned 200 and protected stats 403 before and after each batch. Resume at 3061. No worker or client rollout.
