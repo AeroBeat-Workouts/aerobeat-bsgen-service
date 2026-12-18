@@ -7,10 +7,30 @@ Bounded addendum to assembly safe-harbor-execution §4; no unrelated Home/pricin
 approval or certification of legal eligibility. Setup Beads kk1j/cp6i are closed;
 ongoing watch Bead aerobeat-web-assembly-6z14i is assigned and in progress.
 Owner: DMCA Lead session-8f8f563e-547b-49b1-ab48-49ff357f5109.
-Coordinator: session-43415b9f-d800-4133-977e-393b093a76a8.
+Coordinator: session-bb753827-0df8-4e8c-ab91-f9a08e21b1d1 (current relay owner; replaces session-43415b9f-d800-4133-977e-393b093a76a8).
 Parent Bead: aerobeat-web-assembly-kk1j.
 
-## December 8 watchdog recovery checkpoint
+## December 18 blocker recheck — 1:04 PM ET
+Setup remains complete (five installed outcomes). The standing watchdog is not
+complete. Last successful poll was December 18 at 11:36:42 AM ET
+(`2026-12-18T16:36:42.562Z`): no new notices or mail, six incoming IDs total.
+No coverage is claimed after that check. Missed timer deliveries are not caught up.
+
+The recorded goal blocker is `retry-exhausted` after a ChatGPT usage limit.
+The subscription now reports that active account chatgpt-3 can start, but native
+recovery still reports the goal blocked and timer/wait held by `recovery-owner`.
+A resume request was rejected: `goal resume requires direct human input or the
+current authorized blocker check`. No retry or bypass was attempted. Keep the
+same goal blocked until an authorized native release; preserve the armed
+900-second timer and disabled monitoring. Next: Coordinator/native recovery owner
+clears the provider recovery hold, then resume normal delivered-timer checks only.
+No poll or acknowledgment was run during this recheck. No alert is pending.
+
+Repository main matched origin before this documentation update. Memory lookup
+was unavailable because its audit file is on a read-only filesystem; repository
+and native runtime facts were used instead.
+
+## December 8 watchdog recovery checkpoint (historical)
 At 22:37 ET, Derrick requested a blocker recheck. The goal had been blocked by
 an expired provider sign-in. Current provider status now reports an eligible active
 account and can start now; resume the same watchdog goal. Last successful poll:
