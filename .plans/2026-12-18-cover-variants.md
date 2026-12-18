@@ -2,6 +2,8 @@
 
 Backend2 · aerobeat-web-assembly-9c93t.1 under 9c93t · Dec 18 · active
 
+Current: 5,295 of 9,730 private sets verified after 1,350 new files with unchanged health. Resume at catalog 5051. Worker remains off pending backlog and allowlist reconciliation, new claim, Spark Center clearance and Derrick’s GPU approval.
+
 Derrick approved stored PNG and KTX2 siblings. The client Lead (992441ca) owns conversions, visual comparisons and performance. Backend2 owns the private files, API and future conversion pipeline. At 7:42 AM ET Derrick specified CPU-only PNG and both 256 and 512 KTX2 for every BeatSaver conversion, including pre-bake. Generate covers before bsgen and original chart conversion. Do not serve or generate 1024. Coordinate any worker deployment through bb75 and the active worker owner. No Latest, schedule, permission or paid compute changes.
 
 1. Inventory the exact hosted song versions and playlist positions, including future openers privately. Hand the deduplicated list to conversions.
