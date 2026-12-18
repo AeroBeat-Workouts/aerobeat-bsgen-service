@@ -26,9 +26,10 @@ export function packageScores(base, bundle, input) {
 // Flow and Boxing can share identical chart bytes but score different targets.
 export function scoreKey(sha, selection, baseSha) {
   if (!selection) return `song-scores/v1/${sha}.json.gz`;
-  if (selection.profile !== 'selected-v1' || !/^[a-f0-9]{64}$/.test(baseSha)) return null;
+  if (selection.profile !== 'selected-v1' || (baseSha != null && !/^[a-f0-9]{64}$/.test(baseSha))) return null;
   const { mode, lane, knees } = selection;
-  return `song-scores/v1/${sha}/${baseSha}-${mode}-${lane}-${knees}.json.gz`;
+  // Legacy files are written only after offline raw chart and timing matching.
+  return `song-scores/v1/${sha}/${baseSha ?? 'legacy'}-${mode}-${lane}-${knees}.json.gz`;
 }
 
 // Older chart bundles stay immutable. A missing backfill must not stop playback.

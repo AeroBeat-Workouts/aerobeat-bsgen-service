@@ -43,6 +43,10 @@ test('identical chart bytes select separate Flow and Boxing scores only for the 
   assert.deepEqual(await load(boxing, base), scores.Expert);
   assert.equal(await load(flow, 'a'.repeat(64)), undefined);
   assert.equal(await load(flow), undefined);
+  files.set(scoreKey(sha, flow), gzipSync(JSON.stringify(scores)));
+  assert.deepEqual(await load(flow), scores.Hard);
+  assert.equal(await load(boxing), undefined);
+  assert.equal(await load(flow, 'a'.repeat(64)), undefined);
 });
 
 test('stored mapper response carries only the requested difficulty and its score', async () => {
