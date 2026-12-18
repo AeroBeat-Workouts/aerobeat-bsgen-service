@@ -6,6 +6,10 @@ Signed `POST /v1/music/playlists` defaults to `visibility: "private"`. `PUT /v1/
 
 Open `GET /v1/music/shared/:owner/:id` with the listening athlete’s credentials before playing a linked playlist. Reopen after edits or an hour. New audio and chart requests check current membership and visibility. Already issued audio URLs remain valid until expiry unless the object is removed.
 
+## Song leaderboards (integration branch)
+
+`GET /v1/leaderboards/songs/{id}?audience=personal|friends|global` uses a stable song ID across chart revisions. Personal and Friends require a signed-in athlete. For uploads, use the AeroBeat `upload-` ID, never the package SHA. Wire `createLeaderboard` to `uploadAccess(id, viewer)` for each read and finish. Return `public` for a public song, `personal` for an authorized private or unlisted song, and null otherwise. Without that lookup uploads cannot score. Private finishes stay out of Friends and Global even if the upload later goes public. Personal includes the athlete’s best and latest across those visibility changes.
+
 ## Menu covers (API installed December 18; worker deployment pending)
 
 Released playlist songs and version-matched `POST /v1/charts/readiness` maps can include `coverVariants` with HTTPS links `png` (256), `ktx256` and `ktx512`. A playlist uses its first song’s variants. Keep `cover` and `coverLarge` as existing fallbacks. Use the PNG if KTX2 decoding fails. The cover route checks released playlist membership or exact chart availability and honors takedowns. No image conversion runs on menu reads.

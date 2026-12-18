@@ -21,7 +21,14 @@ function addRow(rows, handle, { points, achievedAt }) {
   rows.push({ rank, handle, points, ...(achievedAt ? { achievedAt } : {}) });
 }
 
-export function createLeaderboard({ social, athletes, playlists, now = Date.now }) {
+export function createLeaderboard({ social, athletes, playlists, uploadAccess, now = Date.now }) {
+  async function access(id, viewer) {
+    if (/[a-f0-9]{64}/i.test(id) || /^upload:/i.test(id)) return null;
+    if (!/^upload-/i.test(id)) return "catalog";
+    const scope = await uploadAccess?.(id, viewer);
+    return scope === "public" || (scope === "personal" && viewer) ? scope : null;
+  }
+
   async function board(id, choices) {
     const p = await playlists.get(id);
     if (p?.status !== "scheduled" || !p.date || p.date > await playlists.today() || !p.songs?.length)
@@ -66,11 +73,19 @@ export function createLeaderboard({ social, athletes, playlists, now = Date.now 
   return {
     async song(id, audience, viewer) {
       if (!validSong(id)) throw new ServiceError("invalid_request", "invalid song ID");
+      const scope = await access(id, viewer);
+      if (!scope || (scope === "personal" && audience !== "personal"))
+        throw new ServiceError("provider_not_found", "song unavailable");
       const key = `song#${id}`;
       if (audience === "global") return globalTop(key, "global#");
       const rows = [];
       if (audience === "personal") {
-        const [best, latest] = await Promise.all([social.get(key, `best#${viewer}`), social.get(key, `latest#${viewer}`)]);
+        // Only the athlete can see finishes earned before an upload became public.
+        const keys = scope === "catalog" ? [key] : [key, `song-private#${id}`];
+        const [bests, lasts] = await Promise.all(["best", "latest"].map(type =>
+          Promise.all(keys.map(k => social.get(k, `${type}#${viewer}`)))));
+        const best = bests.filter(Boolean).sort(byPoints)[0];
+        const latest = lasts.filter(Boolean).sort((a, b) => b.achievedAt.localeCompare(a.achievedAt))[0];
         if (best) addRow(rows, "Best", best);
         if (latest) addRow(rows, "Latest", latest);
         return { rows };
@@ -113,6 +128,10 @@ export function createLeaderboard({ social, athletes, playlists, now = Date.now 
         const points = event.score?.points;
         if (event.athleteId === "admin-token" || !validSong(run.id) || !Number.isInteger(points) ||
             !event.song || (event.song !== run.id && event.song.slice(event.song.indexOf(":") + 1) !== run.id)) return false;
+        const scope = await access(run.id, event.athleteId);
+        if (!scope || (scope === "catalog" && /^upload:/i.test(event.song))) return false;
+        if (scope === "personal")
+          return social.recordSong(`song-private#${run.id}`, event.athleteId, event.completionId, points, event.at, null);
         const { profile, enabled } = await current(event.athleteId);
         return social.recordSong(`song#${run.id}`, event.athleteId, event.completionId, points, event.at, enabled ? profile.globalEpoch : null);
       }
