@@ -2,6 +2,8 @@
 
 Assembly xyquq.1 under xyquq #1933. Active December 18. Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Maximum safe integer rounds. bb75 confirmed at 10:59 AM ET. Start isolated on service fbd2c0e and vendor a85a3dd. No Live, worker changes, chart regeneration or GPU.
 
+6:59 PM ET: Batch 4361–4723 verified 6,833 objects and 34,165 levels. Health passed 5/5. Reconciled 89,154 of 189,907 historical keys, zero missing or extra. Batch 4724–5723 started; reconcile 5724 next. Keep the 715 new Latest selections separate. The legacy and mapper tail remains dry-only until reconciliation at 14019.
+
 6:40 PM ET: Restart interrupted five groups (4356–4360). Conditional writes filled 24 gaps and verified all 95 objects and 475 levels. Health passed before and after. Reconciled 82,321 distinct keys through group 4360 with no missing or extra keys. Continue 4361–4723, then reconcile 4724. Installed guest b769 selected Flow delivered five scored levels with a matching response digest. Its separate standalone base awaits backfill. Guest Boxing correctly returned 403.
 
 5:44 PM ET: Installed ZIP 4fcda894 once. Verified settled revision 0e4791d8 twice after interim update ID differed. Configuration unchanged, health 6/6 before and after. Rollback guard uses settled revision. Verify score delivery on existing packages only. Batch 2724–3723 passed 18,873 objects, 94,365 levels and health 5/5. Reconciled 70,325 distinct objects without missing or extra keys. Batch 3724–4723 running; reconcile 4724 next.
