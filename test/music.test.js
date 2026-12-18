@@ -204,8 +204,9 @@ test("signed discovery, link playback and revocation use current owner visibilit
   assert.equal(library.songs[0].visibility, 'private');
   assert.equal(p.songs[0].songId, songId);
   const access = (/** @type {string|null} */ viewer) => h.music.uploadAccess(songId, viewer);
-  assert.equal(await access('paid'), 'personal');
+  assert.equal(await access('paid'), 'public');
   assert.equal(await access(null), null);
+  assert.equal(await h.music.uploadAccess(song.mapId, null), null);
   const copy = /** @type {any} */ ((await h.upload('paid2', bytes)).body);
   assert.notEqual(copy.songId, songId);
   assert.equal(await access('paid2'), null);
@@ -219,7 +220,7 @@ test("signed discovery, link playback and revocation use current owner visibilit
   const opened = /** @type {any} */ ((await h.call("GET", link, "free")).body);
   assert.equal(opened.visibility, "unlisted");
   assert.deepEqual(opened.songs[0], { ...song, songId, title: 'Song', artist: 'Me', visibility: 'unlisted' });
-  assert.equal(await access('free'), 'personal');
+  assert.equal(await access('free'), 'public');
   assert.equal(await access('stranger'), null);
   assert.equal(opened.shares, undefined);
   await play("free", true);
@@ -236,6 +237,11 @@ test("signed discovery, link playback and revocation use current owner visibilit
   await h.call("DELETE", edit, "paid");
   assert.deepEqual(await browse(), []);
   await play("stranger", false);
+  assert.equal(await access(null), null);
+  assert.equal(await access('paid'), 'public');
+  await h.music.remove('paid', song.mapId);
+  assert.equal(await access('paid'), null);
+  assert.equal(await h.music.uploadAccess(copy.songId, 'paid2'), 'public');
 });
 
 test("YouTube link: relay fetch, then stored and generated like an upload", async () => {

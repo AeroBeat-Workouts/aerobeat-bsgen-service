@@ -211,15 +211,16 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     if (!e || e.state !== 'ready' || e.removed || e.retainedObjectKey || e.addedAt !== ref.addedAt ||
         (e.songId ?? await social.owner(scoreClaim(owner, e))) !== id || await isTombstoned('upload', sha) ||
         (e.youtubeId && await isTombstoned('youtube', e.youtubeId))) return null;
+    // Normal score consent applies only after the viewer has access to the song.
+    if (viewer === owner) return 'public';
     const containing = (await playlists(owner)).filter(p => includesUpload(p, sha));
     if (containing.some(p => p.visibility === 'public')) return 'public';
     if (!viewer) return null;
-    if (viewer === owner) return 'personal';
     for (const p of containing) {
-      if (p.shares?.includes(viewer) && await friends(viewer, owner) && await social.get(P(viewer), `mshare#${owner}#${p.id}`)) return 'personal';
+      if (p.shares?.includes(viewer) && await friends(viewer, owner) && await social.get(P(viewer), `mshare#${owner}#${p.id}`)) return 'public';
       if (p.visibility === 'unlisted') {
         const link = await social.get(P(viewer), `mlink#${owner}#${p.id}`);
-        if (link?.visibility === 'unlisted' && link.updatedAt === p.updatedAt) return 'personal';
+        if (link?.visibility === 'unlisted' && link.updatedAt === p.updatedAt) return 'public';
       }
     }
     return null;
