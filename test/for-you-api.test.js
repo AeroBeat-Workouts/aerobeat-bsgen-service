@@ -35,6 +35,10 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
   const identities = { free: { subject: "free", tier: "free", verified: true }, paid: { subject: "paid", tier: "paid", verified: true }, terminated: { subject: "terminated", tier: "paid", verified: true } };
   const pipeline = /** @type {any} */ ({
     async isTakenDown(ref) { return blocked.has(ref.mapId); },
+    async storedBeatSaverChart(id, hash) {
+      return { ready: !blocked.has(id) && hash === 'a'.repeat(40), beatsaverDifficulties: [] };
+    },
+    async hasSongCovers() { return true; },
     async lookup(ref) {
       if (blocked.has(ref.mapId)) throw new ServiceError("taken_down", "Removed map");
       return { hit: true, record: { packageSha256: "synthetic-local-chart", chartKey: "synthetic-local-chart" } };
@@ -122,6 +126,27 @@ test("guest archive, released projection, legacy For You and public Library isol
     picks.list = originalList; activity.recent = originalRecent;
     assert.deepEqual((await call("GET", "/v1/library", "paid")).body.songs.map(s => s.song), ["upload:private"]);
     assert.equal((await call("GET", "/v1/library", "terminated")).status, 403);
+  });
+});
+
+test('For You mirrors only exact opener covers and preserves ordering on a version miss', async () => {
+  await withServer(async ({ get, activity, info }) => {
+    for (const row of info.values()) row.sourceVersionHash = 'A'.repeat(40);
+    const first = (await get()).body.workout;
+    for (const song of first.songs) {
+      const base = `https://api.aerobeat-workouts.com/v1/song-covers/beatsaver/${song.mapId}-${'a'.repeat(40)}`;
+      assert.equal(song.cover, `${base}.256.png`);
+      assert.deepEqual(song.coverVariants, { png: song.cover, ktx256: `${base}.256.ktx2`, ktx512: `${base}.512.ktx2` });
+    }
+    assert.equal(first.cover, first.songs[0].cover);
+    assert.deepEqual(first.coverVariants, first.songs[0].coverVariants);
+    const opener = `beatsaver:${first.songs[0].mapId}`;
+    await activity.putSongInfo(opener, { ...await activity.getSongInfo(opener), sourceVersionHash: 'b'.repeat(40) });
+    const next = (await get()).body.workout;
+    assert.equal(next.cover, undefined);
+    assert.equal(next.coverVariants, undefined);
+    const { cover, coverVariants, ...plain } = first.songs[0];
+    assert.deepEqual(next.songs, [plain, ...first.songs.slice(1)]);
   });
 });
 

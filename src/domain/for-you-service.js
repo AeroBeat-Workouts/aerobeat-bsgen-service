@@ -10,9 +10,9 @@ const key = (ref) => `${ref.provider}:${String(ref.mapId).toLowerCase()}`;
  * Catalog membership means a chart passed intake, not permission to bypass normal
  * package/playback checks. Removal eligibility is rechecked on every request.
  * @param {{catalogMaps: Function, activity: any, picks?: any, pipeline: any,
- * fetchSongInfo: Function, popular: Function, now?: () => number}} deps
+ * fetchSongInfo: Function, popular: Function, chartReadiness: Function, now?: () => number}} deps
  */
-export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular, now = Date.now }) {
+export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular, chartReadiness, now = Date.now }) {
   return {
     /** @param {string | null} athleteId */
     async get(athleteId) {
@@ -70,7 +70,18 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, f
         for (const [song, info] of cacheWrites) await activity.putSongInfo(song, info);
         candidates.push(...batch.filter(Boolean));
       }
-      return composeForYouWorkout({ candidates, events, library, popular: popularity, asOf: new Date(at).toISOString() });
+      const result = composeForYouWorkout({ candidates, events, library, popular: popularity, asOf: new Date(at).toISOString() });
+      if (!result.workout) return result;
+      // Only probe the selected songs. Old cached metadata may lack a version.
+      const covers = await Promise.all(result.workout.songs.map(async song => {
+        const hash = candidates.find(c => c.mapId === song.mapId)?.sourceVersionHash;
+        if (typeof hash !== 'string' || !/^[a-f0-9]{40}$/i.test(hash) || !/^[a-f0-9]{1,16}$/.test(song.mapId)) return {};
+        const chart = await chartReadiness(song.mapId, hash.toLowerCase()).catch(() => null);
+        return chart?.coverVariants ? { cover: chart.coverVariants.png, coverVariants: chart.coverVariants } : {};
+      }));
+      Object.assign(result.workout, covers[0]);
+      result.workout.songs.forEach((song, i) => Object.assign(song, covers[i]));
+      return result;
     },
   };
 }

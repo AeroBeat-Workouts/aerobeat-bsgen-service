@@ -91,7 +91,7 @@ function selectedResult(record) {
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
  * @param {ReturnType<typeof import("../domain/achievements.js").createAchievements>} [deps.achievements] Account completion awards.
  * @param {ReturnType<typeof import("../domain/ghosts.js").createGhosts>} [deps.ghosts] Per-run opt-in numeric Friends ghosts.
- * @param {(song: string, options?: {packageProbe: boolean}) => Promise<{tags?: string[], bpm?: number, artist?: string, title?: string, seconds?: number, available?: boolean, nsfw?: boolean, rangeTimedOut?: boolean, nps?: number | null, npsDifficulty?: string | null} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
+ * @param {(song: string, options?: {packageProbe: boolean}) => Promise<{tags?: string[], bpm?: number, artist?: string, title?: string, seconds?: number, available?: boolean, nsfw?: boolean, rangeTimedOut?: boolean, sourceVersionHash?: string, nps?: number | null, npsDifficulty?: string | null} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
  * @param {ReturnType<typeof import("../domain/friends.js").createFriends>} [deps.friends]  Friends profiles (age band, handle, code, share switches).
  * @param {ReturnType<typeof import("../domain/friend-graph.js").createFriendGraph>} [deps.graph]  Friend graph (requests, friends, blocks, invites, reports).
@@ -137,8 +137,15 @@ function normalizeMapId(r) {
     await activity.putPopularity("30d", rows);
     return rows;
   }
+  async function chartReadiness(mapId, sourceVersionHash) {
+    const chart = await pipeline.storedBeatSaverChart(mapId, sourceVersionHash);
+    const stem = `${mapId}-${sourceVersionHash}`;
+    if ((!chart.ready && !chart.beatsaverDifficulties.length) || !await pipeline.hasSongCovers(stem).catch(() => false)) return chart;
+    const base = `https://api.aerobeat-workouts.com/v1/song-covers/beatsaver/${stem}`;
+    return { ...chart, coverVariants: { png: `${base}.256.png`, ktx256: `${base}.256.ktx2`, ktx512: `${base}.512.ktx2` } };
+  }
   const forYouWorkouts = catalogMaps && activity && fetchSongInfo
-    ? createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular: popularRows }) : null;
+    ? createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular: popularRows, chartReadiness }) : null;
   const isServed = (/** @type {string} */ song, /** @type {string | null} */ who, /** @type {string} */ via, /** @type {string | undefined} */ tier) => playlists ? playlists.isServed(song, who, via, tier) : Promise.resolve(false);
   const inline = options.inline ?? !usage;
   /** Delete every friends record for an athlete (self-service or admin). @param {string} id */
@@ -199,12 +206,7 @@ function normalizeMapId(r) {
         for (let i = 0; i < maps.length; i += 8) {
           await Promise.all(maps.slice(i, i + 8).map(async m => {
             const key = `${m.mapId}:${m.sourceVersionHash}`;
-            if (!pending.has(key)) pending.set(key, pipeline.storedBeatSaverChart(m.mapId, m.sourceVersionHash).then(async chart => {
-              const stem = `${m.mapId}-${m.sourceVersionHash}`;
-              if ((!chart.ready && !chart.beatsaverDifficulties.length) || !await pipeline.hasSongCovers(stem).catch(() => false)) return chart;
-              const base = `https://api.aerobeat-workouts.com/v1/song-covers/beatsaver/${stem}`;
-              return { ...chart, coverVariants: { png: `${base}.256.png`, ktx256: `${base}.256.ktx2`, ktx512: `${base}.512.ktx2` } };
-            }));
+            if (!pending.has(key)) pending.set(key, chartReadiness(m.mapId, m.sourceVersionHash));
             Object.assign(m, await pending.get(key));
           }));
         }
