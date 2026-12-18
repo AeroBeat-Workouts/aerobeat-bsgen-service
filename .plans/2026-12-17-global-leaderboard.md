@@ -1,6 +1,8 @@
 # Global playlist leaderboard API
 
-Backend2 · assembly 55fdl.1 / #1904 · in progress · goal cap Maximum safe integer
+Backend2 · assembly 55fdl.1 / #1904 · backend installed · goal cap Maximum safe integer
+
+7:03 PM ET: API 3c88335c-22db-4e4d-af6a-1c95384df5ad installed from 88e74939 in bb75's exclusive window. Service a31ab3d and vendor 5cb041e. Independent reviewer af2d1b58-5140-45ea-905e-8c148dee43ef passed the scoped ZIP: only index changed. Parent repeated bundled tests with 32 private activities and 25 synthetic transaction attempts. Consent, withdrawal, test exclusion, tie ranks, replay rejection and release dates passed. Installed preflight and two postflight rounds passed Daily, archive, For You, Popular and paid restriction checks. Guest board passed twice; anonymous preferences GET/PUT returned 401 twice. Configuration unchanged, no rollback. Notified bb75, 467 and a6479cff. Signed eligible client completion remains with assembly; no real public score was seeded.
 
 ## Decision and next check
 
