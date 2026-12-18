@@ -2,13 +2,19 @@
 
 Backend2 · Assembly d9kbq #1606 and 4t2d9 #1596 · December 18 · active
 
-**Do not regenerate the catalog yet.** Two of 22 authored changes miss the required two-second separation. This is chart evidence, not rendered evidence. Derrick’s exact request is on d9kbq. No Live change, generation job or paid compute.
+**Do not regenerate the catalog yet.** The private correction removes eight conflicting cues. All 14 remaining cues pass the stronger warning rule. This is chart evidence, not rendered evidence. Derrick’s exact request is on d9kbq. No Live change, generation job or paid compute.
 
 1. Check each one-second stance interval against every actual lane and mode cut. Treat a gap of two seconds or less as a conflict. Also report advance warnings separately.
 2. Record all four private 1.2.8 selections in the local 25c0a28f game with its playing HUD. Use the assigned Chip window after C19, exclusive capture lock, and IWER emulation, not a headset. Review the visible switches and deliver the WebMs and timing table to Cookie. No account or served requests. This checks presentation, not paid menu access.
 3. Report the result, proposed correction and catalog scope to bb75. Keep old serving bytes and all holds. Only a subsequent explicit release decision can authorize activation.
 
-## Authored timing
+## Correction approved at 8:50 AM ET
+
+Derrick approved the generator fix via bb75. Protect the entire lane and mode warning through the cut plus two seconds on each side in both producers. Regenerate only Clarity on CPU and require all remaining cues to pass before recording. No catalog rebuild decision yet. Tracker session session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb: clarity-gaps and clarity-vr.
+
+Generator c817014 on review/dkhh6-base-spelling passed 13 selected tests and a boundary regression. Private CPU bake at 8:54 AM ET validated all 20 difficulty packages against authoring 23ec274. Corrected files in `/tmp/clarity-e5-6pmpGsdO` match Chip: Boxing 90 8761f8f8 and 360 d4e23c1c; Mixed 90 a6c2afb7 and 360 ca9b6657. Each Boxing chart retains 43.008 R, 71.016 L, 149.533 R, 213.517 L and 261.448 R. Each Mixed chart retains 43.008 R and 261.448 L. Minimum clearance is 5.039 seconds. Use only these four new files for recording after C19. No cloud writes.
+
+## Authored timing before correction
 
 Clarity 242c9, archive 393ef1ac, audio 496b2b70. Private compressed files: Boxing 90 8ed25cf5, Boxing 360 adf07282 (not the superseded chart), Mixed 90 e2732b7b, Mixed 360 4a768457. Times below are seconds from song start. Each row applies to both angles. R/L = right/left foot forward. All 22 start in Boxing. No mode cut falls within two seconds.
 
