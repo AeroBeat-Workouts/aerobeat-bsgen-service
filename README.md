@@ -1,6 +1,6 @@
 # aerobeat-bsgen-service
 
-## Menu covers (source, pending deployment)
+## Menu covers (API installed December 18; worker deployment pending)
 
 Released playlist songs and version-matched `POST /v1/charts/readiness` maps can include `coverVariants` with HTTPS links `png` (256), `ktx256` and `ktx512`. A playlist uses its first song’s variants. Keep `cover` and `coverLarge` as existing fallbacks. Use the PNG if KTX2 decoding fails. The cover route checks released playlist membership or exact chart availability and honors takedowns. No image conversion runs on menu reads.
 
