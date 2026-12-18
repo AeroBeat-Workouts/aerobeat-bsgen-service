@@ -25,8 +25,7 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
   async function access(id, viewer) {
     if (/[a-f0-9]{64}/i.test(id) || /^upload:/i.test(id)) return null;
     if (!/^upload-/i.test(id)) return "catalog";
-    const scope = await uploadAccess?.(id, viewer);
-    return scope === "public" || (scope === "personal" && viewer) ? scope : null;
+    return await uploadAccess?.(id, viewer) === "public" ? "upload" : null;
   }
 
   async function board(id, choices) {
@@ -73,19 +72,13 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
   return {
     async song(id, audience, viewer) {
       if (!validSong(id)) throw new ServiceError("invalid_request", "invalid song ID");
-      const scope = await access(id, viewer);
-      if (!scope || (scope === "personal" && audience !== "personal"))
+      if (!await access(id, viewer ?? null))
         throw new ServiceError("provider_not_found", "song unavailable");
       const key = `song#${id}`;
       if (audience === "global") return globalTop(key, "global#");
       const rows = [];
       if (audience === "personal") {
-        // Only the athlete can see finishes earned before an upload became public.
-        const keys = scope === "catalog" ? [key] : [key, `song-private#${id}`];
-        const [bests, lasts] = await Promise.all(["best", "latest"].map(type =>
-          Promise.all(keys.map(k => social.get(k, `${type}#${viewer}`)))));
-        const best = bests.filter(Boolean).sort(byPoints)[0];
-        const latest = lasts.filter(Boolean).sort((a, b) => b.achievedAt.localeCompare(a.achievedAt))[0];
+        const [best, latest] = await Promise.all([social.get(key, `best#${viewer}`), social.get(key, `latest#${viewer}`)]);
         if (best) addRow(rows, "Best", best);
         if (latest) addRow(rows, "Latest", latest);
         return { rows };
@@ -130,8 +123,6 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
             !event.song || (event.song !== run.id && event.song.slice(event.song.indexOf(":") + 1) !== run.id)) return false;
         const scope = await access(run.id, event.athleteId);
         if (!scope || (scope === "catalog" && /^upload:/i.test(event.song))) return false;
-        if (scope === "personal")
-          return social.recordSong(`song-private#${run.id}`, event.athleteId, event.completionId, points, event.at, null);
         const { profile, enabled } = await current(event.athleteId);
         return social.recordSong(`song#${run.id}`, event.athleteId, event.completionId, points, event.at, enabled ? profile.globalEpoch : null);
       }
