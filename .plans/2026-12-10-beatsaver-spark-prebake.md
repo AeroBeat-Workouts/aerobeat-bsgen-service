@@ -6,7 +6,7 @@
 
 The 4:00 AM ET run finished at 4:38:08 AM ET with exit 0 after copying the ledger to Spark B and renaming it there. The Coordinator was notified to release the transfer claim. Continue history QA and scheduled monitoring only. No new runs or idle reservations.
 
-The 4:38:04 AM ET ledger reconciled 146,057 records minus one takedown: 146,056 eligible = 9,725 converted + 136,179 remaining (121,073 missing and 15,106 queued or running) + 152 failed. Zero popular entries were classified as missing; that does not mean all were converted. Version 1.2.8 still needs work on 9,725 bases (9,663 analyzed and 62 unresolved). This verifies the scheduled service, not playback on Latest. Next: morning count and routine monitoring.
+The 4:38:04 AM ET ledger reconciled 146,057 records minus one takedown: 146,056 eligible = 9,725 converted + 136,179 remaining (121,073 missing and 15,106 queued or running) + 152 failed. Zero popular entries were classified as missing; that does not mean all were converted. Version 1.2.8 still needs work on 9,725 bases (9,663 analyzed and 62 unresolved). This verifies the scheduled service, not playback on Latest. The Dec 18 morning count was sent. At 1:05 PM ET both system timers were active, but session reminders were held after a usage limit. Account access recovered; the session could not resume automatically. The Coordinator was notified to check recovery or cover the overnight handoff. Next: confirm coverage before the Dec 19 4:00 AM ET transfer, then check the scheduled result and report fresh counts. Do not rerun manually.
 
 ## December 17 — Prior decision (4a82, rdwmv)
 
