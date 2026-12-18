@@ -2,6 +2,8 @@
 
 Assembly xyquq.1 under xyquq #1933. Active December 18. Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Maximum safe integer rounds. bb75 confirmed at 10:59 AM ET. Start isolated on service fbd2c0e and vendor a85a3dd. No Live, worker changes, chart regeneration or GPU.
 
+5:44 PM ET: Installed ZIP 4fcda894 once. Verified settled revision 0e4791d8 twice after interim update ID differed. Configuration unchanged, health 6/6 before and after. Rollback guard uses settled revision. Verify score delivery on existing packages only. Batch 2724–3723 passed 18,873 objects, 94,365 levels and health 5/5. Reconciled 70,325 distinct objects without missing or extra keys. Batch 3724–4723 running; reconcile 4724 next.
+
 5:41 PM ET: f61b4b8 + vendor ffae1ae built ZIP 4fcda894 from the installed 51fd6465 overlay. Normal consent-based boards persist across visibility changes; only authorized viewers may read. Local 5/5 and independent packaged review 20/20 passed including enriched and plain digests. Guard installation against revision 0be6f131 and rollback to 51fd6465 on regression. Check guest health before and after. Signed installed checks remain separate.
 
 5:12 PM ET: Reconciled 51,452 distinct private objects through group 2723 with no missing or extra receipts. Latest batch verified 94,355 levels and health 5/5. Batch 2724–3723 running; reconcile 3724 next. QA reproduced a stale digest on eef617e1 when cached scores were attached. Service 2829dc4 hashes delivered bytes and integrates upload access. Rebuild the Lambda overlay and repeat packaged checks before installation.
