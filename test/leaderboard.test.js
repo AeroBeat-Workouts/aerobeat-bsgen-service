@@ -112,10 +112,10 @@ test('upload boards deny unknown IDs and audio hashes without a resolver', () =>
   }
 }));
 
-test('upload access follows live visibility while private finishes stay Personal across changes', async () => {
+test('upload boards keep consented scores across visibility changes and require current access', async () => {
   const uploads = new Map([['upload-a', 'private'], ['upload-b', 'unlisted']]);
-  const resolve = async (id, viewer) => uploads.get(id) === 'public' ? 'public'
-    : uploads.has(id) && viewer === 'a' ? 'personal' : null;
+  const resolve = async (id, viewer) => uploads.has(id) && (viewer === 'a' || uploads.get(id) === 'public' ||
+    (viewer === 'b' && uploads.get(id) === 'linked')) ? 'public' : null;
   await fixture(async ({ getSong, post, rows, add, opt, social }) => {
     for (const athlete of ['a', 'b']) {
       await add(athlete);
@@ -131,17 +131,19 @@ test('upload access follows live visibility while private finishes stay Personal
       await finish('b', id, 999);
       assert.equal((await rows('personal', 'a', id))[0].points, points);
       assert.equal((await getSong('personal', 'b', id)).status, 404);
-      assert.equal((await getSong('friends', 'a', id)).status, 404);
+      assert.equal((await rows('friends', 'a', id))[0].points, points);
+      assert.equal((await rows('global', 'a', id))[0].points, points);
+      assert.equal((await getSong('global', 'b', id)).status, 404);
       assert.equal((await getSong('global', null, id)).status, 404);
     }
-    uploads.set('upload-a', 'public');
+    uploads.set('upload-a', 'linked');
     assert.deepEqual(await rows('personal', 'b', 'upload-a'), []);
-    assert.deepEqual(await rows('friends', 'b', 'upload-a'), []);
-    assert.deepEqual(await rows('global', null, 'upload-a'), []);
+    assert.equal((await rows('friends', 'b', 'upload-a'))[0].points, 100);
+    assert.equal((await rows('global', 'b', 'upload-a'))[0].points, 100);
+    assert.equal((await getSong('global', null, 'upload-a')).status, 404);
+    uploads.set('upload-a', 'public');
     await finish('a', 'upload-a', 50);
-    assert.deepEqual((await rows('personal', 'a', 'upload-a')).map(r => r.points), [100, 50]);
-    assert.equal((await rows('friends', 'b', 'upload-a'))[0].points, 50);
-    assert.equal((await rows('global', null, 'upload-a'))[0].points, 50);
+    assert.equal((await rows('global', null, 'upload-a'))[0].points, 100);
     uploads.set('upload-a', 'private');
     assert.equal((await getSong('global', null, 'upload-a')).status, 404);
     assert.equal((await getSong('friends', 'b', 'upload-a')).status, 404);

@@ -297,7 +297,7 @@ function normalizeMapId(r) {
       if (leaderboard && parts.length === 4 && parts.slice(0, 3).join("/") === "v1/leaderboards/songs" && request.method === "GET") {
         const audience = request.query?.audience;
         if (!["global", "personal", "friends"].includes(audience)) throw new ServiceError("invalid_request", "invalid song audience");
-        const me = audience === "global" ? null : await checkedIdentity(token);
+        const me = token ? await checkedIdentity(token) : null;
         if (audience !== "global" && (!me?.subject || me.subject === "admin-token")) throw new ServiceError("unauthenticated", "not signed in");
         let id;
         try { id = decodeURIComponent(parts[3]); } catch { throw new ServiceError("invalid_request", "invalid song ID"); }
