@@ -35,4 +35,12 @@ Require WORKER_POOL=spark, NO_SHUTDOWN=1, SPARK_FIRST_WAIT_MS=0 and one owner-fi
 
 At 8:25 AM ET catalog 400–775 added 1,125 verified objects; four guest reads stayed 200 and protected stats stayed 403. Total 1,019 complete triples including 244 Daily. Resume from 775. The original-difficulty request path uses the cached family and local archive only; do not bake on reads.
 
-Acceptance owner session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb: 9c93t-inventory, 9c93t-storage, 9c93t-api, 9c93t-pipeline, 9c93t-prebake.
+Acceptance owner session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb: 9c93t-inventory, 9c93t-storage, 9c93t-api, 9c93t-pipeline, 9c93t-prebake, 9c93t-for-you.
+
+## For You · December 18, 9:04 AM ET
+
+At 8:54 AM ET bb75 authorized only the reviewed API delta on 8866fdec. Service 9b1f44f and vendor a85a3dd passed 11 local HTTP and five metadata tests in isolation. The broad test invocation mixed fetch mocks and was not green. Reviewer 3e0f527b checked the candidate bundle and verified the focused tests. Only index.mjs changed. Installed revision 0826a013-e742-4a09-aa3e-449c8969e791, configuration unchanged. Exact rollback is scratch `api/candidate.zip` (SHA256 04363d47169dd14e17f53f7ee0a027af3e4b6f5851518381d7b6c71a4f44420b) via revision-checked code update only. Do not replay playlist writes.
+
+Before and twice after, four public reads returned 200 and protected stats 403. Guest workout contents and order were unchanged. All four Daily pins (120, 121f, 18cc, d652) have all three links through readiness. For You still omits art. Recheck after natural metadata refresh, not a cache bust. No signed or client visual claim. Evidence: scratch `foryou/`.
+
+1,693 complete private sets verified (244 Daily plus 1,449 others). Resume at offset 1450. Skip offset 1257: 5664b pinned 5399eb141bc50130346f11bc418b3495002ca705 returned 404 from Pico and Spark, no matching cache. Do not substitute another version. No worker authorization.
