@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 19, 4:36 PM ET — Backend2 uo8qp inventory: all 7,342 mapper versions have stored cover sets. Six of 9,679 distinct generated versions lack matching sets: 5663e, 2eac6, 56633, 56690, 5665c and 56631. Resolve versions and eligibility separately for 4,267 IDs with unversioned rows. No stored 128 files yet. These counts cover hosted charts, not the entire BeatSaver catalog. Next: locate the complete catalog and coordinate missing-version CPU conversion with 992441ca.
+
 Backend2 · aerobeat-web-assembly-9c93t.1 under 9c93t · Dec 18 · active
 
 December 19, 4:17 PM ET — Active uo8qp. Backend2 owns the server audit and private storage. Coordinate CPU conversion and Latest Guest screen checks with 992441ca. Derrick requires AeroBeat-hosted covers only, no BeatSaver requests from clients. Generate KTX2 128, 256 and 512 for all songs and the entire BeatSaver catalog. Do not load 128. Only large Playlist of the Day uses 512; use 256 elsewhere. Audit missing or failing assets against the catalog, not just the prior 9,730. Preserve takedowns and release checks. Use Spark-C CPU under bb75’s shared lock and memory ceiling, no GPU or paid generation. Private cover writes approved; serialize deployments with health checks and off-Pico rollback. Update API docs and prove on Latest across Home, Library, Search, Preview, POTD, Results and VR panels.
