@@ -1,5 +1,7 @@
 # Song score storage and chart counts
 
+December 19, 4:36 PM ET — Backend2 xyquq.1 #1937 resumed. Another 190 conditional additions passed checksum and package delivery (950 levels), health 5/5 before and after. Storage matched 152,401 historical keys plus 715 Latest and all 245 new receipt ETags. Continue sequential batches with reconciliation between them: 24,183 bound, 5,941 bases, then 41 legacy and 7,341 mapper. Check installed b769 after bases.
+
 Assembly xyquq.1 under xyquq #1933. Active December 18. Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Maximum safe integer rounds. bb75 confirmed at 10:59 AM ET. Start isolated on service fbd2c0e and vendor a85a3dd. No Live, worker changes, chart regeneration or GPU.
 
 December 19, 4:26 PM ET — Five interrupted groups repaired. Research child c4e8a0dc-0864-42d2-bbf6-f053ab8a4f22 verified running and completed exact reconstruction in .e5-recovery/reconciled. Checked counts and builder: 189,907 distinct historical keys, 715 Latest, zero extras. Verified 40 prior scores against chart digests, metadata and fetchPackage (200 levels). Dry run and conditional add of 55 gaps passed with full checksum and fetchPackage readback (275 levels). Health 5/5 before and after both runs. Only those 55 are in .e5-recovery/new-only.jsonl. At 4:27 PM ET storage matched all 152,211 historical and 715 Latest keys exactly. All 55 new ETags matched. Continue sequentially with 24,373 bound selections and 5,941 bases, then 41 legacy and 7,341 mapper keys (37,696 total). No API change.
