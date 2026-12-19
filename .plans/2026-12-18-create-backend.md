@@ -1,6 +1,8 @@
 # Create playlist visibility and CPU upload testing
 
-Active Dec 18. UI pqbf.2 under pqbf #443. Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Maximum safe integer rounds. bb75 assigned isolated implementation and local QA. c5fe owns Game. No GPU, Live or production workers.
+Completed assigned scope Dec 18. UI pqbf.2 #446 under pqbf #443. Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Maximum safe integer rounds. bb75 assigned isolated implementation and local QA. c5fe owns Game. No GPU, Live or production workers.
+
+8:38 PM ET: Closed pqbf.2. c5fe reported bb75 accepted Latest Guest Game and Demo plus isolated signed phone Playlist (Game 3846857a, UI 9d149bad, API c91a04c; xr23/phone-preview-playlist.png). My Music 12/12 passed. Installed discovery and shared routes both rejected guests with 401. No installed signed upload or retry claimed; create-api remains unproven. c5fe routes #446. Expanded runner exposed a stale generated-sha assertion tracked under xyquq.1, not a Create failure.
 
 5:44 PM ET: Installed 4fcda894 once after notifying bb75. The update returned an interim revision. Two settled checks confirmed revision 0e4791d8-8b6a-40bb-9e2a-5847336f332f, expected hash and unchanged configuration. Health passed 6/6 before and after. Guest discovery returned 401 and unknown upload Global 404. c5fe and a647 notified for combined QA. No live athlete writes.
 
