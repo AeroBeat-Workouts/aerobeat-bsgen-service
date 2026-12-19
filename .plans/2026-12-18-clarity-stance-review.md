@@ -4,7 +4,9 @@ Backend2 · Assembly d9kbq #1606 and 4t2d9 #1596 · December 18 · active
 
 **Latest Playlist of the Day only.** After delivery to Cookie (32 files verified), Derrick stopped videos because playback was uneven. At 4:49 PM ET he directed CPU-only conversion for Latest dates instead. bb75 approved 68 distinct December 2–18 songs × 11 stance-capable selections = 748 bundles, estimated 0.28 CPU hours excluding I/O. No full catalog rebuild, GPU, paid spend, future dates or Live changes. Derrick will judge VR after the performance fix.
 
-7:19 PM ET: bb75 reassigned Guest playback to Backend2 at 7:09 PM ET. Latest Game 0da939dd+ is running Boss Battle in Guest Flow Auto with emulated Quest 2 on Spark-C CPU. Capture all four songs in order through Results without skipping. Copy evidence to Cookie under d9kbq/guest-0da939dd and remove Spark scratch. Not a stance or physical headset test. Playback remains in progress.
+7:39 PM ET: **Guest playback passed.** Backend2 ran Latest Game 0da939dd+ on Spark-C CPU in Guest Flow Auto with emulated Quest 2. All four Boss Battle songs played in order without skips (198ba, a68b, c2ef, ac0a). Each base package and ZIP returned 200. Results showed Playlist Complete and 2,100 points across four rows. Independent reviewer 01d1d905 confirmed. No signed writes. This does not test stance changes, physical headset performance or uninterrupted audio.
+
+Tracker row d9kbq-guest. Verified 13 screenshots on Cookie in `/home/derrick/aerobeat-review/d9kbq/guest-0da939dd/`. Frames 23, 48, 62 and 73 show late playback. Some emulator captures were black after playback; `results.png` is the visible recapture from the same session. Closed the browser and removed its Spark-C scratch. No claim changes.
 
 7:08 PM ET: Fresh reviewer 4f75a40f found no deployment defect. Verified 390 Mixed and 325 Boxing bindings and all health logs. I matched the 68 IDs to 17 dated playlists in repeat-playlists.json. Score content rests on installed readback, not a second offline copy. Sent Boss Battle to 467 for Guest QA subject to bb75’s workout hold. No VR verdict. Keep the separate 244-song release held.
 
