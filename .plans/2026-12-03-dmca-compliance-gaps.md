@@ -10,7 +10,28 @@ Owner: DMCA Lead session-8f8f563e-547b-49b1-ab48-49ff357f5109.
 Coordinator: session-bb753827-0df8-4e8c-ab91-f9a08e21b1d1 (current relay owner; replaces session-43415b9f-d800-4133-977e-393b093a76a8).
 Parent Bead: aerobeat-web-assembly-kk1j.
 
-## December 18 blocker recheck — 1:04 PM ET
+## Current disposition — December 19, 1:53 PM ET
+Setup remains complete: five installed outcomes. The indefinite watch remains
+open under Bead aerobeat-web-assembly-6z14i / GitHub #428 and this Lead.
+Last successful poll was December 18 at 6:05:35 PM ET
+(`2026-12-18T23:05:35.268Z`): no new web notices or incoming mail; six incoming IDs.
+Coverage after that check is unverified. No catch-up checks are authorized.
+
+Coordinator bb753827 directed at December 18, 6:49 PM ET: keep the timer armed;
+do no polling, catch-up or recovery; report held state only. That direction
+remains binding even if a native hold clears. Native inspection now shows the
+same goal blocked at revision 23 with `retry-exhausted`: three identical
+`fetch failed` errors. Timer schedule-15 is ARMED at 900 seconds, revision 1436;
+timer and wait are held by `recovery-owner`. No resume, poll or acknowledgment
+was attempted during this recheck. No alert is pending.
+
+Next: retain the same blocked goal, armed timer and disabled monitoring. Await
+an authorized Coordinator disposition and native recovery release before any
+polling. Neither a timer delivery nor a cleared native hold alone authorizes it.
+Goal round cap remains Maximum safe integer. This checkpoint updates operating
+records only; no product changes or new installed validation are claimed.
+
+## December 18 blocker recheck — 1:04 PM ET (historical)
 Setup remains complete (five installed outcomes). The standing watchdog is not
 complete. Last successful poll was December 18 at 11:36:42 AM ET
 (`2026-12-18T16:36:42.562Z`): no new notices or mail, six incoming IDs total.
