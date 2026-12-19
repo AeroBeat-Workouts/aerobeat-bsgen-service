@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-10
 
+## December 19 — No fresh ledger (4a82, qoawv #1530)
+
+The scheduled inventory exhausted its retries resolving the BeatSaver host (`EAI_AGAIN`). The journal shows exit 1 at 4:02:10 AM ET, before reconciliation or transfer. December 18 remains the last verified count. The session recovery hold delayed the exit report until 2:01 PM ET. The Coordinator was notified for claim release and asked to cover the December 20 transfer.
+
+Next: check the local journal after the December 20 4:00 AM ET timer, report exit to bb75 and reconcile only a fresh ledger. History still has 12 scheduled entries, not publication records. Continue monitoring and history QA only. No manual rerun, Spark access or new playback.
+
 ## December 18 — Scheduled ledger recovered (4a82, c4z2b, qoawv)
 
 The 4:00 AM ET run finished at 4:38:08 AM ET with exit 0 after copying the ledger to Spark B and renaming it there. The Coordinator was notified to release the transfer claim. Continue history QA and scheduled monitoring only. No new runs or idle reservations.
