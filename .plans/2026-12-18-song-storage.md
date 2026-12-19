@@ -1,5 +1,7 @@
 # Song score storage and chart counts
 
+December 19, 5:34 PM ET — The writer stopped after 92 more additions. At 5:31 PM ET storage matched 152,493 historical plus 715 Latest, including all 337 receipt ETags. No extra keys. The restarted writer rechecked the last score against the source and five delivered levels before adding more. It locks .e5-recovery/writer.lock and flushes each success to new-only.jsonl. Reconcile the actual receipt count after every interruption, never the projected batch end. Current batch starts at 337 and targets 1,337. Keep AWS access on Pico; no credential transfer. Next: reconcile, continue bound selections, then bases, legacy and mapper.
+
 December 19, 4:36 PM ET — Backend2 xyquq.1 #1937 resumed. Another 190 conditional additions passed checksum and package delivery (950 levels), health 5/5 before and after. Storage matched 152,401 historical keys plus 715 Latest and all 245 new receipt ETags. Continue sequential batches with reconciliation between them: 24,183 bound, 5,941 bases, then 41 legacy and 7,341 mapper. Check installed b769 after bases.
 
 Assembly xyquq.1 under xyquq #1933. Active December 18. Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Maximum safe integer rounds. bb75 confirmed at 10:59 AM ET. Start isolated on service fbd2c0e and vendor a85a3dd. No Live, worker changes, chart regeneration or GPU.
