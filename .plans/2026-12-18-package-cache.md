@@ -2,6 +2,8 @@
 
 Active Dec 18 · Assembly yc8kc.1 under yc8kc #1943 · Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb · Maximum safe integer
 
+7:52 PM ET · yc8kc.2 #1943: Guest fffff/package returned 404 without Cache-Control. A browser could reuse that miss after generation finishes. Set no-store for public BeatSaver package errors in the Lambda adapter. Test 404 and 503 plus unchanged 200 and 304 against source and the built ZIP. Deploy only after clearance from bb75, then verify the actual miss, conditional success and health. Do not force a service outage or change a CDN. Tracker row yc8kc-errors.
+
 Installed at 1:35 PM ET: 1e93710 bundled as 51fd6465, Lambda revision 0be6f131-a949-4f3e-943c-68405260fff3. Exact baseline ZIP 2533f22d retained. Health 6/6 before and twice afterward, configuration unchanged. Actual 860 returned unchanged 358,972-byte gzip, matching tag gave 304 with zero bytes, stale tag returned 200. Vary: Origin, Accept-Encoding. Mandatory revalidation accepted by bb75 and 5ba9 instead of shared freshness. No DNS or CDN changes. Client timing belongs to 5ba9.
 
 Decision: preserve public eligibility checks. A map ID can serve replacement charts and count metadata. Never mark that URL immutable. For public hex BeatSaver IDs only, verify access before returning a validator or 304. Check whether an edge hit can honor current takedowns before enabling shared freshness. 5ba9 owns the client.
