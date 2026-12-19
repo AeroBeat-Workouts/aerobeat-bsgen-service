@@ -2,6 +2,8 @@
 
 Assembly xyquq.1 under xyquq #1933. Active December 18. Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Maximum safe integer rounds. bb75 confirmed at 10:59 AM ET. Start isolated on service fbd2c0e and vendor a85a3dd. No Live, worker changes, chart regeneration or GPU.
 
+8:18 PM ET: Batch 5724–6723 verified 18,800 objects and 94,000 levels. Health passed 5/5. Reconciled 126,797 of 189,907 historical keys, zero missing or extra. Batch 6724–7723 started. Check reconcile7724.log before continuing. Current API 20192984 includes the separately verified package error header fix. No scoring changes in that install.
+
 7:40 PM ET: Batch 4724–5723 verified 18,843 objects and 94,215 levels. Health passed 5/5. Reconciled 107,997 of 189,907 historical keys with zero missing or extra. Continue 5724–6723, then reconcile 6724. No overlap with the Latest release. Signed Create proof remains separate: the local two-chart ZIP was generated output, not an accepted upload. Free accounts default to zero audio uploads.
 
 7:08 PM ET: Guest b769 Global returned 200 with valid rows. Personal and Friends returned 401. Create lead c5fe confirmed local synthetic f61b4b8 Results, completed song_play (201), refreshed Personal Best and Latest all agreed at 101,900 points. Accuracy differed (87.8 vs 81.7); do not claim parity. Local da1e10d retry, reload and XR playback passed. Installed signed checks remain separate. No live athlete writes.
