@@ -2,6 +2,8 @@
 
 Assembly xyquq.1 under xyquq #1933. Active December 18. Backend2 session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Maximum safe integer rounds. bb75 confirmed at 10:59 AM ET. Start isolated on service fbd2c0e and vendor a85a3dd. No Live, worker changes, chart regeneration or GPU.
 
+7:08 PM ET: Guest b769 Global returned 200 with valid rows. Personal and Friends returned 401. Create lead c5fe confirmed local synthetic f61b4b8 Results, completed song_play (201), refreshed Personal Best and Latest all agreed at 101,900 points. Accuracy differed (87.8 vs 81.7); do not claim parity. Local da1e10d retry, reload and XR playback passed. Installed signed checks remain separate. No live athlete writes.
+
 6:59 PM ET: Batch 4361–4723 verified 6,833 objects and 34,165 levels. Health passed 5/5. Reconciled 89,154 of 189,907 historical keys, zero missing or extra. Batch 4724–5723 started; reconcile 5724 next. Keep the 715 new Latest selections separate. The legacy and mapper tail remains dry-only until reconciliation at 14019.
 
 6:40 PM ET: Restart interrupted five groups (4356–4360). Conditional writes filled 24 gaps and verified all 95 objects and 475 levels. Health passed before and after. Reconciled 82,321 distinct keys through group 4360 with no missing or extra keys. Continue 4361–4723, then reconcile 4724. Installed guest b769 selected Flow delivered five scored levels with a matching response digest. Its separate standalone base awaits backfill. Guest Boxing correctly returned 403.
