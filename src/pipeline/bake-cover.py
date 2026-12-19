@@ -35,11 +35,11 @@ def artwork(archive):
 
 def bake(archive, out):
     source = artwork(archive)
-    for size in (256, 512):
+    for size in (128, 256, 512):
         png = out / f'{size}.png'
         target = png.with_suffix('.ktx2')
         ImageOps.fit(source, (size, size), Image.Resampling.LANCZOS).save(png)
-        codec = ['basis-lz', '--qlevel', '200'] if size == 256 else ['uastc', '--uastc-quality', '2', '--zstd', '9']
+        codec = ['basis-lz', '--qlevel', '200'] if size <= 256 else ['uastc', '--uastc-quality', '2', '--zstd', '9']
         subprocess.run(['ktx', 'create', '--format', 'R8G8B8_SRGB', '--assign-tf', 'srgb', '--generate-mipmap',
                         '--threads', '1', '--encode', *codec, str(png), str(target)], check=True)
         subprocess.run(['ktx', 'validate', str(target)], check=True)

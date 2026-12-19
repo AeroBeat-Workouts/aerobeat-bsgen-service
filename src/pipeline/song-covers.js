@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
-const suffixes = ['256.png', '256.ktx2', '512.ktx2'];
+const suffixes = ['256.png', '128.ktx2', '256.ktx2', '512.ktx2'];
 
 // Called only on worker conversion, never on menu requests or chart reads.
 export async function ensureSongCovers(blobs, mapId, version, archive) {

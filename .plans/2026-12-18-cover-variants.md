@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 19, 6:03 PM ET — uo8qp source only. The worker now checks for private 128 KTX2 before chart generation and creates it with the 256 codec. Public readiness still requires only PNG and 256/512 KTX2. The four-file regression test passed. Running test/pipeline.test.js also imports other suites: unchanged a646fe1 with the same fixtures and the edited tree both failed the same three checks (Free achievements, cached metadata and package delivery). Neither run is a full-suite pass. Next: verify a real CPU encode and coordinate catalog coverage. No worker deployment.
+
 December 19, 4:36 PM ET — Backend2 uo8qp inventory: all 7,342 mapper versions have stored cover sets. Six of 9,679 distinct generated versions lack matching sets: 5663e, 2eac6, 56633, 56690, 5665c and 56631. Resolve versions and eligibility separately for 4,267 IDs with unversioned rows. No stored 128 files yet. These counts cover hosted charts, not the entire BeatSaver catalog. Next: locate the complete catalog and coordinate missing-version CPU conversion with 992441ca.
 
 Backend2 · aerobeat-web-assembly-9c93t.1 under 9c93t · Dec 18 · active

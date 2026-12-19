@@ -6,7 +6,7 @@ Released playlist songs and version-matched `POST /v1/charts/readiness` maps can
 
 For You checks only the selected songs after composing a workout. A matching chart and song version can add `cover` (PNG) and `coverVariants` to a song. The workout mirrors its first song only. Older cached metadata without a version hash keeps the fallback until it refreshes naturally. A missing cover does not change song order.
 
-For new BeatSaver generation, the worker needs Pillow (tested with 10.2.0) in its `PYTHON` interpreter and Khronos KTX 4.4.2 on `PATH`. Keep `src/pipeline/bake-cover.py` beside `song-covers.js`. Use the vendor adapter with conditional image writes (97eec0c or later). The worker verifies the source archive digest, creates missing PNG and KTX2 siblings on CPU, then proceeds to audio extraction and chart generation. Existing complete cover sets skip encoding.
+For new BeatSaver generation, the worker needs Pillow (tested with 10.2.0) in its `PYTHON` interpreter and Khronos KTX 4.4.2 on `PATH`. Keep `src/pipeline/bake-cover.py` beside `song-covers.js`. Use the vendor adapter with conditional image writes (97eec0c or later). The worker verifies the source archive digest, creates missing PNG (256) and KTX2 (128, 256, 512) siblings on CPU, keeps the 128 variant private, then proceeds to audio extraction and chart generation. Existing complete cover sets skip encoding.
 
 ## Global playlist scores (API installed December 17 for Latest)
 

@@ -135,12 +135,12 @@ test('missing BeatSaver version cannot publish a chart without covers', async ()
   assert.equal(runs.count, 0);
 });
 
-test('pinned BeatSaver generation checks both cover sizes and PNG before compute', async () => {
+test('pinned BeatSaver generation checks all three KTX2 sizes and PNG before compute', async () => {
   const { pipeline, coverChecks, runs } = await harness({ digest: 'c'.repeat(64) });
   const hash = 'f'.repeat(40);
   const result = await pipeline.generate(REF, RECIPE);
   assert.equal(result.record.sourceVersionHash, hash);
-  assert.deepEqual(coverChecks, ['256.png', '256.ktx2', '512.ktx2'].map(ext => ({
+  assert.deepEqual(coverChecks, ['256.png', '128.ktx2', '256.ktx2', '512.ktx2'].map(ext => ({
     key: `playlist-covers/5aa2-${hash}.${ext}`, runs: 0,
   })));
   assert.equal(runs.count, 1);
