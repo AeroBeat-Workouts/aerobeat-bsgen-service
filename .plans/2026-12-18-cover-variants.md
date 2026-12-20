@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 20, 5:47 PM ET — Keep uo8qp paused at 5,055. After R7.18, Pico memory rose from 3.56 GB at 30 minutes to 3.98 GB at 45 and 4.39 GB at 60 with both writers idle. Both later readings failed the agreed stability check. Wait for fresh clearance and reconcile both inventories before repinning guards. Resume only small private batches under the Spark-C lock. Pause at 4.5 GB. No publication.
+
 December 20, 4:13 PM ET — Hold uo8qp at 5,055 through Pico R7.18 and a flat +30 minute memory reading. The 3:57 PM ET restart occurred with both writers idle. Locked inventory matched all 34,380 objects and 5,060 receipts, no drift. Reconcile again after rollout before resuming under the existing guards and Spark-C lock. No publication.
 
 December 20, 2:32 PM ET — uo8qp: 5,055 of 9,729 private thumbnails plus five pilots. All 34,380 objects matched, including 5,060 receipts. Last 100 added without holds. Health passed 5/5 before and after. Resume at `bash .e5-recovery/one-batch.sh cover 5055` if the latest Bead and receipts agree. Otherwise use the newer verified checkpoint. Keep 128 private. Separate issue s4p8b: client owner reports 1,826/1,826 draws on Latest under emulation with 512 after settling. No missing server asset identified. Await Coordinator disposition; not physical Quest proof.
