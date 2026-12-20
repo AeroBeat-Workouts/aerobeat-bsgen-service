@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 19, 10:48 PM ET — uo8qp: the interrupted thumbnail batch added nothing. Under the writer lock, all 31,980 live keys and 2,660 receipts matched with no missing, extra or changed objects. API active and successful. Backend2 next checks Spark scratch and runs a dry check at fixed offset 2,655 before continuing missing entries only. Worker deployment remains held.
+
 December 19, 9:24 PM ET — uo8qp: Backend2 owns catalog eligibility, conversion and fresh Latest checks. 992441ca confirmed earlier coverage was limited to existing sets and an earlier build. Publication stays with 467. Continue private thumbnails at fixed offset 2,655, separate from new catalog sets. Next: validate a small eligible archive batch on Spark-C, then check server-only cover requests across both Latest builds. Worker deployment remains held; report actual conversion autosave evidence to 992441ca when available.
 
 December 19, 8:39 PM ET — Read-only pilot: 10, 100, 10000, 10002 and 10003 passed strong takedown reads and the server’s exact-version and availability checks. No archive conversion or release inferred. Exclude 35 flagged rows and hold 32b4b. Separately, Spark-C encoded 100 private thumbnails from stored PNGs. Verified all additions, 31,980 objects and 2,660 receipts with zero differences. Health passed 5/5 before and after. Continue the fixed thumbnail list at offset 2,655 of 9,729.
