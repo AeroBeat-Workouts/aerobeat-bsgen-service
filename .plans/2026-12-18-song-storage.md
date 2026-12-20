@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 20, 3:27 PM ET
+## Current checkpoint — December 20, 4:13 PM ET
+
+Hold both backfills and AWS through Pico R7.18. Report memory at restart, +30 and +60 minutes to the Chip rollout Lead and bb75. Resume only after a flat +30 reading, fresh reconciliation and normal memory checks. At 3:57 PM ET Pico restarted after an out-of-memory kill while this lane was idle. Both locked inventories matched: 163,552 historical scores, 715 Latest and one fixture, 34,380 covers. Resume scores at 11,396 and covers at 5,055. No replay.
+
+Create remains unstarted. bb75 approved the single tagged g4dn launch and conditional failure of only the matching synthetic job if still queued at 90 seconds. No retries, playback or shared changes. Check the one-shot marker before acting.
+
+## Previous checkpoint — December 20, 3:27 PM ET
 
 bb75 cleared PID 1571259 after reconciliation. The journal confirms an OOM kill during the earlier batch, not its cause. First resumed batch verified 25 additions and prior (130 levels), health 5/5 both sides. Historical 163,552/189,907. Hold at 11,396 until RSS falls below 4.5 billion bytes. Cover writer still waits for the Spark lock.
 
