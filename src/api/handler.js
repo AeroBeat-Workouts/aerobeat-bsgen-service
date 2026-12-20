@@ -1087,6 +1087,23 @@ function normalizeMapId(r) {
         throw new ServiceError("invalid_request", `no My Music route for ${m} ${request.path}`);
       }
 
+      if (request.method === "GET" && parts.join("/") === "v1/library/recent") {
+        const principal = principalFromClaims(await checkedIdentity(token));
+        if (!principal?.subject || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        const plays = [];
+        for (const event of await activity.recent(principal.subject, "0")) {
+          if (event.completed !== true || event.partial) continue;
+          const { kind, song, playlist, at } = event;
+          if (kind === "song_play" && typeof song === "string" && /^(beatsaver|upload):[^:\s]+$/.test(song)) {
+            plays.push({ kind, song, at });
+          } else if (kind === "playlist_play" && typeof playlist === "string" && playlist.trim()) {
+            plays.push({ kind, playlist, at });
+          }
+        }
+        plays.sort((a, b) => b.at.localeCompare(a.at));
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { plays } };
+      }
+
       // Signed-in history stays private; guests see only eligible public catalog songs.
       if (request.method === "GET" && parts[1] === "library") {
         const principal = principalFromClaims(await checkedIdentity(token));

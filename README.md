@@ -1,5 +1,9 @@
 # aerobeat-bsgen-service
 
+## Library Recent (integration branch)
+
+Signed `GET /v1/library/recent` returns `{plays}` for the current athlete only. Completed, nonpartial plays appear newest first, including repeats. Each entry contains only `kind`, an ISO timestamp `at`, and either `song` (`beatsaver:…` or `upload:…` for `song_play`) or `playlist` (the ID for `playlist_play`). The response is private and not cached. Guests and the admin token receive 401. `GET /v1/library` still returns picks for signed-in athletes.
+
 ## Create playlist visibility (local candidate)
 
 Signed `POST /v1/music/playlists` defaults to `visibility: "private"`. `PUT /v1/music/playlists/:id` preserves omitted visibility. Premium owners can use `unlisted` for link access or `public` for signed discovery. Private playlists retain explicit friend shares. `GET /v1/music/public` returns `{playlists}` without the friend lists. Discovery alone does not authorize playback.
