@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 20, 1:50 AM ET — Independent QA fdb5094a-72a7-4ad6-bd9e-2743c958f5e5 (verified running, then completed) reviewed the converter path, cover guards, assertions and logs for lgojh 896f6d8 and z56db d062a4b. GO source only: 13/22 → 19/22 → 22/22. Digest fallback unchanged for older rows; direct historical replay coverage remains optional. No merge or deployment of the replay topic. Next: Guest Daily and Game song tile captures.
+
 December 20, 1:32 AM ET — z56db: same runner, fixtures and assertions now pass 22/22 on review/z56db-version-replay. Source only. Backend2 owns the single Demo Daily retest and one Game song-tile capture on Spark-C; 467 will not duplicate.
 
 December 20, 1:31 AM ET — bb75 approved z56db source only on a topic branch. Exact observed failure: three selected replay comparisons change package identity. Expected behavior: byte-stable bindings. Execution path: generate → stored sibling → reconvert. Most likely root cause: reconvert ignores the stored version. Alternatives ranked: converter drift then nondeterministic serialization, neither explains the exact digest prefix. No previous production fixes. Unknown: full effect outside focused tests. Minimal reproduction and proposed verification: run the same two suites with distinct hashes before and after. Recommended fix: use stored version first, keep digest fallback. Debugging record: observed 19/22 at 896f6d8; see evidence and component lines below. No cache edits or deployment.
