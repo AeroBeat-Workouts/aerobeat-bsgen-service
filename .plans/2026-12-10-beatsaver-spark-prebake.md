@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-10
 
+## December 20 — Scheduled transfer recovered (4a82, qoawv #1530)
+
+Pico’s scheduled service exited 0 at 4:37:26 AM ET after copying and renaming the ledger on Spark B. The Coordinator received the release result for the file-only claim. The December 19 failure fell within Pico’s reported Wi-Fi outage. No manual retry or worker launch.
+
+The new ledger balances: 146,000 eligible after one takedown = 9,726 ready + 136,122 remaining (121,019 missing and 15,103 queued or leased) + 152 failed. All 9,726 ready bases still need variant work under 1.2.8, including 62 unresolved. Next: report totals once at 7:30 AM ET. Continue scheduled monitoring and history QA only; this transfer does not establish playback or authorize conversion.
+
 ## December 19 — No fresh ledger (4a82, qoawv #1530)
 
 The scheduled inventory exhausted its retries resolving the BeatSaver host (`EAI_AGAIN`). The journal shows exit 1 at 4:02:10 AM ET, before reconciliation or transfer. December 18 remains the last verified count. The session recovery hold delayed the exit report until 2:01 PM ET. The Coordinator was notified for claim release and asked to cover the December 20 transfer.
