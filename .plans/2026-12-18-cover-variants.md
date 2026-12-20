@@ -1,5 +1,11 @@
 # Faster song and playlist covers
 
+December 20, 1:13 AM ET — uo8qp.1: published Game 8c683998 Guest Search stopped fetching external covers in both runs. Normal readiness returned 20/20 matching 256 KTX2 files. Neither A7 nor 46706 appeared. With readiness blocked, no song covers loaded from BeatSaver. Both captures show the playlist grid, not every individual song. Cumulative normal and blocked traces: 39 and 19 server 256s respectively, plus one large Daily 512 each. Spark-C game-1797747072364 and game-1797747092900.
+
+uo8qp.2: Demo 0d94ec27 stopped external JPGs but browser content security policy blocked all four Daily PNGs at setup (56fc, 75ba, 1492, 1f2a). See demo-1797747113173-entry. Sent traces to 467 for correction. Backend2 to verify actual Demo Home after corrected publication; no policy override. Library, Preview, Results and VR remain open.
+
+uo8qp: five dry conversions followed by 25 and 75 private additions, all read back identical. Health 5/5 before and after each. Reconciled 32,080 objects, 2,760 receipts, no differences. Continue at fixed offset 2,755 of 9,729. 992441ca reports isolated 712581f autosave reproduced all four files for 1fa50; production worker remains held.
+
 December 20, 1:03 AM ET — uo8qp: served Game 3324bee9+ Guest Search returned server variants for all 20 results and fetched no external covers. With readiness blocked, the same build loaded 20 BeatSaver JPGs. Demo b16e1fa9 loaded four BeatSaver JPGs on entry even with readiness allowed. No readiness request appeared on Demo. Publication owner 467 routed Demo to bb75.
 
 Game candidate 8c683998 on Spark-C fetched no external covers but displayed blank blue tiles with titles. Both local runs lacked a readiness response, even when enabled. This only verifies suppression of external art. Evidence in aerobeat-e5-uo8qp: game-1797746331487, game-1797746447003, demo-1797746467065 and candidate1-1797746494259 / candidate0-1797746514120. Backend2 awaits served handoff for both paths. Continue eligible offline covers independently.
