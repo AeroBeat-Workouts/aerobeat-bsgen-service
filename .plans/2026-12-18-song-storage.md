@@ -1,8 +1,8 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 20, 1:36 PM ET
+## Current checkpoint — December 20, 2:37 PM ET
 
-xyquq.1: 163,106 of 189,907 historical packages verified. Latest and the standing fixture remain separate. Last batch added 25 and verified 130 difficulty records including the prior package. All five health checks passed before and after. Resume at `bash .e5-recovery/one-batch.sh song 10950` only if the latest Bead and receipts still agree. Use the newer verified checkpoint otherwise. Never replay an interrupted write.
+xyquq.1: 163,431 of 189,907 historical packages verified. Latest and the standing fixture remain separate. Last batch added 25 and verified 130 difficulty records including the prior package. All five health checks passed before and after. Resume at `bash .e5-recovery/one-batch.sh song 11275` only if the latest Bead and receipts still agree. Use the newer verified checkpoint otherwise. Never replay an interrupted write.
 
 ## Backend3 — December 20, 1:01 PM ET
 
