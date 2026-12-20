@@ -2,6 +2,7 @@
 // Real service generate/export/converter/store boundary with explicitly injected
 // analyzer and model fixtures. This is NOT an installed model-generation claim.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,6 +27,8 @@ const original = () => ({ schema: "bsgen.musical-analysis", schemaVersion: 1,
   energy: { bins: [{ start: point(0), end: point(8), rmsRelative: 0.5 }] } });
 const recipe = { bsgenVersion: "1.5.3", weightsHash: "a".repeat(64), stars: [3], musicalAnalysisVersion: "1.0.0" };
 const ref = { provider: "beatsaver", mapId: "abc123" };
+const missingAnalyzerRef = { ...ref, mapId: "abc124" };
+const nullAnalysisRef = { ...ref, mapId: "abc125" };
 // Explicit TEST policy only, not product defaults or physical-play acceptance.
 const selected = () => ({ version: "1.0.0", variants: ["mixed", "ninety", "full-circle"],
   policy: { cueLeadMs: 500, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 },
@@ -43,14 +46,23 @@ async function harness(gate = createPermissiveGate()) {
   pcm.writeUInt16LE(2, 32); pcm.writeUInt16LE(16, 34); pcm.write("data", 36);
   pcm.writeUInt32LE(pcm.length - 44, 40);
   await writeFile(audioPath, pcm);
+  const archiveDigest = createHash("sha256").update(pcm).digest("hex");
+  const sourceVersionHash = "f".repeat(40);
+  const blobs = createLocalBlobStore({ root: join(root, "b") });
+  // The provider returns decoded WAV, not a ZIP. Model a completed cover bake.
+  for (const { mapId } of [ref, missingAnalyzerRef, nullAnalysisRef]) {
+    for (const suffix of ["256.png", "128.ktx2", "256.ktx2", "512.ktx2"]) {
+      await blobs.put(`playlist-covers/${mapId}-${sourceVersionHash}.${suffix}`, Buffer.from("fixture"));
+    }
+  }
   const events = [];
   const deps = {
-    blobs: createLocalBlobStore({ root: join(root, "b") }),
+    blobs,
     catalog: createLocalCatalogStore({ root: join(root, "c") }),
     queue: createLocalQueueStore({ root: join(root, "q") }),
     providers: { beatsaver: {
-      async resolve(r) { return { ref: r, archiveDigest: "b".repeat(64), title: "Fixture" }; },
-      async audio() { return { kind: "audio", path: audioPath, async dispose() {} }; },
+      async resolve(r) { return { ref: r, archiveDigest, sourceVersionHash, title: "Fixture" }; },
+      async audio() { return { kind: "audio", path: audioPath, sha256: archiveDigest, async dispose() {} }; },
     } },
     compute: {
       async analyzeAudio(request) {
@@ -120,14 +132,15 @@ test("gate rejection and missing analysis never publish an annotated cache entry
   const h = await harness(createRejectingGate("provider_payload"));
   try {
     await expectCode(() => h.pipeline.generate(ref, recipe), "provider_payload");
+    assert.deepEqual(h.events, ["analyze-original", "generate"]);
     assert.equal((await h.pipeline.lookup(ref, recipe)).hit, false);
     delete h.deps.compute.analyzeAudio;
     const missing = createPipeline(h.deps);
-    await expectCode(() => missing.generate({ ...ref, mapId: "missing-analyzer" }, recipe), "generation_failed");
-    assert.equal((await missing.lookup({ ...ref, mapId: "missing-analyzer" }, recipe)).hit, false);
+    await expectCode(() => missing.generate(missingAnalyzerRef, recipe), "generation_failed");
+    assert.equal((await missing.lookup(missingAnalyzerRef, recipe)).hit, false);
     const invalid = createPipeline({ ...h.deps, gate: createPermissiveGate(), compute: { ...h.deps.compute, async analyzeAudio() { return null; } } });
-    await expectCode(() => invalid.generate({ ...ref, mapId: "null-analysis" }, recipe), "generation_failed");
-    assert.equal((await invalid.lookup({ ...ref, mapId: "null-analysis" }, recipe)).hit, false);
+    await expectCode(() => invalid.generate(nullAnalysisRef, recipe), "generation_failed");
+    assert.equal((await invalid.lookup(nullAnalysisRef, recipe)).hit, false);
   } finally { await rm(h.root, { recursive: true, force: true }); }
 });
 

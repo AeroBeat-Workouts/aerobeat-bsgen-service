@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 20, 1:29 AM ET — lgojh: the isolated service runner with musical-pipeline and pipeline plus the original ZIP fixtures improved from 13/22 to 19/22. Missing-version rejection, all four cover checks, gate rejection, queue and selected handler now pass. No production edit. Three replay assertions still fail (z56db). Generation uses the source version, but reconversion uses the first 40 archive digest characters (generate.js:166 vs :319). This changes package IDs from ffffffffffff to 0cfd1467f153 and changes package hashes. Keep distinct values and the exact equality tests. Requested a separate source-only fix from bb75. No worker rollout. Review policy rollback and one-origin candidate prepared and round-trip verified; no hosting change yet.
+
 December 20, 1:26 AM ET — Backend2, uo8qp.2: CloudFront lists one binding for aerobeat-site-review-v5, `/review/*`. Live and releases use another policy. Confirm release authority with bb75 before adding only the API origin to review image sources. Preserve rollback, serialize health checks and compare served headers. Then 467 checks Daily. No repeat Search runs. Separate 3vrj6.1 API release remains held until Chip confirms flat memory and Pico has safe headroom.
 
 ### lgojh — restore test coverage without changing the worker
