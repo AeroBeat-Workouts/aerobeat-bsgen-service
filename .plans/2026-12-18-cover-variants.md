@@ -1,5 +1,9 @@
 # Faster song and playlist covers
 
+December 20, 12:55 AM ET — uo8qp: Latest Game dbcdbb24+ Guest Home loaded ten 256 and one large daily 512 KTX2 from AeroBeat (11/11 HTTP 200). Library was empty. Search fetched 20 direct BeatSaver JPGs while the runner blocked all POSTs, including chart readiness. This fails the fallback requirement; it does not establish normal readiness behavior. Preview added three server 256s, not Results. No 128 requests. Publication owner 467 and bb75 informed. There is no arbitrary original endpoint. Use the returned server PNG on decode failure; never request BeatSaver artwork.
+
+Backend2 next checks ordinary read-only readiness and canonical Latest UI Demo (interruption left no Demo evidence), then repeats both Search paths after publication. Continue panel and VR checks below. Evidence: pico/session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb, uo8qp-game-home and uo8qp-search-fallback; private game-1797741501563 captures. Production worker remains held.
+
 December 19, 11:32 PM ET — uo8qp: Spark-C started the installed Guest check under the shared browser lock at 84% memory. Latest Game 0.1.4 dbcdbb24+ reached setup. The five successful BeatSaver calls there were map metadata, not cover evidence. Continue through Guest Home, Library, Search, Preview, playlist of the day, Results and VR panels on Game and Demo. Check actual requests and displayed covers: server only, 512 for large daily art, 256 otherwise, no broken images or 128 requests.
 
 bb75 confirmed offline CPU conversion after eligibility checks. Keep Spark-C at or below 92% memory. Resume existing thumbnails independently at 2,655 of 9,729. Confirm current published versions, availability, safety and takedowns before baking missing sets. Coordinate autosave with 992441ca; production worker deployment remains held.
