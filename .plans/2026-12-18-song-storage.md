@@ -1,5 +1,7 @@
 # Song score storage and chart counts
 
+December 20, 12:53 AM ET — 3vrj6.1: bb75 clarified that memory must be well below 6 GB. Restart alone is not clearance. Pico still used 6.27 of 6.44 GB after restart. No deployment attempted. Backend2 retains the verified candidate and rollback. Run the guarded checks below once safe and report installed results to a647, bb75 and 467.
+
 December 19, 11:30 PM ET — 3vrj6.1 has not deployed. Pico reached 6.43 of 6.44 GB at 11:25 PM ET. Per bb75, wait for a restart or clear drop in memory before releasing. Candidate a9fd166 changes only the approved handler in the installed package. Independent review verified four unchanged files and all 11 bundled tests, including owner isolation and Friends off. Off-host rollback decrypted to the exact baseline hash. Recheck revision 20192984, health and headroom under both writer locks before the one-shot update. Verify installed Guest rejection and signed private response, then notify a647 and bb75. Do not replay after interruption.
 
 Performance confirmed paid Latest XR Home at 10:53 PM ET. No more onboarding actions. Historical scores remain at 161,526 of 189,907; resume from 9,370 receipts separately from the private fixture.
