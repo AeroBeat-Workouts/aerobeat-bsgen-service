@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 20, 4:13 PM ET
+## Current checkpoint — December 20, 5:47 PM ET
+
+Keep both backfills and Create paused. After the 4:47 PM ET R7.18 restart, Pico memory rose from 3.56 GB at 30 minutes to 3.98 GB at 45 and 4.39 GB at 60. Both later readings exceeded the agreed 0.2 GB margin with this lane idle. No further restart or out-of-memory kill. Both leads notified. Wait for fresh clearance, then reconcile both inventories and repin the guards before small batches at scores 11,396 and covers 5,055. Pause at 4.5 GB. The one AWS test remains unstarted and follows small batches. Report start and end times to the rollout Lead.
+
+## Previous checkpoint — December 20, 4:13 PM ET
 
 Hold both backfills and AWS through Pico R7.18. Report memory at restart, +30 and +60 minutes to the Chip rollout Lead and bb75. Resume only after a flat +30 reading, fresh reconciliation and normal memory checks. At 3:57 PM ET Pico restarted after an out-of-memory kill while this lane was idle. Both locked inventories matched: 163,552 historical scores, 715 Latest and one fixture, 34,380 covers. Resume scores at 11,396 and covers at 5,055. No replay.
 
