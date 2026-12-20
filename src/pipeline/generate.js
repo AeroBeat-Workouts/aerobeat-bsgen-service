@@ -316,7 +316,7 @@ export function createPipeline(deps) {
     delete entries[MANIFEST_ENTRY];
     entries[prior.songFilename] = new TextEncoder().encode("placeholder");
     const converted = await convertGeneratedPackage(zipSync(entries), {
-      provider: sibling.provider, mapId: sibling.mapId, sourceVersionHash: sibling.inputDigest.slice(0, 40),
+      provider: sibling.provider, mapId: sibling.mapId, sourceVersionHash: sibling.sourceVersionHash || sibling.inputDigest.slice(0, 40),
       converterVersion: converter.converterVersion,
     });
     const { audioContentHash: _placeholder, ...convertedCharts } = converted;
