@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 20, 9:54 AM ET — Backend2, uo8qp. Added 50 then 100 private thumbnails under the shared Spark-C CPU claim. Both batches passed health 5/5 before and after. All 32,880 objects matched, including 3,560 receipts. Continue at 3,555 of 9,729 after checking load and exclusions. Use the latest Bead and receipts for subsequent offsets.
+
 December 20, 9:37 AM ET — Backend2, uo8qp. After Pico restarted at 9:12 AM ET, the locked read-only inventory matched all 32,730 objects with no missing, extra or changed entries. The 3,410 receipts include five pilot additions and 3,405 contiguous private thumbnails out of 9,729. Resume at 3,405 only after confirming the shared Spark-C claim, load and exclusions. Verify each addition by reading it back. No worker deployment or desktop recapture.
 
 December 20, 8:22 AM ET — uo8qp recovery complete. Spark-C had 74 finished textures. All passed KTX validation and matched the pinned sources in a dry check. Added those 74 without re-encoding (offset 3,029), then encoded and added the missing 26 only. Both batches passed byte read-back and health 5/5 before and after. All 32,380 objects reconciled against the baseline and 3,060 receipts without drift. Continue at 3,055/9,729 after checking exclusions and load. Never replay the interrupted range.
