@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 19, 8:21 PM ET — All 42 candidate archives matched their chart input SHA-256 and exact published version. Strong takedown reads cleared these 42 for digest checks only. Spark-C streamed each ZIP without extracting it. This resolves 4,266 of 4,267 unversioned inputs to stored versions. Keep 32b4b on hold. No access or release change. Catalog inventory reached 1,482 pages and is still running. Private thumbnails: added 100 and reconciled all 31,880 stored objects and 2,560 receipts with no differences. Health passed before and after. Next offset 2,555 of 9,729.
+
 December 19, 8:09 PM ET — After both Pico interruptions, all 31,730 stored objects matched the baseline and 2,410 receipts. Added and read back 50 private thumbnails from offset 2,405. Health passed 5/5 before and after. Next offset 2,455 of 9,729. Spark-C DNS failed after 1,136 pages, recovered and resumed from disk (PID 1615348, inventory-resume1136.log). Confirmed 1,194 pages and advancing. Check for a terminal empty page, verify 42 archive candidates and keep 32b4b held.
 
 December 19, 7:18 PM ET — Confirmed offsets through 1,854 before the planned Pico restart. Reconcile the actual cover receipts against live storage and the pilot baseline under lock before continuing. Keep long jobs on Spark-C, including the independent catalog inventory. Run only bounded credentialed steps on Pico. Check the 42 archive candidates against exact published versions and digests; no release inferred from a match.
