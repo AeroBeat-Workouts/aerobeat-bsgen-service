@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 20, 1:01 PM ET — Backend3 session-ddfe8229-ee45-4ebc-a769-5b38c96c8df0, tracker cover-private. R7.17 cleared. Verified Spark-C claim, lock, memory, exclusions and no staged batch. Offset 3,555 added 100 private thumbnails, all read back. Health 5/5 both sides. Exact 32,980 objects and 3,660 receipts; no drift. Next: check 3,655/9,729 under the same constraints below. No publication.
+
 December 20, 11:23 AM ET — Backend2 handoff, uo8qp and s4p8b. After Pico restarted at 10:50 AM ET, locked read-only comparison found 32,880 cover objects, zero missing, extra or changed. All 3,560 receipts match: five pilot additions plus 3,555 contiguous private thumbnails. No batch running. Server ticket s4p8b confirmed assigned to Backend2; 992441ca owns client s4p8b.1. No server asset replacement indicated. Wait for bb75 ownership switch. Full handoff in .e5-song-service/.plans/2026-12-18-song-storage.md.
 
 Next private offset 3,555/9,729. Reconfirm bb75 Spark-C CPU claim a783a362f8754f7c91a8687fc321441a, shared /tmp/aerobeat-sparkc-browser.lock, admit at most 89% memory, stop before 92%. Under .e5-recovery/covers/writer.lock compare live playlist-covers/ keys and tags with reconcile.py. Use immutable postpilot.tsv, confirm exclusions and no staged local or remote set-3555-100 before small.mjs apply 3555 100. Reconcile again and checkpoint Bead. Never publish 128. Catalog metadata already complete: 137,726 gaps, safety checks still required. No worker rollout or duplicate browser capture.
