@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 20, 3:16 PM ET
+## Current checkpoint — December 20, 3:27 PM ET
+
+bb75 cleared PID 1571259 after reconciliation. The journal confirms an OOM kill during the earlier batch, not its cause. First resumed batch verified 25 additions and prior (130 levels), health 5/5 both sides. Historical 163,552/189,907. Hold at 11,396 until RSS falls below 4.5 billion bytes. Cover writer still waits for the Spark lock.
+
+Create: read-only preflight passed with no eligible queue items or running workers. Use the exact 10a648e8 uploader function (not rendered UI) and original synthesized audio. bb75 approved launch-only idle 1 minute, fail-safe 6 minutes. Before paid execution, resolve the scheduled recheck risk if the worker never leases the synthetic job. No launch yet.
+
+## Previous checkpoint — December 20, 3:16 PM ET
 
 Backend3 (session-ddfe8229-ee45-4ebc-a769-5b38c96c8df0) holds both writers after the 2:54 PM ET restart. Locked read-only reconciliation found 21 additions, no unrecorded writes. SHA, metadata and pipeline checks passed on those plus the prior package (110 difficulty records). Historical 163,527/189,907; next offset 11,371 after coordinator clearance. Never replay 11,350.
 
