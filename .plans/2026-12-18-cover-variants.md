@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 20, 9:37 AM ET — Backend2, uo8qp. After Pico restarted at 9:12 AM ET, the locked read-only inventory matched all 32,730 objects with no missing, extra or changed entries. The 3,410 receipts include five pilot additions and 3,405 contiguous private thumbnails out of 9,729. Resume at 3,405 only after confirming the shared Spark-C claim, load and exclusions. Verify each addition by reading it back. No worker deployment or desktop recapture.
+
 December 20, 8:22 AM ET — uo8qp recovery complete. Spark-C had 74 finished textures. All passed KTX validation and matched the pinned sources in a dry check. Added those 74 without re-encoding (offset 3,029), then encoded and added the missing 26 only. Both batches passed byte read-back and health 5/5 before and after. All 32,380 objects reconciled against the baseline and 3,060 receipts without drift. Continue at 3,055/9,729 after checking exclusions and load. Never replay the interrupted range.
 
 December 20, 8:13 AM ET — uo8qp: the interrupted batch at 2,955 added nothing. After Pico restarted at 7:15 AM ET, the writer lock was free. Read-only reconciliation matched 32,280 objects and 2,960 receipts with no drift. Exactly 2,955 of 9,729 thumbnails are contiguous. Local staging has 100 PNGs and no textures. Check the current Spark-C claim and staged outputs before continuing in small batches. Do not replay the interrupted command. The assignee closed uo8qp.1 and .2. Library, Preview, Results and VR remain open.
