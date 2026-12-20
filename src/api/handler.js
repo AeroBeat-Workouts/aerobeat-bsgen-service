@@ -738,7 +738,7 @@ function normalizeMapId(r) {
       if (request.method === "GET" && parts.join("/") === "v1/me/achievements" && achievements) {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
-        const events = activity?.recent ? await activity.recent(principal.subject, "0") : [];
+        const events = activity?.recent ? await activity.recent(principal.subject, "0").catch(() => []) : [];
         const { earnedAt } = lifetimeProgress(events);
         return { status: 200, headers: { "cache-control": "private, no-store" }, body: await achievements.view(principal.subject, principal.tier, earnedAt) };
       }

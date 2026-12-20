@@ -96,8 +96,14 @@ test("Home credits final song scores once and distinguishes outage from zero", a
   assert.deepEqual(await home("free"), [10, 3200000]);
   assert.deepEqual(await home("paid"), [10, 3200000]);
   assert.deepEqual(await home("other"), [1, 0]);
+  const before = (await call("GET", "free")).body;
+  assert.ok(before.achievements.find(a => a.id === "level-10").earnedAt);
+  assert.equal(before.achievements.find(a => a.id === "level-25").earnedAt, null);
   activity.recent = async () => { throw Error("unavailable"); };
   assert.deepEqual(await home("free"), [null, null]);
+  const degraded = await call("GET", "free");
+  assert.equal(degraded.status, 200);
+  assert.deepEqual(degraded.body, before);
 }));
 
 test("Existing scores earn permanent level badges without granting themes", async () => boundary(async ({ call, activity, root }) => {
