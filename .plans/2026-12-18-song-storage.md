@@ -1,5 +1,7 @@
 # Song score storage and chart counts
 
+December 20, 10:16 AM ET — Backend2, xyquq.1. Full inventory matched 162,656 of 189,907 historical packages, all 715 Latest and one separate private fixture. All 10,501 new object tags matched. The final 25 additions passed read-back across 130 levels including the preceding package. Health passed 5/5 before and after. Continue from 10,500 receipts with 27,251 historical gaps remaining. Use the latest Bead and receipts for subsequent offsets.
+
 December 20, 9:38 AM ET — Backend2, xyquq.1. After Pico restarted at 9:12 AM ET, the locked read-only inventory matched 162,156 historical packages, 715 Latest and one private fixture. All 10,001 new object tags matched. Added 25 missing packages and verified 26 including the previous one across 130 levels. Health passed 5/5 before and after. Now 162,181/189,907 historical. Continue small conditional additions from receipt 10,025. Reconcile again before writing after any restart.
 
 December 20, 8:13 AM ET — xyquq.1: after Pico restarted, locked reconciliation matched 9,470 historical receipts and the separate private fixture. With the service stable, added 25 missing packages and verified 26 including the previous one (130 levels). Health passed 5/5 before and after. Next offset 9,495: 161,651/189,907 historical, plus 715 Latest and one private. Continue small conditional batches and checkpoint each offset. On restart stop, reconcile read-only and resume only after a clean check, per bb75 at 8:11 AM ET.
