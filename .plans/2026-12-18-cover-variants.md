@@ -1,5 +1,9 @@
 # Faster song and playlist covers
 
+December 19, 11:32 PM ET — uo8qp: Spark-C started the installed Guest check under the shared browser lock at 84% memory. Latest Game 0.1.4 dbcdbb24+ reached setup. The five successful BeatSaver calls there were map metadata, not cover evidence. Continue through Guest Home, Library, Search, Preview, playlist of the day, Results and VR panels on Game and Demo. Check actual requests and displayed covers: server only, 512 for large daily art, 256 otherwise, no broken images or 128 requests.
+
+bb75 confirmed offline CPU conversion after eligibility checks. Keep Spark-C at or below 92% memory. Resume existing thumbnails independently at 2,655 of 9,729. Confirm current published versions, availability, safety and takedowns before baking missing sets. Coordinate autosave with 992441ca; production worker deployment remains held.
+
 December 19, 10:48 PM ET — uo8qp: the interrupted thumbnail batch added nothing. Under the writer lock, all 31,980 live keys and 2,660 receipts matched with no missing, extra or changed objects. API active and successful. Backend2 next checks Spark scratch and runs a dry check at fixed offset 2,655 before continuing missing entries only. Worker deployment remains held.
 
 December 19, 9:24 PM ET — uo8qp: Backend2 owns catalog eligibility, conversion and fresh Latest checks. 992441ca confirmed earlier coverage was limited to existing sets and an earlier build. Publication stays with 467. Continue private thumbnails at fixed offset 2,655, separate from new catalog sets. Next: validate a small eligible archive batch on Spark-C, then check server-only cover requests across both Latest builds. Worker deployment remains held; report actual conversion autosave evidence to 992441ca when available.
