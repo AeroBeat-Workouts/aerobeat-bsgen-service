@@ -1,5 +1,9 @@
 # Song score storage and chart counts
 
+## Backend3 — December 20, 1:01 PM ET
+
+Owner session-ddfe8229-ee45-4ebc-a769-5b38c96c8df0, tracker song-backfill. R7.17 cleared by bb75. Recent and levels are live (033a4c51); signed checks pending. The older unscored-history assumption below was incorrect: completed songs store nested score.points. No legacy credit. After exact locked reconciliation, added 25 bound packages and read back all 25 plus the prior package (130 levels). Health passed 5/5 before and after. Historical 162,906/189,907. Next: 10,750 receipts, check exclusions and admission before the next 25. Keep all earlier exclusions and private holds. PID 1364291.
+
 ## Backend2 handoff — December 20, 11:23 AM ET
 
 Coordinator bb753827 requested a fresh session after Pico restarted at 10:50 AM ET. Both writers are idle. Wait for the ownership switch before new batches. The outgoing Lead is session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb. Beads are in aerobeat-web-assembly. Preserve shared edits and untracked node_modules. Work from the existing review/xyquq-song-pipeline and review/z56db-version-replay branches.
