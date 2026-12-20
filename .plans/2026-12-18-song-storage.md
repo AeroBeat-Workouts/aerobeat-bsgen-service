@@ -1,5 +1,19 @@
 # Song score storage and chart counts
 
+December 19, 9:30 PM ET — xyquq.1: 161,326 historical + 715 Latest reconciled, 9,170 additions. Keep new uploads separate from this frozen inventory.
+
+### Standing private upload diagnosis
+
+- Problem: the signed default package should provide Flow and Boxing timing counts for XR and camera.
+- Observed symptom: a647 got HTTP 200 twice but 0/5 levels had `scoreMetadata` or `forwardMs`.
+- Root cause: the new upload has no derived score object. `fetchPackage` checks the compressed digest, calls `cachedScores` and returns the unchanged package when no scores exist.
+- Evidence: one catalog row, matching package digest and zero objects at the expected key. With that real package, the pipeline returned 0/5 without the object and 5/5 with in-memory `packageScores` output. All four timing arrays contained 37, 168, 215, 290 and 298 entries respectively by level. A digest mismatch is ruled out. A client-only issue cannot explain the pipeline reproduction.
+- Failed approaches: no repair attempted. Repeated reads do not populate the cache.
+- Corrective action: requested confirmation for one separate conditional addition. No reupload or identity, sharing, chart or worker change.
+- Verification test: verify stored bytes, then have a647 repeat the original signed GET and check five levels, unchanged song and privacy.
+- Related files/components: `src/pipeline/generate.js:643–654`, `src/pipeline/score-package.js`.
+- Remaining uncertainty: why the worker omitted the object needs worker version and conversion evidence. A single addition would not establish autosave for future uploads.
+
 December 19, 9:24 PM ET — xyquq.1: the interrupted batch saved 27 of 100. Live storage matched all 9,045 additions, 161,201 historical and 715 Latest scores. Lambda 20192984 is active. A read-only check verified the last receipt and next candidate across ten levels. Health passed 5/5 before and after. Installed b769 now delivers Flow and Boxing counts for XR and camera on 5/5 levels with a matching response digest. Continue only missing scores from receipt 9,045: 15,388 bound, 5,936 base, 41 legacy and 7,341 mapper. No replay.
 
 December 19, 8:32 PM ET — Reconciled 8,917 additions: 161,073 historical plus 715 Latest. Continue with 15,515 bound, 5,937 base, 41 legacy and 7,341 mapper scores. For xyquq.3, retain the one synthetic Pro fixture. Completed normal adult setup and disabled default sharing. Both signed profile reads confirmed adult Pro, Friends and search disabled and all five share switches off. Health passed 5/5 before and after. The synthetic upload completed on its first queue attempt. Notified a647 for installed signed checks. Do not recreate the fixture or replay onboarding.
