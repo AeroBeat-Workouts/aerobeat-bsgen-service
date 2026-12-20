@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 20, 3:28 AM ET — uo8qp recovered without re-encoding. Dry verification matched all 100 pinned PNGs and staged textures. Fresh clients added 100 missing private thumbnails with byte-exact read-backs. Health 5/5 both sides; no holds. All 32,280 objects reconciled with 2,960 receipts and no drift. Next offset 2,955 of 9,729. Do not replay 2,855.
+
 December 20, 3:26 AM ET — uo8qp interruption diagnosis
 
 - Problem: offset 2,855 should add and verify 100 missing private thumbnails.
