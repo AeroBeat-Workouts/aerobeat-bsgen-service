@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 20, 2:37 PM ET
+## Current checkpoint — December 20, 3:16 PM ET
+
+Backend3 (session-ddfe8229-ee45-4ebc-a769-5b38c96c8df0) holds both writers after the 2:54 PM ET restart. Locked read-only reconciliation found 21 additions, no unrecorded writes. SHA, metadata and pipeline checks passed on those plus the prior package (110 difficulty records). Historical 163,527/189,907; next offset 11,371 after coordinator clearance. Never replay 11,350.
+
+xyquq, tracker create-installed: Derrick approved one short AWS Create test under $1. Use an original royalty-free clip and g4dn or cheapest working instance. Count all five served levels without playing and verify shutdown or terminate manually. No upload or launch yet. Check single-worker admission before signed submission; the installed launcher prefers g6.
+
+## Previous checkpoint — December 20, 2:37 PM ET
 
 xyquq.1: 163,431 of 189,907 historical packages verified. Latest and the standing fixture remain separate. Last batch added 25 and verified 130 difficulty records including the prior package. All five health checks passed before and after. Resume at `bash .e5-recovery/one-batch.sh song 11275` only if the latest Bead and receipts still agree. Use the newer verified checkpoint otherwise. Never replay an interrupted write.
 
