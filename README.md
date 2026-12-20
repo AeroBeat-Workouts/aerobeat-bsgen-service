@@ -1,5 +1,11 @@
 # aerobeat-bsgen-service
 
+## Home progress and achievement badges (integration branch)
+
+Signed `GET /v1/me?tz=America%2FNew_York` returns lifetime `progress.points` and `progress.level`. Each completed, nonpartial song contributes its final score once. A repeat counts; a retry with the same completion ID does not. Playlist summaries add nothing. An empty history starts at Level 1 with 0 Points. If history cannot be read, both fields are null. Points continue after Level 100.
+
+Signed `GET /v1/me/achievements` includes free badges for levels 10, 25, 50, 75 and 100. The first view after crossing a milestone records the original crossing time from song history. These badges persist across membership changes and do not grant themes.
+
 ## Library Recent (integration branch)
 
 Signed `GET /v1/library/recent` returns `{plays}` for the current athlete only. Completed, nonpartial plays appear newest first, including repeats. Each entry contains only `kind`, an ISO timestamp `at`, and either `song` (`beatsaver:…` or `upload:…` for `song_play`) or `playlist` (the ID for `playlist_play`). The response is private and not cached. Guests and the admin token receive 401. `GET /v1/library` still returns picks for signed-in athletes.

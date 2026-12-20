@@ -9,6 +9,13 @@ const CATALOG = [
   { id: "winter-visitor", name: "Winter Visitor", reward: { kind: "theme", id: "winter-holidays" } },
   { id: "midnight-mover", name: "Midnight Mover", reward: { kind: "theme", id: "new-years" } },
 ];
+const LEVEL_BADGES = [
+  { level: 10, name: "Finding My Rhythm" },
+  { level: 25, name: "On Beat" },
+  { level: 50, name: "Half Century" },
+  { level: 75, name: "Headliner" },
+  { level: 100, name: "Centurion" },
+];
 const PK = (a) => `achievements#${a}`;
 const completionKey = (id) => `completion#${createHash("sha256").update(id).digest("hex")}`;
 
@@ -58,15 +65,29 @@ export function createAchievements({ social, now = Date.now }) {
       }
       return { goalDays: null, completedDays: days.filter(Boolean).length, level: null, points: null, days };
     },
-    /** @param {string} athlete @param {string} tier */
-    async view(athlete, tier) {
-      const rows = (await social.query(PK(athlete), "completion#")).filter((r) => Number.isFinite(Date.parse(r.at))).sort((a, b) => a.at.localeCompare(b.at));
+    /** @param {string} athlete @param {string} tier @param {Record<number,string>} [crossings] */
+    async view(athlete, tier, crossings = {}) {
+      const awards = await social.query(PK(athlete), "");
+      const rows = awards.filter((r) => r.sk.startsWith("completion#") && Number.isFinite(Date.parse(r.at))).sort((a, b) => a.at.localeCompare(b.at));
       const achievements = CATALOG.map((item) => {
         const earned = item.requirement ? rows[item.requirement.completedWorkouts - 1] : rows.find((r) => inWindow(item.id, r.at));
         return { ...item, earnedAt: earned?.at ?? null, ...(!item.requirement ? { window: earningWindow(item.id, now()) } : {}) };
       });
+      const badges = [];
+      for (const { level, name } of LEVEL_BADGES) {
+        const key = `level#${level}`;
+        let earnedAt = awards.find((r) => r.sk === key)?.at ?? null;
+        if (!earnedAt && crossings[level]) {
+          // Remember the first award even if the scoring curve changes later.
+          earnedAt = crossings[level];
+          if (!await social.putIfAbsent(PK(athlete), key, { at: earnedAt })) {
+            earnedAt = (await social.get(PK(athlete), key))?.at ?? earnedAt;
+          }
+        }
+        badges.push({ id: `level-${level}`, name, requirement: { level }, earnedAt });
+      }
       return { completedWorkouts: rows.length, earnedThemeIds: achievements.filter((a) => a.earnedAt && a.reward).map((a) => a.reward.id),
-        canEquipRewards: tier === "paid" || tier === "admin", achievements,
+        canEquipRewards: tier === "paid" || tier === "admin", achievements: [...achievements, ...badges],
         grandfathering: { status: "no_reliable_server_evidence" } };
     },
     /** Account deletion only; turning Friends off must retain account awards. */

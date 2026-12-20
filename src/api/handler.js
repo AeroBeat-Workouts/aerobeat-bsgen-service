@@ -23,6 +23,7 @@ import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
 import { randomUUID, createHash } from "node:crypto";
 import { normalizeMusicalVariants } from "../domain/musical-variants.js";
 import { normalizeRecipe } from "../domain/identity.js";
+import { lifetimeProgress } from "../domain/levels.js";
 import { normalizeSelectedMusicalProfile } from "../domain/selected-musical-profile.js";
 
 /** @param {number} days */
@@ -343,9 +344,12 @@ function normalizeMapId(r) {
         const tz = request.query?.tz;
         const progress = achievements && me.subject !== "admin-token" && tz
           ? await achievements.progress(me.subject, tz).catch(() => null) : null;
-        const totals = progress && activity?.recent
-          ? await activity.recent(me.subject, "0").then(lifetimeWorkoutTotals).catch(() => lifetimeWorkoutTotals([]))
-          : lifetimeWorkoutTotals([]);
+        const events = progress && activity?.recent ? await activity.recent(me.subject, "0").catch(() => null) : null;
+        const totals = lifetimeWorkoutTotals(events ?? []);
+        if (events) {
+          const { level, points } = lifetimeProgress(events);
+          Object.assign(progress, { level, points });
+        }
         return { status: 200, headers: { "cache-control": "private, no-store" }, body: { ...(progress ? { progress: { ...progress, ...totals, goalDays: validGoalDays(prefs.goalDays) ? prefs.goalDays : null } } : {}), athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
           ...(friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
       }
@@ -734,7 +738,9 @@ function normalizeMapId(r) {
       if (request.method === "GET" && parts.join("/") === "v1/me/achievements" && achievements) {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
-        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await achievements.view(principal.subject, principal.tier) };
+        const events = activity?.recent ? await activity.recent(principal.subject, "0") : [];
+        const { earnedAt } = lifetimeProgress(events);
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await achievements.view(principal.subject, principal.tier, earnedAt) };
       }
 
       // POST /v1/activity  — record what the athlete did (song/playlist play; extensible)
