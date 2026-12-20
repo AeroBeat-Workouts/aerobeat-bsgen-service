@@ -1,5 +1,7 @@
 # Song score storage and chart counts
 
+December 20, 3:17 AM ET — h2qm4 handoff complete. The authorized Daily 56fc Flow 360 knees-off selection matched the stored version and package. Metadata confirmed the exact cache hit before the pick. Metadata, pick and matching package each returned 200 once. Five levels, 5,199,766 decoded bytes, verified response digest db6f66ad3a9359168f916386e90a8da5759d8b3d4569a0fe1291485cddea6e26. Sent sanitized local replay paths to 6d349cb9. No audio, play, score submission or retry. a647 separately confirmed Latest Daily Personal empty, Friends off and Settings navigation. Next: reconcile 9,470 receipts before continuing the approved score batch.
+
 December 20, 2:45 AM ET — Backend2 resumed after the context limit cleared. No service restart or OOM. Decision on 5r9nl.1: keep native revalidation. Performance (0b3dada8) measured HTTP 304 and 266 bytes transferred on Guest Preview after browser restart. The draft stays shelved. No version field, release or acceptance row is needed. This supersedes the earlier proposal below.
 
 December 20, 2:53 AM ET — xyquq.1: reconciled 9,370 receipts, added 100 scores and verified 101 packages across 505 levels. Health 5/5 before and after. Exact historical count 161,626 of 189,907 plus 715 Latest and one separate private fixture. Next bound batch starts at 9,470 receipts. Continue approved conditional additions with health and read-back checks. The signed Daily/Settings check belongs to a647, once and read-only. No additional plays.
