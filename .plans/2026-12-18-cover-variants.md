@@ -1,5 +1,9 @@
 # Faster song and playlist covers
 
+December 20, 1:03 AM ET — uo8qp: served Game 3324bee9+ Guest Search returned server variants for all 20 results and fetched no external covers. With readiness blocked, the same build loaded 20 BeatSaver JPGs. Demo b16e1fa9 loaded four BeatSaver JPGs on entry even with readiness allowed. No readiness request appeared on Demo. Publication owner 467 routed Demo to bb75.
+
+Game candidate 8c683998 on Spark-C fetched no external covers but displayed blank blue tiles with titles. Both local runs lacked a readiness response, even when enabled. This only verifies suppression of external art. Evidence in aerobeat-e5-uo8qp: game-1797746331487, game-1797746447003, demo-1797746467065 and candidate1-1797746494259 / candidate0-1797746514120. Backend2 awaits served handoff for both paths. Continue eligible offline covers independently.
+
 December 20, 12:55 AM ET — uo8qp: Latest Game dbcdbb24+ Guest Home loaded ten 256 and one large daily 512 KTX2 from AeroBeat (11/11 HTTP 200). Library was empty. Search fetched 20 direct BeatSaver JPGs while the runner blocked all POSTs, including chart readiness. This fails the fallback requirement; it does not establish normal readiness behavior. Preview added three server 256s, not Results. No 128 requests. Publication owner 467 and bb75 informed. There is no arbitrary original endpoint. Use the returned server PNG on decode failure; never request BeatSaver artwork.
 
 Backend2 next checks ordinary read-only readiness and canonical Latest UI Demo (interruption left no Demo evidence), then repeats both Search paths after publication. Continue panel and VR checks below. Evidence: pico/session-e5a42381-4b4d-4ec5-acb8-1ba73ec55cdb, uo8qp-game-home and uo8qp-search-fallback; private game-1797741501563 captures. Production worker remains held.
