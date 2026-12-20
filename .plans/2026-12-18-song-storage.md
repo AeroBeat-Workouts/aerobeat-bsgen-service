@@ -1,5 +1,9 @@
 # Song score storage and chart counts
 
+## Current checkpoint — December 20, 1:36 PM ET
+
+xyquq.1: 163,106 of 189,907 historical packages verified. Latest and the standing fixture remain separate. Last batch added 25 and verified 130 difficulty records including the prior package. All five health checks passed before and after. Resume at `bash .e5-recovery/one-batch.sh song 10950` only if the latest Bead and receipts still agree. Use the newer verified checkpoint otherwise. Never replay an interrupted write.
+
 ## Backend3 — December 20, 1:01 PM ET
 
 Owner session-ddfe8229-ee45-4ebc-a769-5b38c96c8df0, tracker song-backfill. R7.17 cleared by bb75. Recent and levels are live (033a4c51); signed checks pending. The older unscored-history assumption below was incorrect: completed songs store nested score.points. No legacy credit. After exact locked reconciliation, added 25 bound packages and read back all 25 plus the prior package (130 levels). Health passed 5/5 before and after. At 1:04 PM ET the next 25 also passed (130 levels and 5/5 health on both sides). Historical 162,931/189,907. Next: 10,775 receipts. Use the latest exact receipt count and Bead if newer. From workspace root `bash .e5-recovery/one-batch.sh song 10775` checks exclusions and admission, reconciles and processes one batch only. Checkpoint after each batch. Keep all earlier exclusions and private holds. PID 1364291.
