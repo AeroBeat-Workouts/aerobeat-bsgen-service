@@ -1,5 +1,32 @@
 # Faster song and playlist covers
 
+December 20, 1:26 AM ET — Backend2, uo8qp.2: CloudFront lists one binding for aerobeat-site-review-v5, `/review/*`. Live and releases use another policy. Confirm release authority with bb75 before adding only the API origin to review image sources. Preserve rollback, serialize health checks and compare served headers. Then 467 checks Daily. No repeat Search runs. Separate 3vrj6.1 API release remains held until Chip confirms flat memory and Pico has safe headroom.
+
+### lgojh — restore test coverage without changing the worker
+
+- Exact Observed Failure: musical-pipeline.test.js:76,107,146,241,253,290 and the handler job report “Missing BeatSaver version for cover conversion”; :126 gets provider_payload instead of generation_failed. Queue test :191 reports false instead of true.
+- Expected Behavior: synthetic audio reaches analysis, generation, gate and cache checks.
+- Execution Path: runClaimed reads provider metadata and audio, checks version and digest, ensures cover siblings, then analyzes audio and generates charts.
+- Most Likely Root Cause: the WAV fixture supplies no version, no audio digest and no saved covers. Two negative cases also use non-hex IDs.
+- Alternative Hypotheses ranked: (1) queue assertions may reflect another failure after generation; (2) converter drift might affect later cache tests. Neither explains the explicit early exception.
+- Why Previous Fixes Failed: none attempted. Adding only a version would expose a digest mismatch and ZIP conversion on WAV input.
+- Unknowns: which downstream failures persist after correcting the fixture.
+- Minimal Reproduction: load the existing musical suite with the service runner and preserved symlinks. Compare autosave-I08nY4/pipeline.log lines 496–526.
+- Proposed Verification: rerun musical generation, rejection, queue and export checks; retain the independent missing-version regression.
+- Recommended Fix: use valid synthetic map IDs, matching source digest and version, and pre-existing cover siblings in the local store. Assert generation precedes gate rejection.
+
+Debugging Record
+
+Problem: musical fixture no longer models a versioned provider.
+Observed symptom: cover guard preempts analysis.
+Root cause: incomplete test provider contract.
+Evidence: worker guard and fixture lines 52–53, failures above.
+Failed approaches: none.
+Corrective action: fixture only.
+Verification test: musical-pipeline.test.js and pipeline.test.js.
+Related files/components: generate.js, song-covers.js, local/blob-store.js.
+Remaining uncertainty: downstream failures pending focused run.
+
 December 20, 1:13 AM ET — uo8qp.1: published Game 8c683998 Guest Search stopped fetching external covers in both runs. Normal readiness returned 20/20 matching 256 KTX2 files. Neither A7 nor 46706 appeared. With readiness blocked, no song covers loaded from BeatSaver. Both captures show the playlist grid, not every individual song. Cumulative normal and blocked traces: 39 and 19 server 256s respectively, plus one large Daily 512 each. Spark-C game-1797747072364 and game-1797747092900.
 
 uo8qp.2: Demo 0d94ec27 stopped external JPGs but browser content security policy blocked all four Daily PNGs at setup (56fc, 75ba, 1492, 1f2a). See demo-1797747113173-entry. Sent traces to 467 for correction. Backend2 to verify actual Demo Home after corrected publication; no policy override. Library, Preview, Results and VR remain open.
