@@ -1,5 +1,9 @@
 # Song score storage and chart counts
 
+December 20, 2:45 AM ET — Backend2 resumed after the context limit cleared. No service restart or OOM. Decision on 5r9nl.1: keep native revalidation. Performance (0b3dada8) measured HTTP 304 and 266 bytes transferred on Guest Preview after browser restart. The draft stays shelved. No version field, release or acceptance row is needed. This supersedes the earlier proposal below.
+
+Next: xyquq.1, reconcile 9,370 receipts against 161,526 of 189,907 historical scores, 715 Latest and one separate private fixture. Continue approved conditional additions with health and read-back checks. The signed Daily/Settings check belongs to a647, once and read-only. No additional plays.
+
 December 20, 1:47 AM ET — 3vrj6.1 installed once and closed. Revision c5f7b29d is Active/Successful, SHA-256 4d5e0092759a61a945edf588e399f6218073be010168816245484abe20e28b03. Health passed 5/5 before and after. Guest Personal returned 401 and Global 400. Paid adult with sharing off returned 200 private, no-store with mine and last null for an unused ID. Nonempty scores and isolation passed bundled tests only. Publication, boards and Coordinator notified. Do not replay. Next: 5r9nl.1, track the package after score enrichment without downloading the whole archive on each menu read.
 
 December 20, 1:45 AM ET — Backend2: context recovered and goal resumed. bb75 cleared 3vrj6.1. Use process RSS and anonymous memory, not cache-inclusive totals. Both were under 4.1 GB with no restart or OOM. Pause above 5 GB on either measure, on restart or OOM. Release only the reviewed Best/Last patch once using the checks below.
