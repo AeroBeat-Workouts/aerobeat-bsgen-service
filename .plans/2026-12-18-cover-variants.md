@@ -1,5 +1,16 @@
 # Faster song and playlist covers
 
+December 20, 3:26 AM ET — uo8qp interruption diagnosis
+
+- Problem: offset 2,855 should add and verify 100 missing private thumbnails.
+- Observed symptom: `TimeoutError: write EPIPE` in Node ClientRequest flush, one attempt. Both health checks passed.
+- Root cause: likely an idle AWS socket after the synchronous Spark step, not proven. A transient network reset is also possible. No permission refusal or stored changes observed.
+- Evidence: small.mjs fetched the last PNG at 3:22:19 AM ET, copied back all KTX2 by 3:25:58 AM ET and failed before the first receipt. Spark hashes match. Reconciliation found 32,180 objects, 2,860 receipts and zero drift.
+- Failed approaches: none. The long transfer followed by the next DynamoDB check or S3 upload is the suspected trigger, not a reliable reproduction.
+- Corrective action: use fresh clients after the transfer. Resume from verified staged bytes, not a second encode.
+- Verification test: compare PNGs with pinned sources, verify Spark hashes, recheck takedowns and absence, conditionally add only missing files and compare read-backs. Reconcile again.
+- Related files/components: private small.mjs, set-2855-100. Remaining uncertainty: the stack does not distinguish the first DynamoDB check from the conditional upload. A fresh-client success supports recovery but does not establish the socket cause.
+
 December 20, 3:18 AM ET — uo8qp.2 and .1 passed installed desktop review. Fresh QA 643f7a03-feee-4061-877b-c10ac19d6699 (verified running, then complete) checked the corrected screenshots and requests independently. Demo 0d94ec27 shows Hero Showdown and its selected thumbnail; four AeroBeat PNG256 responses succeeded. Game bea6849e+ shows the full “you” song tile; 20/20 exact Search covers loaded, 39 KTX256 and one KTX512 overall. BeatSaver supplied metadata only. Evidence under .e5-recovery/covers: daily-1797753811058-home and tiles-1797753834320-songs, PNG and JSON. Both corrections consumed; no repeat. This does not prove Demo 512 delivery or all 20 tiles visually. Backend2 continues private thumbnails at 2,855 and separate Library, Preview, Results and VR checks.
 
 December 20, 2:59 AM ET — uo8qp: 100 private 128-pixel thumbnails added and read back byte-for-byte. No holds. Health 5/5 before and after. All 32,180 objects reconciled with 2,860 receipts and no drift. Resume the fixed list at offset 2,855 of 9,729; keep the five pilot additions separate.
