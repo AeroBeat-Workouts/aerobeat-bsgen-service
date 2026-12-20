@@ -212,7 +212,7 @@ Signed-in `PUT /v1/me/prefs {"goalDays":5}` saves a weekly goal and returns
 `200 {"prefs":{"goalDays":5}}` (only the updated fields). Other preferences stay
 unchanged. A goal must be an integer from 1 through 7 or the whole update fails
 with 400. `GET /v1/me` returns the saved `prefs.goalDays` even without a time zone.
-`progress.goalDays` is the same goal or null if unset. `level` and `points` remain null.
+`progress.goalDays` is the same goal or null if unset. `level` and `points` are null only if the activity read fails.
 Missing or invalid zones and failed achievement reads omit progress, not identity.
 
 `progress.lifetimeWorkoutMinutes` sums reported song seconds and divides by 60.
