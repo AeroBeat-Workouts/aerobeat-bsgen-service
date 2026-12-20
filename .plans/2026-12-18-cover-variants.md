@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 20, 2:59 AM ET — uo8qp: 100 private 128-pixel thumbnails added and read back byte-for-byte. No holds. Health 5/5 before and after. All 32,180 objects reconciled with 2,860 receipts and no drift. Resume the fixed list at offset 2,855 of 9,729; keep the five pilot additions separate.
+
 December 20, 2:54 AM ET — uo8qp desktop requests passed, visual evidence incomplete. Demo 0d94ec27 (index-D3Flpl_a.js) loaded four Daily PNGs from AeroBeat with HTTP 200. Game bea6849e+ (integration-DMM0p8c2.js) loaded 20/20 matching Search variants, 39 small and one large cover in total. No failed requests or BeatSaver art. Evidence: .e5-recovery/covers/daily-1797752938639-home and tiles-1797753231209-songs (PNG and JSON). The first shows Mouse instructions; the second shows playlist covers but clips the first song. 467 and bb75 notified. Await corrected capture scope; no repeat on existing authority.
 
 December 20, 2:45 AM ET — uo8qp: 467 verified phone Daily. Backend2 owns both remaining desktop captures. Check the four Demo Daily images after the review-only policy change and scroll Game Search to its first song tiles. Record actual build, screenshots and request failures; no picks, refilter or playback. Report to 467 and bb75. Library, Preview, Results and VR remain separate. Resume approved private thumbnails at 2,755/9,729 after receipt checks. Catalog processing stays CPU-only and eligibility-gated; no worker deployment.
