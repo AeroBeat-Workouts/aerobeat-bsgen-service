@@ -294,6 +294,23 @@ function normalizeMapId(r) {
         if (ref.provider !== "upload") throw new ServiceError("invalid_request", "unsupported public song reference");
       }
 
+      if (activity && parts.length === 4 && parts.slice(0, 3).join("/") === "v1/leaderboards/playlists" && request.method === "GET") {
+        if (request.query?.audience !== "personal") throw new ServiceError("invalid_request", "invalid playlist audience");
+        const me = await checkedIdentity(token);
+        if (!me?.subject || me.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        let id;
+        try { id = decodeURIComponent(parts[3]); } catch { throw new ServiceError("invalid_request", "invalid playlist ID"); }
+        let mine = null, last = null;
+        for (const event of await activity.recent(me.subject, "0")) {
+          const points = event.score?.points;
+          if (event.kind !== "playlist_play" || event.playlist !== id || event.completed !== true || event.partial !== false ||
+              typeof points !== "number" || !Number.isFinite(points) || points < 0) continue;
+          const result = { points, achievedAt: event.at };
+          if (!mine || points > mine.points || (points === mine.points && event.at < mine.achievedAt)) mine = result;
+          if (!last || event.at > last.achievedAt) last = result;
+        }
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { mine, last } };
+      }
       if (leaderboard && parts.length === 4 && parts.slice(0, 3).join("/") === "v1/leaderboards/songs" && request.method === "GET") {
         const audience = request.query?.audience;
         if (!["global", "personal", "friends"].includes(audience)) throw new ServiceError("invalid_request", "invalid song audience");
