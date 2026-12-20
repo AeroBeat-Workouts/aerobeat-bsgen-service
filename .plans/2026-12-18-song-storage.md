@@ -1,5 +1,7 @@
 # Song score storage and chart counts
 
+December 19, 9:39 PM ET — a647 confirmed the signed package returned 200 and all five expected timing lengths. Library showed the same private ready song. Personal returned 200 empty and audio returned 200. For xyquq.3, bb75 requested only a synthetic handle to clear Latest onboarding. Added it once. The first comparison expected the bare name, but the service appends a four-digit suffix. Fresh read-only checks of both profiles verified the same suffixed handle, paid adult, ageRequired false, Friends and search off and all five shares off. Health passed 5/5 on both sides. No tier or auth change. Requested actual Latest Home confirmation from 0b3dada8. Do not replay setup.
+
 December 19, 9:34 PM ET — bb75 approved one derived object for the standing synthetic upload. Rechecked the exact catalog row and takedown state, conditionally added it and verified identical stored bytes and all five pipeline levels. Health passed 5/5 before and after. The private standing-score.json receipt is separate from the 9,170 historical additions. All 9,171 new ETags matched. No athlete, chart, visibility or worker changes. Asked a647 for installed signed readback. Next historical batch starts at 9,170.
 
 December 19, 9:30 PM ET — xyquq.1: 161,326 historical + 715 Latest reconciled, 9,170 additions. Keep new uploads separate from this frozen inventory.
