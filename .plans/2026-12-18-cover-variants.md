@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 20, 2:45 AM ET — uo8qp: 467 verified phone Daily. Backend2 owns both remaining desktop captures. Check the four Demo Daily images after the review-only policy change and scroll Game Search to its first song tiles. Record actual build, screenshots and request failures; no picks, refilter or playback. Report to 467 and bb75. Library, Preview, Results and VR remain separate. Resume approved private thumbnails at 2,755/9,729 after receipt checks. Catalog processing stays CPU-only and eligibility-gated; no worker deployment.
+
 December 20, 1:50 AM ET — Independent QA fdb5094a-72a7-4ad6-bd9e-2743c958f5e5 (verified running, then completed) reviewed the converter path, cover guards, assertions and logs for lgojh 896f6d8 and z56db d062a4b. GO source only: 13/22 → 19/22 → 22/22. Digest fallback unchanged for older rows; direct historical replay coverage remains optional. No merge or deployment of the replay topic. Next: Guest Daily and Game song tile captures.
 
 December 20, 1:32 AM ET — z56db: same runner, fixtures and assertions now pass 22/22 on review/z56db-version-replay. Source only. Backend2 owns the single Demo Daily retest and one Game song-tile capture on Spark-C; 467 will not duplicate.
