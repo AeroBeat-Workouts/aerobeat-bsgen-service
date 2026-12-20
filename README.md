@@ -6,6 +6,10 @@ Signed `POST /v1/music/playlists` defaults to `visibility: "private"`. `PUT /v1/
 
 Open `GET /v1/music/shared/:owner/:id` with the listening athlete’s credentials before playing a linked playlist. Reopen after edits or an hour. New audio and chart requests check current membership and visibility. Already issued audio URLs remain valid until expiry unless the object is removed.
 
+## Playlist Personal (integration branch)
+
+`GET /v1/leaderboards/playlists/{id}?audience=personal` returns only the signed-in athlete’s best (`mine`) and most recent (`last`) completed, nonpartial playlist scores. Each is `{points, achievedAt}` or `null`. Friends and public sharing can both be off. This endpoint rejects other audiences and does not return playlist content.
+
 ## Song leaderboards (integration branch)
 
 `GET /v1/leaderboards/songs/{id}?audience=personal|friends|global` uses a stable song ID across chart revisions. Personal and Friends require a signed-in athlete. For uploads, use the AeroBeat `upload-` ID, never the package SHA. Wire `createLeaderboard` to `uploadAccess(id, viewer)` for each read and finish. Return `public` for a ready upload that the viewer can currently access, or null otherwise. This check also applies to Global. It does not grant access to the audio or playlist. Every upload uses the same Personal, Friends and Global rules as catalog songs, including athlete consent. Changing playlist visibility never hides or resets scores.

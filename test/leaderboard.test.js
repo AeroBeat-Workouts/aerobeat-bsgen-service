@@ -23,7 +23,7 @@ async function fixture(check, uploadAccess) {
       date: id === 'daily' ? '2026-12-17' : '2026-12-18', songs: [{ mapId: 'abc', seconds: 100 }, { id: 'def', seconds: 100 }] }) };
     const leaderboard = createLeaderboard({ social, athletes: { get: async id => accounts.get(id) }, playlists, uploadAccess });
     const { handle } = createApi({ leaderboard, resolveIdentity: async id => id ? { subject: id, tier: 'paid' } : null,
-      activity: { add: async e => events.push(e) } });
+      activity: { add: async e => events.push(e), recent: async (id, since) => events.filter(e => e.athleteId === id && e.at >= since) } });
     const call = (method, path, id, body, q) => handle({ method, path: '/v1/' + path, body, query: q,
       headers: id ? { authorization: 'Bearer ' + id } : {} });
     const opt = (id, enabled) => call('PUT', 'me/leaderboard', id, { enabled });
@@ -43,6 +43,29 @@ async function fixture(check, uploadAccess) {
     await check({ social, accounts, events, call, opt, post, top, add, getSong, rows });
   } finally { await rm(root, { recursive: true, force: true }); }
 }
+
+test('playlist Personal is caller-only with Friends off and excludes other or unfinished plays', () => fixture(async ({ call, add, post, events }) => {
+  const get = (id, audience = 'personal') => call('GET', 'leaderboards/playlists/daily', id, null, { audience, athleteId: 'b' });
+  await add('a'); await add('b');
+  assert.equal((await get(null)).status, 401);
+  assert.equal((await get('admin-token')).status, 401);
+  assert.equal((await get('a', 'friends')).status, 400);
+  assert.equal((await get('a', 'global')).status, 400);
+  await post('b', run('other', 900));
+  assert.deepEqual((await get('a')).body, { mine: null, last: null });
+  await post('a', run('best', 500));
+  await post('a', run('last', 200));
+  events[1].at = '2026-10-01T00:00:00.000Z';
+  events[2].at = '2026-10-02T00:00:00.000Z';
+  for (const change of [{ partial: true }, { completed: false }, { playlist: 'daily-2' }, { kind: 'song_play', song: 'beatsaver:abc' }]) {
+    await post('a', { ...run('excluded', 999), ...change });
+  }
+  const response = await get('a');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers['cache-control'], 'private, no-store');
+  assert.deepEqual(response.body, { mine: { points: 500, achievedAt: events[1].at }, last: { points: 200, achievedAt: events[2].at } });
+  assert.equal((await get('b')).body.last.points, 900);
+}));
 
 test('consent is private, independent of Friends, and does not revive withdrawn scores', () => fixture(async ({ call, add, opt, post, top, social, accounts }) => {
   assert.equal((await opt(null, true)).status, 401);
