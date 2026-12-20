@@ -6,7 +6,11 @@
 
 Pico’s scheduled service exited 0 at 4:37:26 AM ET after copying and renaming the ledger on Spark B. The Coordinator received the release result for the file-only claim. The December 19 failure fell within Pico’s reported Wi-Fi outage. No manual retry or worker launch.
 
-The new ledger balances: 146,000 eligible after one takedown = 9,726 ready + 136,122 remaining (121,019 missing and 15,103 queued or leased) + 152 failed. All 9,726 ready bases still need variant work under 1.2.8, including 62 unresolved. Next: report totals once at 7:30 AM ET. Continue scheduled monitoring and history QA only; this transfer does not establish playback or authorize conversion.
+The new ledger balances: 146,000 eligible after one takedown = 9,726 ready + 136,122 remaining (121,019 missing and 15,103 queued or leased) + 152 failed. All 9,726 ready bases still need variant work under 1.2.8, including 62 unresolved.
+
+The 9,664 analyzed bases need 173,237 selections: 9,599 need all 18 and 65 need seven each. Those seven are every Flow setting plus Boxing with turns off and knees on. This is 697 fewer known outstanding selections than December 18, not a count of conversion attempts.
+
+Sent the daily totals once to the Coordinator. Backend2 has the backlog change. Next: continue scheduled monitoring and history QA only; this transfer does not establish playback or authorize conversion.
 
 ## December 19 — No fresh ledger (4a82, qoawv #1530)
 
