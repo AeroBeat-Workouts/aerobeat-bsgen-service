@@ -1,5 +1,7 @@
 # Song score storage and chart counts
 
+December 19, 9:34 PM ET — bb75 approved one derived object for the standing synthetic upload. Rechecked the exact catalog row and takedown state, conditionally added it and verified identical stored bytes and all five pipeline levels. Health passed 5/5 before and after. The private standing-score.json receipt is separate from the 9,170 historical additions. All 9,171 new ETags matched. No athlete, chart, visibility or worker changes. Asked a647 for installed signed readback. Next historical batch starts at 9,170.
+
 December 19, 9:30 PM ET — xyquq.1: 161,326 historical + 715 Latest reconciled, 9,170 additions. Keep new uploads separate from this frozen inventory.
 
 ### Standing private upload diagnosis
