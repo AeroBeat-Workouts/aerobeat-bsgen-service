@@ -1,5 +1,11 @@
 # Song score storage and chart counts
 
+December 19, 10:49 PM ET — Backend2: the API is active and healthy. Derrick approved synthetic onboarding via bb75. Confirmed rights were absent, recorded the promise once for qa_pro_fixture, then verified the same timestamp, adult Pro identity and sharing off. Health passed 5/5 before and after. 0b3dada8 is asked to confirm Latest Home. Do not repeat setup.
+
+3vrj6.1 under 3vrj6: bb75 approved releasing a647’s 5e5e6d9 owner-only playlist Best/Last after the expected Pico restart. Local candidate passed 11/11 leaderboard tests. Preserve Create documentation, update README and inspect the installed baseline before preparing a handler-only change. Serialize with verified rollback, health on both sides and signed and anonymous readback. Notify a647 and bb75. No Friends or sharing changes.
+
+xyquq.1: 161,526/189,907 historical, 715 Latest and one separate private fixture reconciled. At 9,370 historical receipts, 15,063 bound, 5,936 base, 41 legacy and 7,341 mapper remain. Reconcile again before resuming additions.
+
 December 19, 9:52 PM ET — xyquq.1: 161,426/189,907 historical scores, 715 Latest and one separate private fixture reconciled. Added 100, verified 505 levels including the previous receipt, matched 9,271 new ETags and passed health 5/5 before and after. Backend2 continues at 9,270 historical receipts with 15,163 bound, 5,936 base, 41 legacy and 7,341 mapper gaps. Latest passed age and handle but stopped before Home at the music rights promise. Asked bb75 to obtain explicit authorization for that account-level commitment. No acceptance or bypass. This does not block storage work.
 
 December 19, 9:39 PM ET — a647 confirmed the signed package returned 200 and all five expected timing lengths. Library showed the same private ready song. Personal returned 200 empty and audio returned 200. For xyquq.3, bb75 requested only a synthetic handle to clear Latest onboarding. Added it once. The first comparison expected the bare name, but the service appends a four-digit suffix. Fresh read-only checks of both profiles verified the same suffixed handle, paid adult, ageRequired false, Friends and search off and all five shares off. Health passed 5/5 on both sides. No tier or auth change. Requested actual Latest Home confirmation from 0b3dada8. Do not replay setup.
