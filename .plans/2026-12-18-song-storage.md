@@ -1,5 +1,9 @@
 # Song score storage and chart counts
 
+December 19, 11:30 PM ET — 3vrj6.1 has not deployed. Pico reached 6.43 of 6.44 GB at 11:25 PM ET. Per bb75, wait for a restart or clear drop in memory before releasing. Candidate a9fd166 changes only the approved handler in the installed package. Independent review verified four unchanged files and all 11 bundled tests, including owner isolation and Friends off. Off-host rollback decrypted to the exact baseline hash. Recheck revision 20192984, health and headroom under both writer locks before the one-shot update. Verify installed Guest rejection and signed private response, then notify a647 and bb75. Do not replay after interruption.
+
+Performance confirmed paid Latest XR Home at 10:53 PM ET. No more onboarding actions. Historical scores remain at 161,526 of 189,907; resume from 9,370 receipts separately from the private fixture.
+
 December 19, 10:49 PM ET — Backend2: the API is active and healthy. Derrick approved synthetic onboarding via bb75. Confirmed rights were absent, recorded the promise once for qa_pro_fixture, then verified the same timestamp, adult Pro identity and sharing off. Health passed 5/5 before and after. 0b3dada8 is asked to confirm Latest Home. Do not repeat setup.
 
 3vrj6.1 under 3vrj6: bb75 approved releasing a647’s 5e5e6d9 owner-only playlist Best/Last after the expected Pico restart. Local candidate passed 11/11 leaderboard tests. Preserve Create documentation, update README and inspect the installed baseline before preparing a handler-only change. Serialize with verified rollback, health on both sides and signed and anonymous readback. Notify a647 and bb75. No Friends or sharing changes.
