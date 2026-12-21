@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { isTestAccount } from "./activity.js";
+import { BEATSAVER_MAP_ID, canonicalMapId, isTestAccount } from "./activity.js";
 import { checkHandleName, currentBand } from "./friends.js";
 import { getFriendsModeration } from "./friends-moderation.js";
 import { ServiceError } from "./errors.js";
@@ -51,11 +51,14 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
     return { profile, eligible, enabled: eligible && Boolean(profile.globalEpoch) };
   }
 
-  async function globalTop(key, prefix) {
-    const rows = [];
-    for (const best of (await social.query(key, prefix)).sort(byPoints)) {
+  async function globalTop(keys, prefix) {
+    const rows = [], shown = new Set();
+    const boards = await Promise.all(keys.map(key => social.query(key, prefix)));
+    for (const best of boards.flat().sort((a, b) => byPoints(a, b) || (a.achievedAt ?? '').localeCompare(b.achievedAt ?? ''))) {
+      if (shown.has(best.athleteId)) continue;
       const { profile, enabled } = await current(best.athleteId);
       if (!enabled || profile.globalEpoch !== best.epoch) continue;
+      shown.add(best.athleteId);
       addRow(rows, `${profile.handle}#${profile.number}`, best);
       if (rows.length === 10) break;
     }
@@ -74,11 +77,19 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
       if (!validSong(id)) throw new ServiceError("invalid_request", "invalid song ID");
       if (!await access(id, viewer ?? null))
         throw new ServiceError("provider_not_found", "song unavailable");
-      const key = `song#${id}`;
-      if (audience === "global") return globalTop(key, "global#");
+      // Search previously wrote uppercase hex IDs while readiness used lowercase.
+      const aliases = BEATSAVER_MAP_ID.test(id) ? new Set([id.toLowerCase(), id.toUpperCase(), id]) : [id];
+      const keys = Array.from(aliases, alias => `song#${alias}`);
+      if (audience === "global") return globalTop(keys, "global#");
+      async function score(owner, kind) {
+        const records = await Promise.all(keys.map(key => social.get(key, `${kind}#${owner}`)));
+        return records.filter(Boolean).sort((a, b) => kind === 'latest'
+          ? b.achievedAt.localeCompare(a.achievedAt)
+          : b.points - a.points || a.achievedAt.localeCompare(b.achievedAt))[0];
+      }
       const rows = [];
       if (audience === "personal") {
-        const [best, latest] = await Promise.all([social.get(key, `best#${viewer}`), social.get(key, `latest#${viewer}`)]);
+        const [best, latest] = await Promise.all([score(viewer, 'best'), score(viewer, 'latest')]);
         if (best) addRow(rows, "Best", best);
         if (latest) addRow(rows, "Latest", latest);
         return { rows };
@@ -86,7 +97,7 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
       if (audience !== "friends" || !await activeFriend(viewer)) throw new ServiceError("forbidden_tier", "Friends must be enabled and unrestricted");
       const edges = await social.query(`ath#${viewer}`, "friend#");
       const bests = await Promise.all([viewer, ...edges.map(e => e.sk.slice(7))].map(async owner => {
-        const best = await social.get(key, `best#${owner}`);
+        const best = await score(owner, 'best');
         if (!best) return null;
         if (owner === viewer) return { ...best, handle: "You" };
         const p = await activeFriend(owner);
@@ -119,12 +130,13 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
           isTestAccount(event) || (event.context && event.context !== "workout")) return false;
       if (event.kind === "song_play") {
         const points = event.score?.points;
-        if (event.athleteId === "admin-token" || !validSong(run.id) || !Number.isInteger(points) ||
-            !event.song || (event.song !== run.id && event.song.slice(event.song.indexOf(":") + 1) !== run.id)) return false;
-        const scope = await access(run.id, event.athleteId);
+        if (event.athleteId === "admin-token" || !validSong(run.id) || !Number.isInteger(points) || !event.song) return false;
+        const id = event.song.startsWith('beatsaver:') ? canonicalMapId(run.id) : run.id;
+        if (event.song !== id && event.song.slice(event.song.indexOf(":") + 1) !== id) return false;
+        const scope = await access(id, event.athleteId);
         if (!scope || (scope === "catalog" && /^upload:/i.test(event.song))) return false;
         const { profile, enabled } = await current(event.athleteId);
-        return social.recordSong(`song#${run.id}`, event.athleteId, event.completionId, points, event.at, enabled ? profile.globalEpoch : null);
+        return social.recordSong(`song#${id}`, event.athleteId, event.completionId, points, event.at, enabled ? profile.globalEpoch : null);
       }
       if (event.kind !== "playlist_play" || event.playlist !== body.playlist) return false;
       const { profile, enabled } = await current(event.athleteId);
@@ -146,7 +158,7 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
 
     async top(id, choices) {
       const { key } = await board(id, choices);
-      return globalTop(key, "best#");
+      return globalTop([key], "best#");
     },
   };
 }

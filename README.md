@@ -4,6 +4,8 @@
 
 A single song is a one-song workout. On completion, post both `song_play` and `playlist_play` to `/v1/activity`. Both use `playlist` equal to the stable song key (`beatsaver:63ea` or `upload:upload-<UUID>`), the same unique `completionId` for this run, `context: "workout"`, `completed: true` and `partial: false`. No start event is needed. Reuse that ID on retry, never for another play. Do not use a versioned UI ID or file hash.
 
+Use lowercase BeatSaver map IDs. Song boards combine earlier uppercase Search scores with lowercase scores and still enforce current sharing permissions. Upload IDs retain their original spelling.
+
 The song event carries `song` equal to that key, `durationSec`, `calories`, score and, when rankable, `leaderboard.id` (bare map or upload ID). Read Personal and Global from the song boards below. The playlist summary counts toward My Goal and playlist Personal, never a second song score. Recent returns one `song_play` per run, even when the summary arrives first. Scheduled playlists still have separate playlist and song entries.
 
 ## Home progress and achievement badges (integration branch)

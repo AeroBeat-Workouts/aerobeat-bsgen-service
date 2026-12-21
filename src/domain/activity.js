@@ -20,6 +20,17 @@ const KINDS = new Set(["song_play", "playlist_play", "capture"]);
 export const RATING_KEYS = ["flow-webcam", "flow-vr", "boxing-webcam", "boxing-vr"];
 const MODES = new Set(["flow", "boxing", "mixed"]);
 
+export const BEATSAVER_MAP_ID = /^[0-9a-f]{1,16}$/i;
+/** @param {string} id */
+export function canonicalMapId(id) {
+  return BEATSAVER_MAP_ID.test(id) ? id.toLowerCase() : id;
+}
+
+/** @param {string | undefined} key */
+export function canonicalSongKey(key) {
+  return key?.startsWith('beatsaver:') ? `beatsaver:${canonicalMapId(key.slice(10))}` : key;
+}
+
 /** Stable playlist key of a standalone workout, never a versioned chart ID. @param {unknown} key */
 export function isSongWorkout(key) {
   return typeof key === 'string' && /^(?:beatsaver:[a-z0-9]+|upload:upload-[a-z0-9-]+)$/.test(key);
@@ -51,8 +62,8 @@ export function normalizeEvent(b, athleteId, now) {
   const at = new Date(now()).toISOString();
   return {
     athleteId, at, id: `${at}#${Math.random().toString(36).slice(2, 8)}`, schema: ACTIVITY_SCHEMA, kind: b.kind,
-    ...(b.song ? { song: String(b.song).slice(0, 80) } : {}),
-    ...(b.playlist ? { playlist: String(b.playlist).slice(0, 80) } : {}),
+    ...(b.song ? { song: canonicalSongKey(String(b.song).slice(0, 80)) } : {}),
+    ...(b.playlist ? { playlist: canonicalSongKey(String(b.playlist).slice(0, 80)) } : {}),
     ...(num(b.durationSec, 6 * 3600) !== undefined ? { durationSec: num(b.durationSec, 6 * 3600) } : {}),
     ...(typeof b.completed === "boolean" ? { completed: b.completed } : {}),
     ...(b.completionId ? { completionId: b.completionId } : {}),

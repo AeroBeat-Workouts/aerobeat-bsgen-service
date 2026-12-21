@@ -67,6 +67,32 @@ test('playlist Personal is caller-only with Friends off and excludes other or un
   assert.equal((await get('b')).body.last.points, 900);
 }));
 
+test('BeatSaver Search and readiness share historical scores without reviving withdrawn Global scores', () => fixture(async ({ add, social, opt, post, rows, events }) => {
+  await add('a');
+  await social.putProfile('a', { ...await social.getProfile('a'), enabled: true });
+  await opt('a', true);
+  const epoch = (await social.getProfile('a')).globalEpoch;
+  const at = '2025-01-01T00:00:00.000Z';
+  await social.recordSong('song#FACE1', 'a', 'old', 730, at, epoch);
+  assert.deepEqual((await rows('personal', 'a', 'face1')).map(r => r.points), [730, 730]);
+  const finish = (completionId, points) => post('a', { kind: 'song_play', song: 'beatsaver:FACE1', playlist: 'beatsaver:FACE1',
+    completionId, completed: true, partial: false, context: 'workout', score: { points }, leaderboard: { id: 'FaCe1' } });
+  await finish('new', 410);
+  assert.equal(events[0].song, 'beatsaver:face1');
+  assert.equal(events[0].playlist, events[0].song);
+  assert.equal((await social.get('song#face1', 'latest#a')).points, 410);
+  for (const id of ['face1', 'FACE1']) {
+    assert.deepEqual((await rows('personal', 'a', id)).map(r => r.points), [730, 410]);
+    assert.deepEqual((await rows('friends', 'a', id)).map(r => r.points), [730]);
+    assert.deepEqual((await rows('global', null, id)).map(r => r.points), [730]);
+  }
+  await opt('a', false); await opt('a', true);
+  await finish('again', 300);
+  assert.deepEqual((await rows('global', null, 'face1')).map(r => r.points), [300]);
+  await finish('tie', 730);
+  assert.equal((await rows('personal', 'a', 'face1'))[0].achievedAt, at);
+}));
+
 test('consent is private, independent of Friends, and does not revive withdrawn scores', () => fixture(async ({ call, add, opt, post, top, social, accounts }) => {
   assert.equal((await opt(null, true)).status, 401);
   await add('a');
