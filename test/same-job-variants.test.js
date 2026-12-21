@@ -1,0 +1,143 @@
+// Offline pipeline integration: fixture provider/model, real converter, baker and local stores.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createPipeline } from '../src/pipeline/generate.js';
+import { annotateMusicalVariants } from '../src/pipeline/musical-variants.js';
+import { createPermissiveGate } from '../src/pipeline/gate.js';
+import { createLocalBlobStore } from '../src/local/blob-store.js';
+import { createLocalCatalogStore } from '../src/local/catalog-store.js';
+import { createLocalQueueStore } from '../src/local/queue-store.js';
+import { writeFakePackage } from './helpers/fake-package.js';
+
+const ref = { provider: 'beatsaver', mapId: 'a014' };
+const recipe = { bsgenVersion: '1.5.3', weightsHash: 'a'.repeat(64), stars: [3], musicalAnalysisVersion: '1.0.0' };
+const requested = { profile: 'selected-v1', mode: 'boxing', lane: '90', knees: true };
+const point = s => ({ sourceSeconds: s, chartSeconds: s, beat: null });
+
+async function harness(t, failBake = false) {
+  const root = await mkdtemp(join(tmpdir(), 'same-job-variants-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  // Same decodable silent WAV as musical-pipeline: keep duration and chart sanity checks real.
+  const audio = join(root, 'original.wav');
+  const pcm = Buffer.alloc(44 + 200 * 8000 * 2);
+  pcm.write('RIFF'); pcm.writeUInt32LE(pcm.length - 8, 4); pcm.write('WAVEfmt ', 8);
+  pcm.writeUInt32LE(16, 16); pcm.writeUInt16LE(1, 20); pcm.writeUInt16LE(1, 22);
+  pcm.writeUInt32LE(8000, 24); pcm.writeUInt32LE(16000, 28);
+  pcm.writeUInt16LE(2, 32); pcm.writeUInt16LE(16, 34); pcm.write('data', 36);
+  pcm.writeUInt32LE(pcm.length - 44, 40);
+  await writeFile(audio, pcm);
+
+  const queue = createLocalQueueStore({ root: join(root, 'queue') });
+  const catalog = createLocalCatalogStore({ root: join(root, 'catalog') });
+  const calls = { analysis: 0, model: 0, selected: 0, complete: [] };
+  const pipeline = createPipeline({
+    queue, catalog, blobs: createLocalBlobStore({ root: join(root, 'blobs') }),
+    workDir: join(root, 'work'), gate: createPermissiveGate(),
+    converter: { converterVersion: 'fixture-v1', profileHash: 'p' },
+    providers: { beatsaver: {
+      async resolve(ref) { return { ref, archiveDigest: 'b'.repeat(64), title: 'Fixture',
+        sourceVersionHash: 'a'.repeat(40), sourceDownloadUrl: 'https://example.invalid/source.zip',
+        sourceVersionVerifiedAt: '2026-12-10T23:00:00.000Z' }; },
+      async audio() { return { kind: 'audio', path: audio, entry: 'original.wav', async dispose() {} }; },
+    } },
+    compute: {
+      async analyzeAudio() {
+        calls.analysis++;
+        return { schema: 'bsgen.musical-analysis', schemaVersion: 1, algorithmVersion: '1.0.0',
+          timing: { audioLeadInSeconds: 0, beatCount: 0 },
+          sections: Array.from({ length: 19 }, (_, i) => ({ id: `s${i}`, start: point(10 + i * 10), end: point(20 + i * 10), strength: 1, confidence: 1, reasons: ['sustained_rms_increase'] })),
+          drops: [65, 105, 145, 185].map((s, i) => ({ id: `d${i}`, ...point(s), strength: 1, confidence: 1, reasons: ['sustained_energy_release'] })),
+          energy: { bins: Array.from({ length: 20 }, (_, i) => ({ start: point(i * 10), end: point((i + 1) * 10), rmsRelative: [0.2, 0.55, 0.9][Math.max(0, i - 1) % 3], peakRelative: 1 })) } };
+      },
+      async run({ outDir }) {
+        calls.model++;
+        return { packagePath: await writeFakePackage(outDir, 'selected-source'),
+          log: '', elapsedMs: 1, bsgenVersion: recipe.bsgenVersion };
+      },
+    },
+    async annotateMusicalVariants(bundle, selection) {
+      if (selection?.profile === 'selected-v1') {
+        calls.selected++;
+        if (failBake && calls.selected === 2) throw new Error('fixture selected bake failed');
+      }
+      await annotateMusicalVariants(bundle, selection);
+    },
+  });
+
+  // Inspect at the lease boundary, not after processNext/generate returns. No jobStatus
+  // or submit here: either could mask an incomplete job by deriving missing profiles.
+  const complete = queue.complete;
+  queue.complete = async (id, leaseId) => {
+    calls.complete.push(id);
+    const records = await catalog.listByMap(ref.provider, ref.mapId);
+    assert.equal(records.length, 19, 'expected base and 18 stored selections before completion');
+    const { record: base } = await pipeline.lookup(ref, recipe);
+    assert.ok(base);
+    const keys = new Set([base.chartKey]);
+    for (const mode of ['flow', 'boxing', 'mixed']) {
+      for (const lane of ['off', '90', '360']) {
+        for (const knees of [false, true]) {
+          const musicalVariants = { profile: 'selected-v1', mode, lane, knees };
+          const { record } = await pipeline.lookup(ref, { ...recipe, musicalVariants });
+          assert.deepEqual(record?.selectedMusicalProfile, musicalVariants);
+          assert.equal(record.rawChartsKey, base.rawChartsKey);
+          keys.add(record.chartKey);
+          const bundle = JSON.parse(new TextDecoder().decode(await pipeline.fetchPackage(record)));
+          assert.deepEqual(bundle.packages.map(p => p.difficulty), base.difficulties);
+          assert.equal(record.baseChartKey, base.chartKey);
+          assert.equal(record.basePackageSha256, base.packageSha256);
+          assert.equal(bundle.variantHeuristicVersion, '1.2.8');
+          assert.ok(bundle.packages.every(p => p.variantHeuristicVersion === '1.2.8'));
+        }
+      }
+    }
+    assert.equal(keys.size, 19);
+    return complete(id, leaseId);
+  };
+  return { pipeline, queue, calls };
+}
+
+test('processNext stores every selection before completing one analyzed backfill', async t => {
+  const { pipeline, queue, calls } = await harness(t);
+  const job = await pipeline.submit(ref, recipe, { purpose: 'backfill', priority: 0 });
+  assert.equal(job.state, 'queued');
+  const work = await pipeline.processNext();
+  const item = await queue.get(job.jobId);
+  assert.equal(work.ok, true, item.lastError);
+  assert.equal(work.record.chartKey, job.chartKey);
+  assert.equal(item.state, 'done');
+  assert.deepEqual(calls, { analysis: 1, model: 1, selected: 18, complete: [job.jobId] });
+  assert.equal(await pipeline.processNext(), null);
+});
+
+test('direct generate completes the full family and returns the requested selection', async t => {
+  const { pipeline, queue, calls } = await harness(t);
+  const { record } = await pipeline.generate(ref, { ...recipe, musicalVariants: requested });
+  assert.deepEqual(record.selectedMusicalProfile, requested);
+  const item = await queue.findByKey(record.intermediateKey);
+  assert.equal(item.state, 'done');
+  assert.deepEqual(calls, { analysis: 1, model: 1, selected: 18, complete: [item.id] });
+});
+
+test('a selected bake failure fails the shared job without attempting completion', async t => {
+  const { pipeline, queue, calls } = await harness(t, true);
+  const job = await pipeline.submit(ref, { ...recipe, musicalVariants: requested });
+  const work = await pipeline.processNext();
+  assert.equal(work.ok, false);
+  assert.equal(work.jobId, job.jobId);
+  const item = await queue.get(job.jobId);
+  assert.equal(item.state, 'failed');
+  assert.match(item.lastError, /fixture selected bake failed/);
+  assert.deepEqual(calls.complete, []);
+  assert.deepEqual([calls.analysis, calls.model], [1, 1]);
+});
+
+test('direct analyzed generation rejects a failed bake before completion', async t => {
+  const { pipeline, calls } = await harness(t, true);
+  await assert.rejects(pipeline.generate(ref, recipe), /fixture selected bake failed/);
+  assert.deepEqual(calls.complete, []);
+  assert.deepEqual([calls.analysis, calls.model], [1, 1]);
+});

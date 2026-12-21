@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
-import { bsIntermediateKey, chartKey as finalKey, hashValue } from '../domain/identity.js';
+import { bsIntermediateKey, chartKey as finalKey, hashValue, recipeConverterFingerprint } from '../domain/identity.js';
 import { storedRecipe } from '../domain/ready-chart.js';
 import { normalizeSelectedMusicalProfile } from '../domain/selected-musical-profile.js';
 import { annotateMusicalVariants } from './musical-variants.js';
@@ -32,10 +32,31 @@ export async function bakeStoredVariant({ catalog, blobs, converter, chartKey, p
   const bundle = JSON.parse(gunzipSync(bytes));
   if (bundle.musicalVariants || !bundle.packages?.length || bundle.rawChartsKey !== base.rawChartsKey) throw new Error('Expected unmodified base charts');
   const recipe = { ...source, musicalVariants: selection };
+  const record = await stageVariant(blobs, base, bundle, recipe, deployedFingerprint(converter, selection), annotateMusicalVariants);
+  await catalog.putChart(record);
+  return record;
+}
+
+// Use the same selection identity as this worker's API. The separate stored-base
+// tool above deliberately targets a fixed deployment instead.
+export async function bakeJobVariants({ catalog, blobs, converter, base, bundle, annotate = annotateMusicalVariants }) {
+  if (base.recipe.musicalAnalysisVersion !== '1.0.0' || base.recipe.musicalVariants) return;
+  if (bundle.audioManifest?.musicalAnalysis?.algorithmVersion !== '1.0.0') throw new Error('Missing musical analysis for variant batch');
+  const staged = [];
+  for (const selection of variantSelections) {
+    const recipe = { ...base.recipe, musicalVariants: selection };
+    const fingerprint = recipeConverterFingerprint(converter, recipe);
+    // Each annotation edits its own charts. Never accumulate edits between modes.
+    staged.push(await stageVariant(blobs, base, structuredClone(bundle), recipe, fingerprint, annotate));
+  }
+  // A failed bake must not replace any previously served variant.
+  for (const record of staged) await catalog.putChart(record);
+}
+
+async function stageVariant(blobs, base, bundle, recipe, converterFingerprint, annotate) {
   const intermediateKey = bsIntermediateKey(recipe, base, base.inputDigest);
-  const converterFingerprint = deployedFingerprint(converter, selection);
   const key = finalKey(intermediateKey, converterFingerprint);
-  await annotateMusicalVariants(bundle, selection);
+  await annotate(bundle, recipe.musicalVariants);
   tagVariant(bundle, recipe);
   const output = gzipSync(JSON.stringify(bundle), { level: 9 });
   // Publish by swapping the catalog pointer after upload. Old readers retain
@@ -43,10 +64,8 @@ export async function bakeStoredVariant({ catalog, blobs, converter, chartKey, p
   const packageBlobKey = `converted/${key}/${sha256(output)}.json.gz`;
   const stored = await blobs.put(packageBlobKey, output);
   if (stored.sha256 !== sha256(output)) throw new Error('Variant upload digest mismatch');
-  const record = { ...base, recipe, intermediateKey, chartKey: key, converterFingerprint,
-    baseChartKey: chartKey, basePackageSha256: packageSha256,
+  return { ...base, recipe, intermediateKey, chartKey: key, converterFingerprint,
+    baseChartKey: base.chartKey, basePackageSha256: base.packageSha256,
     packageBlobKey, manifestBlobKey: packageBlobKey, packageSha256: stored.sha256,
     createdAt: new Date().toISOString(), ...selectedMetadata(bundle, recipe) };
-  await catalog.putChart(record);
-  return record;
 }

@@ -15,6 +15,7 @@ import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
 import { annotateMusicalVariants } from "./musical-variants.js";
 import { selectedMetadata, tagVariant } from './variant-metadata.js';
+import { bakeJobVariants } from './bake-stored-variant.js';
 import { createBeatSaverSourceDelivery } from "./source-audio-delivery.js";
 import { compatibleCandidates, isProducerPinned, recipeForStoredGeneration } from "../domain/ready-chart.js";
 import { gzipSync, gunzipSync } from "node:zlib";
@@ -206,6 +207,7 @@ export function createPipeline(deps) {
           // a retry must not launch the model again just to repair an audio cache.
           await catalog.putChart(record);
           const ready = await sourceAudio.ensure(record, bundle);
+          await bakeJobVariants({ catalog, blobs, converter, base: ready, bundle, annotate });
           await queue.complete(claimed.id, leaseId);
           return { skipped: false, record: ready };
         } catch (error) {
@@ -261,6 +263,16 @@ export function createPipeline(deps) {
     return { recipe, provider, meta, ref, rawRef, candidates, pinned: isProducerPinned(recipeInput), intermediate, cfp, key, baseRecipe, baseCfp, baseKey };
   }
 
+  // Probe historical cache keys first. Only new conversions need analysis;
+  // never rewrite a queued recipe or change a stored generation's identity.
+  function analyzedBase(p) {
+    if (p.recipe.musicalAnalysisVersion != null || p.recipe.musicalVariants) return p;
+    const recipe = normalizeRecipe({ ...p.baseRecipe, musicalAnalysisVersion: '1.0.0' });
+    const intermediate = bsIntermediateKey(recipe, p.ref, p.meta.archiveDigest);
+    const key = chartKey(intermediate, p.baseCfp);
+    return { ...p, recipe, baseRecipe: recipe, intermediate, key, baseKey: key, cfp: p.baseCfp };
+  }
+
   function sourceFields(meta) {
     const { sourceVersionHash, sourceDownloadUrl, sourceVersionVerifiedAt } = meta;
     return sourceVersionHash && sourceDownloadUrl && sourceVersionVerifiedAt
@@ -285,6 +297,11 @@ export function createPipeline(deps) {
     if (cached) return { skipped: true, record: await deliver(cached, p) };
     const ready = compatibleCandidates(p.candidates, p, converter)[0];
     if (ready) return { skipped: true, record: await deliver(ready.record, p) };
+    const analyzed = analyzedBase(p);
+    if (analyzed !== p) {
+      const current = await catalog.getChart(analyzed.key);
+      if (current) return { skipped: true, record: await deliver(current, analyzed) };
+    }
     if (!convert) return null; // GET never creates a converted chart.
     const sibling = (await catalog.listByIntermediate(p.intermediate)).find((r) => r.rawChartsKey);
     if (sibling) return { skipped: false, reconverted: true, record: await deliver(isSelected(p.recipe)
@@ -306,9 +323,8 @@ export function createPipeline(deps) {
     const recipes = [p.baseRecipe];
     // An ordinary request can wait for the analyzed unattended base instead of
     // starting a second model run. Explicit producer pins remain exact.
-    if (p.ref.provider === "beatsaver" && !p.pinned && !p.recipe.musicalVariants && p.recipe.musicalAnalysisVersion == null) {
-      recipes.push(normalizeRecipe({ ...p.baseRecipe, musicalAnalysisVersion: "1.0.0" }));
-    }
+    const analyzed = analyzedBase(p);
+    if (analyzed !== p) recipes.push(analyzed.baseRecipe);
     const ids = p.ref.provider === "beatsaver" && /^[0-9a-f]+$/i.test(p.ref.mapId)
       ? [...new Set([p.ref.mapId, p.rawRef.mapId, p.ref.mapId.toUpperCase()])] : [p.ref.mapId];
     const keys = new Set([p.intermediate]);
@@ -329,11 +345,12 @@ export function createPipeline(deps) {
     const enqueue = async (known = null) => {
       const live = known ?? await findActiveWork(p);
       if (live?.state === "leased" || (live && live.priority >= priority)) return { ...live, joinedExisting: true };
+      const work = analyzedBase(p);
       const item = await queue.enqueue(live ? {
         intermediateKey: live.intermediateKey, provider: live.provider, mapId: live.mapId, inputDigest: live.inputDigest, priority, payload: live.payload,
       } : {
-        intermediateKey: p.intermediate, provider: p.ref.provider, mapId: p.ref.mapId, inputDigest: p.meta.archiveDigest, priority,
-        payload: { recipe: p.baseRecipe, chartKey: isSelected(p.recipe) ? p.baseKey : p.key, purpose },
+        intermediateKey: work.intermediate, provider: p.ref.provider, mapId: p.ref.mapId, inputDigest: p.meta.archiveDigest, priority,
+        payload: { recipe: work.baseRecipe, chartKey: isSelected(p.recipe) ? work.baseKey : work.key, purpose },
       });
       return { ...item, joinedExisting: Boolean(live) };
     };
@@ -539,6 +556,7 @@ export function createPipeline(deps) {
       const claimed = await queue.claim({ leaseMs, ...filters });
       if (!claimed) return null;
       const payload = /** @type {any} */ (claimed).payload;
+      let handedToRunner = false;
       try {
         if (!payload?.recipe) throw new ServiceError("internal", "work item has no recipe");
         const provider = providerFor(claimed.provider);
@@ -552,10 +570,11 @@ export function createPipeline(deps) {
         const intermediate = claimed.intermediateKey;
         const cfp = converterFingerprint(converter);
         const key = chartKey(intermediate, cfp);
+        handedToRunner = true; // runClaimed owns the fenced failure write from here.
         const result = await runClaimed(claimed, { recipe, ref, meta, intermediate, key, cfp, provider, leaseMs });
         return { jobId: claimed.id, ok: true, record: result.record };
       } catch (error) {
-        await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), error instanceof Error ? error.message : String(error)).catch(() => {});
+        if (!handedToRunner) await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), error instanceof Error ? error.message : String(error)).catch(() => {});
         return { jobId: claimed.id, ok: false, code: error instanceof ServiceError ? error.code : "generation_failed" };
       }
     },
