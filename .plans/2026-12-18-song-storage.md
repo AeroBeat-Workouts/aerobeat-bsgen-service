@@ -1,6 +1,18 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 20, 7:56 PM ET
+## Current checkpoint — December 20, 9:22 PM ET
+
+Create failed. Do not retry. The signed 10a648e8 uploader ran headlessly with original synthetic audio. Upload returned 201 and completion returned 200. The only g4dn.xlarge launched at 9:12:47 PM ET and was confirmed running twice. The job remained queued with zero attempts after 90 seconds. The approved exact conditional update marked it failed at 9:14:37 PM ET. No levels or chart counts were available. No playback. Instance-initiated shutdown was observed at 9:18:42 PM ET (355 seconds); EC2 confirmed termination at 9:25:06 PM ET. No further paid runs.
+
+### Diagnosis — tobcd
+
+The test submitted before the worker could poll. EC2 running twice confirmed capacity, not readiness. Kernel uptime 45.4 seconds at 9:13:42 PM ET puts the timeout at about 100 seconds. Console output shows the source download at 132 seconds, then worker service start, then cloud-init completion at 156 seconds. Template 65 starts the service only after the download and dependency installation. This explains zero leases without implying a conversion error.
+
+Research child 3a2090dd-e4c3-4ae4-901c-1d094dcc2deb (verified running, returned) traced the installed queue and local worker filters. No conflicting selector found: aerobeat-queue, priority 2 above template minimum 1, upload outside the BeatSaver delay. Project and role tags count capacity, not job eligibility. Later poll success is unknown. To verify offline, replay these times against submission logic: a running VM must not release completion before worker readiness. For a future separately authorized test, require a positive worker poll before submitting, within the existing spend and shutdown bounds. Preserve the 90-second post-submit guard. No retry or shared changes.
+
+Chip cleared serialized work at 9:02 PM ET. Earlier read rates included cached reads. Both inventories matched under lock. After repinning Pico, 25 additions passed readback with the previous package (130 levels), with health 5/5 before and after. Historical scores stand at 163,577 of 189,907. Private covers advanced by 100 to 5,155. After termination reconcile before returning to score offset 11,421. Stop at 4 GB resident memory or restart.
+
+## Previous checkpoint — December 20, 7:56 PM ET
 
 Hold scores at 11,396, private covers at 5,055 and Create unstarted. R7.19 memory passed (3.42, 3.65, 3.12 GB; no restart or memory kill), but reads averaged 64.45 GB/hour over the final half hour. Both leads notified. At 8:11 PM ET the current direction is hourly readings to Chip pending its next rollout. Resume only with explicit Chip clearance or hourly reads below about 10 GB/hour and memory below 4 GB. Keeping R7.19 is not clearance. Reconcile and repin before small batches, then the single AWS test.
 
