@@ -8,6 +8,17 @@ Backend3 `session-ddfe8229-ee45-4ebc-a769-5b38c96c8df0` owns xyquq.4. Derrick re
 2. Reconcile local snapshots against the December 20 4:37 AM ET ledger: 146,000 eligible, 9,664 analyzed at bsgen 1.5.3, 715 current selections at heuristic 1.2.8. Check all 18 selectors and three cover sizes by Daily, curated, popular, rest. Review real database independently before Coordinator handoff. Nonvisual acceptance keys `ledger-charts`, `ledger-covers`.
 3. Await separate release for writers. Spark-only catalog uses idle capacity after other work. Research worker `417302c5-d212-4fd0-a244-bdc24c50106b` completed timing review: historical B/C throughput implies roughly 2.5 worker seconds per selector, 9.5 continuous days with eight slots; bases about 140/hour per Spark. Not a current benchmark or a run approval.
 
+### Projection checkpoint — December 20, 11:13 PM ET
+
+First private SQLite build reconciles 715 current packages and 2,627,285 gaps. All 19 published playlists are Daily (76 songs). Cover adapter coder `844865ea-ad54-4000-9fe1-60c6543bad32` verified running then finished: join KTX2 listing and receipts by key and staged metadata by SHA. Of 24,894 distinct objects, 5,434 have known SHA, receipt date and KTX 4.4.2. Eligible catalog matches 5,432 small and 9,725 each larger; six versions unmatched. Next: move projection to durable private data, enrich versions and Create from read-only package metadata, test and independently review. No generation or non-ledger writers.
+
+Proposed Spark run order (requires Derrick approval):
+
+1. Daily: 599 analyzed gaps (~3 minutes at eight slots, 2.5 seconds per package). Hold 54 for three unresolved bases; inspect before estimating repairs. All 653 together would be ~3.4 minutes of selector work alone.
+2. Remaining 172,638 analyzed gaps: ~15 continuous hours at eight slots using the existing `ops/spark-prebake/variants.mjs` on the Spark branch, not a new generation path. Refresh before launch.
+3. Covers: reconcile 128/256/512 for converted songs, keep 128 private. Estimate from completed batches before review.
+4. Resolve outstanding bases, curated then most-played then rest: 136,336 without confirmed analysis at 140/hour would take ~41 continuous days on one Spark if all required GPU work. Reconcile queued and held records first. Noncatalog jobs take priority. Coordinator must arrange the Spark Center GPU window and verify claims before use. Use assigned memory and shared CPU locks, admit at or below 89% and stop before 92%. No private Create transfer.
+
 ### Earlier checkpoint — December 20, 10:14 PM ET
 
 Chip renewed clearance at 10:09 PM ET after the whole service reached 5.081 GB of anonymous memory before a write. Start only below 3.5 GB main resident memory and 4.5 GB service anonymous memory. Stop at 4 GB resident, 5 GB anonymous or restart until cleared again. Serialize 10 scores or 25 private covers. Historical scores reached 163,657 after two more batches, each verified across 55 levels with health 5/5 before and after. Check receipts and xyquq.1 from offset 11,501.
