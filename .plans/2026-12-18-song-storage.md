@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 10:31 AM ET
+## Current checkpoint — December 21, 11:08 AM ET
+
+Backend3, xyquq.4. Spark C CPU serving receipts match 8,080 unique uploads, 2,663,860,519 bytes across 488 songs through ranked offset 423. Batch 264 added 78 parents (6,640 cumulative keys). Hold 6100 for insufficient Mixed anchors (6xt5d) and 8790 for authored hash mismatch (cc8hv). Batch 344 added all 80 after recovering two interrupted base reads. Batch 424 staged 72 on first pass. Recover five uncached transport failures, skipping 7326, 1eb9 and 1495e for cc8hv. Reconcile the batch before advancing to 504. Pico scan not started: memory above admission.
+
+### Previous checkpoint — December 21, 10:31 AM ET
 
 Ranked staging resumed at offset 264 after checking the Latest 2b756538 Guest report. No storage repair or Daily replay needed.
 
