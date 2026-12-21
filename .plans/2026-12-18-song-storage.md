@@ -1,6 +1,14 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 9:24 AM ET
+## Current checkpoint — December 21, 9:35 AM ET
+
+Daily: 574/574 eligible selectors on 71 songs uploaded and switched. S3 checksums and lengths matched before switching. Strong catalog reads and the Spark C batch ledger matched all 574 keys and 227,120,325 bytes. A connection reset left no completed records in the final eight-song group. Two four-song conditional batches finished that group without repeating any verified switches. No playback claim. Keep 56fc (18), 860 (7) and three unresolved bases (54) out. Also exclude 32b4b from popular. Next: highest-ranked eligible popular bases. Keep the single metadata scan held while Pico RSS exceeds the start limit.
+
+### Previous checkpoint — December 21, 9:30 AM ET
+
+Independent QA `e97025c8-7e44-46a0-b714-8b5e08f9b07d` passed all 574 Daily keys (227,120,325 compressed bytes), 71 parents, 503 annotations and 2,515 bindings. The 501 distinct payloads include identical bytes at different selector keys. Preserve each key. No staging defects. First serving batch at 9:29 AM ET: 11b49 and 120, 14/14 S3 checksum and length checks before 14 verified pointer switches, 5,514,508 bytes. IDs sent to bb75 for Latest. Not headset proof. Continue bounded Daily batches with `serve-batch.mjs`; Spark C `xyquq4/served.jsonl` records object and serving state. All 9,523 analyzed popular parent hashes matched the December 21 scheduled ledger, 9,522 after exclusions. Pico scan remains stopped before start by RSS.
+
+### Prior checkpoint — December 21, 9:24 AM ET
 
 Derrick lifted the 244-song playback hold at 9:23 AM ET (quote at original hold below). Keep individual exclusions. Daily generation finished on Spark C: 574/574 eligible outputs, 71 cached bases after 74 attempts within the amended 78 ceiling. GPU checks showed only the existing DeepSeek process. No uploads yet. QA `e97025c8-7e44-46a0-b714-8b5e08f9b07d` verified running against actual packages, paired annotations, hashes and selectors. Next: verify S3 batch bytes before switching the existing catalog pointers, then report first song IDs for Latest. Preserve old objects. Work through the approved popular list in rank order after Daily. Record each batch in the ledger.
 
