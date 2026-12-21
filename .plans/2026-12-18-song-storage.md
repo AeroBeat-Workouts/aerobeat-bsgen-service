@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 1:42 PM ET
+## Current checkpoint — December 21, 1:52 PM ET
+
+Backend3, xyquq.4. Batch 1304 served 80/80. Verified 25,108 matching keys across 1,434 songs (8,185,423,221 compressed bytes). Ranked: 1,363 complete and 21 held. The reset at index 65 left five uploads and no switches in that group. Serial recovery covered only 65–79. Next fresh offset 1384. Pico writes and scan still held.
+
+### December 21, 1:42 PM ET
 
 Backend3, xyquq.4. Batch 1224 served 80/80 after recovering four base read resets. Verified 23,668 matching keys across 1,354 songs (7,735,643,526 compressed bytes). Ranked: 1,283 complete and 21 held. Next fresh offset 1304. Pico writes and scan still held.
 
