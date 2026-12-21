@@ -1,0 +1,34 @@
+# Queue position and ETA for queued conversions
+
+Status: source complete, review in progress. No deployment. Bead `aerobeat-web-assembly-0h53s` (blocks `ly76e`, related `la63h`). Lead pico/session-10d11a53-4fe0-41b0-8199-b5b15254ce3e; Coordinator bb75 (pico/session-bb753827-0df8-4e8c-ab91-f9a08e21b1d1); integration and deployment by API Lead a647 after bb75's GO.
+
+Derrick, 5:20 PM ET Dec 21: "lets get a new lead on the server changes to make the queue position known, we can likely use that to draw an estimation on when the conversion will be completed by."
+
+## What it does
+
+While a song waits to be converted, the 202 responses from `POST /v1/picks` and `POST /v1/requests`, and the poll `GET /v1/requests/:id`, now include:
+
+- `queuePosition`: the song's place in line (1 means next). It is null while the song is being converted and null for priority-zero backfill.
+- `etaSecondsMin` and `etaSecondsMax`: a time range. `etaSeconds` is the midpoint.
+
+Unknown values are null. Done and failed responses are unchanged. The client (ly76e) already shows "#N · about M–K min" from these fields.
+
+## How
+
+- `src/domain/queue-estimate.js` keeps one cached snapshot of the queue per API process. It refreshes the snapshot at most every 30 s, and only when a queued job is asked about. Polls never scan.
+- Position follows the claim order: higher priority first, then oldest. Exact ties break by id. Only athlete jobs (priority ≥ 1) count. Backfill uses a different Spark order and never goes ahead of athletes.
+- The time range uses the jobs ahead, the workers busy now, the completions in the last 15 minutes and measured run times. Run times come from new `leasedAt` and `doneAt` stamps on queue rows; the default is 60–180 s. Start-up (120–420 s) is added only when nothing is running and nothing finished recently.
+- A snapshot older than 2 minutes returns nulls. If nothing is running, nothing finished and work has waited over 20 minutes, the workers look offline: the position is kept and the time is null.
+- Vendor (aerobeat-vendor-aws): the claim sets `leasedAt` and complete sets `doneAt`; the fence is unchanged. A new `listSummary()` runs a projected, eventually consistent scan with no payloads. The Lambda wires `queueEstimate` into `createApi`.
+
+## Results
+
+- Commits: service `97fa917` and `87a9445` (overlay); vendor `f51dabf`. Branch `review/0h53s-queue-eta` in both repos.
+- Spark-D, CPU only, under bb75's claim. Service suite: 435/453; the 18 failures match an origin/main baseline in the same environment. Vendor suite: 179/180; the 1 failure is also in the baseline. All 19 new cases pass. The cases cover ties, live and expired leases, joined, done, failed, backfill, stale and offline data, and the single cached scan.
+- Bundle overlay `ops/queue-eta-overlay/` applied to a647's profile-4dmr8 `index.mjs` (sha d5737457…) gives sha 08d297c7…; the bundle check passed 9/9.
+- Handoff sent to a647 at 6:43 PM ET.
+
+## Remaining
+
+- Fresh independent review (in progress).
+- a647: candidate integration, then deployment after bb75's GO. Workers start writing `leasedAt` and `doneAt` when their code is next published. Until then the defaults apply.
