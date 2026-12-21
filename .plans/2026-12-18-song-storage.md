@@ -1,6 +1,14 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 3:24 PM ET
+## Current checkpoint — December 21, 3:50 PM ET
+
+Backend3 aijim: all 80 Daily songs now have analyzed bases and 1,440/1,440 stored selectors verified by hash and five levels. 1,415 use 1.2.8; 56fc and 860 retain 25 older files. For 66e6, 567 and 238a we preserved the previous objects, conditionally updated the three base records and published 54 selectors. Silver Screen and Saturday already had all 144 current files before those repairs. Undefeatable 2c761 also passed 18/18 against version 3e62a0ad, including Mixed and Flow 360 with knees off and on. API and Latest leads own signed request resolution and playback through Results; storage does not prove either.
+
+l48h8: 29be2 now has matching public PNG 256, KTX2 256 and KTX2 512. All three GETs returned 200 and matched the uploaded checksums. The PNG visually matches the requested album. Picker rendering remains with Latest QA.
+
+xyquq.4: Derrick prioritized completing conversions at 3:44 PM ET. Resume ranked batch 1544 serially from 48 after five confirmed uploads and no switches there. Reconcile receipts before continuing at 1624. Then 7,898 frozen slots remain before skipping previously served 2b4e6. Estimate 18–32 active hours at 250–435 songs/hour, not counting validation holds or new bases. Non-Daily ranked inventory also has 13,905 unconfirmed and 23 unresolved bases. No GPU window granted. Pico first writer released subject to admission, currently over the 3.50 GB start guard. Scan last, still held.
+
+### December 21, 3:24 PM ET
 
 Backend3 aijim: all 20 live Dailies audited on Spark C. All 80 songs have five-level packages matching playlist versions. Verified 77 analyzed bases and 1,386/1,440 selector files by SHA and levels. Excluded embedded legacy variants when resolving eight ambiguous bases. 56fc and 860 remain held with 25 older selectors. Silver Screen and Saturday Dance Floor both have 72/72 generated selectors. Guest Silver readiness all true and first two generated GETs 200. Child 0c1f2771-a2a0-4cb5-bfe2-e7e861ae14b4 (research, verified running then settled) traced the generic preparation error; signed-in failure remains with Latest QA and API lead.
 
