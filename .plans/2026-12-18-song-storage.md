@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 6:04 PM ET
+## Current checkpoint — December 21, 6:15 PM ET
+
+See 2026-12-21-song-completeness.md for superseding #2141 requirements. Outage approved, GPU not cleared. Nearest Daily first, then popular, then rest. Both strict 30-second cutoffs override earlier runtime guard alignment. Three KTX2 covers in the job and AWS serving checks required. Checklist reviewers b21f6c24-2e33-47f6-b995-867054494c91 (artifacts) and c7af6020-15a1-414e-850d-eebbb4f3890a (serving) verified running. Ending coder 5e8a7588-c230-4859-9c4a-27b782acf852 and provider coder 69e9a493-9ca8-4167-8a7a-fdbc1601c424 finished; D CPU testing started. One approved score batch passed from 11601 to 11611 on PID 1729427. No concurrent writer.
+
+## Earlier checkpoint — December 21, 6:04 PM ET
 
 Backend3 xyquq.4 #2063 and xyquq.5 #2141. Derrick wants all four Sparks together until popular songs and variants are ready. Hold individual failed keys and continue; fix offline. No launch until outage approval, Center unload and claims, candidate verification and Coordinator clearance. B yields to Apex (precheck hold, 20 GiB reserve); preserve C Blender and locks, A firewall unchanged. Use detached renewable supervision. Report hourly. Drain all before returning to serving.
 
