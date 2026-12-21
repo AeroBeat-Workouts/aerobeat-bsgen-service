@@ -1,6 +1,20 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 12:31 PM ET
+## Current checkpoint — December 21, 1:03 PM ET
+
+Backend3, xyquq.4. Batch 1064 finished 78/80. Verified 20,806 matching upload and serving keys across 1,195 songs (6,782,419,694 compressed bytes). Ranked: 1,124 complete, 20 held. Excluded indices 13 and 45 (Flow hash mismatches, cc8hv). Offset 1144 started. Inspect receipts before any recovery.
+
+Pico hit its second unplanned restart today at 12:36 PM ET. Chip and the AeroBeat Coordinator require an explicit release after R7.22b and about 30 clean minutes. No Pico catalog writes or metadata scan until then. Spark C CPU work continues. After the restart the Spark lock was free and receipts matched at 19,582 keys through index 9. Recovery resumed at 10 without replay.
+
+### Debugging record — interrupted ranked uploads
+
+- Problem and observed symptom: `Error: read ECONNRESET` at `TLSWrap.onStreamRead`, attempts 1. Expected 18 verified uploads per song before switching any pointer in its group.
+- Root cause and evidence: a TLS connection reset interrupts the single-attempt run. The exact network cause is unconfirmed. Batch 1064 groups starting at 5, 39, 51 and 56 stopped with 5, 0, 50 and 5 confirmed uploads respectively, no switches. Partial groups locate the failure in the conditional PUT / checksum HEAD phase of `ops/spark-prebake/serve-batch.mjs`. Zero uploads can also mean a catalog precheck failed.
+- Failed approaches: serial requests also reset, so concurrency alone is insufficient to explain this. A transient transport failure is more likely than invalid content: the same bytes passed on recovery. Stale pooled sockets are possible but not proven.
+- Corrective action: inspect the receipt boundary, then use existing conditional writes and checksum checks only for unswitched groups. No change to retry policy.
+- Verification test: a five-song group is enough to observe this intermittently. Reconcile distinct key, song, checksum and size after recovery. Remaining uncertainty: distinguish PUT from HEAD or catalog reads with operation-level error context if further diagnosis is needed.
+
+### Previous checkpoint — December 21, 12:31 PM ET
 
 Backend3, xyquq.4. Verified 19,402 distinct hosted keys on 1,117 songs (6,321,868,149 compressed bytes). All 80 songs in each of batches 904 and 984 are serving. Resume at offset 1064. Eighteen ranked holds remain. No Pico scan or writer started.
 
