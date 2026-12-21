@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 10:06 AM ET
+## Current checkpoint — December 21, 10:14 AM ET
+
+Verified 3,814 distinct serving keys, 1,258,781,757 bytes across 251 songs. Popular: 180/184 parents switched (3,240 keys). Next eligible offset 184. Hold 480, 5fc, 1fe5 and 1e99 under cc8hv for authored package hash failures. Commit 5472a7b passed on 78 songs. A reset after five upload receipts on 1230 had no switches in that group. Conditional recovery verified those five objects again. Count unique keys, not raw receipts: 3,819 upload confirmations, 3,814 serving confirmations, all distinct tuples matched.
+
+### Previous checkpoint — December 21, 10:06 AM ET
 
 Verified 2,410 serving keys on 173 songs (812,916,997 bytes). Popular: 102/104 parents switched, 1,836 keys. Hold 5fc alongside 480 for original package hash validation failure. The next 80 at offset 104 are staging. Serving 79 songs took almost 12 minutes serially. Test six concurrent selectors within one song, preserving song order, complete upload verification before switching, and stopping on failure after draining the group. Local concurrency and failure checks passed. The Pico scan remains unstarted.
 
