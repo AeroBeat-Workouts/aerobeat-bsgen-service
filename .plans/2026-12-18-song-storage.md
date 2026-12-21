@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 20, 11:19 PM ET
+## Current checkpoint — December 21, 7:19 AM ET
+
+Backend3 moved the reviewed xyquq.4 database to `.work/spark-prebake/coverage.sqlite` under both writer locks after Chip cleared local work on R7.21. Same file, mode 0600, ignored by Git. Reopened read-only: December 20, 4:37 AM ET snapshot, 146,000 eligible songs × 18 profiles, 715 recorded, 2,627,285 gaps, 24,894 cover objects including 5,434 with checksums. This is not the December 21 inventory. No refresh, AWS activity or generation.
+
+Next: Coordinator to confirm metadata and Create scope with Derrick and Chip. No AWS; score and cover backfills remain idle. After the 6:09 AM ET heap crash and planned 6:39 AM ET upgrade, PID 645559 remained stable through the move (2.934 GB RSS, 2.876 GB anonymous). Serialize writers; start below 3.5/4.5 GB with unchanged service identity, stop at 4/5 GB or restart. Resume at most once per 30 minutes; two restarts in a day require renewed clearance.
+
+### Prior checkpoint — December 20, 11:19 PM ET
 
 Independent reviewer `ab6b8c1c-375f-4b07-94d2-33d3f88d579c` found no actionable defect in the actual local database built from `94bddd7`. All 146,000 states, ranks and selector complements matched. The 18 profiles reconcile to 715 recorded, 173,237 pending and 2,454,048 unconfirmed. Across 438,000 cover slots, 5,432/9,725/9,725 matched at 128/256/512. All 5,434 checksum-backed entries matched staged bytes. The 19 published Daily playlists were streamed, so the reviewer could verify precedence and totals but could not independently replay the 76 IDs. This is local inventory evidence only, not installed playback or publication.
 
