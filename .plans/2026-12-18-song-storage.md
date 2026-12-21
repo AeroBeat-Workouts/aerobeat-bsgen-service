@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 4:28 PM ET
+## Current checkpoint — December 21, 4:35 PM ET
+
+xyquq.4: Detached shutdown tests passed all nine dummy cases on Spark C, including grouped and detached descendants, deadline and memory stop. The supervisor child settled. The 48 GiB drop in available memory is a sampled early stop, not a hard allocation limit. The launcher passed offline with CUDA disabled. No GPU run or queue mutation. Normal installed workers explicitly use the pinned converter identity despite source drift. Existing 56fc and 2c761 packages match the pin. Both API releases changed code only. Await bb75's identity decision, Spark Center explicit handoff and replacement claim. Do not infer clearance from the clock.
+
+Resume in Spark C's existing aerobeat-prebake/xyquq4 directory. Only after clearance use launch.sh with cleared and the replacement GPU claim ID. Inspect supervise.log, supervise.pid and pilot-0 through pilot-3 JSONL results. Never relaunch. Stop intake by 5:45 PM ET, TERM by 5:54 PM ET, kill by 5:55 PM ET. Check GPU processes, memory and disk before reporting release readiness. Keep rollback files and co-tenants untouched. The measured rate must count verified analyzed bases separately from variant sets.
+
+### December 21, 4:28 PM ET
 
 Derrick prioritized completing at least the popular songs and their variants across the Sparks. Send bb75 a multi-Spark schedule after measuring the pilot. No additional hardware window is implied. bb75 approved isolated offline testing. The keyed claim tests passed on Pico and Spark C. The installed Spark processNext path with a simulated conditional conflict made one attempt with no fallback. Offline checks confirmed all 100 saved keys, analyzer imports and model weights without AWS or GPU access. Installed converter 578837d799e2 differs from the configured cache identity 105a65b55f8c; confirm the API pin before use. No pilot launched.
 
