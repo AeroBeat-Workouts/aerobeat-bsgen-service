@@ -1,6 +1,16 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 5:23 PM ET
+## Current checkpoint — December 21, 5:30 PM ET
+
+xyquq.4 (#2063), Backend3: CPU follow-up complete on Spark C (4 GiB assignment 42936ce4). Next: Coordinator and Spark Center decide whether to schedule a new window. No live launcher changed on C. No recovery, retry or new conversion authorized.
+
+The old worker treated every generic generation failure as fatal, interrupting healthy siblings. The new partition loop moves on only after the queue confirms the exact job failed with `read ECONNRESET`. It logs service and operation, not request arguments. Unknown failures and unconfirmed writes still stop the run. An explicit STOP without a fatal exit now drains workers already in flight. Emergency shutdown and deadlines still override drain. Supervisor coder 8a02cc76-63f5-4006-9000-ccb4245cb2af was verified running and returned the two Python files. Parent integrated and tested in isolated scratch, then removed it.
+
+Offline on C: Node 5/5, zero skips (`PILOT_PIPELINE` set to the installed generation module, synthetic stores and provider). Injecting a reset at BeatSaver resolve logged that operation, failed one job and advanced once to a different key without STOP. Python 14/14 with dummy workers, including sibling finish before deadline, emergency and deadline during drain, memory and descendant cleanup. Not a live GPU test. The original reset endpoint remains unknown.
+
+Seven strongly consistent catalog reads, one request each: 6765, 4af05 and 35d03 matched identity, recipe, five difficulties and receipt digest. No audioBlobKey or audioExpiresAt on those records. No matching chart for 3ec67, 33941, 23c80 or 3921c. No queue or blob access, scans, retries or GPU. This confirms three base records, not audio delivery, variants or gameplay.
+
+### December 21, 5:23 PM ET
 
 xyquq.4: GPU claim released at 5:14 PM ET. Center and serving owner notified. A separate CPU-only assignment allowed four exact, strongly consistent queue reads. Each took one request. All four jobs had one attempt. 3ec67 was failed with `read ECONNRESET`. The connection reset explains the generic generation error, but the queue does not identify the endpoint. Worker failure triggered the supervisor shutdown described below. 33941, 23c80 and 3921c remained leased with expired leases and no recorded error. Expiry permits reclaim; it does not prove that no catalog write occurred. No scans, retries, queue writes or new GPU work. Both coordinators received the diagnosis. CPU claim release requested.
 

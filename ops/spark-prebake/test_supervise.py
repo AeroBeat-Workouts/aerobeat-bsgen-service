@@ -1,0 +1,97 @@
+"""Offline only: python3 -B test_supervise.py. Never runs the real pilot."""
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+DUMMY = '''
+import fs from 'node:fs';
+import {spawn} from 'node:child_process';
+const i = process.argv[2];
+if (i !== '0' && !fs.existsSync('first-ok')) process.exit(8);
+fs.appendFileSync('starts', i);
+if (fs.existsSync('fail')) process.exit(3);
+if (fs.existsSync('finish')) {
+  if (i === '0') fs.writeFileSync('first-ok', '');
+} else if (['drain','emergency','fatal','drain-deadline'].some(name => fs.existsSync(name))) {
+  if (i === '0') {
+    fs.writeFileSync('first-ok', '');
+    const waiting = setInterval(() => {
+      if (!fs.existsSync('STOP')) return;
+      clearInterval(waiting);
+      if (fs.existsSync('emergency')) {
+        const supervisor = process.ppid;
+        setTimeout(() => process.kill(supervisor, 'SIGTERM'), 500);
+      }
+      setTimeout(() => fs.writeFileSync('finished', i), fs.existsSync('drain') ? 700 : 6000);
+    }, 20);
+  } else {
+    fs.writeFileSync('STOP', 'stop intake');
+    if (fs.existsSync('fatal')) process.exit(1);
+  }
+} else {
+  for (const detached of [false,true]) {
+    const child = spawn('/bin/sh',['-c',"trap '' TERM; exec sleep 12"],{detached,stdio:'ignore'});
+    fs.appendFileSync('children', child.pid + ' ');
+  }
+  if (i === '0') setTimeout(()=>fs.writeFileSync('first-ok',''),350);
+  setTimeout(()=>process.exit(0),12000);
+}
+'''
+RUN = '''
+import supervise as s, time, sys
+mode = sys.argv[1]
+t = time.time()
+s.START = t + 5 if mode=='early' else t - 1
+s.INTAKE = t + {'late':-1, 'cutoff':0.3}.get(mode, 4)
+s.TERM, s.KILL = t + 1.8, t + 7.2
+if mode in ('drain','emergency','fatal'):
+    s.TERM, s.KILL = t + 5, t + 11
+if mode in ('memory', 'grace'):
+    trip = t + (0.35 if mode == 'memory' else 2.1)
+    if mode == 'grace':
+        s.KILL = t + 15  # test times out unless memory shortens grace
+    s.available = lambda: (100 if time.time() < trip else 52) * s.GIB_KB
+sys.exit(s.main())
+'''
+
+for mode, expected, reason in [('early','','outside'), ('late','','outside'),
+                               ('stale','','stale'), ('supervise.pid','','FileExistsError'),
+                               ('fail','0','worker-failure'), ('fatal','01','worker-failure'),
+                               ('drain','01','intake-stop'), ('emergency','01','stop'),
+                               ('drain-deadline','01','deadline'),
+                               ('memory','0','memory'), ('cutoff','0','deadline'),
+                               ('grace','0123','deadline'), ('deadline','0123','deadline'),
+                               ('finish','0123','complete')]:
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        shutil.copy(Path(__file__).with_name('supervise.py'), root)
+        (root/'pilot.mjs').write_text(DUMMY)
+        (root/('first-ok' if mode == 'stale' else mode)).touch()
+        r = subprocess.run(['nohup', sys.executable, '-B', '-c', RUN, mode], cwd=root,
+                           capture_output=True, text=True, timeout=10)
+        assert r.returncode == (0 if mode == 'finish' else 1), r
+        if not expected:
+            assert reason in r.stderr and not (root/'starts').exists(), r
+        else:
+            assert (root/'starts').read_text() == expected, r
+            events = [json.loads(line) for line in r.stdout.splitlines()]
+            done = events[-1]
+            assert done['reason'] == reason, r
+            if mode in ('drain', 'emergency', 'drain-deadline'):
+                assert any(e['event'] == 'intake-stop' for e in events), r
+            if mode == 'drain':
+                assert (root/'finished').read_text() == '0', r
+                assert [e['code'] for e in events if e['event'] == 'exit'] == [0, 0], r
+            elif mode in ('emergency', 'fatal', 'drain-deadline'):
+                assert not (root/'finished').exists(), r
+                assert any(e['event'] == 'exit' and e['code'] == -15 for e in events), r
+            if mode in ('memory','grace'):
+                assert done['peak_kib'] == 48 * 1024**2, r
+            if mode in ('memory','grace','cutoff','deadline'):
+                children = (root/'children').read_text().split()
+                assert len(children) == 2 * len(expected)
+                assert not any(Path('/proc', pid).exists() for pid in children), children
+        print(mode, 'PASS')
