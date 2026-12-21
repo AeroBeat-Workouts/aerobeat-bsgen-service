@@ -1,6 +1,20 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 3:03 PM ET
+## Current checkpoint — December 21, 3:24 PM ET
+
+Backend3 aijim: all 20 live Dailies audited on Spark C. All 80 songs have five-level packages matching playlist versions. Verified 77 analyzed bases and 1,386/1,440 selector files by SHA and levels. Excluded embedded legacy variants when resolving eight ambiguous bases. 56fc and 860 remain held with 25 older selectors. Silver Screen and Saturday Dance Floor both have 72/72 generated selectors. Guest Silver readiness all true and first two generated GETs 200. Child 0c1f2771-a2a0-4cb5-bfe2-e7e861ae14b4 (research, verified running then settled) traced the generic preparation error; signed-in failure remains with Latest QA and API lead.
+
+Original coverage 72 → 75 songs: published 6b55 Hard/Expert, 1a705 Normal through ExpertPlus, 133b Hard/Expert. Preserved exact Daddy.egg spelling after audio hash match. Installed GETs returned all eight without fallback. Leave Chroma or Noodle maps abbf, 90c3, 200bd, 35766 and 6b8c unlisted. No evidence these explain signed-in failures.
+
+Next: CPU analysis and 54 selectors authorized for 66e6, 567 and 238a only. Existing Dec 6 keys already equal the analyzed identity but both stored package and raw manifest lack analysis. Fresh-insert check stopped before writing; preserve old objects and switch conditionally after validation. l48h8 both Sonic songs hosted 18/18 each (8,843,534 bytes), installed originals both exact ExpertPlus 200. Backfill 29be2 cover next. Ranked resume index 47; 28,816 serving including Sonic. Do not replay 2b4e6 when reaching rank 6148. Pico writers and scan held.
+
+### December 21, 3:16 PM ET
+
+Backend3 l48h8: prioritize Flower_Power 29be2 then 4orizon 2b4e6. Problem: Search playback unavailable. Staging 29be2 via stage-local → bakeStoredVariant:28 produced “Expected the pinned analyzed BeatSaver base”. The frozen ledger marked it missing. The live 2:54 PM ET base matches the package SHA and converter, but recipe.musicalAnalysisVersion is null; direct staging cannot supply analysis. No original row either. ChroMapper is the editor name, not Chroma; the original ExpertPlus passed conversion. Use Winter CPU analysis, verify 18 selectors and original GET. The client symptom still needs Latest QA. Vandalize already has ExpertPlus and 18 older 1.2.5 selectors. Upgrade in place without a cache flush.
+
+Hero 56fc original validation passed both levels. Published Hard and Expert; installed GET returned exact source without fallback, 2/5 absent, and picker lead confirmed readiness [3,4]. Remaining Daily gaps need eligibility checks. Ranked 1544 served through 46 except three holds, then connection reset at 5519 (index 47, five uploaded, zero switched). Resume 47 serially, then 48–79. 28,780 serving keys before Sonic. Pico writers and scan remain held.
+
+### December 21, 3:03 PM ET
 
 Backend3 aijim: Winter catalog repaired. Spark C CPU analyzed verified original audio for 7886 and 74e4 in 754 and 584 ms, respectively. Reused five-level 1.5.3 charts with the same generator settings and converter as 74ec, aligning analysis to the original raw manifest lead. Conditional uploads and new catalog keys preserved old packages. Published 18 selectors per repaired song plus 18 for 74ec (20,609,951 compressed bytes). Read back all four songs including unchanged 119e9: 72 distinct selectors, matching checksums and 360 named difficulty entries. First check mistakenly expected numbers; the native bundles use Easy through ExpertPlus. Requested playback QA; this is not a playback pass.
 
