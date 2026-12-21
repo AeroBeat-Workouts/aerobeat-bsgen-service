@@ -1,6 +1,32 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 7:19 AM ET
+## Current checkpoint — December 21, 9:22 AM ET
+
+Backend3, xyquq.4 #2063. Derrick approved storage for Daily then the full ranked list through rank 23,539 (23,527 eligible including Daily). Estimated 422,771 new selectors, 159 GB, $3.65/month. Report size or cost more than 25% above forecast immediately. Preserve existing caches. Upload in batches and record each location. For 244 held songs stage bytes only, never switch the serving pointer. Unpopular non-Daily outputs remain on Sparks. No AWS compute or new resources.
+
+Spark C: paired authoring `23ec274` passed the 18-selection reproduction. 532 private local outputs on 65 songs verified, no uploads. Three connection resets left six bases uncached with 68 attempts conservatively counted. Next: finish missing selectors within the approved GET limit, validate against the paired consumer, stage held bytes without enabling playback. One-shot metadata scan still awaits Pico memory admission. Keep score work and private Create transfers off.
+
+### Earlier checkpoint — December 21, 9:15 AM ET
+
+Derrick approved the xyquq.4 (#2063) Spark sequence in 6a155e7. Backend3 starts with private Daily staging. Coordinator bb75 chose Spark-only storage pending Derrick’s upload decision. No AWS compute, S3 or DynamoDB writes, metadata scan, private Create transfer or GPU use now. Cache each approved base read once. Keep staged locations separate from hosted coverage. Keep the Pico writer limits below.
+
+Research `1cc3e64c-4838-4508-be0b-589cc7d19974` (verified running, then completed) joined the 244-song held roster against Daily gaps. Backend3 reproduced all counts and matched all 73 analyzed hashes to the December 21 ledger. Hold 25 excluded and 54 unresolved slots. Stage only 574 on 71 songs. Nothing may be published. Next check: locally read back pinned 1.2.8 packages, parent hashes and selectors on Spark C. Its installed 1.2.5 writer is obsolete. Use isolated code, the assigned CPU-only claim, exclusive prebake lock, empty CUDA visibility, nice 10, eight workers maximum and GPU checks before and after. The legacy GPU filler stays off.
+
+### Daily diagnosis — December 21, 9:19 AM ET
+
+Problem: private Spark C batch stopped partway, exit 123. Expected all eligible selections to validate before staging.
+Observed symptom: `TypeError: Invalid alternating Mixed state` at authoring line 446 on five Boxing 360 starts. One independent `ECONNRESET` left an empty base directory. 266 selectors on 38 songs verified; 43 bases cached.
+Root cause: `bakeStoredVariant` → `annotateMusicalVariants` → `bakeSelectedMusicalAnnotations` emits a constant Boxing stance. The old writer dependency requires Flow first. The current paired validator explicitly handles constant Boxing. A corrupt base is less likely because SHA checks passed. Socket failure occurred before a base was saved and cannot explain a deterministic validation exception.
+Evidence: all five cached failures start at Boxing 360, knees off. Seven-selector songs pass; they do not exercise this combination.
+Failed approaches: the pilot tested only seven selectors. No blind replay.
+Corrective action: isolate the paired authoring dependency, leaving the shared writer unchanged. Resume missing outputs only. One interrupted base GET counts against the 73 ceiling even though no bytes were saved.
+Verification test: run one affected cached song with the paired validator and check all 18 package bindings. Compare successful prior receipts before continuing.
+Related files/components: service `54a753c`, selected-musical-baker.js:48,75, authoring `23ec274`, stage-local.mjs.
+Remaining uncertainty: exact socket failure cause and whether other songs have distinct validator failures.
+
+Derrick and Chip approved one read-only scan at 9:16 AM ET with no retries or AWS writes. Stop before 250,000 read request units. Report usage, price and failures. Coder `5849db4b-4300-49f7-a021-7a736c67e885` verified running then completed offline scan adapter checks. Pico RSS exceeded the start threshold; no scan yet.
+
+### Prior checkpoint — December 21, 7:19 AM ET
 
 Backend3 moved the reviewed xyquq.4 database to `.work/spark-prebake/coverage.sqlite` under both writer locks after Chip cleared local work on R7.21. Same file, mode 0600, ignored by Git. Reopened read-only: December 20, 4:37 AM ET snapshot, 146,000 eligible songs × 18 profiles, 715 recorded, 2,627,285 gaps, 24,894 cover objects including 5,434 with checksums. This is not the December 21 inventory. No refresh, AWS activity or generation.
 
