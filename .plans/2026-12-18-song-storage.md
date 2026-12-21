@@ -1,6 +1,13 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 12:08 PM ET
+## Current checkpoint — December 21, 12:31 PM ET
+
+Backend3, xyquq.4. Verified 19,402 distinct hosted keys on 1,117 songs (6,321,868,149 compressed bytes). All 80 songs in each of batches 904 and 984 are serving. Resume at offset 1064. Eighteen ranked holds remain. No Pico scan or writer started.
+
+- Batch 904 recovered two interrupted base reads and one upload interruption at 1fb44. Spark C receipt177/through0983.sqlite matched 17,962 hosted and 63 staged-only selections. To count analyzed gaps, left join variants to spark_coverage using (id,mode,lane,knees) and count pending variants without hosted receipts. That snapshot had 155,275 gaps, including staged-only work.
+- Batch 984 recovered three interrupted reads and two upload interruptions at 2ece and a85. Each affected group had five confirmed uploads and no switches before recovery. Serial serving completed the last 65 songs.
+
+### Previous checkpoint — December 21, 12:08 PM ET
 
 Backend3, xyquq.4. Upload and serving records match for 16,522 distinct keys across 957 songs (5,392,822,066 compressed bytes). This covers 574 Daily variants and 886 ranked songs with 18 variants each. Offset 904 started on Spark C. Inspect receipts before recovering an interrupted group. Pico memory still prevents the one-time scan.
 
