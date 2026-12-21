@@ -1,5 +1,7 @@
 # Faster song and playlist covers
 
+December 20, 10:05 PM ET — After the 9:30 PM ET memory kill, both locks were acquired and all 34,480 objects and 5,160 receipts matched. Chip renewed clearance at 10:01 PM ET. Run only 25 private covers or 10 scores at a time. Start below 3.5 GB resident memory. Stop at 4 GB or restart and wait for written clearance. Next private offset 5,155 after checking the Spark-C CPU claim. No publication.
+
 December 20, 9:11 PM ET — Chip cleared one writer at a time at 9:02 PM ET. The earlier read rate counted cached reads, not physical disk reads. Stop at 4 GB resident memory or any restart. After locked reconciliation and the score batch, Spark-C CPU conversion added 100 private covers. Both health checks passed 5/5. All 34,480 objects matched, including 5,160 receipts with five pilots. Next offset 5,155 of 9,729 after the single Create test. No publication.
 
 December 20, 7:56 PM ET — Keep uo8qp paused at 5,055. R7.19 memory passed (3.42, 3.65, 3.12 GB; no restart or memory kill), but reads averaged 64.45 GB/hour over the final half hour. Both leads notified. As of 8:11 PM ET, send hourly readings to Chip. Resume only with explicit Chip clearance or hourly reads below about 10 GB/hour and memory below 4 GB. Reconcile and repin before private batches under lock. No publication.
