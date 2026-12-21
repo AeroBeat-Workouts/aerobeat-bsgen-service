@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 4:07 PM ET
+## Current checkpoint — December 21, 4:20 PM ET
+
+xyquq.4: Hold production writers and metadata scan. The API Lead reported 4dmr8.1 live, but Chip's R7.22d restart takes precedence. Score cursor 11601; private covers 5430. Ranked 1704 finished 77/80: 1,754 of 1,784 served, 30 held. Across all batches 32,290 distinct upload and serving receipts match on key, song, digest and bytes (10,505,894,279 bytes; 1,833 songs). Next ranked offset 1784 when released. Signed playback remains unverified.
+
+The authorized 100 keyed reads are exhausted. All 100 matched untouched queued public backfill jobs with exact recipe and archive digest; no claims made. Installed CPU driver rejected new analysis before compute. Spark Center accepted a provisional Spark C budget, not a launch: 64 GiB including GPU and host, start one CUDA worker, maximum four. Require tested scan-free conditional claims, explicit serving handoff, bb75's replacement GPU claim and post-restart Pico control. December 21 only: no earlier than 5:00 PM ET; C must independently stop intake by 5:45 PM ET and stop workers by 5:55 PM ET. Verify no pilot GPU processes and at least 100 GiB available, target release by 5:58 PM ET. No retries, new submissions or private Create work.
+
+### December 21, 4:07 PM ET
 
 xyquq.4: Derrick authorized coordinating a DeepSeek unload at 4:01 PM ET. No GPU start until Spark Center allocates a window and the Coordinator releases the pilot. Reconciliation against the December 21 scheduled inventory found 13,756 active and 149 failed entries among 13,905 unconfirmed non-Daily ranked songs. No unclaimed missing candidate. Respect queue ownership and do not resubmit. The installed Spark worker atomically filters BeatSaver backfill at priority zero, but scans the entire queue per claim. Seek keyed reads and scoped claim authority before running. Compare successful analyzed bases/hour separately from CPU selector sets/hour. Prior four-worker benchmark was roughly 140 maps/hour on one Spark, not a current projection.
 
