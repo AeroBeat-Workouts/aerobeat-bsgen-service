@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 4:00 PM ET
+## Current checkpoint — December 21, 4:07 PM ET
+
+xyquq.4: Derrick authorized coordinating a DeepSeek unload at 4:01 PM ET. No GPU start until Spark Center allocates a window and the Coordinator releases the pilot. Reconciliation against the December 21 scheduled inventory found 13,756 active and 149 failed entries among 13,905 unconfirmed non-Daily ranked songs. No unclaimed missing candidate. Respect queue ownership and do not resubmit. The installed Spark worker atomically filters BeatSaver backfill at priority zero, but scans the entire queue per claim. Seek keyed reads and scoped claim authority before running. Compare successful analyzed bases/hour separately from CPU selector sets/hour. Prior four-worker benchmark was roughly 140 maps/hour on one Spark, not a current projection.
+
+Research child a3bc98ea-de95-4459-9d7f-0f5e99583e35 (verified running, settled) inspected queue-free entry points. The compute runner alone omits admission, analysis and publication. Do not use shared inline generation, which can claim unrelated work. Ranked 1704: hold c072 package 0 prototype hash and 7d9c package 4 and a8a1 package 1 Flow hashes (cc8hv). Serial recovery at index 41 after five uploads, no switches there. Signed symptom reported with knee strikes on; actual failing request is still unknown.
+
+### December 21, 4:00 PM ET
 
 Backend3 xyquq.4: ranked batches 1544 and 1624 verified 77 and 80 songs respectively. The three prior validation failures remain held. Across all runs 30,904 distinct uploaded keys match serving receipts on 1,756 songs (10,062,595,983 bytes). Ranked 1,677 complete out of 1,704 attempted, 27 held. Batch 1704 started; check receipts before recovery. The API lead found no request details in the 3:18–3:22 PM ET runtime logs, even for successful guest reads. Signed trace pending.
 
