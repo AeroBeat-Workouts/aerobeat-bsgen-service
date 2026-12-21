@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 9:35 AM ET
+## Current checkpoint — December 21, 9:49 AM ET
+
+Popular: 23/24 ranked eligible parents switched (414 selectors, 142,521,723 bytes). Hold 480: the original Easy Flow content hash failed validation before staging; do not retry unchanged. Four uncached jobs completed separately after worker interruption. Combined Daily and popular receipts match for 988 unique keys, 369,642,048 bytes. Next 80 parents starting at eligible offset 24 are staging on Spark C. Coordinator confirmed eight CPU workers and at most 1,000 keyed base reads per batch. For #1933, sent the owner cached per-level XR and camera counts for 11b49 and 120. No playback claim.
+
+### Previous checkpoint — December 21, 9:35 AM ET
 
 Daily: 574/574 eligible selectors on 71 songs uploaded and switched. S3 checksums and lengths matched before switching. Strong catalog reads and the Spark C batch ledger matched all 574 keys and 227,120,325 bytes. A connection reset left no completed records in the final eight-song group. Two four-song conditional batches finished that group without repeating any verified switches. No playback claim. Keep 56fc (18), 860 (7) and three unresolved bases (54) out. Also exclude 32b4b from popular. Next: highest-ranked eligible popular bases. Keep the single metadata scan held while Pico RSS exceeds the start limit.
 
