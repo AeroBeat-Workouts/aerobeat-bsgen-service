@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 2:57 PM ET
+## Current checkpoint — December 21, 3:03 PM ET
+
+Backend3 aijim: Winter catalog repaired. Spark C CPU analyzed verified original audio for 7886 and 74e4 in 754 and 584 ms, respectively. Reused five-level 1.5.3 charts with the same generator settings and converter as 74ec, aligning analysis to the original raw manifest lead. Conditional uploads and new catalog keys preserved old packages. Published 18 selectors per repaired song plus 18 for 74ec (20,609,951 compressed bytes). Read back all four songs including unchanged 119e9: 72 distinct selectors, matching checksums and 360 named difficulty entries. First check mistakenly expected numbers; the native bundles use Easy through ExpertPlus. Requested playback QA; this is not a playback pass.
+
+Next: verify original converter and policy for 56fc. Both levels require Mapping Extensions and each has 476 of 620 obstacles outside the standard lane range. Research child finished; historical scratch scripts gone. Do not list unsupported charts. Ranked 1544 indices 0–10 served; 12 has five uploads and no switches. Resume 12–22, 24–35 and 37–79. Total 28,186 serving keys including Winter, 9,171,889,892 bytes. DB writers and scan remain held.
+
+### December 21, 2:57 PM ET
 
 Backend3 aijim takes priority over xyquq.4. Coordinator authorized Winter CPU bases and missing selectors, then hosted original index corrections including 56fc. Check all four songs × 18 selectors × five generated levels; playback requires four natural finishes through Results. Original conversion tooling research child c543729d-a19c-4d18-90a9-2dbb2c932f38 verified running. No GPU or queue changes. Pico restarted 2:37 PM ET; writers and scan still held. Ranked 1544 interrupted at index 12; reconcile before resuming. Hold 1a2ff, 60eb and f24e (cc8hv).
 
