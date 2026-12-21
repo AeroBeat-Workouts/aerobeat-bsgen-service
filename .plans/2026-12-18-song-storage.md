@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 2:23 PM ET
+## Current checkpoint — December 21, 2:57 PM ET
+
+Backend3 aijim takes priority over xyquq.4. Coordinator authorized Winter CPU bases and missing selectors, then hosted original index corrections including 56fc. Check all four songs × 18 selectors × five generated levels; playback requires four natural finishes through Results. Original conversion tooling research child c543729d-a19c-4d18-90a9-2dbb2c932f38 verified running. No GPU or queue changes. Pico restarted 2:37 PM ET; writers and scan still held. Ranked 1544 interrupted at index 12; reconcile before resuming. Hold 1a2ff, 60eb and f24e (cc8hv).
+
+**Diagnosis.** Quest Winter Up Next showed “server conversion pending” instead of loading. 74ec submitted at 2:19:09 PM ET; last queued observation two minutes later, worker bootstrap finished 2:22:13 PM ET and job finished 2:29:33 PM ET. Polling ended before the base could supply selected charts. Exact queue versus compute split unknown. The earlier Daily batch covered eligible analyzed bases only. Keyed reads at 2:57 PM ET still show no selectors on 74ec, 7886 or 74e4 and no analyzed base on the latter two. Neither Pico writer feeds this path. Separately, metadata GET for 56fc reports generated ready with empty originals because the original index lacks its published hash, not because the picker hid Hard and Expert. Savior correctly has Expert only; Easy is outside the installed original contract. Verify by rereading the installed endpoints after correction, not by replaying paid generation.
+
+### December 21, 2:23 PM ET
 
 Backend3, xyquq.4. Batch 1464 served 78/80. Verified 27,934 matching keys across 1,591 songs (9,090,313,973 compressed bytes). Ranked: 1,520 complete and 24 held. Held 4f43 for a Flow hash mismatch (cc8hv) and 2ea5 for a missing return route (0hsvs, one staged, none served). After a reset at index 18 with five uploads and no switches, serial recovery covered 18–49 and 51–79. Next fresh offset 1544. Pico writes and scan remain held; RSS 3.571 GB exceeds start threshold. The scan guard still pins the previous process.
 
