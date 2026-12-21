@@ -1,6 +1,14 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 20, 10:14 PM ET
+## Current decision — December 20, 11:09 PM ET
+
+Backend3 `session-ddfe8229-ee45-4ebc-a769-5b38c96c8df0` owns xyquq.4. Derrick requires advance hosting of every variant for BeatSaver and Create, including 128/256/512 KTX2 covers. Preview reads only. Coordinator approved a local SQLite projection of the existing Spark ledger, not generation or service changes. Keep all other writers off, private uploads off Sparks, 128 unpublished and existing caches intact. Historical score packages 163,747/189,907 (next receipt 11,591); private covers 5,430/9,729 plus five pilots. No paid retry.
+
+1. Extend `ops/spark-prebake` with song, source, priority, analysis, bsgen, selector, schema and cover metadata. Keep unknowns explicit. Document refresh and saved queries.
+2. Reconcile local snapshots against the December 20 4:37 AM ET ledger: 146,000 eligible, 9,664 analyzed at bsgen 1.5.3, 715 current selections at heuristic 1.2.8. Check all 18 selectors and three cover sizes by Daily, curated, popular, rest. Review real database independently before Coordinator handoff. Nonvisual acceptance keys `ledger-charts`, `ledger-covers`.
+3. Await separate release for writers. Spark-only catalog uses idle capacity after other work. Research worker `417302c5-d212-4fd0-a244-bdc24c50106b` completed timing review: historical B/C throughput implies roughly 2.5 worker seconds per selector, 9.5 continuous days with eight slots; bases about 140/hour per Spark. Not a current benchmark or a run approval.
+
+### Earlier checkpoint — December 20, 10:14 PM ET
 
 Chip renewed clearance at 10:09 PM ET after the whole service reached 5.081 GB of anonymous memory before a write. Start only below 3.5 GB main resident memory and 4.5 GB service anonymous memory. Stop at 4 GB resident, 5 GB anonymous or restart until cleared again. Serialize 10 scores or 25 private covers. Historical scores reached 163,657 after two more batches, each verified across 55 levels with health 5/5 before and after. Check receipts and xyquq.1 from offset 11,501.
 
