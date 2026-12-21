@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 20, 5:47 PM ET
+## Current checkpoint — December 20, 7:10 PM ET
+
+R7.18 ran out of memory at 6:42 PM ET while both writers and Create were idle. R7.19 started at 6:56 PM ET. Keep paused unless all three memory readings at 30, 45 and 60 minutes are below 4.0 GB, the rise from 30 to 60 is at most 0.3 GB, reads are well below 46 GB/hour, there is no restart or memory kill, and the Chip rollout Lead has no objection. Report read deltas to both leads. Then reconcile, repin, run small batches and only then the single AWS test. Stop above 4.5 GB.
+
+## Previous checkpoint — December 20, 5:47 PM ET
 
 Keep both backfills and Create paused. After the 4:47 PM ET R7.18 restart, Pico memory rose from 3.56 GB at 30 minutes to 3.98 GB at 45 and 4.39 GB at 60. Both later readings exceeded the agreed 0.2 GB margin with this lane idle. No further restart or out-of-memory kill. Both leads notified. Wait for fresh clearance, then reconcile both inventories and repin the guards before small batches at scores 11,396 and covers 5,055. Pause at 4.5 GB. The one AWS test remains unstarted and follows small batches. Report start and end times to the rollout Lead.
 
