@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 9:49 AM ET
+## Current checkpoint — December 21, 10:06 AM ET
+
+Verified 2,410 serving keys on 173 songs (812,916,997 bytes). Popular: 102/104 parents switched, 1,836 keys. Hold 5fc alongside 480 for original package hash validation failure. The next 80 at offset 104 are staging. Serving 79 songs took almost 12 minutes serially. Test six concurrent selectors within one song, preserving song order, complete upload verification before switching, and stopping on failure after draining the group. Local concurrency and failure checks passed. The Pico scan remains unstarted.
+
+### Previous checkpoint — December 21, 9:49 AM ET
 
 Popular: 23/24 ranked eligible parents switched (414 selectors, 142,521,723 bytes). Hold 480: the original Easy Flow content hash failed validation before staging; do not retry unchanged. Four uncached jobs completed separately after worker interruption. Combined Daily and popular receipts match for 988 unique keys, 369,642,048 bytes. Next 80 parents starting at eligible offset 24 are staging on Spark C. Coordinator confirmed eight CPU workers and at most 1,000 keyed base reads per batch. For #1933, sent the owner cached per-level XR and camera counts for 11b49 and 120. No playback claim.
 
