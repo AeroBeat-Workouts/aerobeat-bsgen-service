@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 4:35 PM ET
+## Current checkpoint — December 21, 4:40 PM ET
+
+xyquq.4: API Lead confirmed deployed 105a65b55f8c and default profile. Spark C's installed fingerprint function matched the full deployed worker fingerprint. This confirms configured cache identity, not identical source. Spark Center and bb75 notified. Center expressly accepts restart-independent launch for the December 21 window. No launch until 5:00 PM ET, serving owner's four-host absence and handoff, and bb75's replacement 64 GiB GPU claim confirmation. No automatic extension. Pico writers and scan remain on hold separately.
+
+### December 21, 4:35 PM ET
 
 xyquq.4: Detached shutdown tests passed all nine dummy cases on Spark C, including grouped and detached descendants, deadline and memory stop. The supervisor child settled. The 48 GiB drop in available memory is a sampled early stop, not a hard allocation limit. The launcher passed offline with CUDA disabled. No GPU run or queue mutation. Normal installed workers explicitly use the pinned converter identity despite source drift. Existing 56fc and 2c761 packages match the pin. Both API releases changed code only. Await bb75's identity decision, Spark Center explicit handoff and replacement claim. Do not infer clearance from the clock.
 
