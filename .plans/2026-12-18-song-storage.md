@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 4:20 PM ET
+## Current checkpoint — December 21, 4:28 PM ET
+
+Derrick prioritized completing at least the popular songs and their variants across the Sparks. Send bb75 a multi-Spark schedule after measuring the pilot. No additional hardware window is implied. bb75 approved isolated offline testing. The keyed claim tests passed on Pico and Spark C. The installed Spark processNext path with a simulated conditional conflict made one attempt with no fallback. Offline checks confirmed all 100 saved keys, analyzer imports and model weights without AWS or GPU access. Installed converter 578837d799e2 differs from the configured cache identity 105a65b55f8c; confirm the API pin before use. No pilot launched.
+
+Supervisor coder 31d14ac2-cc5d-447f-9d50-86b8ea54b35c (verified running): test an independent Spark-local shutdown deadline and memory stop with dummy child processes. Require tested controls and Spark Center clearance before launch. Keep post-restart timing unless explicitly revised. Preserve both encrypted API rollback objects.
+
+### December 21, 4:20 PM ET
 
 xyquq.4: Hold production writers and metadata scan. The API Lead reported 4dmr8.1 live, but Chip's R7.22d restart takes precedence. Score cursor 11601; private covers 5430. Ranked 1704 finished 77/80: 1,754 of 1,784 served, 30 held. Across all batches 32,290 distinct upload and serving receipts match on key, song, digest and bytes (10,505,894,279 bytes; 1,833 songs). Next ranked offset 1784 when released. Signed playback remains unverified.
 
