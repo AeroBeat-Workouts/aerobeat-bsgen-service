@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 4:40 PM ET
+## Current checkpoint — December 21, 5:04 PM ET
+
+xyquq.4: Spark Center handed off C and bb75 confirmed the replacement 64 GiB GPU claim. The detached supervisor started at 5:02:37 PM ET with one worker and 110.9 GiB available. The first analyzed base (6765) passed catalog readback for five difficulties at 5:04:02 PM ET. Four workers were running by 5:04:03 PM ET. This does not certify any variants or gameplay. Do not relaunch, rescan, enqueue or retry.
+
+Next: reconcile all four worker logs after intake closes at 5:45 PM ET. Confirm process exit by 5:55 PM ET and report memory, GPU and disk to bb75 by 5:58 PM ET. Only bb75 releases the claim. Confirm actual release to Center and serving owner. Use measured rates to size separate analysis and hosted variant work. Pico writers remain held after the planned restart.
+
+### December 21, 4:40 PM ET
 
 xyquq.4: API Lead confirmed deployed 105a65b55f8c and default profile. Spark C's installed fingerprint function matched the full deployed worker fingerprint. This confirms configured cache identity, not identical source. Spark Center and bb75 notified. Center expressly accepts restart-independent launch for the December 21 window. No launch until 5:00 PM ET, serving owner's four-host absence and handoff, and bb75's replacement 64 GiB GPU claim confirmation. No automatic extension. Pico writers and scan remain on hold separately.
 
