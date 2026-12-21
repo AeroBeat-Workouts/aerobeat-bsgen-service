@@ -1,6 +1,14 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 11:25 AM ET
+## Current checkpoint — December 21, 11:45 AM ET
+
+Backend3, xyquq.4. Batch 664 added 79 songs after four interrupted reads. Hold 820f for 6xt5d. Next offset 744. Eleven held for cc8hv and three for 6xt5d. The public receipt projection on Spark C (xyquq4/receipt177/current.sqlite) independently matched 13,714 hosted selections, 801 songs, 4,494,674,226 bytes: 574 Daily and 13,140 ranked. All 39 partial selections for the three anchor holds are staged only. The source ledger has 146,042 public songs. This snapshot uses December 21 scheduled data and frozen playlist membership, not the pending metadata scan. Query spark_coverage for status, not the frozen variants view used for ranked batching. Coder finished 1775025 and parent reran both synthetic tests successfully. No Pico database write or scan.
+
+### Previous checkpoint — December 21, 11:35 AM ET
+
+Backend3, xyquq.4. Batch 584 added 77 songs after recovering three interrupted reads. Verified 12,292 distinct serving keys and 4,021,563,599 bytes across 722 songs. Hold 32b18 at 13/18 for 6xt5d and 725 and 58e for cc8hv. Batch 664 started. Coder 2acd459c-b695-4a60-aeeb-e8c6865c0f7e verified running: add optional staged and hosted Spark receipt import to the existing SQLite projection, test with synthetic data, never change the frozen batching snapshot. Parent verifies real public receipts on Spark C.
+
+### Previous checkpoint — December 21, 11:25 AM ET
 
 Backend3, xyquq.4. Verified 10,906 distinct serving keys, 3,566,123,621 compressed bytes on 645 songs. This includes 574 Daily variants and 574 ranked songs with 18 variants each. Ten ranked songs remain held. Batch 424 added 77 songs after five interrupted reads and one upload interruption. Batch 504 added 80 songs after four interrupted reads and two upload interruptions. The serial runner recovered group 65. Each interrupted group had zero pointer switches before recovery. Batch 584 started on Spark C. Pico remains above admission; no metadata scan started.
 
