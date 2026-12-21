@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 20, 10:05 PM ET
+## Current checkpoint — December 20, 10:14 PM ET
+
+Chip renewed clearance at 10:09 PM ET after the whole service reached 5.081 GB of anonymous memory before a write. Start only below 3.5 GB main resident memory and 4.5 GB service anonymous memory. Stop at 4 GB resident, 5 GB anonymous or restart until cleared again. Serialize 10 scores or 25 private covers. Historical scores reached 163,657 after two more batches, each verified across 55 levels with health 5/5 before and after. Check receipts and xyquq.1 from offset 11,501.
+
+### Earlier recovery — 10:05 PM ET
 
 The 9:30 PM ET memory kill followed a completed score batch. The Bead note survived. Locked reconciliation matched 163,627 historical scores, 715 Latest and one standing fixture. The push completed before restart of work. Chip cleared only one writer at a time at 10:01 PM ET: 10 scores or 25 private covers. Start below 3.5 GB resident memory. Stop at 4 GB or a service restart and wait for fresh clearance. The first smaller batch added 10 and verified 11 across 55 levels. Health passed 5/5 before and after. Historical total 163,637. Next offset 11,481; check the latest xyquq.1 receipts before continuing.
 
