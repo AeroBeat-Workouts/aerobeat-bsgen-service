@@ -1,5 +1,11 @@
 # aerobeat-bsgen-service
 
+## Standalone workouts
+
+A single song is a one-song workout. On completion, post both `song_play` and `playlist_play` to `/v1/activity`. Both use `playlist` equal to the stable song key (`beatsaver:63ea` or `upload:upload-<UUID>`), the same unique `completionId` for this run, `context: "workout"`, `completed: true` and `partial: false`. No start event is needed. Reuse that ID on retry, never for another play. Do not use a versioned UI ID or file hash.
+
+The song event carries `song` equal to that key, `durationSec`, `calories`, score and, when rankable, `leaderboard.id` (bare map or upload ID). Read Personal and Global from the song boards below. The playlist summary counts toward My Goal and playlist Personal, never a second song score. Recent returns one `song_play` per run, even when the summary arrives first. Scheduled playlists still have separate playlist and song entries.
+
 ## Home progress and achievement badges (integration branch)
 
 Signed `GET /v1/me?tz=America%2FNew_York` returns lifetime `progress.points` and `progress.level`. Each completed, nonpartial song contributes its final score once. A repeat counts; a retry with the same completion ID does not. Playlist summaries add nothing. An empty history starts at Level 1 with 0 Points. If history cannot be read, both fields are null. Points continue after Level 100.

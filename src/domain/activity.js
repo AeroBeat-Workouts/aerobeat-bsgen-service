@@ -18,7 +18,12 @@ export function isTestAccount(record) {
 }
 const KINDS = new Set(["song_play", "playlist_play", "capture"]);
 export const RATING_KEYS = ["flow-webcam", "flow-vr", "boxing-webcam", "boxing-vr"];
-const MODES = new Set(["flow", "boxing"]);
+const MODES = new Set(["flow", "boxing", "mixed"]);
+
+/** Stable playlist key of a standalone workout, never a versioned chart ID. @param {unknown} key */
+export function isSongWorkout(key) {
+  return typeof key === 'string' && /^(?:beatsaver:[a-z0-9]+|upload:upload-[a-z0-9-]+)$/.test(key);
+}
 const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]);
 
 /**

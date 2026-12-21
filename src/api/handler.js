@@ -15,7 +15,7 @@
 
 import { ServiceError, toClientError } from "../domain/errors.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
-import { normalizeEvent, popularity, forYou, communityTotals, isTestAccount } from "../domain/activity.js";
+import { normalizeEvent, popularity, forYou, communityTotals, isTestAccount, isSongWorkout } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
 import { createForYouWorkouts } from "../domain/for-you-service.js";
 import { summarizeReviewQueue } from "../domain/dmca-review.js";
@@ -32,12 +32,20 @@ const validGoalDays = (days) => Number.isInteger(days) && days >= 1 && days <= 7
 /** @param {Array<import('../domain/activity.js').ActivityEvent>} events */
 function lifetimeWorkoutTotals(events) {
   let seconds = null, calories = null;
+  const timed = new Set(), estimated = new Set();
   for (const event of events) {
     // Playlist summaries cover the same songs. Older song producers omit context.
     if (event.kind !== 'song_play' || (event.context && event.context !== 'workout')) continue;
-    const { durationSec, calories: estimate } = event;
-    if (typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec >= 0) seconds = (seconds ?? 0) + durationSec;
-    if (typeof estimate === 'number' && Number.isFinite(estimate) && estimate >= 0) calories = (calories ?? 0) + estimate;
+    const { durationSec, calories: estimate, completionId } = event;
+    // A retry may supply a missing metric. Legacy plays without IDs remain separate.
+    if (typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec >= 0 && !timed.has(completionId)) {
+      seconds = (seconds ?? 0) + durationSec;
+      if (completionId) timed.add(completionId);
+    }
+    if (typeof estimate === 'number' && Number.isFinite(estimate) && estimate >= 0 && !estimated.has(completionId)) {
+      calories = (calories ?? 0) + estimate;
+      if (completionId) estimated.add(completionId);
+    }
   }
   return { lifetimeWorkoutMinutes: seconds === null ? null : seconds / 60, lifetimeEstimatedCalories: calories };
 }
@@ -302,10 +310,15 @@ function normalizeMapId(r) {
         let id;
         try { id = decodeURIComponent(parts[3]); } catch { throw new ServiceError("invalid_request", "invalid playlist ID"); }
         let mine = null, last = null;
+        const standalone = isSongWorkout(id), seen = new Set();
         for (const event of await activity.recent(me.subject, "0")) {
           const points = event.score?.points;
           if (event.kind !== "playlist_play" || event.playlist !== id || event.completed !== true || event.partial !== false ||
               typeof points !== "number" || !Number.isFinite(points) || points < 0) continue;
+          if (standalone) {
+            if ((event.context && event.context !== 'workout') || seen.has(event.completionId)) continue;
+            if (event.completionId) seen.add(event.completionId);
+          }
           const result = { points, achievedAt: event.at };
           if (!mine || points > mine.points || (points === mine.points && event.at < mine.achievedAt)) mine = result;
           if (!last || event.at > last.achievedAt) last = result;
@@ -767,7 +780,10 @@ function normalizeMapId(r) {
         }
         await activity.add(e);
         // Leaderboards are optional; malformed runs or storage failures cannot undo private activity.
-        if (leaderboard && request.body?.leaderboard) await leaderboard.record(e, request.body).catch(() => {});
+        // Standalone summaries count for goals, but only the native song has a rankable score.
+        if (leaderboard && request.body?.leaderboard && !(e.kind === 'playlist_play' && isSongWorkout(e.playlist))) {
+          await leaderboard.record(e, request.body).catch(() => {});
+        }
         const achievementUpdate = achievements && principal.subject !== "admin-token" ? await achievements.onActivity(principal.subject, e) : null;
         // Friends: fold the play into the athlete's summary (a failure here never loses the play).
         if (friendActivity) await friendActivity.onActivity(e).catch(() => {});
@@ -1096,11 +1112,16 @@ function normalizeMapId(r) {
       if (request.method === "GET" && parts.join("/") === "v1/library/recent") {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal?.subject || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
-        const plays = [];
+        const plays = [], standalone = new Set();
         for (const event of await activity.recent(principal.subject, "0")) {
           if (event.completed !== true || event.partial) continue;
-          const { kind, song, playlist, at } = event;
-          if (kind === "song_play" && typeof song === "string" && /^(beatsaver|upload):[^:\s]+$/.test(song)) {
+          const { kind, song, playlist, at, completionId } = event;
+          // Either half can arrive first. A retry must not move an old workout to the top.
+          if (isSongWorkout(playlist) && (kind === 'playlist_play' || (kind === 'song_play' && song === playlist))) {
+            if ((event.context && event.context !== 'workout') || standalone.has(completionId)) continue;
+            if (completionId) standalone.add(completionId);
+            plays.push({ kind: 'song_play', song: playlist, at });
+          } else if (kind === "song_play" && typeof song === "string" && /^(beatsaver|upload):[^:\s]+$/.test(song)) {
             plays.push({ kind, song, at });
           } else if (kind === "playlist_play" && typeof playlist === "string" && playlist.trim()) {
             plays.push({ kind, playlist, at });
