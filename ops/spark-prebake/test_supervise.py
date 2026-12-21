@@ -43,6 +43,11 @@ if (fs.existsSync('finish')) {
 RUN = '''
 import supervise as s, time, sys
 mode = sys.argv[1]
+s.refresh_window = lambda now: None  # accelerated synthetic deadlines below
+if mode in ('b-precheck','b-low','b-kill'):
+    s.SPARK = 'b'
+    s.available = lambda: {'b-precheck':100,'b-low':20,'b-kill':18}[mode] * s.GIB_KB
+    if mode == 'b-precheck': s.Path('APEX-PRECHECK').touch()
 t = time.time()
 s.START = t + 5 if mode=='early' else t - 1
 s.INTAKE = t + {'late':-1, 'cutoff':0.3}.get(mode, 4)
@@ -57,7 +62,28 @@ if mode in ('memory', 'grace'):
 sys.exit(s.main())
 '''
 
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    shutil.copy(Path(__file__).with_name('supervise.py'), root)
+    subprocess.run([sys.executable, '-B', '-c', '''
+import supervise as s, json
+window = s.Path('window.json')
+for intake in (200, 300):
+    window.write_text(json.dumps(dict(start=100, intake=intake, spark='b')))
+    s.refresh_window(150)
+    assert (s.INTAKE, s.TERM, s.KILL) == (intake, intake+900, intake+960)
+window.write_text(json.dumps(dict(start=100, intake=90000, spark='b')))
+try: s.refresh_window(160)
+except ValueError: pass
+else: raise AssertionError('unbounded renewal')
+window.write_text(json.dumps(dict(start=100, intake=400, spark='b')))
+s.refresh_window(300)
+assert s.INTAKE == 300
+'''], cwd=root, check=True)
+    print('finite renewal PASS')
+
 for mode, expected, reason in [('early','','outside'), ('late','','outside'),
+                               ('b-precheck','','intake-stop'), ('b-low','','intake-stop'), ('b-kill','','memory'),
                                ('stale','','stale'), ('supervise.pid','','FileExistsError'),
                                ('fail','0','worker-failure'), ('fatal','01','worker-failure'),
                                ('drain','01','intake-stop'), ('emergency','01','stop'),
@@ -74,7 +100,7 @@ for mode, expected, reason in [('early','','outside'), ('late','','outside'),
                            capture_output=True, text=True, timeout=10)
         assert r.returncode == (0 if mode == 'finish' else 1), r
         if not expected:
-            assert reason in r.stderr and not (root/'starts').exists(), r
+            assert reason in (r.stdout if mode.startswith('b-') else r.stderr) and not (root/'starts').exists(), r
         else:
             assert (root/'starts').read_text() == expected, r
             events = [json.loads(line) for line in r.stdout.splitlines()]

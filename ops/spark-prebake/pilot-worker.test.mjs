@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {runPartition} from './pilot-worker.mjs';
+import {runPartition, intakeWindow} from './pilot-worker.mjs';
+
+test('only a bounded same-host renewal before expiry can extend claims', () => {
+  let t = 150000;
+  const w = {start: 100, intake: 200, spark: 'b'};
+  const {cutoff} = intakeWindow('b', () => w, () => t);
+  w.spark = 'a';
+  assert.throws(cutoff);
+  w.spark = 'b';
+  w.intake = 90000;
+  assert.throws(cutoff);
+  w.intake = 300;
+  assert.equal(cutoff(), 300000);
+  t = 300000;
+  w.intake = 400;
+  assert.equal(cutoff(), 300000);
+});
 // The installed Spark pipeline forwards all pinned worker filters; this branch's
 // older API implementation does not. Never weaken keyedClaim to accommodate it.
 const sparkTest = process.env.PILOT_PIPELINE ? test : test.skip;

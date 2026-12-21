@@ -1,6 +1,6 @@
-"""One-shot Linux supervisor for the December 21 pilot only.
-Requires separate launch approval. Workers must check STOP and the 5:45 PM ET
-intake cutoff before each claim. A fatal worker exit is not a drain request.
+"""One-shot Linux supervisor. Requires separate launch approval.
+Atomic window.json updates may extend intake before expiry, never after STOP.
+Workers check STOP and the same intake cutoff before each claim.
 """
 import ctypes
 from datetime import datetime, timedelta, timezone
@@ -11,9 +11,26 @@ import signal
 import subprocess
 import time
 
-ET = timezone(timedelta(hours=-5))  # December 21 only
-START, INTAKE, TERM, KILL = [datetime(2026, 12, 21, 17, m, tzinfo=ET).timestamp()
-                             for m in (0, 45, 54, 55)]
+ET = timezone(timedelta(hours=-5))  # winter ET
+START = INTAKE = TERM = KILL = 0
+SPARK = None
+
+
+def refresh_window(now):
+    global START, INTAKE, TERM, KILL, SPARK
+    if INTAKE and now >= INTAKE:
+        return  # expired windows cannot be revived
+    window = json.loads(Path('window.json').read_text())
+    start, intake, spark = window['start'], window['intake'], window['spark']
+    if (type(start) is not int or type(intake) is not int or spark not in ('a', 'b', 'c', 'd')
+            or not 0 < start < intake <= now + 24 * 3600
+            or (SPARK and (spark != SPARK or start != START))):
+        raise ValueError('invalid launch window')
+    START, SPARK = start, spark
+    if intake != INTAKE:
+        INTAKE, TERM, KILL = intake, intake + 900, intake + 960
+        log('intake-deadline', spark=spark, epoch=intake)
+
 GIB_KB = 1024 ** 2
 TRIP_KB = 48 * GIB_KB  # leave 16 GiB for bursts between samples and shutdown
 
@@ -97,8 +114,9 @@ def main():
 
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, stop)
+    refresh_window(time.time())
     if not START <= time.time() < INTAKE:
-        raise SystemExit('outside December 21 launch window')
+        raise SystemExit('outside launch window')
     marker = Path('first-ok')
     if marker.exists():
         raise SystemExit('stale first-ok')
@@ -119,6 +137,11 @@ def main():
         if time.monotonic() >= next_log or delta >= TRIP_KB:
             log('memory', available_kib=free, delta_kib=delta, peak_kib=peak)
             next_log = time.monotonic() + 10
+        if SPARK == 'b':
+            if free <= 18 * GIB_KB:
+                return True
+            if free <= 20 * GIB_KB or Path('APEX-PRECHECK').exists():
+                Path('STOP').touch(exist_ok=True)
         return delta >= TRIP_KB
 
     reason = 'error'
@@ -136,6 +159,10 @@ def main():
             index = len(workers)
             ready = index == 0 or (index < 4 and marker.is_file())
             now = time.time()
+            if not draining:
+                refresh_window(now)
+            if now >= INTAKE and not draining:
+                Path('STOP').touch(exist_ok=True)
             if stopped or now < START or now >= TERM:
                 reason = 'deadline' if now >= TERM else 'stop'
                 break

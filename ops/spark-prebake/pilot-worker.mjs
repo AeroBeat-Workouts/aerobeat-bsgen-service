@@ -1,5 +1,23 @@
 import assert from 'node:assert/strict';
 import {keyedClaim} from './keyed-claim.mjs';
+import {existsSync, readFileSync} from 'node:fs';
+
+export function intakeWindow(spark, read = () => JSON.parse(readFileSync('window.json', 'utf8')), now = Date.now) {
+  assert(['a','b','c','d'].includes(spark));
+  const start = read().start * 1000;
+  let last;
+  const cutoff = () => {
+    const time = now();
+    if (last && time >= last) return last;
+    const w = read();
+    assert(w.spark === spark && Number.isSafeInteger(w.start) && w.start * 1000 === start && start > 0);
+    assert(Number.isSafeInteger(w.intake) && w.intake > w.start && w.intake * 1000 <= time + 86400000);
+    last = w.intake * 1000;
+    return last;
+  };
+  assert(start <= now() && now() < cutoff());
+  return {start, cutoff, stopped: () => existsSync('STOP') || (spark === 'b' && existsSync('APEX-PRECHECK'))};
+}
 import {readActiveFamily} from './verify-serving.mjs';
 
 // Only known per-key outcomes can advance after a fenced failure. In particular,
@@ -32,8 +50,9 @@ function observed(target, service, report) {
 export async function runPartition({rows, index, recipe, update, start, cutoff, options,
   stores, provider, createPipeline, deps, stopped, stop, ready, log, verifyServing}) {
   assert([0, 1, 2, 3].includes(index));
+  const deadline = typeof cutoff === 'function' ? cutoff : () => cutoff;
   for (let i = index; i < rows.length; i += 4) {
-    if (Date.now() >= cutoff || stopped()) break;
+    if (stopped() || Date.now() >= deadline()) break;
     const row = rows[i];
     let unsafe = false, recorded = false, failureWrite, leaseId, endpoint;
     const report = (failure, fatal) => {
@@ -41,7 +60,7 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
       endpoint = failure.endpoint;
       log({i, status: 'endpoint-error', ...failure});
     };
-    const claim = keyedClaim({row, recipe, start, cutoff, update});
+    const claim = keyedClaim({row, recipe, start, cutoff: deadline(), update});
     const queue = observed({
       async claim(filters) {
         const job = await claim(filters);
@@ -89,7 +108,7 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
     const identity = {i, mapId: row.mapId, chartKey: record.chartKey, sha256: record.packageSha256};
     log({...identity, status: 'switched', selections: active.selected.length, textures: Object.keys(active.covers).length});
     if (index === 0) ready();
-    if (!verifyServing || stopped() || Date.now() >= cutoff) continue;
+    if (!verifyServing || stopped() || Date.now() >= deadline()) continue;
     const result = await verifyServing(active);
     if (!result.ok) {
       log({...identity, status: 'serving-held', stage: result.stage, reason: result.reason});
