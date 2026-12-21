@@ -1,6 +1,6 @@
 # Faster song and playlist covers
 
-December 20, 7:56 PM ET — Keep uo8qp paused at 5,055. R7.19 memory passed (3.42, 3.65, 3.12 GB; no restart or memory kill), but reads averaged 64.45 GB/hour over the final half hour. Both leads notified. Wait for revised clearance before reconciliation. No publication.
+December 20, 7:56 PM ET — Keep uo8qp paused at 5,055. R7.19 memory passed (3.42, 3.65, 3.12 GB; no restart or memory kill), but reads averaged 64.45 GB/hour over the final half hour. Both leads notified. As of 8:11 PM ET, send hourly readings to Chip. Resume only with explicit Chip clearance or hourly reads below about 10 GB/hour and memory below 4 GB. Reconcile and repin before private batches under lock. No publication.
 
 December 20, 7:10 PM ET — Hold uo8qp at 5,055 after the idle 6:42 PM ET memory kill. R7.19 started at 6:56 PM ET. Resume only if memory at 30, 45 and 60 minutes stays below 4.0 GB, the rise from 30 to 60 is at most 0.3 GB, reads are well below 46 GB/hour, no restart or memory kill occurs and the Chip rollout Lead has no objection. Reconcile and repin before small private batches under lock. Stop above 4.5 GB. No publication.
 
