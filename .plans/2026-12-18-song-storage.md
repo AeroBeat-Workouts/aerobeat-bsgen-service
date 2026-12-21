@@ -1,6 +1,15 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 10:23 AM ET
+## Current checkpoint — December 21, 10:31 AM ET
+
+Ranked staging resumed at offset 264 after checking the Latest 2b756538 Guest report. No storage repair or Daily replay needed.
+
+- Problem and observed symptom: Guest requesting song 120, Expert Boxing, lanes off and knees on received HTTP 403.
+- Expected behavior and root cause: selected Boxing and workout modifiers require Premium. `src/api/handler.js` checks `premiumRecipe` via `requireRecipeAccess` before map lookup. Guest denial is intentional.
+- Evidence and reproduction: anonymous package GET with that selected-v1 recipe and originalDifficulty Expert returned `forbidden_tier` (“Boxing and workout modifiers are part of AeroBeat Premium.”). Flow/off/no knees returned 200. Strong catalog read matched the exact selector and converted key. Authenticated S3 GET returned 409,395 bytes with the expected SHA-256. Neither a wrong pointer nor a signed URL explains this API denial.
+- Failed approaches: none. Corrective action: no backend change. Verification test: use plain Flow as Guest and a paid or admin account for Boxing. Remaining uncertainty: paid Latest playback has not been verified here.
+
+### Previous checkpoint — December 21, 10:23 AM ET
 
 Verified 5,236 distinct serving keys, 1,723,732,772 bytes across 330 songs. Popular: 259/264 parents switched (4,662 keys). Hold 474 alongside the prior four under cc8hv. A reset left five confirmed uploads and no switches for the group starting with 5c83. Conditional recovery brought the cumulative duplicate upload confirmations to ten, with no duplicate serving receipts. The ranked manifest generator a7a53ec matched the first four Spark manifests exactly (264 parents, 4,752 targets). Continue at eligible offset 264 with the same frozen SQLite ranking and scheduled inventory. Pico remains above the scan admission limit.
 
