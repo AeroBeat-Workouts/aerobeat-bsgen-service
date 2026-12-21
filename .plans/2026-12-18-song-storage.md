@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 1:34 PM ET
+## Current checkpoint — December 21, 1:42 PM ET
+
+Backend3, xyquq.4. Batch 1224 served 80/80 after recovering four base read resets. Verified 23,668 matching keys across 1,354 songs (7,735,643,526 compressed bytes). Ranked: 1,283 complete and 21 held. Next fresh offset 1304. Pico writes and scan still held.
+
+### December 21, 1:34 PM ET
 
 Backend3, xyquq.4. Batch 1144 served 79/80. Confirmed 22,228 matching keys on 1,274 songs (7,267,863,231 compressed bytes). Ranked: 1,203 complete, 21 held. Map 1d490 failed local authored validation on package 2 (cc8hv). The planned R7.22b restart left 79 songs staged with no switches. Resumed without restaging. Resets at indices 5, 67 and 77 left no switches in their affected groups. Reconciled before each recovery. Offset 1224 started; inspect receipts before recovery. Chip requires explicit clearance after its 2:15 PM ET check for Pico writes or the scan.
 
