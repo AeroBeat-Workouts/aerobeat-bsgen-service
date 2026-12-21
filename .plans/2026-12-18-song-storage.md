@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 11:08 AM ET
+## Current checkpoint — December 21, 11:25 AM ET
+
+Backend3, xyquq.4. Verified 10,906 distinct serving keys, 3,566,123,621 compressed bytes on 645 songs. This includes 574 Daily variants and 574 ranked songs with 18 variants each. Ten ranked songs remain held. Batch 424 added 77 songs after five interrupted reads and one upload interruption. Batch 504 added 80 songs after four interrupted reads and two upload interruptions. The serial runner recovered group 65. Each interrupted group had zero pointer switches before recovery. Batch 584 started on Spark C. Pico remains above admission; no metadata scan started.
+
+### Previous checkpoint — December 21, 11:08 AM ET
 
 Backend3, xyquq.4. Spark C CPU serving receipts match 8,080 unique uploads, 2,663,860,519 bytes across 488 songs through ranked offset 423. Batch 264 added 78 parents (6,640 cumulative keys). Hold 6100 for insufficient Mixed anchors (6xt5d) and 8790 for authored hash mismatch (cc8hv). Batch 344 added all 80 after recovering two interrupted base reads. Batch 424 staged 72 on first pass. Recover five uncached transport failures, skipping 7326, 1eb9 and 1495e for cc8hv. Reconcile the batch before advancing to 504. Pico scan not started: memory above admission.
 
