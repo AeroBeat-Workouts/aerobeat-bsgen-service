@@ -11,14 +11,15 @@ const { suite, test } = process.env.NODE_TEST_CONTEXT ? await import('node:test'
 if (!process.env.NODE_TEST_CONTEXT) suite('Standalone song workouts');
 
 const catalog = 'beatsaver:63ea';
-async function fixture(check, key = catalog, uploadAccess) {
+async function fixture(check, key = catalog, uploadAccess, history) {
   const root = await mkdtemp(join(tmpdir(), 'standalone-'));
   try {
     const social = createLocalSocialStore({ root });
     await social.putProfile('a', { ageBand: 'adult', enabled: false, handle: 'Sky_a', number: '1234' });
     const leaderboard = createLeaderboard({ social, athletes: { get: async () => ({}) }, uploadAccess,
       playlists: { get: async () => null } });
-    const { handle } = createApi({ leaderboard, activity: createLocalActivityStore({ root }),
+    const activity = history ? { recent: async () => history } : createLocalActivityStore({ root });
+    const { handle } = createApi({ leaderboard, activity,
       achievements: createAchievements({ social }), resolveIdentity: async id => id ? { subject: id, tier: 'paid' } : null });
     const call = async (method, path, body, query, status = 200) => {
       const result = await handle({ method, path: '/v1/' + path, body, query,
@@ -95,6 +96,44 @@ test('partial play earns no completion, goal day, points, Recent entry or board 
   assert.deepEqual(await song('global'), []);
   assert.deepEqual(await playlist(), { mine: null, last: null });
 }));
+
+test('Personal and Recent keep the earliest eligible standalone time in either read order', async () => {
+  const at = n => new Date(n * 1000).toISOString();
+  const summary = (n, completionId, points) => ({ kind: 'playlist_play', playlist: catalog, completed: true,
+    partial: false, at: at(n), completionId, score: { points } });
+  const history = [
+    { ...summary(0, 'A', 999), partial: true },
+    summary(1, 'A', 730), summary(2, 'B', 410), summary(3, 'A', 730),
+  ];
+  for (const rows of [[...history].reverse(), history]) {
+    await fixture(async ({ playlist, recent }) => {
+      const { mine, last } = await playlist();
+      assert.deepEqual(last, { points: 410, achievedAt: at(2) });
+      assert.deepEqual(mine, { points: 730, achievedAt: at(1) });
+      assert.deepEqual((await recent()).map(play => play.at), [at(2), at(1)]);
+    }, catalog, undefined, rows);
+  }
+});
+
+test('historical BeatSaver keys match either spelling and no-ID plays remain distinct', async () => {
+  const upper = 'beatsaver:FACE1', lower = 'beatsaver:face1';
+  const summary = { kind: 'playlist_play', playlist: upper, completed: true, partial: false, score: { points: 730 } };
+  const rows = [
+    { ...summary, at: new Date(4).toISOString(), score: { points: 410 } },
+    { ...summary, at: new Date(3).toISOString(), score: { points: 800 } },
+    { ...summary, at: new Date(2).toISOString(), completionId: 'A' },
+    { ...summary, at: new Date(1).toISOString(), completionId: 'A', kind: 'song_play', song: lower },
+    { ...summary, at: new Date(0).toISOString(), kind: 'song_play', song: upper, playlist: 'daily' },
+  ];
+  for (const key of [upper, lower]) {
+    await fixture(async ({ playlist, recent }) => {
+      assert.deepEqual(await playlist(), {
+        mine: { points: 800, achievedAt: rows[1].at }, last: { points: 410, achievedAt: rows[0].at },
+      });
+      assert.deepEqual(await recent(), [0, 1, 3, 4].map(i => ({ kind: 'song_play', song: lower, at: rows[i].at })));
+    }, key, undefined, rows);
+  }
+});
 
 test('revoked uploads block song reads and do not record new song scores', async () => {
   const id = 'upload-12345678-1234-4123-8123-123456789abc';

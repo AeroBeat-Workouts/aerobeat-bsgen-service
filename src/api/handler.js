@@ -15,7 +15,7 @@
 
 import { ServiceError, toClientError } from "../domain/errors.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
-import { normalizeEvent, popularity, forYou, communityTotals, isTestAccount, isSongWorkout } from "../domain/activity.js";
+import { normalizeEvent, popularity, forYou, communityTotals, isTestAccount, isSongWorkout, canonicalSongKey } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
 import { createForYouWorkouts } from "../domain/for-you-service.js";
 import { summarizeReviewQueue } from "../domain/dmca-review.js";
@@ -28,6 +28,18 @@ import { normalizeSelectedMusicalProfile } from "../domain/selected-musical-prof
 
 /** @param {number} days */
 const validGoalDays = (days) => Number.isInteger(days) && days >= 1 && days <= 7;
+
+/** Keep the first eligible server time, independent of storage read order.
+ * @template {{at: string}} T
+ * @param {Map<string | T, T>} rows
+ * @param {string | undefined} completionId
+ * @param {T} row
+ */
+function keepEarliest(rows, completionId, row) {
+  const key = completionId || row; // Unidentified plays are distinct.
+  const previous = rows.get(key);
+  if (!previous || row.at < previous.at) rows.set(key, row);
+}
 
 /** @param {Array<import('../domain/activity.js').ActivityEvent>} events */
 function lifetimeWorkoutTotals(events) {
@@ -308,20 +320,20 @@ function normalizeMapId(r) {
         const me = await checkedIdentity(token);
         if (!me?.subject || me.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         let id;
-        try { id = decodeURIComponent(parts[3]); } catch { throw new ServiceError("invalid_request", "invalid playlist ID"); }
+        try { id = canonicalSongKey(decodeURIComponent(parts[3])); } catch { throw new ServiceError("invalid_request", "invalid playlist ID"); }
         let mine = null, last = null;
-        const standalone = isSongWorkout(id), seen = new Set();
+        const standalone = isSongWorkout(id), scores = new Map();
         for (const event of await activity.recent(me.subject, "0")) {
           const points = event.score?.points;
-          if (event.kind !== "playlist_play" || event.playlist !== id || event.completed !== true || event.partial !== false ||
+          if (event.kind !== "playlist_play" || canonicalSongKey(event.playlist) !== id || event.completed !== true || event.partial !== false ||
               typeof points !== "number" || !Number.isFinite(points) || points < 0) continue;
-          if (standalone) {
-            if ((event.context && event.context !== 'workout') || seen.has(event.completionId)) continue;
-            if (event.completionId) seen.add(event.completionId);
-          }
-          const result = { points, achievedAt: event.at };
-          if (!mine || points > mine.points || (points === mine.points && event.at < mine.achievedAt)) mine = result;
-          if (!last || event.at > last.achievedAt) last = result;
+          if (standalone && event.context && event.context !== 'workout') continue;
+          keepEarliest(scores, standalone ? event.completionId : undefined, { points, at: event.at });
+        }
+        for (const { points, at } of scores.values()) {
+          const result = { points, achievedAt: at };
+          if (!mine || points > mine.points || (points === mine.points && at < mine.achievedAt)) mine = result;
+          if (!last || at > last.achievedAt) last = result;
         }
         return { status: 200, headers: { "cache-control": "private, no-store" }, body: { mine, last } };
       }
@@ -1112,21 +1124,22 @@ function normalizeMapId(r) {
       if (request.method === "GET" && parts.join("/") === "v1/library/recent") {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal?.subject || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
-        const plays = [], standalone = new Set();
+        const plays = [], standalone = new Map();
         for (const event of await activity.recent(principal.subject, "0")) {
           if (event.completed !== true || event.partial) continue;
-          const { kind, song, playlist, at, completionId } = event;
+          const { kind, at, completionId } = event;
+          const song = canonicalSongKey(event.song), playlist = canonicalSongKey(event.playlist);
           // Either half can arrive first. A retry must not move an old workout to the top.
           if (isSongWorkout(playlist) && (kind === 'playlist_play' || (kind === 'song_play' && song === playlist))) {
-            if ((event.context && event.context !== 'workout') || standalone.has(completionId)) continue;
-            if (completionId) standalone.add(completionId);
-            plays.push({ kind: 'song_play', song: playlist, at });
+            if (event.context && event.context !== 'workout') continue;
+            keepEarliest(standalone, completionId, { kind: 'song_play', song: playlist, at });
           } else if (kind === "song_play" && typeof song === "string" && /^(beatsaver|upload):[^:\s]+$/.test(song)) {
             plays.push({ kind, song, at });
           } else if (kind === "playlist_play" && typeof playlist === "string" && playlist.trim()) {
             plays.push({ kind, playlist, at });
           }
         }
+        for (const play of standalone.values()) plays.push(play);
         plays.sort((a, b) => b.at.localeCompare(a.at));
         return { status: 200, headers: { "cache-control": "private, no-store" }, body: { plays } };
       }
