@@ -1,6 +1,14 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 11:45 AM ET
+## Current checkpoint — December 21, 12:08 PM ET
+
+Backend3, xyquq.4. Upload and serving records match for 16,522 distinct keys across 957 songs (5,392,822,066 compressed bytes). This covers 574 Daily variants and 886 ranked songs with 18 variants each. Offset 904 started on Spark C. Inspect receipts before recovering an interrupted group. Pico memory still prevents the one-time scan.
+
+- Batch 744 added 79 songs, reaching 15,136 keys. Hold 23d7 for a Flow hash mismatch.
+- Batch 824 added 77 songs. Hold 1d3f5 for a prototype hash mismatch (cc8hv now 13). Both 356b and 1e4ea stopped at 12 of 18 for missing Mixed anchors (6xt5d now five). No partial set published.
+- Each batch recovered three interrupted base reads. Both upload interruptions had five confirmed uploads and no pointer changes in the affected group. Serial recovery finished those groups without replaying switched songs.
+
+### Previous checkpoint — December 21, 11:45 AM ET
 
 Backend3, xyquq.4. Batch 664 added 79 songs after four interrupted reads. Hold 820f for 6xt5d. Next offset 744. Eleven held for cc8hv and three for 6xt5d. The public receipt projection on Spark C (xyquq4/receipt177/current.sqlite) independently matched 13,714 hosted selections, 801 songs, 4,494,674,226 bytes: 574 Daily and 13,140 ranked. All 39 partial selections for the three anchor holds are staged only. The source ledger has 146,042 public songs. This snapshot uses December 21 scheduled data and frozen playlist membership, not the pending metadata scan. Query spark_coverage for status, not the frozen variants view used for ranked batching. Coder finished 1775025 and parent reran both synthetic tests successfully. No Pico database write or scan.
 
