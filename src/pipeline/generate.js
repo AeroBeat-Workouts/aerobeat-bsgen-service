@@ -506,7 +506,7 @@ export function createPipeline(deps) {
       }
       // fresh: this call created or re-queued the work, rather than joining live work.
       const fresh = isSelected(p.recipe) ? item.selectedFresh : !before || (before.state !== "queued" && before.state !== "leased");
-      return { state: /** @type {any} */ (item.state), jobId: item.id, chartKey: p.key, fresh };
+      return { state: /** @type {any} */ (item.state), jobId: item.id, chartKey: p.key, fresh, item };
     },
 
     /**
@@ -561,7 +561,7 @@ export function createPipeline(deps) {
           record = await deriveSelected(record, chartKeyValue, cfp, requested);
         }
       }
-      return { jobId: item.id, state: item.state, attempts: item.attempts, error: item.lastError, chartKey: chartKeyValue, record };
+      return { jobId: item.id, state: item.state, attempts: item.attempts, error: item.lastError, chartKey: chartKeyValue, record, item };
     },
 
     /**

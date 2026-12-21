@@ -1,0 +1,146 @@
+// @ts-check
+// Queue position and a time range for a queued conversion (Bead aerobeat-web-assembly-0h53s).
+//
+// The athlete sees "#N · about M–K min" while a song is converted. Polls must stay
+// cheap, so this module never scans the queue for a request. It keeps one cached snapshot
+// of the whole queue and rebuilds it, at most every `refreshMs`, when a request needs it.
+// Each job's own state still comes from its fresh read; the snapshot only supplies the
+// jobs that are ahead and the recent worker history.
+//
+// Position follows the claim order: priority descending, then the oldest enqueuedAt
+// (id breaks exact ties). It is counted per worker pool. Athlete jobs (priority >= 1)
+// are the foreground pool. Priority-zero backfill is claimed by Sparks in a different
+// order, never ahead of athletes, so it gets no position.
+//
+// The time range uses the jobs ahead, the number of workers busy now, recent
+// throughput and measured run times. When no worker is busy it adds start-up time.
+// Unknown parts are null: a stale snapshot hides both values, and workers that look
+// offline hide the time while keeping the position.
+
+/** @typedef {{id: string, state: string, priority?: number, enqueuedAt?: string, leaseExpiresAt?: number, leasedAt?: number, doneAt?: number}} QueueRow */
+/** @typedef {{queuePosition: number | null, etaSeconds: number | null, etaSecondsMin: number | null, etaSecondsMax: number | null}} QueueEstimate */
+
+const UNKNOWN = Object.freeze({ queuePosition: null, etaSeconds: null, etaSecondsMin: null, etaSecondsMax: null });
+
+/**
+ * @param {{
+ *   list: () => Promise<QueueRow[]>,
+ *   get?: (id: string) => Promise<QueueRow | null>,
+ *   now?: () => number,
+ *   refreshMs?: number,
+ *   maxAgeMs?: number,
+ *   runtimeSeconds?: [number, number],
+ *   startupSeconds?: [number, number],
+ *   throughputWindowMs?: number,
+ *   runtimeWindowMs?: number,
+ *   offlineAfterMs?: number,
+ *   log?: (message: string) => void,
+ * }} options
+ * runtimeSeconds: one job's run time [low, high] until enough measured runs exist.
+ * startupSeconds: time to start a worker [low, high] when none is busy.
+ */
+export function createQueueEstimator({
+  list, get, now = Date.now, refreshMs = 30_000, maxAgeMs = 120_000,
+  runtimeSeconds = [60, 180], startupSeconds = [120, 420],
+  throughputWindowMs = 15 * 60_000, runtimeWindowMs = 2 * 60 * 60_000, offlineAfterMs = 20 * 60_000,
+  log = () => {},
+}) {
+  /** @type {{at: number, waiting: QueueRow[], busy: number, completions: number, runtime: [number, number], oldestWaitMs: number} | null} */
+  let snapshot = null;
+  /** @type {Promise<void> | null} */
+  let refreshing = null;
+  let lastAttempt = -Infinity;
+
+  async function rebuild() {
+    const at = now();
+    lastAttempt = at;
+    const rows = (await list()).filter(foreground);
+    const waiting = rows.filter((r) => eligible(r, at)).sort(claimOrder);
+    const busy = rows.filter((r) => r.state === "leased" && Number(r.leaseExpiresAt ?? 0) > at).length;
+    const done = rows.filter((r) => r.state === "done" && Number.isFinite(r.doneAt));
+    const completions = done.filter((r) => at - Number(r.doneAt) <= throughputWindowMs).length;
+    const runs = done
+      .filter((r) => Number.isFinite(r.leasedAt) && at - Number(r.doneAt) <= runtimeWindowMs && Number(r.doneAt) > Number(r.leasedAt))
+      .map((r) => (Number(r.doneAt) - Number(r.leasedAt)) / 1000)
+      .sort((a, b) => a - b);
+    // Three measured runs give a usable spread; fewer keep the configured range.
+    const runtime = /** @type {[number, number]} */ (runs.length >= 3 ? [quantile(runs, 0.25), quantile(runs, 0.75)] : runtimeSeconds);
+    const oldest = waiting.reduce((min, r) => Math.min(min, Date.parse(String(r.enqueuedAt)) || at), at);
+    snapshot = { at, waiting, busy, completions, runtime, oldestWaitMs: at - oldest };
+  }
+
+  /** Rebuild when due. A failed rebuild keeps the previous snapshot until it is too old. */
+  async function current() {
+    if ((!snapshot || now() - snapshot.at >= refreshMs) && now() - lastAttempt >= refreshMs) {
+      refreshing ??= rebuild().catch((e) => log(`queue estimate refresh failed: ${e instanceof Error ? e.message : String(e)}`)).finally(() => { refreshing = null; });
+    }
+    if (refreshing) await refreshing;
+    return snapshot && now() - snapshot.at <= maxAgeMs ? snapshot : null;
+  }
+
+  return {
+    /**
+     * Estimate for one job. `item` is the job's fresh queue row when the caller already
+     * read it; otherwise it is read once by id. Never throws.
+     * @param {{jobId: string, state: string, item?: QueueRow | null}} job
+     * @returns {Promise<QueueEstimate | null>} null for finished or failed jobs (no fields)
+     */
+    async estimate({ jobId, state, item }) {
+      if (state !== "queued" && state !== "leased") return null;
+      try {
+        const row = item ?? (get ? await get(jobId) : null);
+        if (!row || !foreground(row)) return { ...UNKNOWN };
+        const snap = await current();
+        if (!snap) return { ...UNKNOWN };
+        const at = now();
+        const [runLow, runHigh] = snap.runtime;
+        const workers = Math.max(1, snap.busy, Math.round((snap.completions / (throughputWindowMs / 1000)) * ((runLow + runHigh) / 2)));
+        // Start-up applies only when nothing ran recently; idle polling Sparks start at once.
+        const startup = snap.busy === 0 && snap.completions === 0 ? startupSeconds : [0, 0];
+        if (row.state === "leased" && Number(row.leaseExpiresAt ?? 0) > at) {
+          // Running now: no place in line; time left is the run time minus elapsed.
+          const elapsed = Number.isFinite(row.leasedAt) ? Math.max(0, (at - Number(row.leasedAt)) / 1000) : 0;
+          return range(null, Math.max(0, runLow - elapsed), Math.max(30, runHigh - elapsed));
+        }
+        const ahead = snap.waiting.filter((r) => r.id !== row.id && claimOrder(r, row) < 0).length;
+        const position = ahead + 1;
+        // Nothing busy, nothing finished recently and work has waited past a worker's
+        // start-up: the workers look offline, so a time would be a guess.
+        if (snap.busy === 0 && snap.completions === 0 && snap.oldestWaitMs > offlineAfterMs) return range(position, null, null);
+        const low = startup[0] + Math.floor(ahead / workers) * runLow + runLow;
+        const high = startup[1] + (Math.ceil(ahead / workers) + 1) * runHigh + (snap.busy > 0 ? runHigh : 0);
+        return range(position, low, high);
+      } catch (e) {
+        log(`queue estimate failed: ${e instanceof Error ? e.message : String(e)}`);
+        return { ...UNKNOWN };
+      }
+    },
+  };
+}
+
+/** Athlete jobs. Priority-zero backfill belongs to the Spark backfill pool. @param {QueueRow} r */
+function foreground(r) { return Number(r.priority ?? 0) >= 1; }
+
+/** Claimable now: queued, or leased with a lapsed lease. @param {QueueRow} r @param {number} at */
+function eligible(r, at) { return r.state === "queued" || (r.state === "leased" && Number(r.leaseExpiresAt ?? 0) <= at); }
+
+/** The claim order, with id as a stable tie-break. @param {QueueRow} a @param {QueueRow} b */
+export function claimOrder(a, b) {
+  return Number(b.priority ?? 0) - Number(a.priority ?? 0)
+    || String(a.enqueuedAt ?? "").localeCompare(String(b.enqueuedAt ?? ""))
+    || String(a.id).localeCompare(String(b.id));
+}
+
+/** @param {number[]} sorted @param {number} q */
+function quantile(sorted, q) {
+  const i = (sorted.length - 1) * q;
+  const lo = Math.floor(i);
+  return sorted[lo] + (sorted[Math.ceil(i)] - sorted[lo]) * (i - lo);
+}
+
+/** @param {number | null} position @param {number | null} low @param {number | null} high @returns {QueueEstimate} */
+function range(position, low, high) {
+  if (low === null || high === null) return { queuePosition: position, etaSeconds: null, etaSecondsMin: null, etaSecondsMax: null };
+  const min = Math.round(low), max = Math.max(min, Math.round(high));
+  return { queuePosition: position, etaSeconds: Math.round((min + max) / 2), etaSecondsMin: min, etaSecondsMax: max };
+}

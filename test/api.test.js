@@ -18,11 +18,12 @@ import { createLocalCatalogStore } from "../src/local/catalog-store.js";
 import { createLocalQueueStore } from "../src/local/queue-store.js";
 import { createPipeline } from "../src/pipeline/generate.js";
 import { createPermissiveGate } from "../src/pipeline/gate.js";
+import { createQueueEstimator } from "../src/domain/queue-estimate.js";
 
 const RECIPE = { bsgenVersion: "1.5.3", weightsHash: "a".repeat(64), stars: [4], seed: 42 };
 
 /**
- * @param {{claims?: {subject: string, tier: string, verified: boolean} | null, used?: number}} [options]
+ * @param {{claims?: {subject: string, tier: string, verified: boolean} | null, used?: number, estimate?: boolean}} [options]
  */
 async function harness(options = {}) {
   const root = await mkdtemp(join(tmpdir(), "aerobeat-api-"));
@@ -71,10 +72,11 @@ async function harness(options = {}) {
     },
   };
 
+  const queue = createLocalQueueStore({ root: join(root, "queue") });
   const pipeline = createPipeline({
     blobs: createLocalBlobStore({ root: join(root, "blobs") }),
     catalog: createLocalCatalogStore({ root: join(root, "catalog") }),
-    queue: createLocalQueueStore({ root: join(root, "queue") }),
+    queue,
     compute,
     providers: { beatsaver: provider },
     gate: createPermissiveGate(),
@@ -86,9 +88,10 @@ async function harness(options = {}) {
     pipeline,
     resolveIdentity: async () => options.claims ?? null,
     usedToday: async () => options.used ?? 0,
+    ...(options.estimate ? { queueEstimate: createQueueEstimator({ list: () => queue.list(), get: (id) => queue.get(id) }) } : {}),
   });
 
-  return { api, pipeline, runs, root };
+  return { api, pipeline, runs, root, queue };
 }
 
 suite("api: cached reads");
@@ -216,4 +219,40 @@ test("all error responses have code, message and retryable", async () => {
     assert.equal(typeof body.retryable, "boolean");
     assert.ok(res.status >= 400);
   }
+});
+suite("api: queue position and ETA (0h53s)");
+
+test("202 and polls carry queuePosition and an ETA range while queued; done drops them", async () => {
+  const { api, queue } = await harness({ estimate: true });
+  const auth = { authorization: "Bearer t", "content-type": "application/json" };
+  const post = (/** @type {string} */ mapId) => api.handle({ method: "POST", path: "/v1/requests", headers: auth, body: { provider: "beatsaver", mapId, recipe: RECIPE } });
+  const first = await post("aaa1");
+  const second = await post("bbb2");
+  assert.equal(second.status, 202);
+  const body = /** @type {any} */ (second.body);
+  assert.equal(body.queuePosition, 2, "second request waits behind the first");
+  assert.ok(body.etaSecondsMin > 0 && body.etaSecondsMax >= body.etaSecondsMin, "a range is returned");
+  assert.equal(body.etaSeconds, Math.round((body.etaSecondsMin + body.etaSecondsMax) / 2));
+  const joined = /** @type {any} */ ((await post("bbb2")).body);
+  assert.equal(joined.jobId, body.jobId);
+  assert.equal(joined.queuePosition, 2, "joining a queued job reports that job's place");
+  const poll = /** @type {any} */ ((await api.handle({ method: "GET", path: `/v1/requests/${body.jobId}`, headers: auth })).body);
+  assert.equal(poll.state, "queued");
+  assert.equal(poll.queuePosition, 2);
+  // Finish both jobs through the real queue fence (generation is covered elsewhere).
+  for (let i = 0; i < 2; i++) { const c = await queue.claim({ leaseMs: 60_000 }); assert.ok(c); await queue.complete(c.id, /** @type {string} */ (c.leaseId)); }
+  const doneItem = await queue.get(body.jobId);
+  assert.equal(typeof doneItem?.leasedAt, "number", "claim records leasedAt");
+  assert.equal(typeof doneItem?.doneAt, "number", "complete records doneAt");
+  const done = /** @type {any} */ ((await api.handle({ method: "GET", path: `/v1/requests/${body.jobId}`, headers: auth })).body);
+  assert.equal(done.state, "done");
+  for (const k of ["queuePosition", "etaSeconds", "etaSecondsMin", "etaSecondsMax"]) assert.equal(k in done, false, `${k} absent when done`);
+  assert.equal(/** @type {any} */ (first.body).queuePosition, 1);
+});
+
+test("without a configured estimator the response shape is unchanged", async () => {
+  const { api } = await harness();
+  const res = await api.handle({ method: "POST", path: "/v1/requests", headers: { authorization: "Bearer t", "content-type": "application/json" }, body: { provider: "beatsaver", mapId: "ccc3", recipe: RECIPE } });
+  assert.equal(res.status, 202);
+  assert.equal("queuePosition" in /** @type {any} */ (res.body), false);
 });

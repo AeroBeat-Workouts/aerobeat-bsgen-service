@@ -113,6 +113,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       winner.state = "leased";
       winner.leaseId = randomUUID();
       winner.leaseExpiresAt = now + leaseMs;
+      winner.leasedAt = now; // run-time and throughput history for queue estimates
       winner.attempts += 1;
       data[winner.id] = winner;
       await save(data);
@@ -134,6 +135,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       item.state = "done";
       item.leaseId = null;
       item.leaseExpiresAt = 0;
+      item.doneAt = Date.now();
       data[id] = item;
       await save(data);
     },

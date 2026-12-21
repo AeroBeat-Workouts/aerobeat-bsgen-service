@@ -82,6 +82,8 @@
  * @property {string} enqueuedAt         ISO 8601
  * @property {string | null} lastError
  * @property {Record<string, unknown>} [payload]  What the worker needs: recipe, chartKey, purpose.
+ * @property {number} [leasedAt]          Epoch ms of the latest claim (queue estimates).
+ * @property {number} [doneAt]            Epoch ms of completion (queue estimates).
  */
 
 /**
