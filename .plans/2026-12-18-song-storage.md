@@ -1,6 +1,18 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 5:04 PM ET
+## Current checkpoint — December 21, 5:09 PM ET
+
+xyquq.4: Pilot stopped early. Three verified bases (6765, 4af05, 35d03), one failure (3ec67), three interrupted (33941, 23c80, 3921c), 93 untouched. No retries. No variants counted. Cleanup reported to bb75 for release. Confirm release with Spark Center and the serving owner. Four exact queue reads requested, not yet granted. No additional Spark window or Pico writer clearance.
+
+**Diagnosis.** At 5:05:21.715 PM ET worker 3 returned `generation_failed` instead of a verified base. The installed `generate.js` processNext catches both generation and downstream errors. It attempts to store the message as `lastError`, but only returns the code. The pilot wrote STOP and exited 1. The supervisor terminated the three peers with SIGTERM and finished at 5:05:22 PM ET. This explains the interruptions, not the original exception. Neither deadline nor memory triggered. Chart generation, sanity validation and transport errors remain possible. No reliable reproduction or fix yet. Check the failed row's message and three interrupted states before proposing any change. Never replay these keys unchanged.
+
+**Cleanup.** The four process groups exited, GPU compute list was empty and the lock was free. Removed the seven pilot temporary audio directories and four scratch directories, verified absent. Logs and existing ranked and rollback data remain. Disk free 3.0T. Sampled peak unified memory drop 23.30 GiB, recovered to 110.9 GiB available. NVIDIA did not expose separate GPU memory.
+
+**Capacity proposal, not authorization.** One worker completed one in 85.8 seconds (42/hour). Four completed two in 79.3 seconds (91/hour combined). Overall 65/hour. This short failed sample cannot establish sustained speed. First diagnose, then test one controlled window on untouched keys. Stop intake on failure and let valid in-flight work drain within the deadline. Preserve immediate shutdown for resource or safety trips. Recheck sustained rates and clean exit before scaling.
+
+With future clearance, prioritize existing ranked variant sets on dedicated CPU capacity, then feed verified new bases into the same 18-selector publishing path. Partition keyed public jobs by rank across up to three GPUs with separate claims and no overlap. Reconcile changed, held, failed and interrupted rows separately. At 65–91/hour, the remaining 13,753 active-list candidates would take about 151–212 GPU-hours if eligible. At 250–435 sets/hour, up to 21,773 remaining popular sets would take 50–88 CPU-lane hours. Three GPU machines and one CPU machine in parallel imply roughly 51–88 active hours before exceptions and downtime, not a delivery date. Preserve old serving packages until replacements pass. The 149 previously failed and 23 unresolved analysis cases are not normal queued work. Recompute after the next bounded run.
+
+### December 21, 5:04 PM ET
 
 xyquq.4: Spark Center handed off C and bb75 confirmed the replacement 64 GiB GPU claim. The detached supervisor started at 5:02:37 PM ET with one worker and 110.9 GiB available. The first analyzed base (6765) passed catalog readback for five difficulties at 5:04:02 PM ET. Four workers were running by 5:04:03 PM ET. This does not certify any variants or gameplay. Do not relaunch, rescan, enqueue or retry.
 
