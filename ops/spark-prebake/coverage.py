@@ -19,7 +19,37 @@ def key(p):
     return k
 
 
-def populate(db, ledger, popular, playlists, charts, objects, uploads=(), target='1.5.3'):
+def import_spark(db, root, pending):
+    data = root / 'data'
+    if not data.is_dir():
+        raise ValueError('expected Spark receipt root containing data/')
+    for path in data.glob('*/*/1.2.8-*.json'):
+        receipt = json.loads(path.read_text())
+        if receipt['status'] != 'staged':
+            continue
+        r = receipt['record']
+        i = r['mapId']
+        base = pending.get(i)
+        if r['provider'] != 'beatsaver' or not base or base['chartKey'] != r['baseChartKey']:
+            continue
+        mode, lane, knees = key(r['selectedMusicalProfile'])
+        if (path.parent.name != r['basePackageSha256'] or path.parent.parent.name != i or
+                path.name != f'1.2.8-{mode}-{lane}-{knees}.json' or r.get('variantHeuristicVersion') != '1.2.8'):
+            continue
+        db.execute('INSERT INTO spark_stage VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', (
+            i, mode, lane, knees, r['basePackageSha256'], r.get('bsgenVersion'), r['variantHeuristicVersion'],
+            r['chartKey'], r['packageBlobKey'], r['packageSha256'], receipt['host'], receipt['path']))
+    log = root / 'served.jsonl'
+    if log.exists():
+        # The last confirmed pointer wins. Upload retries never change it.
+        with log.open() as stream:
+            for entry in map(json.loads, stream):
+                if entry['status'] == 'serving':
+                    db.execute('INSERT OR REPLACE INTO spark_serving VALUES(?,?,?,?,?,?)', (
+                        entry['chartKey'], entry['mapId'], entry['key'], entry['sha256'], entry['bytes'], entry['at']))
+
+
+def populate(db, ledger, popular, playlists, charts, objects, uploads=(), target='1.5.3', spark_root=None):
     db.executescript(Path(__file__).with_name('coverage.sql').read_text())
     db.execute('INSERT INTO snapshot VALUES(?,?,?)', (ledger['asOf'], ledger['variantHeuristicVersion'], target))
     db.executemany('INSERT INTO selector VALUES(?,?,?)', PROFILES)
@@ -44,6 +74,8 @@ def populate(db, ledger, popular, playlists, charts, objects, uploads=(), target
             missing = set(map(key, base['remaining'])) if 'remaining' in base else set(PROFILES) if base else set()
             db.executemany('INSERT INTO current_selection VALUES(?,?,?,?,NULL)',
                            ((i, *k) for k in PROFILES if k not in missing))
+    if spark_root is not None:
+        import_spark(db, spark_root, pending)
     for u in uploads:
         db.execute('INSERT INTO song VALUES(?,?,?,?,?,?,?,?,?,?,?)', (
             'create:' + u['opaqueId'], 'create', u.get('sourceVersionHash'), 'create', None,
@@ -92,6 +124,8 @@ def main():
     for name in ('inventory', 'playlists', 'charts', 'covers', 'output'):
         parser.add_argument(name, type=Path)
     parser.add_argument('--uploads', type=Path)
+    parser.add_argument('--spark-root', type=Path,
+                        help='offline directory with data/ and optional served.jsonl; use a separate output from the frozen manifest snapshot')
     parser.add_argument('--target-bsgen', default='1.5.3')
     args = parser.parse_args()
     os.umask(0o077)
@@ -105,7 +139,7 @@ def main():
                          (args.inventory / 'backfill-ids.txt').read_text().split(),
                          json.loads(args.playlists.read_text())['playlists'], map(json.loads, stream),
                          covers(args.covers), json.loads(args.uploads.read_text()) if args.uploads else (),
-                         args.target_bsgen)
+                         args.target_bsgen, args.spark_root)
         finally:
             db.close()
         os.replace(path, args.output)

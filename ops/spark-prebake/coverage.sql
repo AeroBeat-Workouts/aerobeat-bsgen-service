@@ -39,6 +39,21 @@ SELECT o.*,CASE WHEN o.base_sha<>s.base_sha THEN 'other base'
  WHEN o.heuristic IS NULL OR o.bsgen IS NULL OR o.base_sha IS NULL OR s.base_sha IS NULL THEN 'unknown'
  ELSE 'matches' END AS comparison
 FROM observed o JOIN song s USING(id) CROSS JOIN snapshot t;
+-- Receipt overlay only: ranked manifests must still see the frozen variants view.
+CREATE TABLE spark_stage(
+  id TEXT, mode TEXT, lane TEXT, knees INTEGER, base_sha TEXT, bsgen TEXT, heuristic TEXT,
+  chart_key TEXT NOT NULL, object_key TEXT NOT NULL, package_sha TEXT NOT NULL, host TEXT, path TEXT,
+  PRIMARY KEY(id,mode,lane,knees,base_sha)
+) WITHOUT ROWID;
+CREATE TABLE spark_serving(
+  chart_key TEXT PRIMARY KEY, id TEXT, object_key TEXT, package_sha TEXT, size_bytes INTEGER, served_at TEXT
+) WITHOUT ROWID;
+CREATE VIEW spark_coverage AS
+SELECT a.*,s.priority,CASE WHEN h.chart_key IS NULL THEN 'staged' ELSE 'hosted' END AS status,
+       h.size_bytes,h.served_at
+FROM spark_stage a JOIN song s USING(id,base_sha,bsgen) CROSS JOIN snapshot t
+LEFT JOIN spark_serving h USING(chart_key,id,object_key,package_sha)
+WHERE s.source='catalog' AND s.analysis='analyzed' AND a.bsgen=t.target_bsgen AND a.heuristic=t.heuristic;
 CREATE TABLE cover_object(id TEXT,source_hash TEXT,pixels INTEGER,object_key TEXT,sha256 TEXT,
  size_bytes INTEGER,created_at TEXT,encoder_version TEXT,PRIMARY KEY(id,source_hash,pixels)) WITHOUT ROWID;
 CREATE VIEW covers AS
