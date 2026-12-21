@@ -14,6 +14,7 @@
 // Status codes come straight from the error taxonomy, so the client has one rule set.
 
 import { ServiceError, toClientError } from "../domain/errors.js";
+import { appearanceUpdate, publicAppearance } from "../domain/profile-appearance.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
 import { normalizeEvent, popularity, forYou, communityTotals, isTestAccount, isSongWorkout, canonicalSongKey } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
@@ -362,7 +363,8 @@ function normalizeMapId(r) {
         if (!me) throw new ServiceError("unauthenticated", "not signed in");
         const roles = me.roles ?? [];
         // devMode: the game shows its dev settings (hidden stats) for admin and dev accounts.
-        const prefs = me.prefs ?? {};
+        const { profileIconId, avatar, ...otherPrefs } = me.prefs ?? {};
+        const prefs = { ...otherPrefs, ...publicAppearance(me) };
         // capture: recording is on for every signed-in athlete unless they opted out (Derrick, 2026-12-01).
         // ageRequired: the game shows the birth month/year step before anything else.
         const social = friends && me.subject !== "admin-token" ? await friends.get(me.subject) : null;
@@ -1027,14 +1029,14 @@ function normalizeMapId(r) {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const b = /** @type {any} */ (request.body) ?? {};
-        const prefs = {};
+        const prefs = appearanceUpdate(b, principal.tier);
         if (typeof b.captureOptOut === "boolean") prefs.captureOptOut = b.captureOptOut;
         if (typeof b.regionOptOut === "boolean") prefs.regionOptOut = b.regionOptOut;
         if (Object.hasOwn(b, "goalDays")) {
           if (!validGoalDays(b.goalDays)) throw new ServiceError("invalid_request", "goalDays must be an integer from 1 to 7");
           prefs.goalDays = b.goalDays;
         }
-        if (Object.keys(prefs).length === 0) throw new ServiceError("invalid_request", "known prefs: captureOptOut, regionOptOut (booleans), goalDays (integer 1–7)");
+        if (Object.keys(prefs).length === 0) throw new ServiceError("invalid_request", "known prefs: captureOptOut, regionOptOut (booleans), goalDays (integer 1–7), profileIconId, avatar");
         await tiers.setPrefs(principal.subject, prefs);
         return { status: 200, body: { prefs } };
       }

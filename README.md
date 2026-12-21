@@ -1,5 +1,13 @@
 # aerobeat-bsgen-service
 
+## Profile appearance
+
+Signed athletes can `PUT /v1/me/prefs` with `profileIconId`, `avatar`, or both. The response contains only submitted settings under `prefs`. Merge them locally. `GET /v1/me` returns saved settings under `prefs`.
+
+Use the exact picker ID, including spaces. The first three icons in each group are free. Unknown IDs or invalid avatars return 400. A locked icon returns 403. Send the complete avatar: `{"style":"A","helmet":true,"shoes":true,"pads":false,"color":"#12ABCF","effect":"none"}`. Style is A or B. Effects are none, dots or wireframe. Omit preview mode.
+
+Global and song Friends rows may include `profileIconId` and `avatar`. Use defaults when absent. A premium icon is hidden when its owner loses access, regardless of the viewer’s tier.
+
 ## Standalone workouts
 
 A single song is a one-song workout. On completion, post both `song_play` and `playlist_play` to `/v1/activity`. Both use `playlist` equal to the stable song key (`beatsaver:63ea` or `upload:upload-<UUID>`), the same unique `completionId` for this run, `context: "workout"`, `completed: true` and `partial: false`. No start event is needed. Reuse that ID on retry, never for another play. Do not use a versioned UI ID or file hash.

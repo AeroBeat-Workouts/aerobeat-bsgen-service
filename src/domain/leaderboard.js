@@ -3,6 +3,7 @@ import { BEATSAVER_MAP_ID, canonicalMapId, isTestAccount } from "./activity.js";
 import { checkHandleName, currentBand } from "./friends.js";
 import { getFriendsModeration } from "./friends-moderation.js";
 import { ServiceError } from "./errors.js";
+import { publicAppearance } from "./profile-appearance.js";
 
 // Uniform selections have one canonical spelling, even when sent once per song.
 function selection(value, allowed, count) {
@@ -15,10 +16,10 @@ function selection(value, allowed, count) {
 const validSong = id => typeof id === "string" && /^[A-Za-z0-9_:-][A-Za-z0-9_.:-]{0,127}$/.test(id);
 const byPoints = (a, b) => b.points - a.points || a.sk.localeCompare(b.sk);
 
-function addRow(rows, handle, { points, achievedAt }) {
+function addRow(rows, handle, { points, achievedAt }, athlete) {
   const previous = rows.at(-1);
   const rank = previous?.points === points ? previous.rank : rows.length + 1;
-  rows.push({ rank, handle, points, ...(achievedAt ? { achievedAt } : {}) });
+  rows.push({ rank, handle, points, ...(achievedAt ? { achievedAt } : {}), ...publicAppearance(athlete) });
 }
 
 export function createLeaderboard({ social, athletes, playlists, uploadAccess, now = Date.now }) {
@@ -48,7 +49,7 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
     if (eligible) {
       try { checkHandleName(profile.handle); } catch { eligible = false; }
     }
-    return { profile, eligible, enabled: eligible && Boolean(profile.globalEpoch) };
+    return { profile, athlete, eligible, enabled: eligible && Boolean(profile.globalEpoch) };
   }
 
   async function globalTop(keys, prefix) {
@@ -56,10 +57,10 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
     const boards = await Promise.all(keys.map(key => social.query(key, prefix)));
     for (const best of boards.flat().sort((a, b) => byPoints(a, b) || (a.achievedAt ?? '').localeCompare(b.achievedAt ?? ''))) {
       if (shown.has(best.athleteId)) continue;
-      const { profile, enabled } = await current(best.athleteId);
+      const { profile, athlete, enabled } = await current(best.athleteId);
       if (!enabled || profile.globalEpoch !== best.epoch) continue;
       shown.add(best.athleteId);
-      addRow(rows, `${profile.handle}#${profile.number}`, best);
+      addRow(rows, `${profile.handle}#${profile.number}`, best, athlete);
       if (rows.length === 10) break;
     }
     return { rows };
@@ -99,13 +100,13 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
       const bests = await Promise.all([viewer, ...edges.map(e => e.sk.slice(7))].map(async owner => {
         const best = await score(owner, 'best');
         if (!best) return null;
-        if (owner === viewer) return { ...best, handle: "You" };
+        if (owner === viewer) return { ...best, handle: "You", athlete: await athletes.get(owner) };
         const p = await activeFriend(owner);
         if (!p?.share?.bests || !p.handle || !p.number || !await social.get(`ath#${owner}`, `friend#${viewer}`) ||
             await social.get(`ath#${owner}`, `block#${viewer}`) || await social.get(`ath#${viewer}`, `block#${owner}`)) return null;
-        return { ...best, handle: `${p.handle}#${p.number}` };
+        return { ...best, handle: `${p.handle}#${p.number}`, athlete: await athletes.get(owner) };
       }));
-      for (const best of bests.filter(Boolean).sort(byPoints)) addRow(rows, best.handle, best);
+      for (const best of bests.filter(Boolean).sort(byPoints)) addRow(rows, best.handle, best, best.athlete);
       return { rows };
     },
 
