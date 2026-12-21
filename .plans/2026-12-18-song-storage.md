@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 3:50 PM ET
+## Current checkpoint — December 21, 4:00 PM ET
+
+Backend3 xyquq.4: ranked batches 1544 and 1624 verified 77 and 80 songs respectively. The three prior validation failures remain held. Across all runs 30,904 distinct uploaded keys match serving receipts on 1,756 songs (10,062,595,983 bytes). Ranked 1,677 complete out of 1,704 attempted, 27 held. Batch 1704 started; check receipts before recovery. The API lead found no request details in the 3:18–3:22 PM ET runtime logs, even for successful guest reads. Signed trace pending.
+
+xyquq.1: Coordinator released one writer below 3.8 GB RSS. Ten scores created, eleven verified across 55 levels; health 5/5 before and after. Cursor 11601, historical total 163,757/189,907. Observe through 4:09 PM ET and report before another writer. Stop at 4 GB RSS, 5 GB anonymous memory, about 2.8 GB heap used or any restart. Scan remains held.
+
+### December 21, 3:50 PM ET
 
 Backend3 aijim: all 80 Daily songs now have analyzed bases and 1,440/1,440 stored selectors verified by hash and five levels. 1,415 use 1.2.8; 56fc and 860 retain 25 older files. For 66e6, 567 and 238a we preserved the previous objects, conditionally updated the three base records and published 54 selectors. Silver Screen and Saturday already had all 144 current files before those repairs. Undefeatable 2c761 also passed 18/18 against version 3e62a0ad, including Mixed and Flow 360 with knees off and on. API and Latest leads own signed request resolution and playback through Results; storage does not prove either.
 
