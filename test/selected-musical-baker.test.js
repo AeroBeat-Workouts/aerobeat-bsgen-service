@@ -30,7 +30,26 @@ async function bundle(bpm = 120, source = {}) {
     audioManifest: { sourceDurationSeconds: 240, edits: { leadSeconds: 0 }, musicalAnalysis: analysis() } };
 }
 
+import { annotateScorePackage } from '../src/pipeline/score-package.js';
+
 suite('normal selected musical baker');
+test('score counts travel outside the authored package for base and selected conversions', async () => {
+  for (const profile of [undefined, selection('90', 'mixed', true), selection('off', 'boxing')]) {
+    const converted = await bundle();
+    await annotateScorePackage(converted, profile);
+    const [entry] = JSON.parse(JSON.stringify(converted)).packages;
+    for (const input of ['xr', 'camera']) {
+      assert.equal(entry.scoreMetadata[input].forward, 1);
+      assert.ok(Number.isInteger(entry.scoreMetadata[input].selected));
+      if (!profile) {
+        assert.equal(entry.scoreMetadata[input].selected, 1);
+        assert.equal(entry.scoreMetadata.boxing[input].forward, 1);
+        assert.ok(Number.isInteger(entry.scoreMetadata.boxing[input].selected));
+      } else assert.equal(entry.scoreMetadata.boxing, undefined);
+    }
+    assert.equal((await validateAuthoredPackage(entry.package)).packageHash, entry.packageHash);
+  }
+});
 test('window preset1.1 invalidates natural final families without changing analyzed raw generator identity', async () => {
   const base = { bsgenVersion: 'fixture', weightsHash: 'a'.repeat(64), stars: [3], musicalAnalysisVersion: '1.0.0' };
   const selected = normalizeRecipe({ ...base, musicalVariants: selection('90', 'flow', true) });

@@ -82,6 +82,44 @@ test("Home lifetime totals use only the athlete's workout songs and distinguish 
   assert.deepEqual(await totals("other"), [null, null]);
 }));
 
+test("Home credits final song scores once and distinguishes outage from zero", async () => boundary(async ({ call, activity }) => {
+  const home = async (token) => {
+    const { level, points } = (await call("GET", token, undefined, "/v1/me?tz=UTC")).body.progress;
+    return [level, points];
+  };
+  assert.deepEqual(await home("free"), [1, 0]);
+  for (const id of ["first", "first", "repeat"]) {
+    const song = complete(id, { kind: "song_play", song: "beatsaver:a", score: { points: 1600000, combo: 17 } });
+    assert.equal((await call("POST", "free", song)).status, 201);
+  }
+  await call("POST", "free", complete("summary", { score: { points: 3200000 } }));
+  assert.deepEqual(await home("free"), [10, 3200000]);
+  assert.deepEqual(await home("paid"), [10, 3200000]);
+  assert.deepEqual(await home("other"), [1, 0]);
+  const before = (await call("GET", "free")).body;
+  assert.ok(before.achievements.find(a => a.id === "level-10").earnedAt);
+  assert.equal(before.achievements.find(a => a.id === "level-25").earnedAt, null);
+  activity.recent = async () => { throw Error("unavailable"); };
+  assert.deepEqual(await home("free"), [null, null]);
+  const degraded = await call("GET", "free");
+  assert.equal(degraded.status, 200);
+  assert.deepEqual(degraded.body, before);
+}));
+
+test("Existing scores earn permanent level badges without granting themes", async () => boundary(async ({ call, activity, root }) => {
+  const at = "2025-01-02T01:02:03.000Z";
+  await activity.add({ athleteId: "a", kind: "song_play", song: "beatsaver:a", id: at + "#old", at, completed: true, score: { points: 110639880 } });
+  const view = (await call("GET", "free")).body;
+  assert.equal(view.completedWorkouts, 0);
+  assert.deepEqual(view.earnedThemeIds, []);
+  assert.deepEqual(view.achievements.slice(4).map(a => [a.requirement.level, a.earnedAt]), [10,25,50,75,100].map(level => [level, at]));
+  assert.ok((await call("GET", "other")).body.achievements.every(a => !a.earnedAt));
+  const fresh = createAchievements({ social: createLocalSocialStore({ root }) });
+  assert.deepEqual((await fresh.view("a", "paid")).achievements.slice(4), view.achievements.slice(4));
+  await fresh.forget("a");
+  assert.ok((await fresh.view("a", "free")).achievements.every(a => !a.earnedAt));
+}));
+
 async function boundary(run) {
   const root = await mkdtemp(join(tmpdir(), "achievement-http-"));
   const social = createLocalSocialStore({ root });
@@ -113,7 +151,7 @@ async function boundary(run) {
       const r = await fetch(origin + path, { method, headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
       return { status: r.status, cache: r.headers.get("cache-control"), body: await r.json() };
     };
-    await run({ call, achievements, social, root, removed });
+    await run({ call, achievements, social, activity, root, removed });
   } finally { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); await rm(root, { recursive: true, force: true }); }
 }
 const complete = (id, extra = {}) => ({ kind: "playlist_play", playlist: "synthetic-local-workout", completed: true, partial: false, completionId: id, context: "workout", ...extra });
@@ -130,7 +168,10 @@ test("Free earns at1/5; retries deduplicate; downgrade retains ownership; accoun
   for (let i = 2; i <= 5; i++) assert.equal((await call("POST", "free", complete(`run-${i}`))).status, 201);
   view = await call("GET", "paid");
   assert.equal(view.cache, "private, no-store"); assert.equal(view.body.completedWorkouts, 5); assert.equal(view.body.canEquipRewards, true);
-  assert.deepEqual(view.body.earnedThemeIds, ["frutiger-aero"]);
+  const day = view.body.achievements[0].earnedAt.slice(5, 10);
+  const seasonal = day >= "12-18" && day < "12-27" ? ["winter-holidays"]
+    : day >= "12-28" || day < "01-03" ? ["new-years"] : [];
+  assert.deepEqual(view.body.earnedThemeIds, ["frutiger-aero", ...seasonal]);
   const downgraded = await call("GET", "free"); assert.equal(downgraded.body.canEquipRewards, false); assert.deepEqual(downgraded.body.earnedThemeIds, view.body.earnedThemeIds);
   assert.equal((await call("GET", "other")).body.completedWorkouts, 0);
   const fresh = createAchievements({ social: createLocalSocialStore({ root }) });

@@ -1,6 +1,6 @@
 import { convertOriginalDifficulty } from './convert.js';
 import { alignMusicalAnalysis } from './musical-analysis.js';
-import { annotateMusicalVariants } from './musical-variants.js';
+import { annotateScorePackage } from './score-package.js';
 
 // Only the request-local archive from this cache lookup is eligible. Never fetch,
 // submit, modify the cached family or reuse its note-bound annotations here.
@@ -26,8 +26,8 @@ export async function originalPackage(cached, meta, difficulty, selection) {
       // onto the original song, then bind this selection to the mapper notes.
       const timing = { ...musicalAnalysis.timing, audioLeadInSeconds: 0 };
       audio.musicalAnalysis = alignMusicalAnalysis({ ...musicalAnalysis, timing }, audio.edits);
-      await annotateMusicalVariants(bundle, selection);
     }
+    await annotateScorePackage(bundle, selection);
     return { ...bundle, chartOrigin: 'beatsaver', chartFallback: false };
   } catch {
     // Unsupported mapper formats or annotations never displace playable charts.

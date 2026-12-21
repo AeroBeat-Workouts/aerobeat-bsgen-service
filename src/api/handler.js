@@ -23,6 +23,7 @@ import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
 import { randomUUID, createHash } from "node:crypto";
 import { normalizeMusicalVariants } from "../domain/musical-variants.js";
 import { normalizeRecipe } from "../domain/identity.js";
+import { lifetimeProgress } from "../domain/levels.js";
 import { normalizeSelectedMusicalProfile } from "../domain/selected-musical-profile.js";
 
 /** @param {number} days */
@@ -343,9 +344,12 @@ function normalizeMapId(r) {
         const tz = request.query?.tz;
         const progress = achievements && me.subject !== "admin-token" && tz
           ? await achievements.progress(me.subject, tz).catch(() => null) : null;
-        const totals = progress && activity?.recent
-          ? await activity.recent(me.subject, "0").then(lifetimeWorkoutTotals).catch(() => lifetimeWorkoutTotals([]))
-          : lifetimeWorkoutTotals([]);
+        const events = progress && activity?.recent ? await activity.recent(me.subject, "0").catch(() => null) : null;
+        const totals = lifetimeWorkoutTotals(events ?? []);
+        if (events) {
+          const { level, points } = lifetimeProgress(events);
+          Object.assign(progress, { level, points });
+        }
         return { status: 200, headers: { "cache-control": "private, no-store" }, body: { ...(progress ? { progress: { ...progress, ...totals, goalDays: validGoalDays(prefs.goalDays) ? prefs.goalDays : null } } : {}), athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
           ...(friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
       }
@@ -684,9 +688,8 @@ function normalizeMapId(r) {
           body: bytes,
           headers: {
             "content-type": "application/json",
-            // Converted Flow/Boxing packages + audio manifest. No song: the client
-            // attaches its own audio and exports AEROPKG1.
-            "x-aerobeat-sha256": manual ? createHash('sha256').update(bytes).digest('hex') : result.record.packageSha256,
+            // Score metadata can change the response without changing stored chart bytes.
+            "x-aerobeat-sha256": createHash('sha256').update(bytes).digest('hex'),
           },
         };
       }
@@ -735,7 +738,9 @@ function normalizeMapId(r) {
       if (request.method === "GET" && parts.join("/") === "v1/me/achievements" && achievements) {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
-        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await achievements.view(principal.subject, principal.tier) };
+        const events = activity?.recent ? await activity.recent(principal.subject, "0").catch(() => []) : [];
+        const { earnedAt } = lifetimeProgress(events);
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await achievements.view(principal.subject, principal.tier, earnedAt) };
       }
 
       // POST /v1/activity  — record what the athlete did (song/playlist play; extensible)
@@ -1059,6 +1064,7 @@ function normalizeMapId(r) {
             return { status: 200, body: await music.acceptRights(a) };
           }
           if (m === "GET" && !parts[2]) return { status: 200, body: await music.view(a, tier, priority) };
+          if (m === "GET" && parts[2] === "public" && !parts[3]) return { status: 200, headers: { "cache-control": "private, no-store" }, body: await music.discover() };
           if (parts[2] === "uploads" && m === "POST" && !parts[3]) return { status: 201, body: await music.startUpload(a, tier, b, dmca) };
           if (parts[2] === "uploads" && m === "POST" && parts[4] === "complete") return { status: 200, body: await music.completeUpload(a, id, priority) };
           if (parts[2] === "youtube" && m === "POST") {
@@ -1069,7 +1075,7 @@ function normalizeMapId(r) {
             if (usage) await usage.charge(a, { cold: 0, youtube: 1 });
             return { status: out.state === "fetching" ? 202 : 201, body: out };
           }
-          if (parts[2] === "shared" && m === "GET" && parts[3] && parts[4]) return { status: 200, body: await music.shared(a, id, decodeURIComponent(parts[4])) };
+          if (parts[2] === "shared" && m === "GET" && parts[3] && parts[4]) return { status: 200, headers: { "cache-control": "private, no-store" }, body: await music.shared(a, id, decodeURIComponent(parts[4])) };
           if (parts[2] === "playlists") {
             if (m === "POST" && !parts[3]) return { status: 201, body: await music.createPlaylist(a, tier, b) };
             if (m === "PUT" && parts[3] && !parts[4]) return { status: 200, body: await music.updatePlaylist(a, tier, id, b) };
@@ -1085,6 +1091,23 @@ function normalizeMapId(r) {
           if (m === "DELETE" && parts[2] && !parts[3]) return { status: 200, body: await music.remove(a, decodeURIComponent(parts[2])) };
         } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
         throw new ServiceError("invalid_request", `no My Music route for ${m} ${request.path}`);
+      }
+
+      if (request.method === "GET" && parts.join("/") === "v1/library/recent") {
+        const principal = principalFromClaims(await checkedIdentity(token));
+        if (!principal?.subject || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        const plays = [];
+        for (const event of await activity.recent(principal.subject, "0")) {
+          if (event.completed !== true || event.partial) continue;
+          const { kind, song, playlist, at } = event;
+          if (kind === "song_play" && typeof song === "string" && /^(beatsaver|upload):[^:\s]+$/.test(song)) {
+            plays.push({ kind, song, at });
+          } else if (kind === "playlist_play" && typeof playlist === "string" && playlist.trim()) {
+            plays.push({ kind, playlist, at });
+          }
+        }
+        plays.sort((a, b) => b.at.localeCompare(a.at));
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { plays } };
       }
 
       // Signed-in history stays private; guests see only eligible public catalog songs.

@@ -1,5 +1,21 @@
 # aerobeat-bsgen-service
 
+## Home progress and achievement badges (integration branch)
+
+Signed `GET /v1/me?tz=America%2FNew_York` returns lifetime `progress.points` and `progress.level`. Each completed, nonpartial song contributes its final score once. A repeat counts; a retry with the same completion ID does not. Playlist summaries add nothing. An empty history starts at Level 1 with 0 Points. If history cannot be read, both fields are null. Points continue after Level 100.
+
+Signed `GET /v1/me/achievements` includes free badges for levels 10, 25, 50, 75 and 100. The first view after crossing a milestone records the original crossing time from song history. These badges persist across membership changes and do not grant themes.
+
+## Library Recent (integration branch)
+
+Signed `GET /v1/library/recent` returns `{plays}` for the current athlete only. Completed, nonpartial plays appear newest first, including repeats. Each entry contains only `kind`, an ISO timestamp `at`, and either `song` (`beatsaver:…` or `upload:…` for `song_play`) or `playlist` (the ID for `playlist_play`). The response is private and not cached. Guests and the admin token receive 401. `GET /v1/library` still returns picks for signed-in athletes.
+
+## Create playlist visibility (local candidate)
+
+Signed `POST /v1/music/playlists` defaults to `visibility: "private"`. `PUT /v1/music/playlists/:id` preserves omitted visibility. Premium owners can use `unlisted` for link access or `public` for signed discovery. Private playlists retain explicit friend shares. `GET /v1/music/public` returns `{playlists}` without the friend lists. Discovery alone does not authorize playback.
+
+Open `GET /v1/music/shared/:owner/:id` with the listening athlete’s credentials before playing a linked playlist. Reopen after edits or an hour. New audio and chart requests check current membership and visibility. Already issued audio URLs remain valid until expiry unless the object is removed.
+
 ## Playlist Personal (integration branch)
 
 `GET /v1/leaderboards/playlists/{id}?audience=personal` returns only the signed-in athlete’s best (`mine`) and most recent (`last`) completed, nonpartial playlist scores. Each is `{points, achievedAt}` or `null`. Friends and public sharing can both be off. This endpoint rejects other audiences and does not return playlist content.
@@ -196,7 +212,7 @@ Signed-in `PUT /v1/me/prefs {"goalDays":5}` saves a weekly goal and returns
 `200 {"prefs":{"goalDays":5}}` (only the updated fields). Other preferences stay
 unchanged. A goal must be an integer from 1 through 7 or the whole update fails
 with 400. `GET /v1/me` returns the saved `prefs.goalDays` even without a time zone.
-`progress.goalDays` is the same goal or null if unset. `level` and `points` remain null.
+`progress.goalDays` is the same goal or null if unset. `level` and `points` are null only if the activity read fails.
 Missing or invalid zones and failed achievement reads omit progress, not identity.
 
 `progress.lifetimeWorkoutMinutes` sums reported song seconds and divides by 60.

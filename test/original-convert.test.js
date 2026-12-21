@@ -104,7 +104,7 @@ test('missing exact level labels cached family; omission stays byte-identical; i
   const { read, cached, calls } = fixture(['Normal', 'Expert']);
   const ordinary = await read({});
   assert.deepEqual(ordinary.body, Buffer.from(JSON.stringify(cached)));
-  assert.equal(ordinary.headers['x-aerobeat-sha256'], 'generated-sha');
+  assert.equal(ordinary.headers['x-aerobeat-sha256'], digest(ordinary.body));
   for (const query of [{}, { musicalVariants: selected }]) {
     const response = await read({ ...query, originalDifficulty: 'Hard' }, true);
     assert.deepEqual(JSON.parse(response.body), { ...cached, chartOrigin: 'aerobeat', chartFallback: true });
