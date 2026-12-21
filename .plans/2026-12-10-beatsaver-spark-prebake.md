@@ -2,6 +2,14 @@
 
 **Date:** 2026-12-10
 
+## December 21 — 42 more missing maps; variant backlog unchanged (4a82, qoawv #1530)
+
+Pico’s scheduled transfer to Spark B finished successfully at 4:37:56 AM ET. After one takedown, 146,042 eligible maps = 9,726 ready + 136,164 remaining (121,061 missing and 15,103 queued or leased) + 152 failed.
+
+All ready bases still need variant work under 1.2.8. The 9,664 analyzed bases need 173,237 selections (9,599 × 18 plus 65 × 7). Another 62 bases remain unresolved.
+
+Sent the daily totals once at 7:30 AM ET. Continue scheduled monitoring and history QA only. The 12 scheduled playlists do not establish publication. No new playback or worker runs.
+
 ## December 20 — Scheduled transfer recovered (4a82, qoawv #1530)
 
 Pico’s scheduled service exited 0 at 4:37:26 AM ET after copying and renaming the ledger on Spark B. The Coordinator received the release result for the file-only claim. The December 19 failure fell within Pico’s reported Wi-Fi outage. No manual retry or worker launch.
