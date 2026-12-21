@@ -1,6 +1,24 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 5:30 PM ET
+## Current checkpoint — December 21, 6:04 PM ET
+
+Backend3 xyquq.4 #2063 and xyquq.5 #2141. Derrick wants all four Sparks together until popular songs and variants are ready. Hold individual failed keys and continue; fix offline. No launch until outage approval, Center unload and claims, candidate verification and Coordinator clearance. B yields to Apex (precheck hold, 20 GiB reserve); preserve C Blender and locks, A firewall unchanged. Use detached renewable supervision. Report hourly. Drain all before returning to serving.
+
+Next: verify 19 outputs and error handling on D CPU only, align endings with n60jx and assembly 6073b085, then split keys. Child roles verified running then finished: ab8394bc-a9fe-4ad4-b867-eefc55522e47 same-job fixture, 03fb73eb-d628-4aad-9b65-f4dae2a4a92a generation research, c47bebdd-e405-4535-91d1-9694dfdd1b0b mirror history (Cookie originals, no confirmed move), c29c254c-90cb-447f-b542-173a7f0f60c8 per-key worker tests and recovery. No child deployment.
+
+Diagnostic: D stock authoring lacks the planner export. Isolated 23ec274 plus contracts and canonical ignored bsgen ZIP get past module and fixture failures. Worker bin PATH restores ffprobe and duration. Now the real lane rulebook fails with candidates=0 accepted=0 because the fixture supplies zero sections and drops. Two intentional failure cases pass. Use the existing selected-baker analysis fixture and repeat without changing validation. This is not yet proof of an installed worker. Pilot generation matches 48e468e, not D stock or the paired tip. Preserve deployed base identity and 1.2.3 selection keys.
+
+6:05 PM ET: D isolated paired candidate with real section/drop-shaped synthetic fixture passed 15/15, zero skips, including exact lease failure handling, 19 lookup outputs and two levels. Not deployed namespace or end-rule proof. Verified Cookie internal aerobeat-mirror/maps via read-only directory stats: 9,725 maps with nonempty ZIP, 9,729 ZIPs, 67,645,859,383 bytes. No digest or current-version inference. Children confirmed running: 5e8a7588-c230-4859-9c4a-27b782acf852 ending guard alignment (4 s and last played target; strict 10 s Mixed) and 69e9a493-9ca8-4167-8a7a-fdbc1601c424 one ZIP per job, mirror first. Linked d9kbq, n60jx, e81fe and mhs5i to xyquq.5 in Dolt.
+
+### December 21, 5:33 PM ET
+
+xyquq.5 — Backend3, approved offline only. Derrick at 5:31 PM ET: “For the song variants, when we request a conversion, we should be requesting the variants as well, no reason to partially convert when its quick to batch them all together so any game mode and modifier work.”
+
+Next check: one analyzed conversion on demand or in backfill produces the base and all 18 selected packages before job completion, without a follow-up poll. Reuse existing selection and validation logic. Preserve cached reads, lease fencing and failure visibility. Check worker and API integration, document the contract, estimate CPU/storage impact and send deployment needs to the Coordinator. No live deployment or production writes.
+
+xyquq.4: C CPU claim released. Fresh reviewer 96ff3f4d-793d-4db5-9783-c4adea580e0c verified running then finished: d168fca offline scope GO. Existing nested failure handlers can send a second stale failure write after a downstream error. Not a job retry. Check this when integrating generation changes.
+
+### December 21, 5:30 PM ET
 
 xyquq.4 (#2063), Backend3: CPU follow-up complete on Spark C (4 GiB assignment 42936ce4). Next: Coordinator and Spark Center decide whether to schedule a new window. No live launcher changed on C. No recovery, retry or new conversion authorized.
 

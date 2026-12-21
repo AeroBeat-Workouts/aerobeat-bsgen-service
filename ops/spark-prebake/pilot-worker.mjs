@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import {keyedClaim} from './keyed-claim.mjs';
 
+// Only known per-key outcomes can advance after a fenced failure. In particular,
+// input_stale, audio_mismatch and internal errors need reconciliation.
+const holdable = new Set(['generation_failed', 'provider_payload', 'provider_not_found',
+  'provider_unavailable', 'archive_invalid', 'unsupported_format', 'audio_unavailable',
+  'compute_unavailable', 'rate_limited', 'taken_down', 'version_unavailable']);
+
 // Record the service and operation, never request arguments, URLs or signed keys.
 function observed(target, service, report) {
   return new Proxy(target, {
@@ -11,7 +17,9 @@ function observed(target, service, report) {
         try { return await fn.apply(object, args); }
         catch (error) {
           const reset = error?.code === 'ECONNRESET' || error?.cause?.code === 'ECONNRESET' || error?.message === 'read ECONNRESET';
-          report({endpoint: `${service}.${String(key)}`, error: reset ? 'ECONNRESET' : 'operation_failed'});
+          const unsafe = service === 'dynamodb.queue' || /^(put|delete|update)/.test(String(key)) ||
+            error?.code === 'ERR_ASSERTION';
+          report({endpoint: `${service}.${String(key)}`, error: reset ? 'ECONNRESET' : 'operation_failed'}, unsafe);
           throw error;
         }
       };
@@ -19,24 +27,37 @@ function observed(target, service, report) {
   });
 }
 
-// One static partition. A reset is not a retry or permission to reclaim a lease.
+// One static partition. Never retry a held key or reclaim a lease.
 export async function runPartition({rows, index, recipe, update, start, cutoff, options,
   stores, provider, createPipeline, deps, stopped, stop, ready, log}) {
   assert([0, 1, 2, 3].includes(index));
   for (let i = index; i < rows.length; i += 4) {
     if (Date.now() >= cutoff || stopped()) break;
     const row = rows[i];
-    const report = failure => log({i, status: 'endpoint-error', ...failure});
-    let recordedReset = false;
+    let unsafe = false, recorded = false, failureWrite, leaseId, endpoint;
+    const report = (failure, fatal) => {
+      unsafe ||= fatal;
+      endpoint = failure.endpoint;
+      log({i, status: 'endpoint-error', ...failure});
+    };
+    const claim = keyedClaim({row, recipe, start, cutoff, update});
     const queue = observed({
-      claim: keyedClaim({row, recipe, start, cutoff, update}),
+      async claim(filters) {
+        const job = await claim(filters);
+        leaseId = job?.leaseId;
+        return job;
+      },
       complete: stores.queue.complete,
       heartbeat: stores.queue.heartbeat,
       async fail(id, lease, message) {
-        await stores.queue.fail(id, lease, message);
-        // processNext returns a generic code and can swallow a failed queue write.
-        // Continue only after a successful fenced failure for this exact job.
-        if (id === row.id && message === 'read ECONNRESET') recordedReset = true;
+        assert(id === row.id && leaseId && lease === leaseId);
+        // The pipeline's inner and outer catches can both fail the same lease.
+        // Share the first outcome, including rejection; never retry an ambiguous write.
+        failureWrite ??= Promise.resolve().then(() => stores.queue.fail(id, lease, message));
+        await failureWrite;
+        recorded = true;
+        // This integrity check is flattened to generation_failed by the pipeline.
+        if (message === 'BeatSaver archive changed before cover conversion') unsafe = true;
       },
     }, 'dynamodb.queue', report);
     const catalog = observed(stores.catalog, 'dynamodb.catalog', report);
@@ -47,15 +68,22 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
     });
     log({i, status: 'attempt'});
     const out = await pipeline.processNext(options);
-    if (!out) { log({i, status: 'skipped'}); continue; }
+    if (!out) {
+      assert(!leaseId && !unsafe);
+      log({i, status: 'skipped'});
+      continue;
+    }
     assert.equal(out.jobId, row.id);
     if (!out.ok) {
-      log({i, status: 'failed', code: out.code});
-      if (recordedReset && out.code === 'generation_failed') continue;
+      const held = recorded && !unsafe && holdable.has(out.code);
+      log({i, status: 'failed', code: out.code, held, endpoint: endpoint ?? 'pipeline.processNext'});
+      if (held) continue;
       stop();
       return;
     }
+    assert(leaseId && !unsafe && !failureWrite);
     const record = await catalog.getChart(out.record.chartKey);
+    assert(record?.chartKey && record.chartKey === out.record.chartKey);
     assert(record.mapId === row.mapId && record.provider === 'beatsaver' && record.inputDigest === row.inputDigest);
     assert(record.intermediateKey === row.intermediateKey && record.recipe.musicalAnalysisVersion === '1.0.0');
     assert(record.packageSha256 && record.packageSha256 === out.record.packageSha256 && record.difficulties.length === 5);

@@ -6,7 +6,7 @@ import {runPartition} from './pilot-worker.mjs';
 const sparkTest = process.env.PILOT_PIPELINE ? test : test.skip;
 const {createPipeline} = process.env.PILOT_PIPELINE ? await import(process.env.PILOT_PIPELINE) : {};
 
-async function inject(message, failWrite = false) {
+async function inject(message, {failWrite = false, pipeline = createPipeline, centerStop = false} = {}) {
   const recipe = {musicalAnalysisVersion: '1.0.0'};
   const rows = Array.from({length: 5}, (_, i) => ({id: `job${i}`, status: 'eligible',
     mapId: `${i}`, inputDigest: 'digest', intermediateKey: `key${i}`}));
@@ -23,9 +23,10 @@ async function inject(message, failWrite = false) {
     stores: {queue: {async fail(id, lease, error) {
       assert(lease); failures.push([id, error]);
       if (failWrite) throw new Error('write failed');
-    }}, blobs: {}, catalog: {}, takedowns: {}},
+    }}, blobs: {}, catalog: {async putChart() { throw new Error('write uncertain'); }}, takedowns: {}},
     provider: {async resolve() { throw new Error(message); }},
-    deps: {}, createPipeline, stopped: () => stopped, stop: () => { stopped = true; },
+    deps: {}, createPipeline: pipeline, stopped: () => stopped || (centerStop && claims.length > 0),
+    stop: () => { stopped = true; },
     ready: () => assert.fail('unverified result'), log: event => events.push(event),
   });
   return {events, claims, failures, stopped};
@@ -41,15 +42,56 @@ sparkTest('recorded read reset fails one job and continues to next key exactly o
 });
 
 sparkTest('unconfirmed failure write still stops intake', async () => {
-  const {events, claims, stopped} = await inject('read ECONNRESET', true);
+  const {events, claims, stopped} = await inject('read ECONNRESET', {failWrite: true});
   assert(stopped);
   assert.deepEqual(claims, ['job0']);
   assert(events.some(e => e.endpoint === 'dynamodb.queue.fail'));
 });
 
-sparkTest('other errors remain fatal and private details are not logged', async () => {
+sparkTest('confirmed non-reset provider failure holds one key and logs only its endpoint', async () => {
   const {events, claims, stopped} = await inject('unexpected sensitive text');
-  assert(stopped);
-  assert.deepEqual(claims, ['job0']);
+  assert.equal(stopped, false);
+  assert.deepEqual(claims, ['job0', 'job4']);
+  assert.equal(events.find(e => e.held)?.endpoint, 'beatsaver.resolve');
   assert(!JSON.stringify(events).includes('sensitive'));
+});
+
+// Exercise the worker boundary even without the installed Spark module. Reproduce
+// the two nested catches in runClaimed/processNext, including swallowed rejections.
+function nestedFailure({code = 'generation_failed', write = false, wrongLease = false} = {}) {
+  return ({queue, catalog}) => ({async processNext(options) {
+    const job = await queue.claim(options);
+    if (!job) return null;
+    if (write) await catalog.putChart({}).catch(() => {});
+    const fail = () => queue.fail(job.id, wrongLease ? 'other' : job.leaseId, 'failed').catch(() => {});
+    await fail();
+    await fail();
+    return {jobId: job.id, ok: false, code};
+  }});
+}
+
+test('nested failure writes once, advances past a held job and skips claim conflict', async () => {
+  const result = await inject('', {pipeline: nestedFailure({code: 'provider_unavailable'})});
+  assert.equal(result.stopped, false);
+  assert.deepEqual(result.claims, ['job0', 'job4']);
+  assert.deepEqual(result.failures, [['job0', 'failed']]);
+  assert.equal(result.events.at(-1).status, 'skipped');
+});
+
+for (const [name, opts] of Object.entries({
+  'ambiguous catalog write': {write: true}, 'unconfirmed failure': {failWrite: true},
+  'wrong lease': {wrongLease: true}, 'input integrity': {code: 'input_stale'},
+})) {
+  test(`${name} stops intake without retry`, async () => {
+    const result = await inject('', {pipeline: nestedFailure(opts), failWrite: opts.failWrite});
+    assert(result.stopped);
+    assert.deepEqual(result.claims, ['job0']);
+    assert.equal(result.failures.length, opts.wrongLease ? 0 : 1);
+  });
+}
+
+test('Center stop prevents the next claim after a confirmed failure', async () => {
+  const result = await inject('', {pipeline: nestedFailure(), centerStop: true});
+  assert.equal(result.stopped, false);
+  assert.deepEqual(result.claims, ['job0']);
 });
