@@ -31,6 +31,7 @@
 /**
  * Canonical athlete records.
  * @typedef {object} AthleteStore
+ * @property {(identity: string) => Promise<Athlete | null>} findByIdentity
  * @property {(identity: string, email?: string) => Promise<Athlete>} findOrCreateByIdentity  New athletes start free.
  * @property {(athleteId: string) => Promise<Athlete | null>} get
  * @property {(athleteId: string, tier: AthleteTier) => Promise<void>} setTier

@@ -111,7 +111,7 @@ function selectedResult(record) {
 /**
  * @param {object} deps
  * @param {ReturnType<typeof import("../pipeline/generate.js").createPipeline>} deps.pipeline
- * @param {(token: string | undefined) => Promise<{subject: string, tier: string, verified: boolean} | null>} deps.resolveIdentity
+ * @param {(token: string | undefined, options?: {readOnly?: boolean}) => Promise<{subject: string, tier: string, verified: boolean} | null>} deps.resolveIdentity
  * @param {{read: (subject: string) => Promise<{coldToday: number, youtubeThisHour: number}>, charge: (subject: string, cost: {cold: number, youtube: number}) => Promise<void>}} [deps.usage]
  * @param {(subject: string) => Promise<number>} [deps.usedToday]  Deprecated: read-only stand-in for usage.
  * @param {{stage: (bytes: Uint8Array, meta?: {title?: string, artist?: string}) => Promise<{mapId: string, bytes: number, format: string}>}} [deps.uploads]
@@ -180,7 +180,14 @@ function normalizeMapId(r) {
     const stem = `${mapId}-${sourceVersionHash}`;
     if ((!chart.ready && !chart.beatsaverDifficulties.length) || !await pipeline.hasSongCovers(stem).catch(() => false)) return chart;
     const base = `https://api.aerobeat-workouts.com/v1/song-covers/beatsaver/${stem}`;
-    return { ...chart, coverVariants: { png: `${base}.256.png`, ktx256: `${base}.256.ktx2`, ktx512: `${base}.512.ktx2` } };
+    const small = await pipeline.hasSongCover128?.(stem).catch(() => false);
+    return { ...chart, coverVariants: { png: `${base}.256.png`, ...(small ? { ktx128: `${base}.128.ktx2` } : {}), ktx256: `${base}.256.ktx2`, ktx512: `${base}.512.ktx2` } };
+  }
+  async function verifiedCoverMetadata(record) {
+    const hash = record.sourceVersionHash?.toLowerCase();
+    if (!/^[a-f0-9]{40}$/.test(hash ?? '')) return {};
+    const { coverVariants } = await chartReadiness(record.mapId.toLowerCase(), hash);
+    return coverVariants ? { coverVariants } : {};
   }
   const forYouWorkouts = catalogMaps && activity && fetchSongInfo
     ? createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular: popularRows, chartReadiness }) : null;
@@ -221,9 +228,11 @@ function normalizeMapId(r) {
       const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
       // Consult current stored standing on every authenticated service path, including
       // stale bearer claims. Billing access remains available to manage/cancel payment.
+      const readOnly = request.method === 'GET' && parts[1] === 'maps' && parts[2] === 'beatsaver' &&
+        (parts.length === 4 || (parts.length === 5 && parts[4] === 'package')) && request.query?.readOnly === '1';
       let identityRead;
       const checkedIdentity = async (/** @type {string | undefined} */ t) => {
-        identityRead ??= resolveIdentity(t);
+        identityRead ??= resolveIdentity(t, { readOnly });
         const identity = await identityRead;
         if (identity && parts[1] !== "billing" && dmca?.accountStatus && (await dmca.accountStatus(identity.subject)).terminated) throw new ServiceError("forbidden_tier", "This AeroBeat account and service access were terminated after human copyright review. Contact copyright support to dispute the decision.");
         return identity;
@@ -598,7 +607,7 @@ function normalizeMapId(r) {
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
 
         const recipe = recipeFromQuery(request.query ?? {});
-        const result = await pipeline.lookup(ref, recipe);
+        const result = await pipeline.lookup(ref, recipe, readOnly ? { readOnly } : undefined);
         if (!result.hit) {
           // A cache miss is not an error for a reader; the caller may then POST a
           // generation request. 404 with a cache indicator keeps that clear.
@@ -616,6 +625,7 @@ function normalizeMapId(r) {
             bsgenVersion: result.record.bsgenVersion,
             packageSha256: result.record.packageSha256,
             createdAt: result.record.createdAt,
+            ...(readOnly && !recipe.musicalVariants ? await verifiedCoverMetadata(result.record) : {}),
             ...selectedResult(result.record),
           },
         };
@@ -688,7 +698,8 @@ function normalizeMapId(r) {
             (recipe.musicalVariants && !selectedProfile(recipe)))) {
           throw new ServiceError('invalid_request', 'originalDifficulty requires BeatSaver Normal, Hard, Expert or ExpertPlus and baseline or selected-v1');
         }
-        const result = await pipeline.lookup(ref, recipe, { includeArchive: manual });
+        if (readOnly && manual) throw new ServiceError('invalid_request', 'readOnly requires a stored package');
+        const result = await pipeline.lookup(ref, recipe, readOnly ? { readOnly } : { includeArchive: manual });
         if (!result.hit) {
           throw new ServiceError("provider_not_found", "no package is cached for this map");
         }
@@ -703,7 +714,7 @@ function normalizeMapId(r) {
           if (!ok) throw new ServiceError("forbidden_tier", "Pick this song first (POST /v1/picks), or play it from a playlist.");
         }
         await checkPublicEligibility(ref, result.record);
-        let bytes = await pipeline.fetchPackage(result.record);
+        let bytes = await pipeline.fetchPackage(result.record, readOnly ? { readOnly } : undefined);
         if (!bytes) throw new ServiceError("internal", "artifact record exists but its package is missing");
         if (manual) {
           const { originalPackage } = await import('../pipeline/original-package.js');
@@ -1176,7 +1187,7 @@ function normalizeMapId(r) {
       // Playlist artwork is pinned to a released song. Search uses its own exact chart version.
       if (request.method === 'GET' && parts[0] === 'v1' && parts[1] === 'song-covers') {
         const file = parts[3];
-        const match = parts.length === 4 && /^([a-f0-9]{1,16})-([a-f0-9]{40})\.(256\.png|256\.ktx2|512\.ktx2)$/.exec(file);
+        const match = parts.length === 4 && /^([a-f0-9]{1,16})-([a-f0-9]{40})\.(256\.png|128\.ktx2|256\.ktx2|512\.ktx2)$/.exec(file);
         const missing = () => new ServiceError('provider_not_found', 'no such song cover');
         if (!match) throw missing();
         const [, mapId, hash, suffix] = match;
@@ -1185,7 +1196,7 @@ function normalizeMapId(r) {
           if (!chart.ready && !chart.beatsaverDifficulties.length) throw missing();
         } else {
           const p = (await playlists?.archive())?.find(row => row.id === parts[2] && row.status === 'scheduled');
-          const field = suffix === '256.png' ? 'png' : suffix === '256.ktx2' ? 'ktx256' : 'ktx512';
+          const field = suffix === '256.png' ? 'png' : `ktx${suffix.split('.')[0]}`;
           const song = p?.songs.find(s => s.provider === 'beatsaver' && s.mapId === mapId &&
             s.coverVariants?.[field] === `https://api.aerobeat-workouts.com/v1/song-covers/${p.id}/${file}`);
           if (!song || await pipeline.isTakenDown(song)) throw missing();

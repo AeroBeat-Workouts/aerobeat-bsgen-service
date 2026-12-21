@@ -19,6 +19,9 @@ export function createLocalAthleteStore({ root, now = Date.now }) {
     fn(d[id]); d[id].updatedAt = iso(); await save(d);
   }
   return {
+    async findByIdentity(identity) {
+      return Object.values(await load()).find(a => a.identities.includes(identity)) ?? null;
+    },
     async findOrCreateByIdentity(identity, email) {
       const d = await load();
       const hit = Object.values(d).find((a) => a.identities.includes(identity));

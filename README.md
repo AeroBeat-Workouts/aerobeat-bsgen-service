@@ -1,5 +1,11 @@
 # aerobeat-bsgen-service
 
+## Verify cached BeatSaver charts
+
+Add `readOnly=1` to both `GET /v1/maps/beatsaver/<id>` and its `/package` route. Use the same `musicalVariants` query on both requests, or omit it for the base chart. This checks existing charts without creating an athlete, associating a source version, repairing audio or generating a missing package. Source freshness checks can still contact BeatSaver. Normal access, premium and takedown rules apply.
+
+On a base hit, `coverVariants` lists available artwork for the stored BeatSaver version. Expect `png`, `ktx256` and `ktx512` for complete older sets. Use `ktx128` only when advertised. No artwork is advertised for an unverified version.
+
 ## Profile appearance
 
 Signed athletes can `PUT /v1/me/prefs` with `profileIconId`, `avatar`, or both. The response contains only submitted settings under `prefs`. Merge them locally. `GET /v1/me` returns saved settings under `prefs`.

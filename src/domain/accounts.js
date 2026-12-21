@@ -17,7 +17,7 @@ export function createAccounts({ identity, athletes, billing, adminToken, sessio
   const admin = adminToken ? Buffer.from(adminToken) : null;
 
   /** @param {string | undefined} token */
-  async function resolveIdentity(token) {
+  async function resolveIdentity(token, { readOnly = false } = {}) {
     if (!token) return null;
     if (admin) {
       const t = Buffer.from(token);
@@ -33,7 +33,8 @@ export function createAccounts({ identity, athletes, billing, adminToken, sessio
     }
     const who = await identity(token);
     if (!who) return null;
-    const a = await athletes.findOrCreateByIdentity(who.identity, who.email);
+    const a = readOnly ? await athletes.findByIdentity(who.identity) : await athletes.findOrCreateByIdentity(who.identity, who.email);
+    if (!a) return null;
     // Roles are capability flags; the admin tier implies the admin role (existing admins).
     const roles = [...new Set([...(a.roles ?? []), ...(a.tier === "admin" ? ["admin"] : [])])];
     return { subject: a.athleteId, tier: a.tier, ...(a.testAccount === true ? { testAccount: true } : {}), roles, prefs: a.prefs ?? {}, verified: who.emailVerified, ...(a.email ? { email: a.email } : {}) };

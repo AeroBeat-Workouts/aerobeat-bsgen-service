@@ -44,7 +44,7 @@
 
 /**
  * @typedef {object} Provider
- * @property {(ref: SongRef, options?: {includeArchive?:boolean}) => Promise<SongMetadata>} resolve
+ * @property {(ref: SongRef, options?: {includeArchive?:boolean, readOnly?:boolean}) => Promise<SongMetadata>} resolve
  * @property {(ref: SongRef) => Promise<AudioHandle>} audio
  */
 

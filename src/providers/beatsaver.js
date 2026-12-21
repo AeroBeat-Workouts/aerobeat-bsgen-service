@@ -74,7 +74,7 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
   }
 
   return {
-    /** @param {SongRef} ref @param {{includeArchive?:boolean}} [options] @returns {Promise<SongMetadata>} */
+    /** @param {SongRef} ref @param {{includeArchive?:boolean, readOnly?:boolean}} [options] No source associations are persisted here. @returns {Promise<SongMetadata>} */
     async resolve(ref, { includeArchive = false } = {}) {
       if (ref.provider !== "beatsaver") {
         throw Object.assign(new Error(`not a BeatSaver ref: ${ref.provider}`), { code: "invalid_request" });

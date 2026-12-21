@@ -393,6 +393,10 @@ export function createPipeline(deps) {
     /** @param {string} file */
     playlistCover: file => blobs.get(`playlist-covers/${file}`),
     /** @param {string} stem */
+    async hasSongCover128(stem) {
+      return blobs.has(`playlist-covers/${stem}.128.ktx2`);
+    },
+    /** @param {string} stem */
     async hasSongCovers(stem) {
       const present = await Promise.all(['256.png', '256.ktx2', '512.ktx2'].map(suffix =>
         blobs.has(`playlist-covers/${stem}.${suffix}`)));
@@ -421,14 +425,14 @@ export function createPipeline(deps) {
      * Cheap cache lookup. Returns the artifact if a valid one exists.
      * @param {{provider: string, mapId: string}} rawRef
      * @param {Partial<import("../domain/identity.js").Recipe>} recipeInput
-     * @param {{includeArchive?:boolean}} [options]
+     * @param {{includeArchive?:boolean, readOnly?:boolean}} [options]
      */
-    async lookup(rawRef, recipeInput, { includeArchive = false } = {}) {
+    async lookup(rawRef, recipeInput, { includeArchive = false, readOnly = false } = {}) {
       const recipe = safeRecipe(applyVersion(recipeInput, "lookup"));
       // A tombstone answers 410 before any provider call (the provider may not even exist here).
       await assertNotTakenDown(earlyRef(rawRef));
       const provider = providerFor(rawRef.provider);
-      const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId }, { includeArchive });
+      const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId }, { includeArchive, readOnly });
       // The provider's normalized ref is the identity: a URL and a bare id for the
       // same video must be one cache entry, and takedowns must match either form.
       const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
@@ -638,9 +642,11 @@ export function createPipeline(deps) {
     /**
      * The converted bundle (JSON): Flow/Boxing packages per difficulty plus the audio
      * manifest. Stored gzipped; returned as plain JSON bytes.
+     * @param {any} record
+     * @param {{readOnly?:boolean}} [_options] This adapter never repairs stored packages.
      * @returns {Promise<Uint8Array | null>}
      */
-    async fetchPackage(record) {
+    async fetchPackage(record, _options = {}) {
       await assertNotTakenDown(record);
       const bytes = await blobs.get(record.packageBlobKey);
       if (!bytes) return null;
