@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 2:01 PM ET
+## Current checkpoint — December 21, 2:23 PM ET
+
+Backend3, xyquq.4. Batch 1464 served 78/80. Verified 27,934 matching keys across 1,591 songs (9,090,313,973 compressed bytes). Ranked: 1,520 complete and 24 held. Held 4f43 for a Flow hash mismatch (cc8hv) and 2ea5 for a missing return route (0hsvs, one staged, none served). After a reset at index 18 with five uploads and no switches, serial recovery covered 18–49 and 51–79. Next fresh offset 1544. Pico writes and scan remain held; RSS 3.571 GB exceeds start threshold. The scan guard still pins the previous process.
+
+### December 21, 2:01 PM ET
 
 Backend3, xyquq.4. Batch 1384 served 79/80. Verified 26,530 matching keys across 1,513 songs (8,640,687,143 compressed bytes). Ranked: 1,442 complete and 22 held. Map acea failed package 0 validation (cc8hv). Recovered only indices 71–79 after five uploads and no switches in the interrupted group. Next fresh offset 1464. Pico writes and scan await explicit clearance.
 
