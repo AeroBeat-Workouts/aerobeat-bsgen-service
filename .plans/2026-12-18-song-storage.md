@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current decision — December 20, 11:09 PM ET
+## Current checkpoint — December 20, 11:19 PM ET
+
+Independent reviewer `ab6b8c1c-375f-4b07-94d2-33d3f88d579c` found no actionable defect in the actual local database built from `94bddd7`. All 146,000 states, ranks and selector complements matched. The 18 profiles reconcile to 715 recorded, 173,237 pending and 2,454,048 unconfirmed. Across 438,000 cover slots, 5,432/9,725/9,725 matched at 128/256/512. All 5,434 checksum-backed entries matched staged bytes. The 19 published Daily playlists were streamed, so the reviewer could verify precedence and totals but could not independently replay the 76 IDs. This is local inventory evidence only, not installed playback or publication.
+
+The only remaining local step tonight is to move `.e5-recovery/coverage.sqlite` to the ignored service `.work/spark-prebake/coverage.sqlite` once main RSS is below 3.5 GB and anonymous memory below 4.5 GB. At 11:18 PM ET main RSS was 3.70 GB. No AWS reads, writes, generation or GPU until separate clearance. The Coordinator will take the metadata proposal to Derrick and Chip in the morning.
+
+### Earlier decision — December 20, 11:09 PM ET
 
 Backend3 `session-ddfe8229-ee45-4ebc-a769-5b38c96c8df0` owns xyquq.4. Derrick requires advance hosting of every variant for BeatSaver and Create, including 128/256/512 KTX2 covers. Preview reads only. Coordinator approved a local SQLite projection of the existing Spark ledger, not generation or service changes. Keep all other writers off, private uploads off Sparks, 128 unpublished and existing caches intact. Historical score packages 163,747/189,907 (next receipt 11,591); private covers 5,430/9,729 plus five pilots. No paid retry.
 
