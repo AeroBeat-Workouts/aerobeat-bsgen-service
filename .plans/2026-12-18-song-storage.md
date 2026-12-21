@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 10:14 AM ET
+## Current checkpoint — December 21, 10:23 AM ET
+
+Verified 5,236 distinct serving keys, 1,723,732,772 bytes across 330 songs. Popular: 259/264 parents switched (4,662 keys). Hold 474 alongside the prior four under cc8hv. A reset left five confirmed uploads and no switches for the group starting with 5c83. Conditional recovery brought the cumulative duplicate upload confirmations to ten, with no duplicate serving receipts. The ranked manifest generator a7a53ec matched the first four Spark manifests exactly (264 parents, 4,752 targets). Continue at eligible offset 264 with the same frozen SQLite ranking and scheduled inventory. Pico remains above the scan admission limit.
+
+### Previous checkpoint — December 21, 10:14 AM ET
 
 Verified 3,814 distinct serving keys, 1,258,781,757 bytes across 251 songs. Popular: 180/184 parents switched (3,240 keys). Next eligible offset 184. Hold 480, 5fc, 1fe5 and 1e99 under cc8hv for authored package hash failures. Commit 5472a7b passed on 78 songs. A reset after five upload receipts on 1230 had no switches in that group. Conditional recovery verified those five objects again. Count unique keys, not raw receipts: 3,819 upload confirmations, 3,814 serving confirmations, all distinct tuples matched.
 
