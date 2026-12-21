@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {keyedClaim} from './keyed-claim.mjs';
+import {readActiveFamily} from './verify-serving.mjs';
 
 // Only known per-key outcomes can advance after a fenced failure. In particular,
 // input_stale, audio_mismatch and internal errors need reconciliation.
@@ -29,7 +30,7 @@ function observed(target, service, report) {
 
 // One static partition. Never retry a held key or reclaim a lease.
 export async function runPartition({rows, index, recipe, update, start, cutoff, options,
-  stores, provider, createPipeline, deps, stopped, stop, ready, log}) {
+  stores, provider, createPipeline, deps, stopped, stop, ready, log, verifyServing}) {
   assert([0, 1, 2, 3].includes(index));
   for (let i = index; i < rows.length; i += 4) {
     if (Date.now() >= cutoff || stopped()) break;
@@ -57,7 +58,7 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
         await failureWrite;
         recorded = true;
         // This integrity check is flattened to generation_failed by the pipeline.
-        if (message === 'BeatSaver archive changed before cover conversion') unsafe = true;
+        if (/^(BeatSaver archive changed before cover conversion|Cover archive digest mismatch|Variant upload digest mismatch|Cover readback mismatch:)/.test(message)) unsafe = true;
       },
     }, 'dynamodb.queue', report);
     const catalog = observed(stores.catalog, 'dynamodb.catalog', report);
@@ -82,12 +83,19 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
       return;
     }
     assert(leaseId && !unsafe && !failureWrite);
-    const record = await catalog.getChart(out.record.chartKey);
-    assert(record?.chartKey && record.chartKey === out.record.chartKey);
-    assert(record.mapId === row.mapId && record.provider === 'beatsaver' && record.inputDigest === row.inputDigest);
-    assert(record.intermediateKey === row.intermediateKey && record.recipe.musicalAnalysisVersion === '1.0.0');
-    assert(record.packageSha256 && record.packageSha256 === out.record.packageSha256 && record.difficulties.length === 5);
-    log({i, status: 'ready', mapId: row.mapId, chartKey: record.chartKey, sha256: record.packageSha256});
+    const active = await readActiveFamily(out, catalog, stores.blobs);
+    const record = active.base;
+    assert(record.mapId === row.mapId && record.inputDigest === row.inputDigest && record.intermediateKey === row.intermediateKey);
+    const identity = {i, mapId: row.mapId, chartKey: record.chartKey, sha256: record.packageSha256};
+    log({...identity, status: 'switched', selections: active.selected.length, textures: Object.keys(active.covers).length});
     if (index === 0) ready();
+    if (!verifyServing || stopped() || Date.now() >= cutoff) continue;
+    const result = await verifyServing(active);
+    if (!result.ok) {
+      log({...identity, status: 'serving-held', stage: result.stage, reason: result.reason});
+      continue;
+    }
+    assert(result.lookups === 19 && result.packages === 19 && result.covers === 3);
+    log({...identity, status: 'done'});
   }
 }

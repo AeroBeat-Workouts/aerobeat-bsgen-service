@@ -38,6 +38,30 @@ function family(base, selected, covers) {
   for (const size of sizes) check(digest(covers[`ktx${size}`]), 'missing_cover_digest');
 }
 
+// The worker's returned records describe intended writes. Only a fresh catalog
+// read proves the active pointers match. Covers were read back by ensureSongCovers.
+export async function readActiveFamily(out, catalog, blobs) {
+  check(out.selected?.length === 18 && Array.isArray(out.covers), 'incomplete_job');
+  const records = [];
+  for (const expected of [out.record, ...out.selected]) {
+    const active = await catalog.getChart(expected.chartKey);
+    check(active?.chartKey === expected.chartKey && active.packageSha256 === expected.packageSha256 &&
+      active.packageBlobKey === expected.packageBlobKey && same(active.difficulties?.slice().sort(), levels) &&
+      active.recipe?.musicalAnalysisVersion === '1.0.0', 'inactive_pointer');
+    records.push(active);
+  }
+  const [base, ...selected] = records;
+  const covers = {};
+  for (const size of sizes) {
+    const key = `playlist-covers/${base.mapId}-${base.sourceVersionHash}.${size}.ktx2`;
+    const cover = out.covers.find(c => c.key === key);
+    check(cover?.width === size && cover.height === size && cover.contentType === 'image/ktx2' && cover.bytes > 104, 'cover_binding');
+    covers[`ktx${size}`] = cover.sha256;
+  }
+  family(base, selected, covers);
+  return {base, selected, covers, getBlob: key => blobs.get(key)};
+}
+
 function lookup(body, record) {
   const profile = record.selectedMusicalProfile;
   check(body.cache === 'hit' && body.provider === 'beatsaver' && body.mapId === record.mapId &&

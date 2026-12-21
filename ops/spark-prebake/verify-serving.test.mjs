@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
 import {gzipSync} from 'node:zlib';
-import {createServingVerifier} from './verify-serving.mjs';
+import {createServingVerifier, readActiveFamily} from './verify-serving.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const api = 'https://api.aerobeat-workouts.com/v1';
@@ -76,6 +76,31 @@ test('19 exact lookups and matching packages, then three returned version-bound 
   assert.equal(new Set(calls.map(c => c.url)).size, 41);
   assert.ok(calls.every(c => c.options.method === 'GET' && c.options.redirect === 'error'));
   assert.deepEqual(pauses, Array(40).fill(250));
+});
+
+test('read back all 19 current pointers and require version-bound job textures before serving', async () => {
+  const {input, verify, calls} = fixture();
+  const active = new Map();
+  for (const record of [input.base, ...input.selected]) {
+    record.recipe.musicalAnalysisVersion = '1.0.0';
+    record.difficulties = ['Easy', 'Normal', 'Hard', 'Expert', 'ExpertPlus'];
+    active.set(record.chartKey, structuredClone(record));
+  }
+  const out = {record: input.base, selected: input.selected, covers: [128, 256, 512].map(size => ({
+    key: `playlist-covers/570-${sourceVersionHash}.${size}.ktx2`, bytes: 112, contentType: 'image/ktx2',
+    width: size, height: size, sha256: input.covers[`ktx${size}`],
+  }))};
+  const read = () => readActiveFamily(out, {getChart: key => active.get(key)}, {get: input.getBlob});
+  const last = active.get(input.selected.at(-1).chartKey);
+  last.packageSha256 = sha('old');
+  await assert.rejects(read, /inactive_pointer/);
+  last.packageSha256 = input.selected.at(-1).packageSha256;
+  const first = out.covers.shift();
+  await assert.rejects(read, /cover_binding/);
+  assert.equal(calls.length, 0);
+  out.covers.push(first);
+  assert.equal((await verify(await read())).ok, true);
+  assert.equal(calls.length, 41);
 });
 
 test('no GET before read-only confirmation or for incomplete selection families', async () => {
