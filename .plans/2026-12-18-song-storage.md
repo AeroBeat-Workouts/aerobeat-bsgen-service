@@ -1,6 +1,12 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 21, 5:09 PM ET
+## Current checkpoint — December 21, 5:23 PM ET
+
+xyquq.4: GPU claim released at 5:14 PM ET. Center and serving owner notified. A separate CPU-only assignment allowed four exact, strongly consistent queue reads. Each took one request. All four jobs had one attempt. 3ec67 was failed with `read ECONNRESET`. The connection reset explains the generic generation error, but the queue does not identify the endpoint. Worker failure triggered the supervisor shutdown described below. 33941, 23c80 and 3921c remained leased with expired leases and no recorded error. Expiry permits reclaim; it does not prove that no catalog write occurred. No scans, retries, queue writes or new GPU work. Both coordinators received the diagnosis. CPU claim release requested.
+
+Next proposed check: inject a connection reset offline. Verify intake stops and existing siblings can finish without weakening emergency shutdown or deadlines. Reconcile catalog state before any separately approved recovery. No clearance for another GPU window, ranked 1784 or Pico production writes.
+
+### December 21, 5:09 PM ET
 
 xyquq.4: Pilot stopped early. Three verified bases (6765, 4af05, 35d03), one failure (3ec67), three interrupted (33941, 23c80, 3921c), 93 untouched. No retries. No variants counted. Cleanup reported to bb75 for release. Confirm release with Spark Center and the serving owner. Four exact queue reads requested, not yet granted. No additional Spark window or Pico writer clearance.
 
