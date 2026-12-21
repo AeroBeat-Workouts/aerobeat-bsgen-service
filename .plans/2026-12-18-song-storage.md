@@ -2,7 +2,7 @@
 
 ## Current checkpoint — December 20, 7:56 PM ET
 
-Hold scores at 11,396, private covers at 5,055 and Create unstarted. R7.19 memory passed (3.42, 3.65, 3.12 GB; no restart or memory kill), but reads averaged 64.45 GB/hour over the final half hour. Both leads notified. Await revised clearance before reconciling and repinning.
+Hold scores at 11,396, private covers at 5,055 and Create unstarted. R7.19 memory passed (3.42, 3.65, 3.12 GB; no restart or memory kill), but reads averaged 64.45 GB/hour over the final half hour. Both leads notified. At 8:11 PM ET the current direction is hourly readings to Chip pending its next rollout. Resume only with explicit Chip clearance or hourly reads below about 10 GB/hour and memory below 4 GB. Keeping R7.19 is not clearance. Reconcile and repin before small batches, then the single AWS test.
 
 ## Previous checkpoint — December 20, 7:10 PM ET
 
