@@ -16,6 +16,7 @@ import { alignMusicalAnalysis } from "./musical-analysis.js";
 import { annotateMusicalVariants } from "./musical-variants.js";
 import { selectedMetadata, tagVariant } from './variant-metadata.js';
 import { bakeJobVariants } from './bake-stored-variant.js';
+import { ensureSongCovers } from './song-covers.js';
 import { createBeatSaverSourceDelivery } from "./source-audio-delivery.js";
 import { compatibleCandidates, isProducerPinned, recipeForStoredGeneration } from "../domain/ready-chart.js";
 import { gzipSync, gunzipSync } from "node:zlib";
@@ -52,6 +53,7 @@ import {
 /**
  * @typedef {object} PipelineDeps
  * @property {BlobStore} blobs
+ * @property {typeof ensureSongCovers} [ensureSongCovers]
  * @property {CatalogStore} catalog
  * @property {QueueStore} queue
  * @property {ComputeRunner} compute
@@ -207,9 +209,18 @@ export function createPipeline(deps) {
           // a retry must not launch the model again just to repair an audio cache.
           await catalog.putChart(record);
           const ready = await sourceAudio.ensure(record, bundle);
-          await bakeJobVariants({ catalog, blobs, converter, base: ready, bundle, annotate });
+          const selected = await bakeJobVariants({ catalog, blobs, converter, base: ready, bundle, annotate });
+          // Use the provider's verified archive before dispose; never fetch it a second time.
+          let covers;
+          if (selected && ref.provider === 'beatsaver') {
+            const archive = audio.kind === 'audio' ? undefined : await readFile(audio.path);
+            if (archive && createHash('sha256').update(archive).digest('hex') !== meta.archiveDigest) {
+              throw new Error('Cover archive digest mismatch');
+            }
+            covers = await (deps.ensureSongCovers ?? ensureSongCovers)(blobs, ref.mapId, meta.sourceVersionHash, archive);
+          }
           await queue.complete(claimed.id, leaseId);
-          return { skipped: false, record: ready };
+          return { skipped: false, record: ready, selected, covers };
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           await queue.fail(claimed.id, leaseId, message).catch(() => {
@@ -572,7 +583,7 @@ export function createPipeline(deps) {
         const key = chartKey(intermediate, cfp);
         handedToRunner = true; // runClaimed owns the fenced failure write from here.
         const result = await runClaimed(claimed, { recipe, ref, meta, intermediate, key, cfp, provider, leaseMs });
-        return { jobId: claimed.id, ok: true, record: result.record };
+        return { jobId: claimed.id, ok: true, record: result.record, selected: result.selected, covers: result.covers };
       } catch (error) {
         if (!handedToRunner) await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), error instanceof Error ? error.message : String(error)).catch(() => {});
         return { jobId: claimed.id, ok: false, code: error instanceof ServiceError ? error.code : "generation_failed" };

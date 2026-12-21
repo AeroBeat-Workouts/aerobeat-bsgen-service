@@ -71,10 +71,25 @@ const API = "https://api.beatsaver.com";
 /**
  * archiveVerificationMaxAgeMs bounds time since a full zip verification; zero
  * disables association reuse. A fresh metadata read never extends this window.
- * @param {{fetchImpl?: typeof fetch, timeoutMs?: number, attempts?: number, resolveTimeoutMs?: number, now?: () => number, archiveVerificationMaxAgeMs?: number}} [options]
+ * readVerifiedMirror must verify the exact Published map/version/URL binding
+ * before returning ZIP bytes. Return null on a miss; verification errors propagate.
+ * @param {{fetchImpl?: typeof fetch, timeoutMs?: number, attempts?: number, resolveTimeoutMs?: number, now?: () => number, archiveVerificationMaxAgeMs?: number, readVerifiedMirror?: (request: {mapId: string, sourceVersionHash: string, sourceDownloadUrl: string, signal?: AbortSignal}) => Promise<Uint8Array|null>}} [options]
  */
 export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000, attempts = 3, resolveTimeoutMs,
-  now = Date.now, archiveVerificationMaxAgeMs = 30 * 60_000 } = {}) {
+  now = Date.now, archiveVerificationMaxAgeMs = 30 * 60_000, readVerifiedMirror } = {}) {
+  // Only the exact resolve result can redeem its ZIP, once. No bytes in
+  // serialized metadata, no map-key cache, and no retention after the job.
+  const resolved = new WeakMap();
+
+  async function readArchive(mapId, version, signal) {
+    if (readVerifiedMirror && published(version)) {
+      const bytes = await readVerifiedMirror({ mapId, sourceVersionHash: version.hash.toLowerCase(),
+        sourceDownloadUrl: version.downloadURL, signal });
+      if (bytes != null) return new Uint8Array(bytes);
+    }
+    return new Uint8Array(await get(version.downloadURL, res => res.arrayBuffer(), signal));
+  }
+
   if (!Number.isInteger(attempts) || attempts < 1) throw new RangeError("attempts must be a positive integer");
   if (!Number.isFinite(archiveVerificationMaxAgeMs) || archiveVerificationMaxAgeMs < 0) {
     throw new RangeError("archiveVerificationMaxAgeMs must be finite and nonnegative");
@@ -126,14 +141,20 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
 
   // Each lookup has one shared deadline and at most twenty Published archives.
   // knownArchives is trusted internal catalog data, never public request input.
-  async function acquireSource(ref, options = {}, needBytes = false) {
+  /** @param {{mapId: string, version: {hash: string, downloadURL: string, state: string}, digest: string, bytes?: Uint8Array, sourceVersionVerifiedAt: string}} [snapshot] */
+  async function acquireSource(ref, options = {}, needBytes = false, snapshot) {
     if (ref.provider !== "beatsaver") throw Object.assign(new Error("not a BeatSaver ref"), { code: "invalid_request" });
     ref = canonicalSongRef(ref);
     const { archiveSha256, entry, audioSha256, knownArchives = [], sourceVersionHash, sourceDownloadUrl } = options;
     if ((archiveSha256 !== undefined && !isSha256(archiveSha256))
       || (audioSha256 !== undefined && !isSha256(audioSha256))) throw stale("invalid source SHA256");
     const signal = resolveTimeoutMs === undefined ? undefined : AbortSignal.timeout(resolveTimeoutMs);
-    const detail = await get(`${API}/maps/id/${encodeURIComponent(ref.mapId)}`, res => res.json(), signal);
+    if (snapshot && (snapshot.mapId !== ref.mapId || snapshot.digest !== archiveSha256
+      || snapshot.version.hash.toLowerCase() !== sourceVersionHash || snapshot.version.downloadURL !== sourceDownloadUrl)) {
+      throw stale("resolved source identity changed");
+    }
+    const detail = snapshot ? { versions: [snapshot.version] }
+      : await get(`${API}/maps/id/${encodeURIComponent(ref.mapId)}`, res => res.json(), signal);
     let versions = (Array.isArray(detail?.versions) ? detail.versions : []).filter(published);
     if (sourceVersionHash) versions = versions.filter(v => v.hash.toLowerCase() === sourceVersionHash.toLowerCase());
     if (sourceDownloadUrl) versions = versions.filter(v => v.downloadURL === sourceDownloadUrl);
@@ -168,12 +189,13 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
           sourceVersionVerifiedAt: source.sourceVersionVerifiedAt ?? association.sourceVersionVerifiedAt, entry };
       }
       let bytes;
-      try { bytes = new Uint8Array(await get(url, res => res.arrayBuffer(), signal)); }
+      try { bytes = snapshot?.bytes ?? await readArchive(ref.mapId, version, signal); }
       catch (error) { if (error?.code === "provider_not_found") continue; throw error; }
       const digest = sha256(bytes);
       if (archiveSha256 && digest !== archiveSha256.toLowerCase()) continue;
       const original = originalAudio(bytes, entry, audioSha256);
-      return { sourceVersionHash: hash, sourceDownloadUrl: url, sourceVersionVerifiedAt: new Date(now()).toISOString(),
+      return { sourceVersionHash: hash, sourceDownloadUrl: url,
+        sourceVersionVerifiedAt: snapshot?.bytes ? snapshot.sourceVersionVerifiedAt : new Date(now()).toISOString(),
         ...original, archiveSha256: digest, ...(needBytes ? { bytes } : {}) };
     }
     throw stale("matching source archive is missing or changed");
@@ -234,18 +256,18 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
             && candidate.sourceDownloadUrl === downloadURL && typeof digest === "string" && /^[0-9a-f]{64}$/i.test(digest)
             && Number.isFinite(verifiedAt) && verifiedAt <= checkedAt && checkedAt - verifiedAt < archiveVerificationMaxAgeMs;
         }) : undefined;
-      let digest, sourceVersionVerifiedAt;
+      let digest, sourceVersionVerifiedAt, bytes;
       if (known) {
         digest = (known.inputDigest ?? known.archiveDigest).toLowerCase();
         sourceVersionVerifiedAt = known.sourceVersionVerifiedAt;
       } else {
-        const bytes = new Uint8Array(await get(downloadURL, (res) => res.arrayBuffer(), resolveSignal));
-        digest = createHash("sha256").update(bytes).digest("hex");
+        bytes = await readArchive(ref.mapId, version, resolveSignal);
+        digest = sha256(bytes);
         sourceVersionVerifiedAt = new Date(now()).toISOString();
       }
 
       const md = detail.metadata ?? {};
-      return {
+      const metadata = {
         ref,
         title: String(md.songName ?? "unknown"),
         artist: String(md.songAuthorName ?? "unknown"),
@@ -259,15 +281,19 @@ export function createBeatSaverProvider({ fetchImpl = fetch, timeoutMs = 30_000,
         sourceDownloadUrl: downloadURL,
         sourceVersionVerifiedAt,
       };
+      if (published(version)) resolved.set(metadata, { mapId: ref.mapId, version, digest, bytes, sourceVersionVerifiedAt });
+      return metadata;
     },
 
     /** @param {SongRef} ref @param {object} [metadata] @returns {Promise<AudioHandle>} */
     async audio(ref, metadata = {}) {
       // Parent supplies resolve metadata so generation cannot drift to versions[0].
+      const snapshot = resolved.get(metadata);
+      resolved.delete(metadata);
       const source = metadata.source ?? metadata;
       const result = await acquireSource(ref, { ...source,
         archiveSha256: source.archiveSha256 ?? metadata.archiveDigest ?? metadata.inputDigest,
-        audioSha256: metadata.verify?.sha256 ?? source.audioSha256 }, true);
+        audioSha256: metadata.verify?.sha256 ?? source.audioSha256 }, true, snapshot);
       const dir = join(tmpdir(), "aerobeat-bsgen-audio", canonicalSongRef(ref).mapId);
       await mkdir(dir, { recursive: true });
       const zipPath = join(dir, "archive.zip");

@@ -70,11 +70,16 @@ export function createLocalBlobStore({ root }) {
       }
     },
 
-    /** @param {string} key @param {Uint8Array} body */
-    async put(key, body) {
+    /** @param {string} key @param {Uint8Array} body @param {{ifAbsent?:boolean}} [options] */
+    async put(key, body, options) {
       const target = pathFor(key);
       await mkdir(dirname(target), { recursive: true });
-      await writeFile(target, body);
+      try {
+        await writeFile(target, body, { flag: options?.ifAbsent ? 'wx' : 'w' });
+      } catch (error) {
+        if (!options?.ifAbsent || /** @type {NodeJS.ErrnoException} */ (error).code !== 'EEXIST') throw error;
+        if (sha256(await readFile(target)) !== sha256(body)) throw new Error(`Existing blob SHA256 checksum mismatch: ${key}`);
+      }
       return { key, bytes: body.byteLength, sha256: sha256(body) };
     },
 

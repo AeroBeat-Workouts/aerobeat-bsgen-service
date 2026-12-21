@@ -51,6 +51,7 @@ export async function bakeJobVariants({ catalog, blobs, converter, base, bundle,
   }
   // A failed bake must not replace any previously served variant.
   for (const record of staged) await catalog.putChart(record);
+  return staged;
 }
 
 async function stageVariant(blobs, base, bundle, recipe, converterFingerprint, annotate) {

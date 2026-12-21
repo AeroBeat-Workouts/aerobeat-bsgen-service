@@ -82,13 +82,18 @@ test('higher-priority knee windows win, including touching endpoints, without mo
   assert.throws(() => mixed(m, [{ startMs: 0, endMs: 270000 }]), /1 eligible real section anchor after knee priority; found 0/);
 });
 
-test('Mixed accepts one genuine switch; minimum duration includes its full cue and recovery', () => {
+test('Mixed holds its final thirty seconds, including the exact boundary', () => {
   const m = moments([], [10, 20, 30]);
-  const short = mixed(m, [], 30499);
-  assert.equal(short.unavailable, true);
-  assert.deepEqual(short.plan.transitions, []);
-  assert.deepEqual(short.windows, []);
-  for (const durationMs of [30500, 270000]) {
+  for (const durationMs of [30499, 30500, 60000]) {
+    const short = mixed(m, [], durationMs);
+    assert.equal(short.unavailable, true);
+    assert.deepEqual(short.plan.transitions, []);
+    assert.deepEqual(short.windows, []);
+  }
+  const held = mixed(moments([], [30, 60, 61]), [], 90000);
+  assert.deepEqual(held.plan.transitions.map(t => t.cutTimeMs), [30000]);
+  assert.equal(held.windows.length, 1);
+  for (const durationMs of [60001, 270000]) {
     const out = mixed(m, [], durationMs);
     assert.equal(out.unavailable, false);
     assert.deepEqual(out.plan.initialState, { mode: 'flow' });

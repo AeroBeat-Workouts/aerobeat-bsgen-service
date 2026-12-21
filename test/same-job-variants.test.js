@@ -1,7 +1,9 @@
 // Offline pipeline integration: fixture provider/model, real converter, baker and local stores.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { unzipSync, zipSync, strToU8 } from 'fflate';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createPipeline } from '../src/pipeline/generate.js';
@@ -28,20 +30,27 @@ async function harness(t, failBake = false) {
   pcm.writeUInt32LE(8000, 24); pcm.writeUInt32LE(16000, 28);
   pcm.writeUInt16LE(2, 32); pcm.writeUInt16LE(16, 34); pcm.write('data', 36);
   pcm.writeUInt32LE(pcm.length - 44, 40);
-  await writeFile(audio, pcm);
+  const archive = zipSync({
+    'Info.dat': strToU8(JSON.stringify({ songFilename: 'original.wav', coverImageFilename: 'art.ppm' })),
+    'original.wav': pcm,
+    'art.ppm': Buffer.concat([Buffer.from('P6\n32 16\n255\n'), Buffer.alloc(32 * 16 * 3, 120)]),
+  });
+  const archiveDigest = createHash('sha256').update(archive).digest('hex');
+  await writeFile(audio, archive);
+  const blobs = createLocalBlobStore({ root: join(root, 'blobs') });
 
   const queue = createLocalQueueStore({ root: join(root, 'queue') });
   const catalog = createLocalCatalogStore({ root: join(root, 'catalog') });
   const calls = { analysis: 0, model: 0, selected: 0, complete: [] };
   const pipeline = createPipeline({
-    queue, catalog, blobs: createLocalBlobStore({ root: join(root, 'blobs') }),
+    queue, catalog, blobs,
     workDir: join(root, 'work'), gate: createPermissiveGate(),
     converter: { converterVersion: 'fixture-v1', profileHash: 'p' },
     providers: { beatsaver: {
-      async resolve(ref) { return { ref, archiveDigest: 'b'.repeat(64), title: 'Fixture',
+      async resolve(ref) { return { ref, archiveDigest, title: 'Fixture',
         sourceVersionHash: 'a'.repeat(40), sourceDownloadUrl: 'https://example.invalid/source.zip',
         sourceVersionVerifiedAt: '2026-12-10T23:00:00.000Z' }; },
-      async audio() { return { kind: 'audio', path: audio, entry: 'original.wav', async dispose() {} }; },
+      async audio() { return { path: audio, entry: 'original.wav', async dispose() {} }; },
     } },
     compute: {
       async analyzeAudio() {
@@ -54,7 +63,19 @@ async function harness(t, failBake = false) {
       },
       async run({ outDir }) {
         calls.model++;
-        return { packagePath: await writeFakePackage(outDir, 'selected-source'),
+        // Exercise all five slots through the converter; upper levels reuse fixture notes.
+        const packagePath = await writeFakePackage(outDir, 'selected-source');
+        const files = unzipSync(await readFile(packagePath));
+        const info = JSON.parse(new TextDecoder().decode(files['Info.dat']));
+        const maps = info._difficultyBeatmapSets[0]._difficultyBeatmaps;
+        for (const name of ['Hard', 'Expert', 'ExpertPlus']) {
+          const filename = `${name}Standard.dat`;
+          files[filename] = files['NormalStandard.dat'];
+          maps.push({ ...maps[1], _difficulty: name, _difficultyRank: maps.length * 2 + 1, _beatmapFilename: filename });
+        }
+        files['Info.dat'] = strToU8(JSON.stringify(info));
+        await writeFile(packagePath, zipSync(files));
+        return { packagePath,
           log: '', elapsedMs: 1, bsgenVersion: recipe.bsgenVersion };
       },
     },
@@ -72,10 +93,15 @@ async function harness(t, failBake = false) {
   const complete = queue.complete;
   queue.complete = async (id, leaseId) => {
     calls.complete.push(id);
+    for (const size of [128, 256, 512]) {
+      const texture = await blobs.get(`playlist-covers/${ref.mapId}-${'a'.repeat(40)}.${size}.ktx2`);
+      assert.equal(Buffer.from(texture).readUInt32LE(20), size);
+    }
     const records = await catalog.listByMap(ref.provider, ref.mapId);
     assert.equal(records.length, 19, 'expected base and 18 stored selections before completion');
     const { record: base } = await pipeline.lookup(ref, recipe);
     assert.ok(base);
+    assert.deepEqual(base.difficulties, ['Easy', 'Normal', 'Hard', 'Expert', 'ExpertPlus']);
     const keys = new Set([base.chartKey]);
     for (const mode of ['flow', 'boxing', 'mixed']) {
       for (const lane of ['off', '90', '360']) {
@@ -89,8 +115,8 @@ async function harness(t, failBake = false) {
           assert.deepEqual(bundle.packages.map(p => p.difficulty), base.difficulties);
           assert.equal(record.baseChartKey, base.chartKey);
           assert.equal(record.basePackageSha256, base.packageSha256);
-          assert.equal(bundle.variantHeuristicVersion, '1.2.8');
-          assert.ok(bundle.packages.every(p => p.variantHeuristicVersion === '1.2.8'));
+          assert.equal(bundle.variantHeuristicVersion, '1.2.9');
+          assert.ok(bundle.packages.every(p => p.variantHeuristicVersion === '1.2.9'));
         }
       }
     }

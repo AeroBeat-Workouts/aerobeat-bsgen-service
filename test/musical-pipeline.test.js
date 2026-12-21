@@ -41,6 +41,11 @@ const selected = () => ({ version: "1.0.0", variants: ["mixed", "ninety", "full-
   policy: { cueLeadMs: 500, recoveryMs: 500, maximumShiftMs: 2000, minimumSpacingMs: 8000, beatStep: 0.25 },
   lateJudgementMs: 1000, activityIntervalsMs: [] });
 const emptyEvidence = () => ({ ...original(), sections: [], drops: [] });
+// Full-family conversion requires real route anchors. Retain the original
+// alignment probes (0s section, 4s drop and 8s energy boundary).
+const familyEvidence = () => ({ ...original(),
+  sections: Array.from({ length: 19 }, (_, i) => ({ id: `s${i}`, start: point(i * 10), end: point(i * 10 + 8), strength: 1, confidence: 1, reasons: ['energy_change'] })),
+  drops: [4, 65, 105, 145].map((s, i) => ({ id: `d${i}`, ...point(s), strength: 1, confidence: 1, reasons: ['sustained_energy_release'] })) });
 
 async function harness(gate = createPermissiveGate()) {
   const root = await mkdtemp(join(tmpdir(), "aerobeat-musical-"));
@@ -56,6 +61,7 @@ async function harness(gate = createPermissiveGate()) {
   const events = [];
   const deps = {
     blobs: createLocalBlobStore({ root: join(root, "b") }),
+    async ensureSongCovers() { return []; }, // This alignment fixture only supplies audio, not an album archive.
     catalog: createLocalCatalogStore({ root: join(root, "c") }),
     queue: createLocalQueueStore({ root: join(root, "q") }),
     providers: { beatsaver: {
@@ -75,7 +81,7 @@ async function harness(gate = createPermissiveGate()) {
     compute: {
       async analyzeAudio(request) {
         assert.equal(request.audioPath, audioPath);
-        events.push("analyze-original"); return original();
+        events.push("analyze-original"); return familyEvidence();
       },
       async run(request) {
         assert.equal(request.audioPath, audioPath);
@@ -157,7 +163,14 @@ test("bakes nonzero lead exactly once into raw manifest, converted and cached re
 test("new version misses legacy raw cache without relabeling historical packages", async () => {
   const h = await harness();
   try {
-    const old = await h.pipeline.generate(ref, { ...recipe, musicalAnalysisVersion: null });
+    // New requests upgrade to analyzed generation. Seed a pre-upgrade queue item.
+    const { normalizeRecipe, bsIntermediateKey } = await import('../src/domain/identity.js');
+    const legacy = normalizeRecipe({ ...recipe, musicalAnalysisVersion: null });
+    const inputDigest = (await h.deps.providers.beatsaver.resolve(ref)).archiveDigest;
+    await h.deps.queue.enqueue({ ...ref, inputDigest, priority: 0,
+      intermediateKey: bsIntermediateKey(legacy, ref, inputDigest), payload: { recipe: legacy } });
+    const old = await h.pipeline.processNext();
+    assert.equal(old?.ok, true);
     const oldBytes = await h.pipeline.fetchPackage(old.record);
     assert.equal(JSON.parse(new TextDecoder().decode(oldBytes)).audioManifest.musicalAnalysis, undefined);
     const fresh = await h.pipeline.generate(ref, recipe);
@@ -194,9 +207,9 @@ test("alignment does not mutate source and refuses already shifted analysis", as
 suite("opt-in strict musical variant export");
 test("selected plans use existing storage/cache, preserve chart hashes and survive converter-only replay", async () => {
   const h = await harness();
-  h.deps.compute.analyzeAudio = async () => { h.events.push("analyze-original"); return emptyEvidence(); };
   try {
     const unselected = await h.pipeline.generate(ref, recipe);
+    h.deps.compute.analyzeAudio = async () => { h.events.push("analyze-original"); return emptyEvidence(); };
     const oldBytes = await h.pipeline.fetchPackage(unselected.record);
     const old = JSON.parse(new TextDecoder().decode(oldBytes));
     assert.equal(old.musicalVariants, undefined);
@@ -291,7 +304,8 @@ test("invalid selected evidence and missing explicit policy never publish a sele
   const h = await harness();
   try {
     const request = { ...recipe, musicalVariants: selected() };
-    await expectCode(() => h.pipeline.generate(ref, request), "generation_failed"); // intentionally incomplete candidate fixture
+    h.deps.compute.analyzeAudio = async () => original(); // intentionally incomplete candidate fixture
+    await expectCode(() => h.pipeline.generate(ref, request), "generation_failed");
     assert.equal((await h.pipeline.lookup(ref, request)).hit, false);
     const absent = selected(); delete absent.lateJudgementMs;
     await expectCode(() => h.pipeline.generate(ref, { ...recipe, musicalVariants: absent }), "invalid_request");
@@ -439,7 +453,7 @@ test('actual selected handler/pipeline uses REAL baker for90/360 and laneoff flo
       assert.deepEqual(packet.audioManifest.verify, { kind: 'sha256', sha256: sha256(await readFile(join(h.root, 'original.wav'))) });
       const a = packet.musicalVariants;
       assert.equal(packet.bsgenVersion, '1.5.3');
-      assert.equal(packet.variantHeuristicVersion, '1.2.8');
+      assert.equal(packet.variantHeuristicVersion, '1.2.9');
       const untagged = packet.packages.map(({ bsgenVersion, variantHeuristicVersion, ...entry }) => {
         assert.equal(bsgenVersion, packet.bsgenVersion);
         assert.equal(variantHeuristicVersion, packet.variantHeuristicVersion);

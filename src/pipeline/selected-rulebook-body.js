@@ -1,4 +1,5 @@
 // @ts-check
+import { transitionTailMs } from './stance-actions.js';
 // Rulebook-v1 body scheduling. These private windows REPLACE conflicting ordinary
 // targets in the derived producer; they are not natural-gap or runtime immunity.
 const kneeHands = [['left'], ['left', 'right'], ['right']];
@@ -78,13 +79,14 @@ export function bakeRulebookMixed({ moments, durationMs, blockedWindows, policy 
       !Number.isFinite(window.endMs) || window.endMs < window.startMs)) throw new TypeError('Valid higher-priority blocked windows required');
   const sections = orderedMoments(moments, 'section');
   const firstCutMs = Math.max(mixedDwellMs, policy.cueLeadMs);
-  const tooShort = durationMs < firstCutMs + policy.recoveryMs;
+  const cutoffMs = durationMs - transitionTailMs;
+  const tooShort = firstCutMs >= cutoffMs || durationMs < firstCutMs + policy.recoveryMs;
   const transitions = [], windows = [];
   let previousCutMs = 0;
   if (!tooShort) {
     for (const moment of sections) {
       const cutTimeMs = moment.timeMs, cueTimeMs = cutTimeMs - policy.cueLeadMs, endMs = cutTimeMs + policy.recoveryMs;
-      if (cutTimeMs - previousCutMs < mixedDwellMs || cueTimeMs < 0 || endMs > durationMs ||
+      if (cutTimeMs >= cutoffMs || cutTimeMs - previousCutMs < mixedDwellMs || cueTimeMs < 0 || endMs > durationMs ||
           (windows.length && cueTimeMs <= windows.at(-1).endMs) ||
           blockedWindows.some(window => window.startMs <= endMs && cueTimeMs <= window.endMs)) continue;
       transitions.push({ id: `mixed:section:${moment.id}`, sourceCandidateId: moment.id, sourceCandidateKind: 'section',

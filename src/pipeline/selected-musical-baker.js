@@ -7,7 +7,7 @@ import { applySelectedMusicalEdits } from './selected-musical-edits.js';
 import { selectedPresentationSpan } from './selected-musical-windows.js';
 import { readRulebookMoments } from './selected-rulebook-moments.js';
 import { bakeRulebookKnees, bakeRulebookMixed } from './selected-rulebook-body.js';
-import { phraseStances } from './stance-actions.js';
+import { phraseStances, sharedLastTargetMs, transitionTailMs } from './stance-actions.js';
 import { bakeRulebookLanes } from './selected-rulebook-lanes.js';
 
 export const selectedMusicalReservationPolicy = Object.freeze({ presentationPreludeMs: 1000, nativeEarlyMs: 180 });
@@ -27,7 +27,7 @@ export function selectedMusicalConfiguration(selection) {
 /** Private choreography windows are NOT a new transport or runtime immunity. */
 export async function bakeSelectedMusicalAnnotations(bundle, selection, configuration, reservations) {
   if (!selection.knees && selection.mode === 'flow' && selection.lane === 'off') return undefined;
-  const { durationMs, chartBindings } = reservations;
+  const { durationMs } = reservations;
   const moments = readRulebookMoments(bundle, durationMs);
   const knee = selection.knees
     ? bakeRulebookKnees({ moments, durationMs, durations: configuration.knees.durations })
@@ -37,6 +37,19 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
     ? bakeRulebookMixed({ moments, durationMs, blockedWindows: knee.windows, policy: configuration.policy })
     : { plan: undefined, windows: [], unavailable: false };
   if (selection.mode === 'mixed' && !mixed.unavailable && (mixed.plan?.transitions.length ?? 0) < 1) throw new TypeError('Rulebook requires at least one mode switch');
+  // Removing a cut changes the active stream and lane preparation. Retry from
+  // originals with a strictly shorter prefix, never regenerating rejected cuts.
+  let result = await editForModes(bundle, selection, configuration, moments, durationMs, knee, mixed);
+  while (mixed.plan?.transitions.length && mixed.plan.transitions.at(-1).cutTimeMs >= result.cutoffMs) {
+    if (mixed.plan.transitions.length === 1) throw new RangeError('Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0');
+    mixed.plan.transitions.pop();
+    mixed.windows.pop();
+    result = await editForModes(bundle, selection, configuration, moments, durationMs, knee, mixed);
+  }
+  return bindAnnotation(bundle, selection, configuration, reservations, knee, result);
+}
+
+async function editForModes(bundle, selection, configuration, moments, durationMs, knee, mixed) {
   const lane = selection.lane !== 'off'
     ? await bakeRulebookLanes({ bundle, selection, configuration, moments, durationMs, blockedWindows: [...knee.windows, ...mixed.windows], mixedPlan: mixed.plan })
     : { plan: undefined, windows: [], editsByPackage: [], unavailable: false };
@@ -48,8 +61,7 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
     ? { variant: 'mixed', initialState: { mode: 'boxing' }, transitions: [] } : mixed.plan;
   const stanceActions = phraseStances(moments.sections, modePlan, durationMs,
     [...windows, ...lane.windows, ...configuration.activityIntervalsMs]);
-  const stanceWindows = stanceActions.map(({ startTimeMs, endTimeMs }) => ({ startMs: startTimeMs, endMs: endTimeMs }));
-  const packages = await Promise.all(bundle.packages.map(async (entry, index) => {
+  const editPackages = stanceWindows => Promise.all(bundle.packages.map(async (entry, index) => {
     const laneEdits = lane.editsByPackage[index];
     const declared = entry.package.charts.flatMap(chart => (chart.mode === 'boxing' ? [...windows, ...stanceWindows] : windows).map(window => ({ chartId: chart.chartId, startMs: window.startMs, endMs: window.endMs })));
     if (!declared.length && !laneEdits?.windows.length && !laneEdits?.additions.length) return entry;
@@ -59,6 +71,22 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
     return applySelectedMusicalEdits(entry, [...declared, ...(laneEdits?.windows ?? [])], laneEdits?.additions ?? [],
       beat => selectedPresentationSpan(beat, entry.package, configuration), () => true);
   }));
+  const stanceWindows = stanceActions.map(({ startTimeMs, endTimeMs }) => ({ startMs: startTimeMs, endMs: endTimeMs }));
+  let packages = await editPackages(stanceWindows);
+  const cutoff = () => Math.min(durationMs, modePlan ? sharedLastTargetMs(packages, modePlan) : Infinity) - transitionTailMs;
+  let cutoffMs = cutoff();
+  // Restore original punches before judging the Mixed prefix. Removing stance
+  // windows can only restore targets, so retained stances stay within bounds.
+  const firstLate = stanceActions.findIndex(action => action.endTimeMs >= cutoffMs);
+  if (firstLate !== -1) {
+    stanceActions.length = firstLate;
+    packages = await editPackages(stanceWindows.slice(0, firstLate));
+    cutoffMs = cutoff();
+  }
+  return { modePlan, lane, packages, stanceActions, cutoffMs };
+}
+
+function bindAnnotation(bundle, selection, configuration, { durationMs, chartBindings }, knee, { modePlan, lane, packages, stanceActions }) {
   const plans = [];
   if (modePlan) plans.push({ ...modePlan, cueDurationMs: configuration.policy.cueLeadMs });
   if (lane.plan) plans.push(lane.plan);

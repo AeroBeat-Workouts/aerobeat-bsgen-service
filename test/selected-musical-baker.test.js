@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { suite, test } from '../scripts/run-tests.js';
 import { annotateMusicalVariants, collectMusicalVariantReservations } from '../src/pipeline/musical-variants.js';
 import { selectedMusicalConfiguration } from '../src/pipeline/selected-musical-baker.js';
+import { phraseStances, sharedLastTargetMs } from '../src/pipeline/stance-actions.js';
 import { rulebookGridPoint } from '../src/pipeline/selected-rulebook-moments.js';
 import { selectedPresentationSpan } from '../src/pipeline/selected-musical-windows.js';
 import { applySelectedMusicalEdits } from '../src/pipeline/selected-musical-edits.js';
@@ -224,7 +225,52 @@ test('one real knee opportunity is enough; zero drops stays empty and Mixed stil
   const missingSections = await bundle(); missingSections.audioManifest.musicalAnalysis.sections.length = 1;
   await assert.rejects(() => annotateMusicalVariants(missingSections, selection('off', 'mixed', false)), /1 eligible real section anchor after knee priority; found 0/);
 });
-test('SYNTHETIC Mixed retains a genuine section beyond the shortest native chart within aligned source audio', async () => {
+test('stance end must precede the final thirty seconds of audio', () => {
+  const plan = { initialState: { mode: 'boxing' }, transitions: [] };
+  const actions = duration => phraseStances([{ timeMs: 10000, authoredBeat: 20 }], plan, duration, []);
+  assert.equal(actions(41001)[0].endTimeMs, 11000);
+  assert.deepEqual(actions(41000), []);
+});
+test('shared stance limit counts only active centers on every difficulty, including a cut instant', async () => {
+  const b = await bundle(120, {}, 60);
+  const level = (flow, boxing) => ({ package: { song: b.packages[0].package.song, charts: [
+    { mode: 'flow', beats: flow }, { mode: 'boxing', beats: boxing },
+  ] } });
+  const levels = [level([], [{ start: 96 }]), level([{ start: 58 }, { start: 104 }], [{ start: 60, end: 90 }])];
+  const plan = { initialState: { mode: 'flow' }, transitions: [{ cutTimeMs: 30000, state: { mode: 'boxing' } }] };
+  assert.equal(sharedLastTargetMs(levels, plan), 30000);
+  assert.equal(sharedLastTargetMs([...levels, level([{ start: 100 }], [])], plan), -Infinity);
+});
+test('Boxing and Mixed restore punches under cancelled stances and cuts on extended audio', async () => {
+  for (const mode of ['boxing', 'mixed']) {
+    const b = await bundle(120, {}, 72);
+    b.audioManifest.sourceDurationSeconds = 130;
+    b.audioManifest.musicalAnalysis = analysis(130);
+    const before = structuredClone(b), profile = selection('off', mode);
+    await annotateMusicalVariants(b, profile);
+    assert.deepEqual(b.musicalVariants.stanceActions.map(a => a.endTimeMs), mode === 'mixed' ? [] : [11000, 31000]);
+    if (mode === 'mixed') assert.deepEqual(b.musicalVariants.plans[0].transitions.map(c => c.cutTimeMs), [30000]);
+    assertReplacedOriginals(before, b, profile);
+  }
+});
+test('Mixed rejects a sole anchor exactly thirty seconds before the last target without editing the bundle', async () => {
+  const b = await bundle(120, {}, 61);
+  b.audioManifest.sourceDurationSeconds = 80;
+  b.audioManifest.musicalAnalysis = analysis(80);
+  const before = structuredClone(b.packages);
+  await assert.rejects(() => annotateMusicalVariants(b, selection('off', 'mixed')), /1 eligible real section anchor before the final 30 seconds/);
+  assert.deepEqual(b.packages, before);
+});
+test('a knee removing the final targets can invalidate an otherwise legal Mixed cut', async () => {
+  const b = await bundle(120, {}, 66);
+  b.audioManifest.sourceDurationSeconds = 80;
+  b.audioManifest.musicalAnalysis = analysis(80);
+  const withoutKnees = structuredClone(b);
+  await annotateMusicalVariants(withoutKnees, selection('off', 'mixed'));
+  assert.deepEqual(withoutKnees.musicalVariants.plans[0].transitions.map(c => c.cutTimeMs), [30000]);
+  await assert.rejects(() => annotateMusicalVariants(b, selection('off', 'mixed', true)), /1 eligible real section anchor before the final 30 seconds/);
+});
+test('SYNTHETIC Mixed respects both aligned audio and native targets with a thirty-second tail', async () => {
   // Real-shaped a83b section timing only: these native charts/audio bytes are
   // SYNTHETIC, not actual-song or installed-generation evidence.
   const b = await bundle(120, {}, 294), profile = selection('off', 'mixed', false);
@@ -266,15 +312,19 @@ test('SYNTHETIC Mixed retains a genuine section beyond the shortest native chart
   assert.deepEqual(mixed.initialState, { mode: 'flow' });
   assert.deepEqual(mixed.transitions.map(cut => [cut.id, cut.sourceCandidateId, cut.sourceCandidateKind, cut.cutTimeMs, cut.state.mode]), [
     ['mixed:section:section-0003', 'section-0003', 'section', 228500, 'boxing'],
-    ['mixed:section:section-0005', 'section-0005', 'section', 294500, 'flow'],
   ]);
   for (const [index, cut] of mixed.transitions.entries()) {
     assert.ok(cut.cutTimeMs - (mixed.transitions[index - 1]?.cutTimeMs ?? 0) >= 30000);
     assert.equal(cut.cueTimeMs, cut.cutTimeMs - 1500);
     assert.ok(cut.cutTimeMs + annotation.policy.recoveryMs <= annotation.durationMs);
   }
-  assert.ok(mixed.transitions.at(-1).cutTimeMs > original.song.durationSec * 1000);
-  assert.ok(mixed.transitions.at(-1).cutTimeMs > lastNoteMs);
+  // Extending audio alone cannot legalize an anchor beyond the last target.
+  const longer = structuredClone(before);
+  longer.audioManifest.sourceDurationSeconds = 330;
+  longer.audioManifest.musicalAnalysis.sections.at(-1).end = alignedPoint(330);
+  await annotateMusicalVariants(longer, profile);
+  assert.deepEqual(longer.musicalVariants.plans[0].transitions, mixed.transitions);
+  assert.deepEqual(longer.packages, b.packages);
   assert.equal(Object.hasOwn(annotation, 'kneePlans'), false);
   assert.deepEqual(annotation.activityIntervalsMs, []);
   assert.deepEqual(annotation.stanceActions, [{ id: 'stance:476', actionType: 'stance_switch', authoredBeat: 476,
@@ -288,8 +338,7 @@ test('SYNTHETIC Mixed retains a genuine section beyond the shortest native chart
     assert.equal(checked.valid, true); assert.equal(checked.packageHash, entry.packageHash);
     assert.notEqual(entry.packageHash, before.packages[index].packageHash);
   }
-  // Exercise the normal exporter and receiving authoring path: annotations after
-  // the last native note remain legal while their full window fits source audio.
+  // The exporter and receiving authoring path must keep the guarded plan.
   const song = new TextEncoder().encode('SYNTHETIC audio-tail transport bytes, not music');
   const [exported] = await exportConvertedPackages({ bundle: b, song });
   const authoring = createAeroWebContentAuthoringService(), content = createAeroContentRuntime({ persistenceResolver: authoring });
