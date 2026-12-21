@@ -7,6 +7,7 @@
 // - Payment events set paid/free on the athlete, never demoting an admin.
 
 import { timingSafeEqual } from "node:crypto";
+import { publicAppearance } from "./profile-appearance.js";
 
 /**
  * @param {{identity: import("../seams/accounts.js").IdentityProvider, athletes: import("../seams/accounts.js").AthleteStore, billing?: import("../seams/accounts.js").BillingProvider, adminToken?: string}} o
@@ -53,6 +54,8 @@ export function createAccounts({ identity, athletes, billing, adminToken, sessio
     },
     /** @param {string} athleteId @param {Record<string, unknown>} prefs */
     async setPrefs(athleteId, prefs) { await athletes.setPrefs(athleteId, prefs); },
+    /** @param {string} athleteId */
+    async getAppearance(athleteId) { return publicAppearance(await athletes.get(athleteId)); },
     /** @param {string} athleteId */
     async getTier(athleteId) { return (await athletes.get(athleteId))?.tier ?? null; },
   };

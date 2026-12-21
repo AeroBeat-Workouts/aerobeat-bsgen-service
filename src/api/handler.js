@@ -14,7 +14,7 @@
 // Status codes come straight from the error taxonomy, so the client has one rule set.
 
 import { ServiceError, toClientError } from "../domain/errors.js";
-import { appearanceUpdate, publicAppearance } from "../domain/profile-appearance.js";
+import { appearanceUpdate, friendResponse, publicAppearance } from "../domain/profile-appearance.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
 import { normalizeEvent, popularity, forYou, communityTotals, isTestAccount, isSongWorkout, canonicalSongKey } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
@@ -958,13 +958,11 @@ function normalizeMapId(r) {
           }
           if (parts[2] === "requests" && m === "POST" && parts[4] === "decline") return { status: 200, body: await graph.decline(a, decodeURIComponent(parts[3])) };
           if (parts[2] === "invites" && m === "POST") return { status: 201, body: await graph.invite(a) };
-          if (!parts[2] && m === "GET") return { status: 200, body: await graph.list(a) };
-          // Slice 4: GET /v1/friends/view (cards + weekly card), /v1/friends/feed, /v1/friends/news,
-          // /v1/friends/playlist/:id; PUT|DELETE /v1/friends/feed/:athlete/:eventId/reaction {emoji}.
-          if (friendActivity && m === "GET" && parts[2] === "view") return { status: 200, body: await friendActivity.friendsView(a) };
-          if (friendActivity && m === "GET" && parts[2] === "feed") return { status: 200, body: await friendActivity.feed(a) };
+          if (!parts[2] && m === "GET") return await friendResponse(await graph.list(a), tiers);
+          if (friendActivity && m === "GET" && parts[2] === "view") return await friendResponse(await friendActivity.friendsView(a), tiers);
+          if (friendActivity && m === "GET" && parts[2] === "feed") return await friendResponse(await friendActivity.feed(a), tiers);
           if (friendActivity && m === "GET" && parts[2] === "news") return { status: 200, body: await friendActivity.news(a) };
-          if (friendActivity && m === "GET" && parts[2] === "playlist" && parts[3]) return { status: 200, body: await friendActivity.playlist(a, decodeURIComponent(parts[3])) };
+          if (friendActivity && m === "GET" && parts[2] === "playlist" && parts[3]) return await friendResponse(await friendActivity.playlist(a, decodeURIComponent(parts[3])), tiers);
           if (friendActivity && parts[2] === "feed" && parts[3] && parts[4] && parts[5] === "reaction" && (m === "PUT" || m === "DELETE"))
             return { status: 200, body: await friendActivity.react(a, decodeURIComponent(parts[3]), decodeURIComponent(parts[4]), m === "DELETE" ? null : b.emoji) };
           if (target && parts[3] === "block" && m === "POST") { const r = await graph.block(a, target); if (friendActivity) await friendActivity.unreact(a, target); return { status: 200, body: r }; }

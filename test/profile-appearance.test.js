@@ -41,7 +41,17 @@ test('signed appearance survives reload; guest Global shows only currently eligi
     const global = async () => (await call('GET', 'leaderboards/songs/abc', null, 200, true)).rows;
     const row = { rank: 1, handle: 'Sky_a#1234', points: 500, avatar };
     assert.deepEqual(await global(), [{ ...row, ...paid }]);
+    const { athleteId: viewer } = await athletes.findOrCreateByIdentity('viewer');
+    await social.putProfile(viewer, { enabled: true, ageBand: 'adult' });
+    await social.putProfile(id, { ...await social.getProfile(id), enabled: true, share: { bests: true } });
+    await social.put(`ath#${viewer}`, `friend#${id}`, {});
+    await social.put(`ath#${id}`, `friend#${viewer}`, {});
+    await social.put('song#abc', `best#${id}`, { points: 500 });
+    const friends = async () => (await leaderboard.song('abc', 'friends', viewer)).rows;
+    assert.deepEqual(await friends(), [{ ...row, ...paid }]);
+    await athletes.setTier(viewer, 'paid');
     await athletes.setTier(id, 'free');
+    assert.deepEqual(await friends(), [row]);
     assert.deepEqual(await global(), [row]);
     assert.deepEqual((await call('GET', 'me')).prefs, { goalDays: 3, avatar });
   } finally { await rm(root, { recursive: true, force: true }); }

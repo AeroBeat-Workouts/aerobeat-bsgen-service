@@ -18,6 +18,21 @@ export function appearanceUpdate(body, tier) {
   return prefs;
 }
 
+// Enrich only rows already visible to this viewer, once per athlete per response.
+export async function friendResponse(body, tiers) {
+  if (tiers?.getAppearance) {
+    const rows = [body.friends, body.incoming, body.outgoing, body.cards, body.week?.rows, body.items]
+      .flat().filter(row => row?.athleteId && row.active !== false);
+    const appearances = new Map();
+    await Promise.all(rows.map(async row => {
+      const id = row.athleteId;
+      if (!appearances.has(id)) appearances.set(id, tiers.getAppearance(id));
+      Object.assign(row, await appearances.get(id));
+    }));
+  }
+  return { status: 200, body };
+}
+
 // Never copy the rest of the athlete's preferences onto public rows.
 export function publicAppearance(athlete) {
   const { profileIconId, avatar } = athlete?.prefs ?? {};

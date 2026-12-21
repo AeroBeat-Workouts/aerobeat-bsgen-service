@@ -6,7 +6,7 @@ Signed athletes can `PUT /v1/me/prefs` with `profileIconId`, `avatar`, or both. 
 
 Use the exact picker ID, including spaces. The first three icons in each group are free. Unknown IDs or invalid avatars return 400. A locked icon returns 403. Send the complete avatar: `{"style":"A","helmet":true,"shoes":true,"pads":false,"color":"#12ABCF","effect":"none"}`. Style is A or B. Effects are none, dots or wireframe. Omit preview mode.
 
-Global and song Friends rows may include `profileIconId` and `avatar`. Use defaults when absent. A premium icon is hidden when its owner loses access, regardless of the viewer’s tier.
+Global and song Friends boards, active friends and pending requests, friend cards, weekly rows, feed items and playlist friends may include `profileIconId` and `avatar`. Use defaults when absent. A premium icon is hidden when its owner loses access, regardless of the viewer’s tier.
 
 ## Standalone workouts
 
