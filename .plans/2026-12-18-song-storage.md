@@ -16,8 +16,14 @@ Proposed Spark run order (requires Derrick approval):
 
 1. Daily: 599 analyzed gaps (~3 minutes at eight slots, 2.5 seconds per package). Hold 54 for three unresolved bases; inspect before estimating repairs. All 653 together would be ~3.4 minutes of selector work alone.
 2. Remaining 172,638 analyzed gaps: ~15 continuous hours at eight slots using the existing `ops/spark-prebake/variants.mjs` on the Spark branch, not a new generation path. Refresh before launch.
-3. Covers: reconcile 128/256/512 for converted songs, keep 128 private. Estimate from completed batches before review.
+3. Covers: 9,725 eligible matched songs already have 256 and 512. Resolve one ready song without a hash before deciding its cover work. Reconcile the six outside the match. Keep 128 private. The 4,293 matched small gaps are 172 batches of up to 25. At the recent supervised cadence of about five minutes per batch (including checks, score work and pauses), allow about 14 hours. This is not encoder time. The final 25 writes alone spanned about 3.8 seconds.
 4. Resolve outstanding bases, curated then most-played then rest: 136,336 without confirmed analysis at 140/hour would take ~41 continuous days on one Spark if all required GPU work. Reconcile queued and held records first. Noncatalog jobs take priority. Coordinator must arrange the Spark Center GPU window and verify claims before use. Use assigned memory and shared CPU locks, admit at or below 89% and stop before 92%. No private Create transfer.
+
+### Metadata decision — December 20, 11:16 PM ET
+
+No AWS tonight. Do not run a scan or fetch more packages. Two verified gzip samples showed bsgen 1.5.3, heuristics 1.2.8 and 1.2.5 respectively, both with musicalVariants schema 4 and planner 4.0.0. Do not extrapolate to unsampled rows. Create is not in the local catalog export. Historical comparison is unknown on 168,556 distinct selector packages. QA `ab6b8c1c-375f-4b07-94d2-33d3f88d579c` launched and verified running for independent, local read-only review of the SQLite file. `python3 -B ops/spark-prebake/test_coverage.py` passed synthetic coverage, including completed bases and a separate Create input. See `ops/spark-prebake/coverage.md` for query and refresh instructions.
+
+Morning proposal only, pending Derrick and Chip: one eventually consistent, throttled catalog scan, including provider, opaque source, base binding, recipe and version tags. The [scan charge](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Scan.html) depends on full bytes evaluated, not projection. For planning, 182,578 chart records averaging 4–8 KiB imply roughly 91,289–182,578 read request units, about $0.011–0.023 at [US East Standard on-demand pricing](https://aws.amazon.com/dynamodb/pricing/on-demand/) of $0.125 per million. This is not a cap: other providers and larger records can increase it. Confirm table size first; propose a 250,000 unit stop (~$0.031) with consumed capacity reported. No 63 GB package read is required for catalog tags. Envelope-only schemas remain unknown if absent from metadata.
 
 ### Earlier checkpoint — December 20, 10:14 PM ET
 
