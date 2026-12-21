@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 20, 7:10 PM ET
+## Current checkpoint — December 20, 7:56 PM ET
+
+Hold scores at 11,396, private covers at 5,055 and Create unstarted. R7.19 memory passed (3.42, 3.65, 3.12 GB; no restart or memory kill), but reads averaged 64.45 GB/hour over the final half hour. Both leads notified. Await revised clearance before reconciling and repinning.
+
+## Previous checkpoint — December 20, 7:10 PM ET
 
 R7.18 ran out of memory at 6:42 PM ET while both writers and Create were idle. R7.19 started at 6:56 PM ET. Keep paused unless all three memory readings at 30, 45 and 60 minutes are below 4.0 GB, the rise from 30 to 60 is at most 0.3 GB, reads are well below 46 GB/hour, there is no restart or memory kill, and the Chip rollout Lead has no objection. Report read deltas to both leads. Then reconcile, repin, run small batches and only then the single AWS test. Stop above 4.5 GB.
 
