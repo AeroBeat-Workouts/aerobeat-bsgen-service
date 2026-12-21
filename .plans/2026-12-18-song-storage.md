@@ -1,6 +1,10 @@
 # Song score storage and chart counts
 
-## Current checkpoint — December 20, 9:22 PM ET
+## Current checkpoint — December 20, 10:05 PM ET
+
+The 9:30 PM ET memory kill followed a completed score batch. The Bead note survived. Locked reconciliation matched 163,627 historical scores, 715 Latest and one standing fixture. The push completed before restart of work. Chip cleared only one writer at a time at 10:01 PM ET: 10 scores or 25 private covers. Start below 3.5 GB resident memory. Stop at 4 GB or a service restart and wait for fresh clearance. The first smaller batch added 10 and verified 11 across 55 levels. Health passed 5/5 before and after. Historical total 163,637. Next offset 11,481; check the latest xyquq.1 receipts before continuing.
+
+## Create outcome — December 20
 
 Create failed. Do not retry. The signed 10a648e8 uploader ran headlessly with original synthetic audio. Upload returned 201 and completion returned 200. The only g4dn.xlarge launched at 9:12:47 PM ET and was confirmed running twice. The job remained queued with zero attempts after 90 seconds. The approved exact conditional update marked it failed at 9:14:37 PM ET. No levels or chart counts were available. No playback. Instance-initiated shutdown was observed at 9:18:42 PM ET (355 seconds); EC2 confirmed termination at 9:25:06 PM ET. No further paid runs.
 
