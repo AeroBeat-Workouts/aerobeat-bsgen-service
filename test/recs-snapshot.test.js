@@ -26,13 +26,14 @@ test('join on current base version only and distinguish coverage gaps', () => {
     { ...chart, mapId: 'f', recipe: { musicalVariants: true } }, { ...chart, provider: 'upload' },
     { ...chart, mapId: '10', sourceVersionHash: null, inputDigest: chart.sourceVersionHash },
     { ...chart, mapId: '11', difficulties: [] }, { ...chart, mapId: '12', packageBlobKey: '' }];
-  const songInfo = new Map([['beatsaver:a', info], ['beatsaver:c', { ...info, nps: null }],
+  const songInfo = new Map([['beatsaver:a', { ...info, npsDifficulty: 'ExpertPlus' }], ['beatsaver:c', { ...info, nps: null }],
     ['beatsaver:d', { ...info, sourceVersionHash: 'b'.repeat(40) }], ['beatsaver:e', { ...info, nsfw: true }]]);
   assert.deepEqual(measureRecsCoverage(catalogVersions(catalog), songInfo).coverage,
     { maps: 6, versions: 6, unversioned: 1, absent: 1, incomplete: 1, mismatched: 1, excluded: 1, matched: 1 });
   const snapshot = buildRecsSnapshot({ date, builtAt, catalog, songInfo });
   assert.deepEqual(Object.keys(snapshot.songs), ['beatsaver:a']);
   assert.equal(snapshot.songs['beatsaver:a'].sourceVersionHash, chart.sourceVersionHash);
+  assert.equal(snapshot.songs['beatsaver:a'].npsDifficulty, 'ExpertPlus');
   assert.equal(snapshot.songs['beatsaver:a'].athletes, 0);
   assert.deepEqual(snapshot.artists.a.similar, ['b']);
   assert.deepEqual(snapshot.genres['hip-hop'], ['beatsaver:a']);
