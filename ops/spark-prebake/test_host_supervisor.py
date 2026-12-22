@@ -18,6 +18,18 @@ h.guard('d', root/'cpu' if (root/'legacy').exists() else None, root/'old.lock')
 PHASE = '''
 import supervise as s, sys
 s.available = lambda: int((s.Path.home()/'free').read_text()) * s.GIB_KB
+clock = s.Path.home()/'clock'
+if clock.exists():
+    import time, types
+    now = lambda: int(clock.read_text())
+    s.time = types.SimpleNamespace(time=now, monotonic=now, sleep=time.sleep)
+    send = s.signal_groups
+    def trace(groups, sig):
+        if sig and groups:
+            with open('signals','a') as stream:
+                print(int(sig), now(), time.monotonic_ns(), file=stream)
+        send(groups, sig)
+    s.signal_groups = trace
 sys.exit(s.main(sys.argv[1:], managed=True))
 '''
 WORK = '''
@@ -77,14 +89,17 @@ class HostTests(unittest.TestCase):
     def phase(self, kind, name=None, reject=False):
         cwd = self.root / (name or kind)
         cwd.mkdir()
-        now = int(time.time())
+        now = getattr(self, 'epoch', int(time.time()))
         (cwd / 'window.json').write_text(json.dumps(dict(start=now-1, intake=now+60, spark='d')))
         if (self.root / 'legacy').exists() and kind == 'cpu' and not name:
             (cwd / 'supervise.py').write_text(LEGACY)
             p = self.run_process(cwd, ['bash', '-ec', 'exec 8>>../old.lock; flock -n 8; exec python3 -Bu supervise.py repair popular'])
             self.wait_file(cwd / 'supervise.log', p)
             return p
-        (cwd / ('pilot.mjs' if kind == 'gpu' else kind + '.mjs')).write_text(WORK)
+        worker = WORK
+        if hasattr(self, 'epoch'):
+            worker = "process.on('SIGTERM', () => {});\n" + WORK.replace("clearInterval(timer)", "void 0")
+        (cwd / ('pilot.mjs' if kind == 'gpu' else kind + '.mjs')).write_text(worker)
         args = {'cpu': ['repair', 'popular'], 'gpu': [], 'verifier': ['verifier']}[kind]
         p = self.run_process(cwd, [sys.executable, '-Bu', '-c', PHASE, *args])
         if reject:
@@ -136,6 +151,64 @@ class HostTests(unittest.TestCase):
         self.assertIn('intake-stop', (self.root / 'verifier/output').read_text())
         self.assertEqual(host.wait(timeout=5), 0)
         self.phase('cpu', reject=True)
+
+    def timed_stop(self, mode):
+        self.epoch = int(time.time())
+        def advance(value):
+            tmp = self.root / 'next-clock'
+            tmp.write_text(str(value))
+            tmp.replace(self.root / 'clock')
+        advance(self.epoch)
+        host = self.start_host()
+        phases = {self.root / k: self.phase(k) for k in ('cpu', 'gpu', 'verifier')}
+        start = time.monotonic_ns()
+        cutoff = self.epoch
+        if mode == 'trip':
+            self.memory(62)
+        elif mode == 'operator':
+            (self.control / 'STOP').touch()
+        else:
+            cutoff += 60
+            advance(cutoff)
+        for path, p in phases.items():
+            self.wait_file(path / 'STOP', p)
+        if mode != 'trip':
+            time.sleep(.5)
+            advance(cutoff + 899)
+            time.sleep(.5)
+            for path in phases:
+                self.assertFalse((path / 'signals').exists())
+            advance(cutoff + 900)
+            for path, p in phases.items():
+                self.wait_file(path / 'signals', p)
+            advance(cutoff + 945)
+        for path, p in phases.items():
+            self.assertEqual(p.wait(timeout=5), 1)
+            signals = [list(map(int, line.split())) for line in (path / 'signals').read_text().splitlines()]
+            term, kill = signals[:2]
+            self.assertEqual([term[0], kill[0]], [15, 9])
+            self.assertEqual(term[1]-cutoff, 0 if mode == 'trip' else 900)
+            self.assertLess(kill[1]-cutoff, 960)
+            output = (path / 'output').read_text()
+            self.assertEqual(output.count('"launch"'), 1)
+            self.assertIn('"code": -9', output)
+            if mode == 'trip':
+                self.assertLess(kill[2]-start, 1_000_000_000)
+                print(mode, path.name, 'TERM and KILL ns from trigger', term[2]-start, kill[2]-start)
+            else:
+                print(mode, path.name, 'virtual TERM/KILL seconds', term[1]-cutoff, kill[1]-cutoff)
+        if mode == 'scheduled':
+            (self.control / 'STOP').touch()
+        self.assertEqual(host.wait(timeout=5), int(mode == 'trip'))
+
+    def test_combined_emergency_timing(self):
+        self.timed_stop('trip')
+
+    def test_combined_operator_timing(self):
+        self.timed_stop('operator')
+
+    def test_combined_scheduled_timing(self):
+        self.timed_stop('scheduled')
 
     def test_guard_loss(self):
         host = self.start_host()

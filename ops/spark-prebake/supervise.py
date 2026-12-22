@@ -107,6 +107,7 @@ def cleanup(workers, groups, grace, memory_trip):
 
 
 def main(cpu_args=(), *, managed=False):
+    global TERM, KILL
     verifier = list(cpu_args) == ['verifier']
     if not verifier and cpu_args and (len(cpu_args) != 2 or cpu_args[0] not in ('inspect', 'repair')
                      or cpu_args[1] not in ('daily', 'popular', 'rest')):
@@ -195,14 +196,15 @@ def main(cpu_args=(), *, managed=False):
             now = time.time()
             if not draining:
                 refresh_window(now)
-            if now >= INTAKE and not draining:
+            if (now >= INTAKE or (managed and stopped)) and not draining:
                 Path('STOP').touch(exist_ok=True)
-            if stopped or now < START or now >= TERM:
+            if (stopped and not managed) or now < START or now >= TERM:
                 reason = 'deadline' if now >= TERM else 'stop'
                 break
             if not draining and Path('STOP').exists():
                 draining = True
-                log('intake-stop')
+                TERM, KILL = min(TERM, now + 900), min(KILL, now + 960)
+                log('intake-stop', term=TERM, kill=KILL)
             if ready and now < INTAKE and not draining:
                 if managed and available() < 100 * GIB_KB:
                     if not alive:
