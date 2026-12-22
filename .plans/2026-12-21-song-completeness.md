@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 10:06 AM ET
+## Current decision — December 22, 10:20 AM ET
+
+**Popular CPU is live on A, C and D.** After the Daily drain, bb75 accepted D199 and authorized growth. In `popular-d360204f-1019` (a12ad94), A launched at 10:19:31 AM ET with 2,025 untouched rows, C at 10:19:32 AM ET with 1,982, D at 10:19:33 AM ET with 2,133. Frozen shard hashes matched D. All three first rows switched. A308 recovered a reset on attempt one with a single conditional retry. The affected key passed HEAD and byte/SHA readback. The family repaired 18 variants with 19 PUTs, 19 HEADs and 23 GETs. Keep all six earlier reset pins excluded until separate clearance. Isolate faults, resolve and continue. Preserve the 48 GiB trip. Drain popular CPU before GPU, then one GPU worker per host until that host proves 18/18 live, maximum four. Signed serving remains separate (17 verified).
+
+The one-time D198 reconciliation found 13 matching objects without proving their origin. Hold 123a1 for Mixed knee priority; do not replay. D199 13b80 passed preflight and live CPU repair at 10:09:13–10:09:45 AM ET with 18 verified outputs, 18 PUTs, 18 HEADs, 23 GETs and no retry. Baseline before growth: 993 switched, 58 holds. Next: watch the three journals, batch authenticated read-only checks and verify GPU fault isolation before GPU launch.
+
+## Prior decision — December 22, 10:06 AM ET
 
 **No live writer cleared.** bb75 approved one D198 run on 9be88015. At 9:56:32–9:56:52 AM ET 123a1 returned held/ineligible. Exit zero did not prove publication. No reset or 412 was logged; prior successful writes were not counted. Isolated synthetic D tests reproduced the same journal for takedown and both Mixed anchor failures despite 0, 12 or 13 mock uploads. No attribution from elapsed time.
 
