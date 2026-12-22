@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 11:55 PM ET
+## Current decision — December 22, 12:10 AM ET
+
+Daily CPU drained at 12:07:48 AM ET. Of 182 assignments, 178 switched (A 59, C 58, D 61). First signed readback passed **3/3 DONE**: 119e9, 74ec and 7886. One login on Pico after release, 123 sequential successful GETs, no retries. Each family matched 19 active AWS chart records and packages including five levels, all 18 selected variants at 1.2.9, and all three advertised KTX2 textures. Screened public responses only were compared on D. This does not prove gameplay through Results.
+
+Four holds, no replay: 2ac2b ineligible, 9bdb and 2b1a S3 GET resets, 35766 S3 PUT reset. C stopped before switching 35766. Read-only reconstruction found 15 consecutive staged keys with matching lengths and timestamps, then a missing key. The exact interrupted request is unknown. C restarted only the seven untouched rows plus 7c04 in `daily-suffix-043333`. Never start C’s `daily-extra-043333`. Hold C entirely on a second ambiguous write. D completed both extras.
+
+Daily GPU `daily-gpu-043333` started A/C/D at 12:08:51/52/54 AM ET, one worker each, first leases 117f9/2d4f1/4d1e9. Check each host’s own active 18/18 before expansion. Review at 12:33:33 AM ET. No B. SCORE 11871, scan off.
+
+## Staging — December 21, 11:55 PM ET
 
 At 11:53 PM ET, 101 families switched and one (2ac2b) was held as ineligible. The worker groups takedown and rulebook eligibility failures under this label. Do not infer a specific cause or replay it. No STOP on A, C or D.
 
