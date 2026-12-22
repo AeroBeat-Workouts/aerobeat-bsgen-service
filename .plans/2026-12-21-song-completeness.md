@@ -4,7 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 5:09 PM ET
+## Current decision — December 22, 5:22 PM ET
+
+**First ten minutes passed.** Through 5:22:34 PM ET: 0,0,0,0,0,0,0,1,0,0. One GET reset (28bc1, zero PUT), 6aaf ineligible, 14 switched and no terminal PUT. A continues. Reported to bb75, fcb and Center. Signed DONE stays at 74.
+
+**Fresh A-only watch (cc8hv).** Started probe1713-a at 5:12:34 PM ET from offset 807 (31ad0, 1,526 pins). Count this window separately. At most seven resets clears the first watch. Eight to fifteen needs another ten minutes at seven or fewer. Sixteen stops CPU overnight. Stop on terminal PUT. Latest bb75 timing: if clear, add D about 5:42 PM ET, then C twenty minutes after D. GPU remains off.
+
+**Lane rulebook (e0lzl).** One approved pinned read before admission verified the base. Offline reproduction isolates Flow 90 knees off at selected-rulebook-lanes.js:166. No outward/return route fits around protected windows and genuine moments. Keep 1d729 quarantined without replay or lane-rule changes.
+
+**Separate conversion and upload (iq566).** Derrick authorized conversion. bb75 approved an isolated CPU branch and offline tests only. Stage every write including covers under a per-host disk limit, verify hashes and atomically mark each song ready. One uploader for all hosts must reconcile uncertain writes by checksum, verify each readback, recheck the pinned source and takedown, then conditionally publish the complete family. Keep the old family live on failure. Ready is not DONE. Test interruption, bad bytes, stale pointers and takedown. Document operation and obtain bb75 approval before rollout.
+
+## Previous decision — December 22, 5:09 PM ET
 
 **All conversions stopped. No ramp or replay.** Backend3 asked bb75 for an untouched A probe from offset 807 and a separate single read of the pinned base for offline diagnosis. A ran 5:00:09–5:05:50 PM ET. Resets per minute: 0, 1, 1, 0, 0, 1 (partial sixth). Three converted PUT checks, no terminal PUT. Seven songs switched through 528c; signed DONE remains 74. Reported to bb75, fcb and Center. The incomplete run cannot clear a ten-minute watch.
 
