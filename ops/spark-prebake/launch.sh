@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Run only in a fresh phase directory. Live mode requires the Coordinator's
+# cleared GPU claim in gpu-claim, a current window and a reconciled assignment.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+case $(tailscale ip -4) in
+  100.100.104.55) SPARK=a ;;
+  100.71.80.71) SPARK=b ;;
+  100.104.252.20) SPARK=c ;;
+  100.106.162.35) SPARK=d ;;
+  *) exit 1 ;;
+esac
+export SPARK
+W="$HOME/aerobeat-worker"
+export PATH="$PWD/../tools/bin:$W/bin:$W/node/bin:/usr/bin:/bin" LD_LIBRARY_PATH="$PWD/../tools/lib"
+export BSGEN_ROOT="$W/bsgen" PYTHON="$W/.venv/bin/python" VENDOR_REPO="$W/src/aerobeat-web-vendor-beatsaver"
+export AWS_PROFILE=aerobeat-spark-worker AWS_REGION=us-east-1 AWS_MAX_ATTEMPTS=1 WORKER_POOL=spark NO_SHUTDOWN=1
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 HF_HUB_OFFLINE=1 AWS_EC2_METADATA_DISABLED=true
+[[ ! -e supervise.pid && ! -e STOP && ! -e first-ok && ! -e APEX-PRECHECK ]]
+if [[ ${1:-} == offline ]]; then
+  CUDA_VISIBLE_DEVICES='' nice -n 19 node pilot.mjs 0 offline
+  exit
+fi
+[[ ${1:-} == cleared && ${2:-} =~ ^[a-f0-9]{32}$ && $2 == "$(<gpu-claim)" ]]
+[[ -s eligible.jsonl && -s assigned.json && -s window.json && ${CHART_BUCKET:-} =~ ^aerobeat-charts-[0-9]{12}$ ]]
+node --input-type=module -e 'import {intakeWindow} from "./pilot-worker.mjs"; if(intakeWindow(process.env.SPARK).stopped())process.exit(1)'
+exec 8>>"/tmp/aerobeat-spark${SPARK}-prebake.lock"
+flock -n 8
+apps=$(nvidia-smi --query-compute-apps=process_name --format=csv,noheader)
+while read -r app; do [[ -z $app || ( $SPARK == c && ${app##*/} == blender ) ]]; done <<< "$apps"
+awk '/^MemAvailable:/ {ok=($2>=104857600)} END {exit !ok}' /proc/meminfo
+export CUDA_VISIBLE_DEVICES=0 PILOT_LIVE="xyquq.5-$SPARK"
+prefix=(nice -n 15)
+if [[ $SPARK == b ]]; then prefix=(taskset -c 0-9 nice -n 19); fi
+setsid nohup "${prefix[@]}" /usr/bin/python3 -Bu supervise.py </dev/null >supervise.log 2>&1 &
+echo "started supervisor $!"

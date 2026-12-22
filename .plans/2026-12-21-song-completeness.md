@@ -4,6 +4,12 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
+## Worker readiness
+
+At 7:13 PM ET A/C/D passed `launch.sh offline` from fresh dry2 directories, with no assignment files, worker launch or GPU. The initial default converter helper looked under the service instead of resolving the shared installed package. Passing the resolved package root fixed that failure. The launcher checks the actual authoring source at 8f8e1bae60f2 (23ec274 includes v5 lane routing, left-first knees and constant Boxing stance support). It uses the API's existing 105a65b55f8c/default namespace to derive the chart keys, not as proof of identical code. Changing only the worker namespace would write keys the API does not request. Verify all 19 live matches before counting a song. No GPU launch until the Coordinator and Center clear the exact claims. Supply the approved bucket only in the live environment.
+
+Partition coder `dd84810d-a8e2-449f-a7c5-2ec426d7d4b3` verified running: implement offline dated priority and disjoint host assignments with tests. Parent owns Spark testing and integration. Real eligible manifests are pending; dry2 checks dependencies only.
+
 ## Order and reuse
 
 1. Playlist of the Day first, including upcoming dates, nearest dates first. Include already converted songs needing covers, variants or live checks. Deduplicate by song and version at highest priority.

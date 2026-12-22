@@ -1,0 +1,65 @@
+// Install in a fresh run directory beneath the isolated worker root.
+import assert from 'node:assert/strict';
+import {appendFileSync, existsSync, readFileSync, writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+import {intakeWindow, runPartition} from './pilot-worker.mjs';
+import {createAwsStores} from '../vendor/src/index.js';
+import {workerProcessOptions} from '../vendor/src/worker-options.js';
+import {createPipeline} from '../service/src/pipeline/generate.js';
+import {normalizeRecipe, bsIntermediateKey} from '../service/src/domain/identity.js';
+import {createBeatSaverProvider} from '../service/src/providers/beatsaver.js';
+import {createLocalComputeRunner} from '../service/src/local/compute-runner.js';
+import {createAeroBeatGate} from '../service/src/pipeline/beatsaver-gate.js';
+import {converterSourceHash} from '../service/src/pipeline/convert.js';
+
+const env = process.env, index = Number(process.argv[2]), offline = process.argv[3] === 'offline';
+const spark = env.SPARK;
+assert(['a','b','c','d'].includes(spark) && [0,1,2,3].includes(index));
+assert(env.WORKER_POOL === 'spark' && env.NO_SHUTDOWN === '1' && env.AWS_MAX_ATTEMPTS === '1');
+assert(env.AWS_PROFILE === 'aerobeat-spark-worker' && env.AWS_REGION === 'us-east-1');
+const options = workerProcessOptions(env);
+const analyzerPath = new URL('../musical_analysis.py', import.meta.url).pathname;
+execFileSync(env.PYTHON, ['-B','-c',"import runpy,sys,numpy,soundfile; assert callable(runpy.run_path(sys.argv[1])['analyze_audio'])",analyzerPath]);
+const compute = createLocalComputeRunner({bsgenRoot:env.BSGEN_ROOT, python:env.PYTHON, device:offline?'cpu':'cuda', analyzerPath});
+const weights = await compute.weightsHash();
+assert.equal(weights, '9616d0e03c4e370e68a45b9d247322a814e54dc9d121a448c67b0dc7198f235c');
+assert.equal(await compute.version(), '1.5.3');
+const recipe = normalizeRecipe({musicalAnalysisVersion:'1.0.0', bsgenVersion:'1.5.3', weightsHash:weights});
+// Source hash pins the running authoring code. The API's configured converter
+// namespace determines lookup keys; swapping it here alone makes every GET miss.
+const source = await converterSourceHash(new URL('../', import.meta.resolve('@aerobeat/web-content-authoring')).pathname);
+assert.equal(source, 'web-content-authoring@0.1.0+src.8f8e1bae60f2');
+const converter = {converterVersion:'web-content-authoring@0.1.0+src.105a65b55f8c', profileHash:'default'};
+console.log(JSON.stringify({source, namespace:converter.converterVersion}));
+const require = createRequire(new URL('../vendor/src/index.js', import.meta.url));
+const {DynamoDBClient} = require('@aws-sdk/client-dynamodb');
+const {DynamoDBDocumentClient,UpdateCommand} = require('@aws-sdk/lib-dynamodb');
+const gate = createAeroBeatGate({vendorRepoPath:env.VENDOR_REPO});
+const provider = createBeatSaverProvider();
+if (offline && !existsSync('eligible.jsonl')) {
+  console.log('Offline dependencies passed; manifest not present');
+  process.exit(0);
+}
+const rows = readFileSync('eligible.jsonl','utf8').trim().split('\n').map(x=>JSON.parse(x));
+const ids = JSON.parse(readFileSync('assigned.json','utf8'));
+assert.equal(ids.spark, spark);
+assert.deepEqual(rows.map(r=>r.mapId), ids.mapIds);
+for (const key of ['id','mapId','intermediateKey']) assert.equal(new Set(rows.map(r=>r[key])).size, rows.length);
+for (const row of rows) {
+  assert(row.status==='eligible' && row.id && row.inputDigest && /^[0-9a-f]+$/.test(row.mapId));
+  assert.equal(row.intermediateKey, bsIntermediateKey(recipe,{provider:'beatsaver',mapId:row.mapId},row.inputDigest));
+}
+if (offline) { console.log('Offline manifest passed', rows.length); process.exit(0); }
+assert(env.PILOT_LIVE === `xyquq.5-${spark}` && env.CUDA_VISIBLE_DEVICES === '0');
+const window = intakeWindow(spark);
+assert(!window.stopped());
+const stores = await createAwsStores({bucket:env.CHART_BUCKET,ensure:false,tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}});
+const doc = DynamoDBDocumentClient.from(new DynamoDBClient({maxAttempts:1}),{marshallOptions:{removeUndefinedValues:true}});
+const log = event=>appendFileSync(`pilot-${index}.jsonl`,JSON.stringify({time:Date.now(),...event})+'\n',{mode:0o600});
+await runPartition({rows,index,recipe,update:cmd=>doc.send(new UpdateCommand(cmd)),...window,options,stores,provider,createPipeline,log,
+  deps:{compute,gate,workDir:`${process.cwd()}/scratch-${index}`,converter,
+    versions:{stable:{version:'1.5.3',weightsHash:weights},preview:null,legacy:null}},
+  stop:()=>{writeFileSync('STOP','failure');process.exitCode=1},
+  ready:()=>{if(!existsSync('first-ok'))writeFileSync('first-ok',String(Date.now()),{flag:'wx'})},
+});
