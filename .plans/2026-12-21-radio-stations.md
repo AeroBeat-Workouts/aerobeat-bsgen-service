@@ -138,6 +138,11 @@ Game-side citations come from the `library-game` checkout of aerobeat-web-assemb
 - `GET /v1/stations/:id/schedule` returns today's slots. In the last hour before rollover it also returns tomorrow's, so a session crosses midnight without a gap. It never serves later days, so future POTDs can't leak.
 - `GET /v1/time` returns the server's time in milliseconds. Tiny, never cached.
 
+**Response shapes (agreed with a647, December 22, 11:37 AM ET):**
+- List: `{ date, dayStartMs, stations: [{ id, name, cover, description, minNps, maxNps, tier: "pro", offAir, currentSlot }] }` in the pinned station order. `maxNps` is null for Peak Hour. `currentSlot` is the slot whose window `[startSec, endSec + 10)` contains now, and is null only when the station is off air or in the end-of-day final gap. `offAir` is true when today's slots are empty.
+- Schedule: `{ stationId, date, dayStartMs, slots: [...], tomorrow: null | { date, dayStartMs, slots } }`. Slots are empty when the station is off air.
+- Time: `{ serverMs }`. Dates are `YYYY-MM-DD`; `dayStartMs` is Unix milliseconds.
+
 These go in the existing API Lambda (`aerobeat-api`), like the playlist routes. Every route is a quick read. No new tables.
 
 ### 4.4 Takedowns and songs that won't load
