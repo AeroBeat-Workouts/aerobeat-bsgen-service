@@ -21,6 +21,8 @@ export const CODES = Object.freeze({
   rate_limited: { httpStatus: 429, retryable: true },
   // A finished job was restarted too often; details.retryAt says when it may be again.
   restart_limited: { httpStatus: 429, retryable: true },
+  // A job's worker stopped (lease expired) more often than the reclaim cap allows.
+  worker_lost: { httpStatus: 503, retryable: true },
   provider_payload: { httpStatus: 422, retryable: false },
   archive_invalid: { httpStatus: 422, retryable: false },
   unsupported_format: { httpStatus: 422, retryable: false },

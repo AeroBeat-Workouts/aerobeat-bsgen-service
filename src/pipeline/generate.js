@@ -24,6 +24,7 @@ import { MANIFEST_ENTRY } from "../client/assemble.js";
 import { readFile, rm, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { RESTART_SETTING, restartLimit } from "../domain/restart-limit.js";
+import { failureCode, failureRetryable } from "../domain/job-failure.js";
 import { ServiceError } from "../domain/errors.js";
 import { resolveVersion, assertGenerationAllowed } from "../domain/versions.js";
 
@@ -211,7 +212,7 @@ export function createPipeline(deps) {
           return { skipped: false, record: ready };
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
-          await queue.fail(claimed.id, leaseId, message).catch(() => {
+          await queue.fail(claimed.id, leaseId, message, failureCode(error)).catch(() => {
             // A stale lease here means another worker owns the item now; its result wins.
           });
           if (error instanceof ServiceError) throw error;
@@ -572,7 +573,7 @@ export function createPipeline(deps) {
         const result = await runClaimed(claimed, { recipe, ref, meta, intermediate, key, cfp, provider, leaseMs });
         return { jobId: claimed.id, ok: true, record: result.record };
       } catch (error) {
-        await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), error instanceof Error ? error.message : String(error)).catch(() => {});
+        await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), error instanceof Error ? error.message : String(error), failureCode(error)).catch(() => {});
         return { jobId: claimed.id, ok: false, code: error instanceof ServiceError ? error.code : "generation_failed" };
       }
     },
@@ -585,7 +586,7 @@ export function createPipeline(deps) {
 
     /**
      * @param {string} jobId
-     * @returns {Promise<null | {jobId: string, state: string, attempts: number, error: string | null, chartKey: string | null, record: any}>}
+     * @returns {Promise<null | {jobId: string, state: string, attempts: number, error: string | null, code: string | null, retryable: boolean | null, chartKey: string | null, record: any}>}
      */
     async jobStatus(jobId, recipeInput = {}) {
       const item = await queue.get(jobId);
@@ -604,7 +605,8 @@ export function createPipeline(deps) {
         }
       }
       if (record) record = await sourceAudio.ensure(record);
-      return { jobId: item.id, state: item.state, attempts: item.attempts, error: item.lastError, chartKey: chartKeyValue, record };
+      const code = item.state === "failed" ? /** @type {any} */ (item).lastErrorCode ?? null : null;
+      return { jobId: item.id, state: item.state, attempts: item.attempts, error: item.lastError, code, retryable: item.state === "failed" ? failureRetryable(code) : null, chartKey: chartKeyValue, record };
     },
 
     /**

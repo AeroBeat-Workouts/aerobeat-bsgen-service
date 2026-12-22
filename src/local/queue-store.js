@@ -16,6 +16,7 @@ import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { admitRestart } from "../domain/restart-limit.js";
+import { MAX_RECLAIMS } from "../domain/job-failure.js";
 import { mutateStore } from "./store-mutation.js";
 
 /**
@@ -77,6 +78,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       if (existing) {
         if (spec.restartLimit) existing.restarts = admitRestart(existing, await spec.restartLimit());
         existing.state = "queued";
+        delete existing.lastErrorCode; delete existing.reclaims;
         existing.leaseId = null;
         existing.leaseExpiresAt = 0;
         existing.priority = Math.max(existing.priority, spec.priority);
@@ -127,7 +129,15 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       // waited longest, so a busy paid tier cannot starve free requests forever.
       eligible.sort((a, b) => b.priority - a.priority || a.enqueuedAt.localeCompare(b.enqueuedAt));
 
-      const winner = eligible[0];
+      // A run whose worker keeps disappearing is failed instead of reclaimed forever.
+      for (const lost of eligible.filter((i) => i.state === "leased" && (i.reclaims ?? 0) >= MAX_RECLAIMS)) {
+        Object.assign(lost, { state: "failed", leaseId: null, leaseExpiresAt: 0, lastError: "the worker stopped too many times while preparing this song", lastErrorCode: "worker_lost" });
+      }
+      const live = eligible.filter((i) => i.state !== "failed");
+      if (live.length < eligible.length) await save(data);
+      if (live.length === 0) return null;
+      const winner = live[0];
+      if (winner.state === "leased") winner.reclaims = (winner.reclaims ?? 0) + 1;
       winner.state = "leased";
       winner.leaseId = randomUUID();
       winner.leaseExpiresAt = now + leaseMs;
@@ -156,8 +166,8 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       await save(data);
     },
 
-    /** @param {string} id @param {string} leaseId @param {string} error */
-    async fail(id, leaseId, error) {
+    /** @param {string} id @param {string} leaseId @param {string} error @param {string | null} [code] */
+    async fail(id, leaseId, error, code = null) {
       const data = await load();
       const item = data[id];
       if (!item) throw new Error(`no such work item: ${id}`);
@@ -170,6 +180,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       item.leaseId = null;
       item.leaseExpiresAt = 0;
       item.lastError = error;
+      if (code) item.lastErrorCode = code; else delete item.lastErrorCode;
       data[id] = item;
       await save(data);
     },

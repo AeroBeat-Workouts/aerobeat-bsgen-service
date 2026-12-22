@@ -45,9 +45,10 @@ export function createAeroBeatGate({ vendorRepoPath }) {
         } catch {
           /* fall through */
         }
+        // The probe itself broke (crash, timeout): that says nothing about the map.
         return {
           ok: false,
-          code: "provider_payload",
+          code: "generation_failed",
           message: `intake probe failed: ${/** @type {Error} */ (error).message}`,
         };
       }

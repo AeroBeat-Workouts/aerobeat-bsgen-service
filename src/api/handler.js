@@ -1144,7 +1144,7 @@ function normalizeMapId(r) {
           status: 200,
           body: {
             jobId: status.jobId, state: status.state, attempts: status.attempts,
-            ...(status.state === "failed" ? { error: status.error } : {}),
+            ...(status.state === "failed" ? { error: status.error, code: status.code, retryable: status.retryable } : {}),
             ...(status.record ? { chartKey: status.record.chartKey, packageSha256: status.record.packageSha256, stars: status.record.stars, ...selectedResult(status.record) } : {}),
           },
         };
