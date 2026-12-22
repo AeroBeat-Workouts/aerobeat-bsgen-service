@@ -205,3 +205,25 @@ test("the first request waits at most firstWaitMs for a slow scan", async () => 
   assert.deepEqual(await est.estimate({ jobId: "me", state: "queued" }), { queuePosition: null, etaSeconds: null, etaSecondsMin: null, etaSecondsMax: null });
   assert.ok(Date.now() - started < 1000);
 });
+
+suite("queue estimate: full-family time (Dec 22)");
+
+test("default per-song time is the measured full family (88-156 s)", async () => {
+  const at = T0 + 600_000;
+  const est = createQueueEstimator({ list: async () => [q("bs", 1, 590, { provider: "beatsaver" })], now: () => at });
+  const e = await est.estimate({ jobId: "bs", state: "queued", item: q("bs", 1, 590, { provider: "beatsaver" }) });
+  assert.equal(e?.etaSecondsMin, 88);
+  assert.equal(e?.etaSecondsMax, 156);
+});
+
+test("a queued estimate counts down between snapshot refreshes instead of restarting", async () => {
+  const rows = [q("a", 1, 1, { provider: "beatsaver" }), q("me", 1, 2, { provider: "beatsaver" })];
+  const f = fixture(rows);
+  const first = await f.est.estimate({ jobId: "me", state: "queued" });
+  f.clock.t += 20_000; // same snapshot, 20 s later
+  const later = await f.est.estimate({ jobId: "me", state: "queued" });
+  assert.equal(f.scans(), 1);
+  assert.equal(later?.etaSecondsMin, Number(first?.etaSecondsMin) - 20);
+  assert.equal(later?.etaSecondsMax, Number(first?.etaSecondsMax) - 20);
+  assert.equal(later?.queuePosition, 2);
+});

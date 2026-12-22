@@ -43,12 +43,15 @@ const UNKNOWN = Object.freeze({ queuePosition: null, etaSeconds: null, etaSecond
  *   firstWaitMs?: number,
  *   log?: (message: string) => void,
  * }} options
- * runtimeSeconds: one job's run time [low, high] until enough measured runs exist.
+ * runtimeSeconds: one song's full conversion [low, high] until enough measured runs exist.
+ *   The default is the measured full family (base, 18 variants, KTX2 textures; one job
+ *   per song): p25 88 s and p75 156 s over 13 Spark GPU families (Backend3, Dec 22).
+ *   EC2 has no measured family yet, so it uses the same range.
  * startupSeconds: time to start an EC2 worker [low, high] when none ran recently.
  */
 export function createQueueEstimator({
   list, get, now = Date.now, refreshMs = 30_000, maxAgeMs = 120_000,
-  runtimeSeconds = [60, 180], startupSeconds = [120, 420],
+  runtimeSeconds = [88, 156], startupSeconds = [120, 420],
   throughputWindowMs = 15 * 60_000, runtimeWindowMs = 2 * 60 * 60_000, offlineAfterMs = 20 * 60_000, firstWaitMs = 300,
   log = () => {},
 }) {
@@ -129,9 +132,11 @@ export function createQueueEstimator({
         // Nothing busy, nothing finished recently and work has waited past a worker's
         // start-up: the workers look offline, so a time would be a guess.
         if (snap.busy === 0 && snap.completions === 0 && snap.oldestWaitMs > offlineAfterMs) return range(position, null, null);
-        const low = startup[0] + Math.floor(ahead / workers) * runLow + runLow;
-        const high = startup[1] + (Math.ceil(ahead / workers) + 1) * runHigh + (snap.busy > 0 ? runHigh : 0);
-        return range(position, low, high);
+        // Count down between refreshes: the range was true when the snapshot was taken.
+        const since = Math.max(0, (at - snapshotNow.at) / 1000);
+        const low = startup[0] + Math.floor(ahead / workers) * runLow + runLow - since;
+        const high = startup[1] + (Math.ceil(ahead / workers) + 1) * runHigh + (snap.busy > 0 ? runHigh : 0) - since;
+        return range(position, Math.max(0, low), Math.max(30, high));
       } catch (e) {
         log(`queue estimate failed: ${e instanceof Error ? e.message : String(e)}`);
         return { ...UNKNOWN };
