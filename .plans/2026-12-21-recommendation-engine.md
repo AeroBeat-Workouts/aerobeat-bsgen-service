@@ -2,15 +2,15 @@
 
 **Date:** 2026-12-21
 **Status:** Phase 1 APPROVED (Derrick, 11:09 PM ET December 21: "Recommendation engine plan is also approved"). #2092 passed on Latest. Phase 1 is in offline testing. Radio Stations moved to its own Lead (section 15).
-**Last Updated:** December 22, 2026, 10:41 AM ET
+**Last Updated:** December 22, 2026, 10:47 AM ET
 **Decision: keep v1.** The API Lead sampled 400 of 9,636 frozen chart versions (`4cfzk.4`). Of those, 399 had no cached song details and one had incomplete details. None could be ranked. Switching chart pointers does not populate this on-demand cache. Do not publish v2.
-**Approvals:** Derrick approved filling missing details and testing recommendations when enough data is available. No historical snapshot exists. The API Lead owns a prospective seven-day comparison in AWS after fill (`4cfzk.7`). No athlete reads before the start; report only permitted aggregates.
-**Safety:** BeatSaver can omit its explicit-content flag. Store that as unknown, not clean. Check For You generation, refresh and saved mixes offline (`4cfzk.5`); legacy `nsfw: false` alone does not confirm safety.
+**Approvals:** Derrick approved filling missing details. He replaced the AWS replay and seven-day comparison with synthetic players after fill and read-only checks of his own admin recommendations (`4cfzk.7`, API Lead). No other athlete histories.
+**Safety — deployment held:** BeatSaver usually omits its explicit-content flag. Store `explicit: 'unknown'` without `nsfw`. Legacy `nsfw: false` alone does not confirm safety. Keep unknowns hidden while the API Lead counts ratings and checks MusicBrainz. Await Derrick’s decision before changing the rule. The shared For You rule is off by default for unknowns (`4cfzk.5`); Radio is separate.
 **Bead:** `aerobeat-web-assembly-4cfzk.2`, a child of the For You epic `4cfzk`. The Pro daily mix is `4cfzk.1` (#2092).
 **Owners:** The API Lead (a647) owns the nightly catalog job, storage and Lambda settings (`4cfzk.4`). The For You Lead owns the ranker and mix builder (`4cfzk.5`, #2158), which use that snapshot. Deployment needs bb75’s go-ahead. Phases 2–4 still need separate approval.
 **Offline results:** Independent review of `topic/4cfzk-ranker` at `206da03` passed after fixes to private discovery attribution and replay inputs. Cookie passed 25 recommendation checks and 27 workout and local HTTP checks using synthetic data. Tracker: `pico/session-992441ca-a9bb-4f92-a9b7-2649d179e59b`, rows `rank-score`, `rank-service`, `rank-replay`.
-**Safety verification:** `07cde39` requires both `explicit: false` and `nsfw: false`. Before the change, both versions built a mix with unconfirmed ratings and returned a saved mix after a rating became unknown. All four regressions now pass. Cookie passed 17 local HTTP, 14 composer and 25 recommendation tests with synthetic inputs. QA `61c31c4c-03dc-406b-81d0-f37155f4cc0b` was verified running and independently passed the same 56 checks. The generation test groups invalid ratings; isolate each rating during snapshot integration. Not deployed.
-**Next Acceptance Check:** Integrate the API Lead’s snapshot safety change offline and rerun replay tests. After fill, reassess playable coverage with the API Lead. With sufficient data, freeze predictions before observing the next seven days and compare with popularity and v1 under section 9. Synthetic results do not establish recommendation quality.
+**Safety verification:** `07cde39` requires both `explicit: false` and `nsfw: false`. Before the change, both versions built a mix with unconfirmed ratings and returned a saved mix after a rating became unknown. All four regressions now pass. Cookie passed 17 local HTTP, 14 composer and 25 recommendation tests with synthetic inputs. QA `61c31c4c-03dc-406b-81d0-f37155f4cc0b` was verified running and independently passed the same 56 checks. `91e5b46` isolates each denied input and shares one policy across generation and saved mixes. The API Lead received the same module as standalone `11c9ad2`. Fresh QA `604a6158-1e2d-4c47-aa66-03b092a91cb5` was verified running and independently passed all 66 checks on Cookie (27 local HTTP, 14 composer, 25 recommendations). Saved-mix tests cover conflicting unknowns; add the omitted-flag case at integration. Not deployed.
+**Next Acceptance Check:** Integrate the API Lead’s snapshot safety change offline, align fixtures and rerun the affected tests. Reassess playable coverage after fill. Test the scenarios in section 9; they cannot measure real-world lift.
 
 Derrick, December 21, 10:17 PM ET (via bb75): "create a new task lead to design the architecture for a proper recommendation engine based on similar artists, genres, tags, and popularity, let's use YouTube and Spotify as inspirations for our recommendation and discovery engine".
 
@@ -109,7 +109,7 @@ Phase 1 uses an explainable weighted score, not a trained model:
 
 `score = taste match (artist, similar artist, genre, style, tag) + intensity fit + smoothed popularity − recently played penalty`
 
-Weights start hand-tuned and are checked by the replay test (section 9). Each score keeps its strongest reason, for example "similar to X". Showing that reason on screen is a UI change for Derrick, not part of Phase 1.
+Weights start hand-tuned and are checked with synthetic players (section 9). Each score keeps its strongest reason, for example "similar to X". Showing that reason on screen is a UI change for Derrick, not part of Phase 1.
 
 ### Stage 3 — the mix (existing builder, rules unchanged)
 
@@ -152,7 +152,7 @@ The live-checked songs (below) go to today's builder: 3–4 songs, 15–25 minut
 - **The taste profile is never stored.** It is recomputed per request from the athlete's own partition, which export and deletion already cover.
 - **New stored data is tiny.** Each daily mix records which reason picked each song, and the pick probability once Phase 2 exists. It lives in the existing `!for-you` item, so export and deletion cover it.
 - **Deletion.** Snapshots are rebuilt nightly. Each successful publish prunes older files, keeping only today's and yesterday's for fallback. A missed job or a failed prune can leave older files behind until the next successful publish and prune. So a deleted athlete's contribution is normally gone from shared counts within 2 days, but not guaranteed until then.
-- **The replay test runs inside AWS.** It is a read-only Lambda invocation (or the same nightly code in dry-run mode) that outputs only aggregate scores. No athlete history leaves AWS, and nothing runs on Pico. Wikidata matching uses artist names only.
+- **No AWS replay or holdout.** Test synthetic players only on assigned hardware. No athlete history leaves AWS. Wikidata matching uses artist names only.
 
 ---
 
@@ -188,7 +188,9 @@ The nightly job **does not** write the song-details cache (the current runbook r
 
 ## 9. How success is measured
 
-**Offline replay test (gates each phase).** It runs inside AWS and outputs aggregates only (section 7).
+**Current check (`4cfzk.7`, December 22).** After fill, use 5–8 synthetic players on assigned hardware. Check new songs, difficulty, style and variety. The API Lead checks only Derrick’s admin daily picks against his own history, read-only, for repeats, previous plays, difficulty and discovery (#2092). Report playable coverage and `insufficient_catalog`. Do not run an AWS replay or seven-day holdout.
+
+**Deferred design only — not a current gate.** Revisit with Derrick when real athletes are testing. No scheduled runs.
 
 - **Time split.** Build the snapshot from days 1–23 only. Then predict each athlete's completed plays on days 24–30 from their own earlier history. Nothing from the test days leaks in.
 - **Count new songs separately.** Many next plays are replays of songs already played, which flatter the favorite-artist signal. The headline metric is **new-song hit rate**: how often a song the athlete hadn't played before, and then finished, was in our top 25.
@@ -248,9 +250,9 @@ Each phase ships only after the previous one meets its checks. Each gets its own
 2. Nightly snapshot: normalized tags, genre and style, artist genres, similar artists from tags plus collaborations, smoothed popularity.
 3. Online: score all playable songs (taste + intensity fit + popularity − recently played), one song per artist, discovery flag extended to similar artists, live checks on the top 9 plus 3 discovery candidates. Try a second wave, then retry the combined verified songs under v2 rules before returning `insufficient_catalog`. Use v1 only when no snapshot is available.
 4. Mix records gain the reason for each song.
-5. Time-split replay test; online metrics from existing mix data.
+5. Synthetic player checks and read-only review of Derrick’s admin picks (§9).
 6. Docs: `README.md`, `docs/for-you-workouts.md`, and the `aerobeat-docs` architecture page through the docs gardener.
-- **Done when:** the replay test passes (or Derrick accepts "not enough data"), a Pro daily mix works end to end on Latest, and latency and `insufficient_catalog` don't regress.
+- **Done when:** the current section 9 checks pass, a Pro daily mix works end to end on Latest, and latency and `insufficient_catalog` don't regress.
 
 **Phase 2 — feedback, co-play and fair exploration.**
 - Co-play (5-athlete floor) feeding similar artists and a co-play candidate source.
