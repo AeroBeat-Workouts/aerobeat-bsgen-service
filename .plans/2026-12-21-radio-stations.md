@@ -218,10 +218,29 @@ Within one client, notes already follow the audio clock, so hit timing is unchan
 - **Daily streak (Derrick, December 22):** playing at least one song to completion anywhere in AeroBeat counts toward the daily streak. That is already the server's rule: any `song_play` not marked `completed: false` extends the streak (`src/domain/friend-activity.js:50-52`). Radio reuses it with no streak change. A song is complete only if the athlete played it live from its start to its end. A song joined mid-way posts `completed: false, partial: true`, so it adds minutes but not a streak day. In practice, the first whole song after tuning in counts.
 - **Daily workout (Derrick, December 22, 9:26 AM ET): completing one song counts toward the daily workout, everywhere in AeroBeat, radio included.** On radio, "completing" means a song played live from its start to its end, as for the streak.
 - **This changes an existing rule outside radio, so it's its own Bead (`4cfzk.6.8`).** Today a weekly workout day needs a completed playlist: `achievements.onActivity` writes a `completion#` row only for a complete, non-partial `playlist_play` in `context: "workout"` (`achievements.js:37`), and `progress()` marks a day done from those rows. The new rule marks a day done when any song is completed that day, in any workout context including radio.
-- **Side effect on achievements, needing a decision.** The same `completion#` rows also drive the "completed workouts" count, which earns First Steps (1) and the Aero theme (5) (`achievements.js:7-8,63-68`). If every completed song wrote a row, Aero would unlock after 5 songs instead of 5 workouts. Recommendation: keep them separate. Weekly days count completed songs (one write-once row per athlete per day, so it can't inflate); achievements keep counting completed workouts as today. bb75 is confirming with Derrick.
+- **A mid-song join doesn't count (Derrick, December 22, 9:39 AM ET).** The day's workout needs one song played from its start to its end. A radio song joined part-way never counts, even if played to its end.
+- **Achievements still need full workouts (Derrick, 9:39 AM ET).** The `completion#` rows drive the "completed workouts" count, which earns First Steps (1) and the Aero theme (5) (`achievements.js:7-8,62-68`). Those rows stay as today. Weekly days count completed songs from a separate write-once row per athlete per local day, so songs can't inflate the workout count.
 - **Leaving:** a "Session summary" shows songs played, live minutes, average accuracy and calories.
 
-### 6.4 Leaderboards
+### 6.4 Radio achievements (Derrick, December 22, 9:39 AM ET; tiers proposed, awaiting approval)
+
+Two new badge series, earned only on radio. They're badges only; no theme reward unless Derrick adds one. The existing workout achievements don't change.
+
+| Series | Tier 1 | Tier 2 | Tier 3 | Tier 4 |
+| --- | --- | --- | --- | --- |
+| **Station songs** — a whole song completed on N different stations | Tuned In: 3 | Channel Surfer: 8 | Full Dial: all 16 | — |
+| **Radio minutes** — N minutes played live on radio | On Air: 60 | Regular Listener: 300 | Superfan: 1,000 | Radio Legend: 3,000 |
+
+How they're counted (server-side, in `achievements.onActivity`, from the radio `song_play` events R1b already accepts):
+
+- **Station songs:** a song counts when it's `context: "radio"`, `completed: true`, `partial: false`, with a `stationId` from the station list. The first one per station writes one write-once row, `radiostation#<stationId>`. The tier count is the number of those rows. Retries and repeat songs on the same station can't inflate it. A station later retired stays counted.
+- **Radio minutes:** every radio `song_play`, partial or whole, adds its live `durationSec`, capped at the slot length. Each play writes one write-once row keyed by station, day and slot (`radioplay#<stationId>#<date>#<slot>`), so a retried post isn't counted twice. Minutes are the sum of those rows, rounded down.
+- **When earned:** the server time of the row that crossed the threshold, like First Steps today. Nothing is backfilled; radio doesn't exist yet.
+- **Where shown:** the existing achievements list, with a progress line (for example "5 of 8 stations").
+
+Owner: API Lead a647 (catalog, counting, `view()` output), Bead `4cfzk.6.10`, after R1b. The Radio Lead shows them in R1e. Acceptance row `r1-radio-achievements`.
+
+### 6.5 Leaderboards
 
 - Radio songs **never** enter today's playlist leaderboards. Those need a full playlist and stay unchanged.
 - **R1:** no radio leaderboard.
@@ -471,13 +490,12 @@ All screens use the shared `@aerobeat/web-ui` kit, so flat and VR get the same s
 
 **Decided by Derrick, December 22, 9:21 and 9:26 AM ET:** R1 approved; Throwback Jams split into decade Eras stations; one completed song counts toward the daily workout, everywhere.
 
+**Decided by Derrick, December 22, 9:39 AM ET:** the 16-station grid with five Eras stations; era comes from the MusicBrainz first-release year (CC0 data), and unmatched songs stay off era stations; a song joined mid-way never counts as the day's workout; achievements still need full workouts; add radio achievements (section 6.4).
+
 **Still open:**
 
-1. **Approve the revised R1?** Recommended: yes.
-2. **Station names, themes and cover concepts (section 7.4).** Recommended: the 12 as proposed, with edits.
-3. **Four or five Eras stations?** The quote lists five decades but says four. The plan carries five; if four, drop the 2020's.
-5. **Achievements under the one-song rule.** Should First Steps and the Aero theme still need completed workouts (recommended), or unlock from completed songs like the weekly days?
-4. **R3 station lobbies versus the December 4 lobby decisions (section 9).** Allow station lobbies as a separate, smaller launch before friend rooms: no host or Pro sponsor, strangers allowed but shown only as a count unless they're opted-in adults, no voice or text, and the Lobby nav item opens for them. Friend rooms keep the full December 4 bundle. Recommended: yes, decided when R3 comes up for approval.
+1. **Radio achievement tiers and names (section 6.4).** Recommended: as proposed, badges only.
+2. **R3 station lobbies versus the December 4 lobby decisions (section 9).** Allow station lobbies as a separate, smaller launch before friend rooms: no host or Pro sponsor, strangers allowed but shown only as a count unless they're opted-in adults, no voice or text, and the Lobby nav item opens for them. Friend rooms keep the full December 4 bundle. Recommended: yes, decided when R3 comes up for approval.
 
 ---
 
@@ -520,25 +538,28 @@ No code changes, deployments, AWS writes or heavy jobs on Pico were made for thi
 
 **December 22, 9:26 AM ET revision:** Throwback Jams replaced by five Eras stations (16 total) with cover concepts; release-year data dependency (`4cfzk.6.9`); one completed song counts toward the daily workout everywhere, as its own Bead (`4cfzk.6.8`), with the achievements side effect flagged.
 
+**December 22, 9:39 AM ET revision:** five Eras stations confirmed; era source and unmatched rule; mid-song joins excluded from the daily workout; achievements keep full workouts; radio achievements planned (§6.4, `4cfzk.6.10`).
+
 **Filed follow-ups (unlikely, non-blocking):** none.
 
 ---
 
 ## 18. R1 execution breakdown
 
-Bead parent: `aerobeat-web-assembly-4cfzk.6`. Live acceptance rows are in the Radio Lead's `acceptance_tracker` (session `pico/session-da7f7318-3d2d-46da-b616-1703a89aecc1`). Row keys: `r1-schedule-build`, `r1-routes-pro-only`, `r1-activity-radio`, `r1-live-join`, `r1-ghost-preview-golden`, `r1-clock-sync`, `r1-library-category-golden`, `r1-station-preview-golden`, `r1-covers-approved`, `r1-done-when`, `r1-daily-workout-one-song`.
+Bead parent: `aerobeat-web-assembly-4cfzk.6`. Live acceptance rows are in the Radio Lead's `acceptance_tracker` (session `pico/session-da7f7318-3d2d-46da-b616-1703a89aecc1`). Row keys: `r1-schedule-build`, `r1-routes-pro-only`, `r1-activity-radio`, `r1-live-join`, `r1-ghost-preview-golden`, `r1-clock-sync`, `r1-library-category-golden`, `r1-station-preview-golden`, `r1-covers-approved`, `r1-done-when`, `r1-daily-workout-one-song`, `r1-radio-achievements`.
 
 | Bead | Work | Owner | Depends on | Acceptance rows |
 | --- | --- | --- | --- | --- |
 | `4cfzk.6.1` R1a | Theme configs and nightly schedule build in `aerobeat-recs` | API Lead a647 | `4cfzk.4` (metadata fill and `aerobeat-recs`) | `r1-schedule-build` |
 | `4cfzk.6.2` R1b | Pro-only station routes, `/v1/time`, served songs, `via: "radio"`, radio activity context | API Lead a647 | R1a | `r1-routes-pro-only`, `r1-activity-radio` |
-| `4cfzk.6.3` R1c | Live join: ghost preview, `goLive`, live re-entry; translucent render state | New Radio client Lead; gameplay owner reviews | none (fixture schedule) | `r1-live-join`, `r1-ghost-preview-golden` |
-| `4cfzk.6.4` R1d | Clock sync, one-time audio correction, speed disabled, prefetch | New Radio client Lead | R1b `/v1/time` (local stub first) | `r1-clock-sync` |
-| `4cfzk.6.5` R1e | Library Radio Stations category, station preview, player UI, flat and VR | New Radio client Lead | R1c, R1d (fixture data until R1b lands) | `r1-library-category-golden`, `r1-station-preview-golden` |
+| `4cfzk.6.3` R1c | Live join: ghost preview, `goLive`, live re-entry; translucent render state | Radio Lead; gameplay owner reviews | none (fixture schedule) | `r1-live-join`, `r1-ghost-preview-golden` |
+| `4cfzk.6.4` R1d | Clock sync, one-time audio correction, speed disabled, prefetch | Radio Lead | R1b `/v1/time` (local stub first) | `r1-clock-sync` |
+| `4cfzk.6.5` R1e | Library Radio Stations category, station preview, player UI, flat and VR | Radio Lead | R1c, R1d (fixture data until R1b lands) | `r1-library-category-golden`, `r1-station-preview-golden` |
 | `4cfzk.6.6` R1f | 16 covers generated on the Sparks | Theme/art Lead via bb75 | the Spark conversion run | `r1-covers-approved` |
-| `4cfzk.6.8` | One completed song counts as the day's workout, everywhere (changes the weekly-days rule outside radio) | API Lead a647 | Derrick's answer on achievements | `r1-daily-workout-one-song` |
+| `4cfzk.6.8` | One completed song counts as the day's workout, everywhere (changes the weekly-days rule outside radio) | API Lead a647 | none (decided 9:39 AM ET) | `r1-daily-workout-one-song` |
+| `4cfzk.6.10` | Radio achievements: station songs and radio minutes (§6.4) | API Lead a647; UI in R1e | R1b, then Derrick's tier approval | `r1-radio-achievements` |
 | `4cfzk.6.9` | Release-year fill for era stations (MusicBrainz first-release date) | API Lead a647 | `4cfzk.4` metadata fill | `r1-schedule-build` (era stations) |
-| `4cfzk.6.7` R1g | Latest E2E acceptance and docs | New Radio client Lead with integration Lead 81cf | R1a–R1f | `r1-done-when` |
+| `4cfzk.6.7` R1g | Latest E2E acceptance and docs | Radio Lead with integration Lead 81cf | R1a–R1f, `.8`, `.10` | `r1-done-when` |
 
 **Proposed first slice: R1c.** It's the riskiest change (gameplay live entry), it can start now on a fixture schedule, and it proves Derrick's translucent-notes join on a real local build before the backend exists. All backend deploys still need bb75's GO.
 
