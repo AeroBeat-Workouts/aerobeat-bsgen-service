@@ -44,6 +44,34 @@ async function fixture(check, uploadAccess) {
   } finally { await rm(root, { recursive: true, force: true }); }
 }
 
+test('Personal reports only the earliest winning finish details, never on last or a legacy best', () => fixture(async ({ call, post, events }) => {
+  const get = async () => (await call('GET', 'leaderboards/playlists/daily', 'a', null, { audience: 'personal' })).body;
+  const details = { grade: 'A+', accuracy: 96.25, feverKept: false };
+  await post('a', { ...run('winner', 500), score: { points: 500, ...details } });
+  events[0].at = '2026-10-01T00:00:00.000Z';
+  await post('a', { ...run('tie', 500), score: { points: 500, grade: 'S', accuracy: 100, feverKept: true } });
+  events[1].at = '2026-10-02T00:00:00.000Z';
+  events.reverse();
+  assert.deepEqual(await get(), { mine: { points: 500, achievedAt: events[1].at, ...details },
+    last: { points: 500, achievedAt: events[0].at }, completionCount: 2 });
+  events.push({ ...run('legacy', 501), athleteId: 'a', at: '2026-09-01T00:00:00.000Z', accuracy: 97, score: { points: 501, accuracy: 98 } });
+  assert.deepEqual((await get()).mine, { points: 501, achievedAt: events[2].at });
+}));
+
+test('finish details are optional, typed and limited to full playlist runs', () => fixture(async ({ call, post, events }) => {
+  const get = async () => (await call('GET', 'leaderboards/playlists/daily', 'a', null, { audience: 'personal' })).body;
+  await post('a', { ...run('invalid', 1), accuracy: 88, score: { points: 1, grade: 'SS', accuracy: 101, feverKept: 'false' } });
+  assert.deepEqual(events[0].score, { points: 1 });
+  assert.deepEqual((await get()).mine, { points: 1, achievedAt: events[0].at });
+  await post('a', { ...run('zero', 2), score: { points: 2, accuracy: 0 } });
+  assert.deepEqual((await get()).mine, { points: 2, achievedAt: events[1].at, accuracy: 0 });
+  for (const change of [{ completed: false }, { partial: true }, { kind: 'song_play', song: 'beatsaver:abc' }]) {
+    await post('a', { ...run('ignored', 3), ...change, score: { points: 3, grade: 'S', feverKept: true } });
+    assert.deepEqual(events.at(-1).score, { points: 3 });
+  }
+  assert.equal((await get()).completionCount, 2);
+}));
+
 test('playlist Personal is caller-only with Friends off and excludes other or unfinished plays', () => fixture(async ({ call, add, post, events }) => {
   const get = (id, audience = 'personal') => call('GET', 'leaderboards/playlists/daily', id, null, { audience, athleteId: 'b' });
   await add('a'); await add('b');

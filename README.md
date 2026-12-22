@@ -4,6 +4,10 @@
 
 A stored admin role includes Pro features, including premium profile icons and selected charts. A free account with that role sees `paid` in `/v1/me` without changing its billing record. Removing the role restores the stored tier. A developer role alone does not grant Pro.
 
+## Personal best details
+
+For a new `playlist_play` with `completed: true` and `partial: false`, `POST /v1/activity` accepts optional `score.grade` (`E`, `D`, `C`, `B`, `A`, `A+`, `S`), `score.accuracy` (0–100 percent) and `score.feverKept` (boolean). Invalid details are ignored. `GET /v1/leaderboards/playlists/:id?audience=personal` returns these fields directly on `mine` only when supplied on the winning finish. Highest points still wins, with the earliest finish breaking ties. Older bests and `last` keep only `points` and `achievedAt`.
+
 ## Radio load failures
 
 If a scheduled song cannot load, post one `song_play` to `/v1/activity` with `context: "radio"`, `song`, `stationId`, `stationDate`, `slot`, `joinedAtSec: 0`, `durationSec: 0`, `partial: true`, `completed: false`, `loadFailed: true` and `failReason` (`refused`, `fetch`, `decode` or `version`). The service checks the station and song before recording the reason. A failure earns no workout credit or listening time.

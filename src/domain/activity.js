@@ -41,7 +41,7 @@ const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]
  * @typedef {{athleteId: string, at: string, id: string, schema: number, kind: string, testAccount?: boolean|string, song?: string, playlist?: string,
  *   durationSec?: number, completed?: boolean, completionId?: string, context?: string, partial?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
  *   stationId?: string, stationDate?: string, slot?: number, joinedAtSec?: number, loadFailed?: boolean, failReason?: string,
- *   score?: {points?: number, accuracy?: number, combo?: number}, calories?: number}} ActivityEvent
+ *   score?: {points?: number, accuracy?: number, combo?: number, grade?: string, feverKept?: boolean}, finishAccuracy?: boolean, calories?: number}} ActivityEvent
  * @typedef {{add: (e: ActivityEvent) => Promise<void>, recent: (athleteId: string, sinceIso: string) => Promise<ActivityEvent[]>,
  *   since: (sinceIso: string) => Promise<ActivityEvent[]>, putPopularity: (window: string, rows: any[]) => Promise<void>,
  *   getPopularity: (window: string) => Promise<any[]>}} ActivityStore
@@ -78,6 +78,8 @@ export function normalizeEvent(b, athleteId, now) {
     }
     if (!(num(b.durationSec, 6 * 3600) > 0) || b.failReason !== undefined) bad('invalid radio play');
   }
+  const finish = b.kind === 'playlist_play' && b.completed === true && b.partial === false;
+  const accuracy = num(b.score?.accuracy, finish ? 100 : 1e9);
   const at = new Date(now()).toISOString();
   return {
     athleteId, at, id: `${at}#${Math.random().toString(36).slice(2, 8)}`, schema: ACTIVITY_SCHEMA, kind: b.kind,
@@ -92,7 +94,15 @@ export function normalizeEvent(b, athleteId, now) {
     ...(b.mode ? { mode: b.mode } : {}), ...(b.input ? { input: b.input } : {}),
     // Older clients send the chart's display label, not a fixed-mode selection.
     difficulty: typeof b.difficulty === "string" ? b.difficulty.slice(0, 20) : normalizeDifficulty(b.difficulty),
-    ...(b.score && typeof b.score === "object" ? { score: Object.fromEntries(["points", "accuracy", "combo"].map((k) => [k, num(b.score[k], 1e9)]).filter(([, v]) => v !== undefined)) } : {}),
+    // Older events accepted arbitrary score.accuracy numbers, not necessarily Results percentages.
+    ...(finish && accuracy !== undefined ? { finishAccuracy: true } : {}),
+    ...(b.score && typeof b.score === 'object' ? { score: {
+      ...(num(b.score.points, 1e9) !== undefined ? { points: b.score.points } : {}),
+      ...(num(b.score.combo, 1e9) !== undefined ? { combo: b.score.combo } : {}),
+      ...(accuracy !== undefined ? { accuracy } : {}),
+      ...(finish && ['E', 'D', 'C', 'B', 'A', 'A+', 'S'].includes(b.score.grade) ? { grade: b.score.grade } : {}),
+      ...(finish && typeof b.score.feverKept === 'boolean' ? { feverKept: b.score.feverKept } : {}),
+    } } : {}),
     ...(num(b.calories, 10000) !== undefined ? { calories: num(b.calories, 10000) } : {}),
     // v2 (athlete score): per-section results feed the rating on the server.
     ...(RATING_KEYS.includes(b.ratingKey) ? { ratingKey: b.ratingKey } : {}),

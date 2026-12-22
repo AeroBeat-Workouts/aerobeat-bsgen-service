@@ -367,12 +367,17 @@ function normalizeMapId(r) {
           completions.add(event.completionId || event);
           const points = event.score?.points;
           if (typeof points !== "number" || !Number.isFinite(points) || points < 0) continue;
-          keepEarliest(scores, standalone ? event.completionId : undefined, { points, at: event.at });
+          keepEarliest(scores, standalone ? event.completionId : undefined, { points, at: event.at, event });
         }
-        for (const { points, at } of scores.values()) {
-          const result = { points, achievedAt: at };
-          if (!mine || points > mine.points || (points === mine.points && at < mine.achievedAt)) mine = result;
-          if (!last || at > last.achievedAt) last = result;
+        for (const { points, at, event } of scores.values()) {
+          if (!mine || points > mine.points || (points === mine.points && at < mine.achievedAt)) {
+            const { grade, accuracy, feverKept } = event.score;
+            mine = { points, achievedAt: at,
+              ...(grade !== undefined ? { grade } : {}),
+              ...(event.finishAccuracy === true ? { accuracy } : {}),
+              ...(feverKept !== undefined ? { feverKept } : {}) };
+          }
+          if (!last || at > last.achievedAt) last = { points, achievedAt: at };
         }
         return { status: 200, headers: { "cache-control": "private, no-store" }, body: { mine, last, completionCount: completions.size } };
       }
