@@ -4,6 +4,10 @@
 
 ## December 22 — full-access playback on Sparks (4a82, rdwmv #1602)
 
+**12:51 PM ET — client lookahead confirmed, wky7j sent to 5ba9.** Spark D `daily22-flow-easy-2/journey-REJCt5` on Latest `integration-Dxq7riQf.js`, Pro IWER, December 22 Flow Easy off/off. Runner `3528747` passed 12/12 offline tests. After 43 seconds the guard stopped the workout again. Slot 2 (117f9) requested an ordinary pick without musicalVariants in the same millisecond as its package GET, before a response. No POST sent, no playback samples, no daily credit. The runner stop does not prove an athlete skip or missing package. D and Pro slot returned early.
+
+Next: reconcile Backend3’s package check and game owner’s handling of signed-in prefetch. Record a confirmed missing chart in coverage if found. Rebook D and Pro through bb75 for the four-song Latest retest; keep all conversion guards.
+
 **12:05 PM ET — first daily attempt stopped before playback.** `daily22-flow-easy/journey-s5TgBP` on D stopped after 43 seconds: `Game requested /v1/picks; conversion forbidden`. Expected four cached songs. Slot 1 decoded and reached countdown. GET 117f9 and a blocked POST began in the same millisecond. The runner stopped before the GET returned. Single-song success does not exercise lookahead. `prepareNextSong` starts background preparation; `api-content.js` can issue an ordinary signed-in pick alongside a lookup even on a hit, or request a selected recipe. Neither the target nor a cache miss is proved by timing alone.
 
 Next: Backend3 asked to verify 117f9 Flow Easy off/off. At 12:45 PM ET recheck D and Pro slot 1. Keep aborting every pick. Record only the matching queue slot and whether a recipe was requested, never the body. If a package is missing, record the coverage failure and prioritize through Backend3. If client-side, file and route to 5ba9. No browser or slot in use.
