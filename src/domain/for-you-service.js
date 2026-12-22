@@ -66,7 +66,7 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, music, read
     const songs = await Promise.all(mix.songs.map(async ({ cover, coverVariants, reason, discovery, ...song }) => {
       if (await pipeline.isTakenDown(song)) return null;
       const info = await activity.getSongInfo(key(song));
-      if (info?.available !== true || !allowsForYouRating(info)) return null;
+      if (info?.available === false || (info && !allowsForYouRating(info))) return null;
       const hash = info?.sourceVersionHash?.toLowerCase();
       return hash && cover?.endsWith(`-${hash}.256.png`) ? { ...song, cover, coverVariants } : song;
     }));

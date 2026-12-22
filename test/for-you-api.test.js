@@ -180,7 +180,7 @@ for (const snapshot of [false, true]) {
 
   for (const flags of [{}, { nsfw: false }]) {
     test(`${version} accepts legacy rows with nsfw=${flags.nsfw} for generation and replay`, async () => {
-      await withServer(async ({ get, info }) => {
+      await withServer(async ({ get, info, activity }) => {
         for (const song of info.values()) {
           delete song.explicit;
           delete song.nsfw;
@@ -188,6 +188,14 @@ for (const snapshot of [false, true]) {
         }
         const { workout } = (await get('paid')).body;
         valid(workout);
+        const id = `beatsaver:${workout.songs[0].mapId}`;
+        await activity.putSongInfo(id, flags);
+        assert.equal((await get('paid')).body.workout.id, workout.id);
+        for (const block of [{ explicit: true }, { nsfw: true }, { available: false }]) {
+          await activity.putSongInfo(id, { ...flags, ...block });
+          assert.deepEqual((await get('paid')).body.mixes, []);
+        }
+        await activity.putSongInfo(id, flags);
         assert.equal((await get('paid')).body.workout.id, workout.id);
       }, { snapshot });
     });

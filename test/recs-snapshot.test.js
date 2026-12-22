@@ -8,12 +8,14 @@ const info = { title: 'Song', artist: 'A feat. B', tags: ['hiphop'], sourceVersi
   nps: 3, npsDifficulty: 'Expert', seconds: 230, beatSaverPlays: 0, privateField: 'hidden' };
 
 test('allow unrated songs without overriding explicit, legacy or availability exclusions', () => {
-  const { nsfw, ...unknown } = { ...info, explicit: 'unknown' };
-  const rows = [unknown, { ...info, explicit: true }, { ...unknown, nsfw: true }, { ...unknown, available: false }];
+  const { nsfw, explicit, ...legacy } = info;
+  const unknown = { ...legacy, explicit: 'unknown' };
+  const rows = [unknown, legacy, { ...legacy, nsfw: false },
+    { ...info, explicit: true }, { ...unknown, nsfw: true }, { ...unknown, available: false }];
   const catalog = rows.map((_, i) => ({ ...chart, mapId: String(i) }));
   const songInfo = new Map(rows.map((row, i) => [`beatsaver:${i}`, row]));
   const { matched, coverage } = measureRecsCoverage(catalogVersions(catalog), songInfo);
-  assert.deepEqual([...matched.keys()], ['beatsaver:0']);
+  assert.deepEqual([...matched.keys()], ['beatsaver:0', 'beatsaver:1', 'beatsaver:2']);
   assert.equal(coverage.excluded, 3);
   assert.equal(unknown.explicit, 'unknown');
 });
