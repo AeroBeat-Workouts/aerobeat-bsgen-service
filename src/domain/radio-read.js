@@ -17,7 +17,7 @@ function broadcastDay(dayStartMs) {
  */
 
 /** @param {number} nowMs @param {number} [releaseHourUtc] */
-function currentDay(nowMs, releaseHourUtc = 5) {
+export function currentDay(nowMs, releaseHourUtc = 5) {
   const offset = releaseHourUtc * HOUR_MS;
   return broadcastDay(Math.floor((nowMs - offset) / DAY_MS) * DAY_MS + offset);
 }
