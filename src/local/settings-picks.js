@@ -109,6 +109,8 @@ export function createLocalPlaylistStore({ root }) {
 /** Local ActivityStore + song-info cache. @param {{root: string}} o */
 export function createLocalActivityStore({ root }) {
   const f = loader(join(root, "activity.json"));
+  const history = loader(join(root, "for-you.json"));
+  let writing = Promise.resolve();
   return {
     /** @param {any} e */
     async add(e) { const d = await f.load(); (d.events ??= []).push(e); await f.save(d); },
@@ -124,6 +126,20 @@ export function createLocalActivityStore({ root }) {
     async getSongInfo(song) { return (await f.load()).info?.[song] ?? null; },
     /** @param {string} song @param {any} info */
     async putSongInfo(song, info) { const d = await f.load(); (d.info ??= {})[song] = info; await f.save(d); },
+    /** @param {string} athlete */
+    async getMixes(athlete) { return (await history.load())[`mix:${athlete}`] ?? []; },
+    /** @param {string} athlete @param {any[]} mixes @param {string | undefined} previous */
+    async saveMixes(athlete, mixes, previous) {
+      const save = writing.then(async () => {
+        const data = await history.load(), key = `mix:${athlete}`;
+        if (data[key]?.[0]?.date !== previous) return false;
+        data[key] = mixes;
+        await history.save(data);
+        return true;
+      });
+      writing = save.then(() => {}, () => {});
+      return save;
+    },
   };
 }
 

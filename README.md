@@ -796,10 +796,10 @@ AeroBeat, the AeroBeat logo and AeroBeat art are trademarks of Gambit Games LLC.
 
 ## Library discovery (source contract)
 
-Guests and free athletes can use both reads. Send a bearer token only for a signed-in athlete.
+Popular playlists are public. For You requires a bearer token and Pro access.
 
 - `GET /v1/playlists/popular` returns `{window: '30d', playlists: [...]}` with public archive entries. Rank by completed playlist plays, newest first on ties. Preview by playlist ID. This is not the paid `/v1/stats/popular` distinct-athlete report.
-- `GET /v1/workouts/for-you` returns `state: 'ready'` with `basis` (`taste` or `popular-fallback`) and an unsaved `workout`. Preview `workout.songs` in order. If `state` is `insufficient_catalog`, there is no workout to preview.
+- `GET /v1/workouts/for-you` requires Pro or admin access. The first successful open saves today's private `workout`. Replay up to seven opened days from `mixes`, newest first. If `state` is `insufficient_catalog`, `workout` is null but earlier mixes may still be available. See `docs/for-you-workouts.md`.
 
 Only intentional discovery fixtures count toward Library ranking, not paid, creator or community totals. Workouts from server-marked test accounts stay in personal history but do not contribute to shared rankings, aggregate stats or For You popularity. See `.plans/2026-12-15-discovery.md` for deployment status.
 

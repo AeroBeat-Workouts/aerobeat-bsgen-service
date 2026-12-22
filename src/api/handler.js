@@ -124,6 +124,7 @@ function selectedResult(record) {
  * @param {{get: (a: string) => Promise<any>, put: (a: string, rec: any) => Promise<void>}} [deps.ratings]  Athlete rating records.
  * @param {{presignPut: (key: string, maxBytes: number) => Promise<string>, presignGet: (key: string) => Promise<string>}} [deps.captures]  Capture file storage.
  * @param {ReturnType<typeof import("../domain/device-auth.js").createDeviceAuth>} [deps.deviceAuth]  Device-code sign-in (headsets).
+ * @param {() => number} [deps.forYouNow]
  * @param {() => Promise<Array<{provider: string, mapId: string}>>} [deps.catalogMaps]  Maps with stored charts (for the offline mirror).
  * @param {ReturnType<typeof import("../domain/dmca.js").createDmca>} [deps.dmca]  DMCA notices, strikes, inbox.
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
@@ -151,7 +152,7 @@ function publicPlaylist(p) {
     theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, options = {} }) {
+export function createApi({ forYouNow, leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -190,7 +191,8 @@ function normalizeMapId(r) {
     return coverVariants ? { coverVariants } : {};
   }
   const forYouWorkouts = catalogMaps && activity && fetchSongInfo
-    ? createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular: popularRows, chartReadiness }) : null;
+    ? createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular: popularRows, chartReadiness,
+      now: forYouNow, today: forYouNow ? undefined : playlists?.today }) : null;
   const isServed = (/** @type {string} */ song, /** @type {string | null} */ who, /** @type {string} */ via, /** @type {string | undefined} */ tier) => playlists ? playlists.isServed(song, who, via, tier) : Promise.resolve(false);
   const inline = options.inline ?? !usage;
   /** Delete every friends record for an athlete (self-service or admin). @param {string} id */
@@ -843,10 +845,12 @@ function normalizeMapId(r) {
           ...(pl ? { playlist: { id: pl, ...(t.playlists[pl] ?? zero) } } : {}) } };
       }
 
-      // Free algorithmic workout; legacy daily/archive routes remain unchanged.
+      // Daily mixes are private to the Pro athlete; archive routes remain unchanged.
       if (request.method === "GET" && parts[1] === "workouts" && parts[2] === "for-you" && parts.length === 3 && forYouWorkouts) {
         const me = await checkedIdentity(token);
-        const result = await forYouWorkouts.get(me?.subject ?? null);
+        if (!me) throw new ServiceError("unauthenticated", "not signed in");
+        if (me.tier !== "paid" && me.tier !== "admin") throw new ServiceError("forbidden_tier", "For You requires Pro");
+        const result = await forYouWorkouts.get(me.subject);
         return { status: 200, body: result, headers: { "cache-control": "private, no-store" } };
       }
 

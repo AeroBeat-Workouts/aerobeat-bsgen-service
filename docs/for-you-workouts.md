@@ -4,26 +4,13 @@ For You offers a ready-to-play personal mix. It selects and orders existing song
 
 ## Read a recommendation
 
-`GET /v1/workouts/for-you` is free. A bearer token adds the athlete's completed plays and library preferences. Guests get a public popularity fallback. Existing account restrictions still apply. Responses are private and not cacheable by shared proxies.
+`GET /v1/workouts/for-you` requires a signed-in Pro athlete or admin. Guests receive 401. Free athletes and developers without Pro access receive 403. There is no weekly free mix. Responses use `Cache-Control: private, no-store`.
 
-A ready response has this shape:
+The first successful open each playlist day saves a private mix. Concurrent opens return the same winning snapshot. The next mix excludes every song in the previous mix, even after a break. `mixes` contains up to seven opened days, newest first, including today when ready. Replay using the stable mix ID and ordered songs, not the public playlist endpoint. A mix with a removed or known unavailable or explicit song is withheld. Artwork is optional: the workout uses only the first song's matching version.
 
-```json
-{
-  "state": "ready",
-  "basis": "taste",
-  "workout": {
-    "title": "For You",
-    "songs": [
-      {"provider": "beatsaver", "mapId": "4b4", "title": "Song", "artist": "Artist", "seconds": 300, "nps": 4.057, "npsDifficulty": "Expert"}
-    ],
-    "totalSeconds": 1200,
-    "algorithmVersion": "for-you-v1"
-  }
-}
-```
+A `ready` response contains `basis` (`taste` or `popular-fallback`), `workout` (today's mix) and `mixes` (the replay list). Each mix includes `id`, `date`, `basis`, `title`, `songs`, `totalSeconds` and `algorithmVersion`. The ordered songs include provider, map ID, title, artist, seconds, notes per second (NPS), and source difficulty.
 
-The shortened song array above illustrates the fields, not a valid one-song workout. Actual workouts contain three or four songs totaling 15–25 minutes. When the bounded candidate pool cannot supply a valid workout, the response is `{"state":"insufficient_catalog","basis":"popular-fallback","workout":null}` (or `basis:"taste"` when there are usable personal signals). Show an unavailable state, not an invented mix or old curated daily.
+A valid workout contains three or four songs totaling 15–25 minutes. When no valid mix is available today, `state` is `insufficient_catalog` and `workout` is null. Keep earlier entries in `mixes` available for replay without substituting one for today.
 
 The client previews the ordered songs and starts playback only after explicit Play. Normal chart freshness, package access, mode and difficulty checks still apply. The source NPS used for ordering is not an athlete's adaptive difficulty setting.
 
@@ -37,7 +24,7 @@ Within that pool, the best valid three- or four-song sequence wins. Every song i
 
 ## Save and access
 
-Save must keep a private snapshot of song identities and their order. A later recommendation must not rewrite it. Generation itself makes no playlist, library-pick or generation-quota writes. The API/My Music service admits known public BeatSaver references for private saves and enforces five owned saved playlists for free athletes; Pro playlist count is unlimited (`maxPlaylists:null`). This does not remove upload-byte limits, privacy rules, removal checks, or the separate Pro mode/fixed-difficulty rules.
+The automatic daily snapshot is not an owned playlist and consumes no playlist, pick or generation quota. An explicit Save creates a separate private playlist that later recommendations cannot rewrite. The API/My Music service admits known public BeatSaver references for private saves and enforces five owned saved playlists for free athletes; Pro playlist count is unlimited (`maxPlaylists:null`). This does not remove upload-byte limits, privacy rules, removal checks, or the separate Pro mode/fixed-difficulty rules.
 
 Known eligible public BeatSaver chart packages are also available to guest and free athletes at `GET /v1/maps/beatsaver/:mapId/package`, without a pick. The API and private Save share the same catalog-and-cached-metadata eligibility callback. Package reads still check current source freshness and removals; they do not fetch server-held audio or create library picks. Unknown/unavailable/NSFW public metadata does not qualify. Upload, YouTube, audio and ordinary first-pick/cold-generation gates are unchanged.
 
@@ -45,4 +32,4 @@ The existing daily/calendar and legacy archive recommendation endpoints remain u
 
 ## Validation
 
-`npm test` discovers the composer and real local HTTP regressions in `test/for-you-workout.test.js` and `test/for-you-api.test.js`. `npm run check` also checks seams and the shared error taxonomy. Local synthetic HTTP evidence is not deployed acceptance. The bsgen API owner controls deployment; the Coordinator may delegate the bounded installed HTTP check. On December3,2026, the live guest workout and all four chart packages returned200, and an existing Free fixture completed generation → private Save201 → ordered read-back → recommendation refresh without altering the saved order. Only the newly created QA save was deleted; the existing library was preserved. Home screenshot and playback proof still belong to Integration after its approved design is wired.
+`npm test` discovers the composer and real local HTTP regressions in `test/for-you-workout.test.js` and `test/for-you-api.test.js`. `npm run check` also checks seams and the shared error taxonomy. Local synthetic HTTP evidence is not deployed acceptance. The bsgen API owner controls deployment; the Coordinator may delegate the bounded installed HTTP check. The December 3 Guest and Free checks covered the previous recommendation service, not this daily Pro contract. Installed validation must check access by tier and stable replay after first open. A signed first open can write a mix, so it requires an approved test account and write scope. Integration owns Home and playback checks.
