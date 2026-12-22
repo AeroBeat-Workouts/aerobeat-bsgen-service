@@ -6,11 +6,13 @@
 
 At 10:55 AM ET the Coordinator relayed Derrick’s approval to test one song with a full-access account before scaling up. This replaces the earlier playback hold, not individual map holds. No playback on Pico. Report elapsed time, cost and whether Latest reached Results. The trial is not a four-song pass.
 
-1. Coordinate CPU-only emulated Quest playback with Backend3. Notify the Coordinator before signing in. Use existing environment variables only; never copy credentials. Spark A lacked all three required variables at 10:58 AM ET. Its Latest entry referenced `integration-Dxq7riQf.js`. No sign-in or browser run. Check Spark D with Backend3 next.
+1. Coordinate CPU-only emulated Quest playback with Backend3. Notify the Coordinator before signing in. Use the assigned test account only. Derrick authorized private transfer to Spark D. Coordinate already approved test access via bb75 without duplicate confirmation.
 2. After a successful trial, prioritize today, tomorrow, the remaining existing playlists, then future playlists. Keep the existing `ops/potd/coverage.json` schema. Only credit full ordered playback through Results on that build. Keep missing and held rows required.
 3. Update runner documentation and evidence. Verify both Latest surfaces before closure. Source navigation trace delegated to `47b7f24c-76dc-4f33-b0fa-c042c4f7d629` (complete, read-only): verified the Search keyboard, map selection and one-song Preview identity against assembly source. Lead owns login, runner and validation.
 
-Spark D also lacked login variables in its login shell. The 11:00 AM ET Coordinator relay is recorded on rdwmv. Direct confirmation or authorized provisioning requested; no credential copy or sign-in by this Lead. D’s shared CPU window ends at 12:20 PM ET (cores 16–19, nice 19, 4 GiB limit, stop below 100 GiB available). The source-only trial helper uses Search and a separate result, never daily rows. Next: connect authenticated entry and run the regression and real trial on the assigned Spark.
+At 11:20 AM ET, the Lead verified private slot 1 provisioning on D. Backend3 confirmed one browser through 12:20 PM ET (cores 16–19, nice 19, 4 GiB limit, stop below 100 GiB available). Pre-login notice sent. Next: test authenticated entry and one Search song through Results on Latest. No sign-in or playback credit yet.
+
+Offline diagnosis (`dcd5edd`, Spark D, Node 22.22.2): `coverage.test.mjs` lines 30 and 50 counted 0 instead of 2 and 1. Flattening the kit broke the repo-relative fixture path. `passed()` resolves from two directories above the module and rejects absent evidence. No previous fixes. Restoring `ops/potd` alone gave 12/12 with `node --test ops/potd/*.test.mjs`, ruling out a scoring regression for these cases. Keep that layout. This does not test hosted login or playback.
 
 ## December 22 — no fresh ledger (4a82, qoawv #1530)
 
