@@ -23,21 +23,30 @@ if [[ $SPARK == b ]]; then prefix=(taskset -c 0-9 nice -n 19); fi
 start_supervisor() {
   # B is reserved until the Coordinator confirms a pair-free window through drain.
   [[ $SPARK != b || ${B_PAIR_FREE_CLAIM:-} == "$1" ]]
-  shift
+  local class=$2 guard="$HOME/aerobeat-prebake/host-$SPARK"
+  [[ -S $guard/guard.sock && ! -e $guard/STOP ]]
+  shift 2
+  exec 8>>"/tmp/aerobeat-spark${SPARK}-prebake-${class}.lock"
+  flock -n 8
+  awk '/^MemAvailable:/ {ok=($2>=104857600 && $3=="kB")} END {exit !ok}' /proc/meminfo
   setsid nohup "${prefix[@]}" /usr/bin/python3 -Bu supervise.py "$@" </dev/null >supervise.log 2>&1 &
   echo "started supervisor $!"
 }
+if [[ ${1:-} == verifier ]]; then
+  [[ ${2:-} =~ ^[a-f0-9]{32}$ && $2 == "$(<verifier-claim)" && -s window.json && -s verifier.mjs ]]
+  export CUDA_VISIBLE_DEVICES=''
+  start_supervisor "$2" verifier verifier
+  exit
+fi
 if [[ ${1:-} == cpu ]]; then
   [[ -s cpu.jsonl && ! -e cpu-results.jsonl ]]
   export CUDA_VISIBLE_DEVICES=''
   if [[ ${2:-} != offline ]]; then
     [[ ${2:-} == inspect || ${2:-} == repair ]]
     [[ ${4:-} =~ ^[a-f0-9]{32}$ && $4 == "$(<cpu-claim)" && -s window.json ]]
-    exec 8>>"/tmp/aerobeat-spark${SPARK}-prebake.lock"
-    flock -n 8
     export CPU_LIVE="xyquq.5-$SPARK-$2"
     [[ ${CHART_BUCKET:-} =~ ^aerobeat-charts-[0-9]{12}$ ]]
-    start_supervisor "$4" "$2" "$3"
+    start_supervisor "$4" cpu "$2" "$3"
     exit
   fi
   exec "${prefix[@]}" node --max-old-space-size=1024 cpu.mjs "$2" "$3"
@@ -49,10 +58,7 @@ fi
 [[ ${1:-} == cleared && ${2:-} =~ ^[a-f0-9]{32}$ && $2 == "$(<gpu-claim)" ]]
 [[ -s eligible.jsonl && -s assigned.json && -s window.json && ${CHART_BUCKET:-} =~ ^aerobeat-charts-[0-9]{12}$ ]]
 node --input-type=module -e 'import {intakeWindow} from "./pilot-worker.mjs"; if(intakeWindow(process.env.SPARK).stopped())process.exit(1)'
-exec 8>>"/tmp/aerobeat-spark${SPARK}-prebake.lock"
-flock -n 8
 apps=$(nvidia-smi --query-compute-apps=process_name --format=csv,noheader)
 while read -r app; do [[ -z $app || ( $SPARK == c && ${app##*/} == blender ) ]]; done <<< "$apps"
-awk '/^MemAvailable:/ {ok=($2>=104857600)} END {exit !ok}' /proc/meminfo
 export CUDA_VISIBLE_DEVICES=0 PILOT_LIVE="xyquq.5-$SPARK"
-start_supervisor "$2"
+start_supervisor "$2" gpu

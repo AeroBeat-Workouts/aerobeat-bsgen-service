@@ -4,6 +4,14 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
+## Combined control — December 22, 1:00 PM ET
+
+Pico KEEP relayed. C stopped on 52b6 and D on 6ece. Both made zero writes. Untouched rows resumed at C585 and D477 at 12:56 PM ET. A continued. Four-way signed checks resumed under a separate 512 MiB limit; HTTP captures alone do not count as DONE.
+
+Coder 3fa130d5-f8a3-4ba0-9b07-826bc8eebc9a verified running then finished: implement separate CPU, GPU and verifier locks with one 48 GiB host trip. D isolated tests passed 4 new and 22 existing scenarios, including adoption of a running CPU with its original baseline. Actual A/C/D supervisor arguments, fd 8 flock and baseline fields checked. Start the host guard with the live CPU phase; require fresh 100 GiB admission. Start one popular GPU on D only and report first family before A/C. Keep 10002 reserved. No B.
+
+cc8hv: Offline diagnosis with pinned, stable base reads found 19a6 Normal Flow and 52b6 Hard (three Boxing and one Flow) disagree with independently serialized content. Other 35/40 chart hashes matched. The validator rejected 52b6 at musical-variants.js:95, not a transport fault. Six known in this investigation including 6ece. Preserve rejection. No stale-base writes without GO.
+
 ## Live conversion — December 22, 12:25 PM ET
 
 A/C/D are running independently through the Pico maintenance window. At 12:19 PM ET, 1,356 of the frozen 6,996 popular CPU rows had switched, 68 were held, 21 stopped and 5,551 untouched. The previous hour produced 253 switches. These are not signed results. Historical Mixed holds: 22; current popular: 14. The three subsequent 128-only cover repairs (41b0, 498c, afb5) each used one conditional PUT with exact readback. No other keys changed. Keep 4054 excluded.

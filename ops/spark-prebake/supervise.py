@@ -106,8 +106,9 @@ def cleanup(workers, groups, grace, memory_trip):
         time.sleep(0.05)
 
 
-def main(cpu_args=()):
-    if cpu_args and (len(cpu_args) != 2 or cpu_args[0] not in ('inspect', 'repair')
+def main(cpu_args=(), *, managed=False):
+    verifier = list(cpu_args) == ['verifier']
+    if not verifier and cpu_args and (len(cpu_args) != 2 or cpu_args[0] not in ('inspect', 'repair')
                      or cpu_args[1] not in ('daily', 'popular', 'rest')):
         raise SystemExit('invalid CPU arguments')
     stopped = False
@@ -126,7 +127,13 @@ def main(cpu_args=()):
         raise SystemExit('stale first-ok')
     if ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0):  # PR_SET_CHILD_SUBREAPER
         raise OSError(ctypes.get_errno(), 'cannot adopt descendants')
-    baseline = available()
+    host = None
+    if managed:
+        from host_supervisor import register
+        kind = 'verifier' if verifier else 'cpu' if cpu_args else 'gpu'
+        host, baseline = register(SPARK, kind)
+    else:
+        baseline = available()  # imported offline runner only
     with open('supervise.pid', 'x') as f:  # persistent one-shot latch
         print(os.getpid(), file=f)
     log('start', pid=os.getpid(), baseline_kib=baseline, trip_kib=TRIP_KB)
@@ -135,7 +142,20 @@ def main(cpu_args=()):
 
     def memory_trip():
         nonlocal peak, next_log
-        free = available()
+        try:
+            free = available()
+            if host:
+                host.sendall(b'trip' if baseline - free >= TRIP_KB else b'poll')
+                if host.recv(16) != b'ok':
+                    raise RuntimeError('lost host supervisor')
+        except (OSError, RuntimeError, ValueError):
+            if host:
+                Path('STOP').touch()
+                try:
+                    host.sendall(b'trip')
+                except OSError:
+                    pass
+            return True
         delta = baseline - free
         peak = max(peak, delta)
         if time.monotonic() >= next_log or delta >= TRIP_KB:
@@ -165,6 +185,13 @@ def main(cpu_args=()):
                 break
             # Before first-ok only a clean all-held exit can pass the slot onward.
             ready = index == 0 if cpu_args else index < 4 and (proven or (not alive and not failed))
+            if managed and ready and not cpu_args:
+                # Serial by default; raise concurrency explicitly after proof.
+                slots = Path('gpu-slots')
+                limit = int(slots.read_text()) if slots.exists() else 1
+                if not 1 <= limit <= 4:
+                    raise ValueError('invalid GPU slot count')
+                ready = sum(p.returncode is None for p in workers.values()) < limit
             now = time.time()
             if not draining:
                 refresh_window(now)
@@ -177,7 +204,14 @@ def main(cpu_args=()):
                 draining = True
                 log('intake-stop')
             if ready and now < INTAKE and not draining:
-                command = (['node', '--max-old-space-size=1024', 'cpu.mjs', *cpu_args]
+                if managed and available() < 100 * GIB_KB:
+                    if not alive:
+                        reason = 'insufficient-headroom'
+                        break
+                    time.sleep(0.2)
+                    continue
+                command = (['node', 'verifier.mjs'] if verifier else
+                           ['node', '--max-old-space-size=1024', 'cpu.mjs', *cpu_args]
                            if cpu_args else ['node', 'pilot.mjs', str(index)])
                 p = subprocess.Popen(command, stdin=subprocess.DEVNULL, start_new_session=True)
                 workers[p.pid] = p
@@ -200,4 +234,4 @@ def main(cpu_args=()):
 
 if __name__ == '__main__':
     os.chdir(Path(__file__).resolve().parent)
-    raise SystemExit(main(sys.argv[1:]))
+    raise SystemExit(main(sys.argv[1:], managed=True))
