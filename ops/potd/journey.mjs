@@ -309,9 +309,14 @@ export async function playTrial({ page, url, journey, evidenceDir, query, slot =
   for (const c of query) await select(page, c === ' ' ? 'key-space' : `key-${c}`);
   assert.equal(await text(), query);
   await select(page, 'key-enter');
-  const target = await page.waitForFunction(id => [...window.__integration.round5.kit.items]
-    .find(p => /^search-result-\d+$/.test(p.key) && p.alive && !p.removing && !p.hidden &&
-      p.readPlaylist?.()?.id?.toLowerCase() === id)?.key, lower(cell.mapId));
+  // Search tiles expose the title, not the map ID. Verify the exact map in
+  // Preview below before allowing Play, even if another chart has this title.
+  const target = await page.waitForFunction(title => {
+    const tile = [...window.__integration.round5.kit.items].find(p =>
+      /^search-result-\d+$/.test(p.key ?? p.name) && p.alive && !p.removing && !p.hidden &&
+      p.readPlaylist?.()?.name?.toLowerCase() === title);
+    return tile?.key ?? tile?.name;
+  }, query);
   await select(page, await target.jsonValue());
   await target.dispose();
   await page.waitForFunction(() => window.__integration.round5.route === 'preview');
