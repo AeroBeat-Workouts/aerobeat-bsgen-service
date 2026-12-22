@@ -26,7 +26,7 @@ const {createPipeline} = process.env.PILOT_PIPELINE ? await import(process.env.P
 sparkTest('missing public map resolves once and yields to a late takedown before compute', async () => {
   const events=[], writes=[], failures=[];
   let reads=0, resolves=0, queries=0, stopped=false;
-  const args={rows:[{mapId:'abc',status:'missing'}],index:0,start:0,cutoff:Date.now()+60000,
+  const args={rows:[{mapId:'117f9',status:'missing',sourceVersionHash:'f'.repeat(40)}],index:0,start:0,cutoff:Date.now()+60000,
     recipe:{musicalAnalysisVersion:'1.0.0'},deps:{},createPipeline,
     options:{provider:'beatsaver',purpose:'backfill',minPriority:0,maxPriority:0,leaseMs:900000},
     provider:{async resolve(ref){resolves++;return {ref,archiveDigest:'a'.repeat(64),sourceVersionHash:'f'.repeat(40)};}},
@@ -43,7 +43,15 @@ sparkTest('missing public map resolves once and yields to a late takedown before
   args.stores.catalog.getChart=async()=>({});
   await runPartition(args);
   assert.equal(events.at(-1).endpoint,'base_present');
+  args.stores.catalog.getChart=async()=>undefined;
+  await runPartition(args);
+  assert.equal(queries,2);
   args.stores.catalog.getChart=async()=>null;
+  for (const result of [{Items:[{}]}, {Items:[{id:'other'}]}, {Items:[],LastEvaluatedKey:{id:'more'}}, {}]) {
+    args.missing.query=async cmd=>{assert.equal(cmd.ExpressionAttributeValues[':key'],'b'.repeat(64));return result;};
+    await runPartition(args);
+    assert.equal(writes.length,1);
+  }
   args.missing.query=async()=>({Items:[]});
   args.missing.put=async()=>{throw new Error('ambiguous');};
   await assert.rejects(runPartition(args),/ambiguous/);

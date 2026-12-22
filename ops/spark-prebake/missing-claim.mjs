@@ -40,7 +40,8 @@ export async function createLeased({row, recipe, chartKey, query, put, fail, sto
     const result = await query({TableName:'aerobeat-queue',IndexName:'byKey',
       KeyConditionExpression:'intermediateKey = :key',ExpressionAttributeValues:{':key':row.intermediateKey},
       ProjectionExpression:'id',Limit:2});
-    return result.LastEvaluatedKey || result.Items.some(item=>item.id !== ownId);
+    if (result.LastEvaluatedKey || !Array.isArray(result.Items)) return true;
+    return ownId === undefined ? result.Items.length !== 0 : result.Items.some(item=>item.id !== ownId);
   };
   if (stopped()) return null;
   try { if (await busy()) return null; }

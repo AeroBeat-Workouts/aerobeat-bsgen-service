@@ -92,7 +92,7 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
         row.inputDigest = meta.archiveDigest;
         row.intermediateKey = missing.bsIntermediateKey(recipe,ref,row.inputDigest);
         key = missing.chartKey(row.intermediateKey);
-        if (await observed(stores.catalog,'dynamodb.catalog',report).getChart(key)) {
+        if (await observed(stores.catalog,'dynamodb.catalog',report).getChart(key) !== null) {
           held('base_present'); continue;
         }
       } catch (error) {

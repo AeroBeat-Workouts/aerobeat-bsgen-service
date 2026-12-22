@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 9:15 PM ET
+## Current decision — 9:26 PM ET
+
+Coordinator authorized the missing-job path for exactly 17 Daily maps marked ready in the frozen inventory but lacking a current analyzed base in the one-shot lookup. Run `python3 gpu-rows.py <gpu-shard.jsonl>` to project eligible rows in assignment order. Keep the source hash pinned. The worker requires an explicit null current base and an empty exact-key query before the conditional leased put. Any ambiguity holds. No fallback from active to missing. D CPU offline: all 12 GPU shards checked against frozen inventory (17 ready exceptions, 121,019 missing, 15,096 active unchanged). All 51 invalid Daily cases rejected. D Daily four-row offline launch passed, worker tests 22/22 with fake transport. No AWS. Await API deployment, B release and claim, Center and explicit GO.
+
+### Active reconciliation — 9:15 PM ET
 
 Coordinator approved active rows offline on D only. Resolve once, check current base, then query byKey with limit two. Require one exact untouched priority-zero queued backfill. Fence the keyed update. Hold changed, ambiguous or absent matches; never create for active. 6086c58 passed 22/22 on D CPU offline with the staged processNext and fake transport, plus mixed active/missing offline manifest. QA db11a734-d5df-48af-b8c7-fc1bc0ce712a cleared 6086c58 offline at 9:22 PM ET: exact active eligibility, single resolve and no creation. The successful claim fixture ends at late takedown; no live proof of index freshness, conditional writes or completed generation. Retain the shared dependency name to avoid cosmetic churn. Next: check offline manifest projection, then await API deployment, B release and claim, Center clearance and launch authorization. No AWS until GO. Shared deterministic ID follow-up binpb mirrored as #2149.
 
