@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 2:00 AM ET
+## Current decision — December 22, 2:23 AM ET
+
+**Only C is running.** A stopped at 2:22:42 AM ET on `1badc`, the fourth ambiguous S3 PUT connection reset across the fleet. Hold A for direction from both owners. D remains held and B excluded. Never replay an attempted row. A's supervisor exited with worker failure; both the CPU and verifier process groups are gone. At 2:22:55 AM ET, 949 switched (191 Daily, A 284, C 290, D 184), 53 conversion holds including the four resets. Include A in the post-window diagnosis.
+
+Pro 1 released at 2:17:57 AM ET. Eleven complete sets of 41 responses collected; `3b190` not attempted. A verified `10377` and `1f25d` against active AWS data before the shared guard stopped verification when the CPU worker exited. **17 signed DONE.** Hold interrupted `78ec` without retry. Eight captures remain unverified: `1023`, `4e6f`, `74e1`, `45e`, `1abd3`, `affa`, `127ae`, `ae0e`. Do not fetch them again. Separate content-ineligible knees count remains one. Next review is C only unless directed otherwise.
+
+## Second D interruption — December 22, 2:00 AM ET
 
 **D is stopped for the night. Only A and C continue.** D's second ambiguous S3 PUT (`1c680`, ECONNRESET) ended the worker at 1:54:55 AM ET. Exit 1, supervisor and worker group gone. The absence of a STOP file does not indicate health. Do not restart, retry, verify on D or move its remaining work. Both owners notified. B remains excluded. C must stop entirely on another ambiguous write.
 
