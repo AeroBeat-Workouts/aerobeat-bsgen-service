@@ -42,11 +42,14 @@ function checkStorage(response) {
   }
 }
 
+// Base GPU keys identify the recipe, not the content. Only reconcile the
+// bytes supplied by this invocation; never recover a prior job by key.
+const gpuChartKey = /^(?:raw\/[a-f0-9]{64}\.zip|converted\/[a-f0-9]{64}\.json\.gz)$/;
 const coverKey = /^playlist-covers\/([a-f0-9]{1,16})-([a-f0-9]{40})\.(?:128|256|512)\.ktx2$/;
 
 // The shard shares one client across rows. Resolve the current frozen pin at PUT
 // entry, never from the request itself. Standalone cover reads do not retry.
-export function reconciledClient(s3, {cpuReadback = false, journal, reconcileCovers = false, currentPin} = {}) {
+export function reconciledClient(s3, {cpuReadback = false, journal, reconcileCovers = false, currentPin, gpuChartPutGo} = {}) {
   const client = {send(command, options) {
     const method = command instanceof PutObjectCommand ? 'PUT' : command instanceof HeadObjectCommand ? 'HEAD' : command instanceof GetObjectCommand ? 'GET' : null;
     if (method) journal?.({event:'request', method});
@@ -88,7 +91,9 @@ export function reconciledClient(s3, {cpuReadback = false, journal, reconcileCov
         throw new Error('Cover pin mismatch');
       }
     }
-    if (!match && !cover) {
+    const gpuChart = gpuChartPutGo === 'GO' && command instanceof PutObjectCommand &&
+      typeof Key === 'string' && gpuChartKey.test(Key);
+    if (!match && !cover && !gpuChart) {
       if (cpuReadback && command instanceof GetObjectCommand && converted.test(Key)) {
         return verifyRead(GetObjectCommand, command.input);
       }
@@ -109,7 +114,7 @@ export function reconciledClient(s3, {cpuReadback = false, journal, reconcileCov
       try {
         result = await client.send(new PutObjectCommand(input));
       } catch (error) {
-        if (error.code === 'ECONNRESET' && (!cover || error.$metadata?.httpStatusCode == null)) reset = error;
+        if (error.code === 'ECONNRESET' && (match || error.$metadata?.httpStatusCode == null)) reset = error;
         else if (error.$metadata?.httpStatusCode !== 412) throw error;
       }
       if (!result) console.info(JSON.stringify({event:cover ? 'cover-put-check' : 'converted-put-check', key:Key, attempt,
@@ -131,7 +136,7 @@ export function reconciledClient(s3, {cpuReadback = false, journal, reconcileCov
       journal?.({event:cover ? 'cover-head' : 'variant-head', key:Key, verified});
       if (!verified) throw new Error(cover ? 'Cover HEAD mismatch' : 'Converted HEAD mismatch');
       // Only CPU converted packages delegate GET verification to bakeStoredVariants.
-      if (cover || !cpuReadback) {
+      if (!match || !cpuReadback) {
         const read = await verifyRead(GetObjectCommand, {Bucket, Key});
         const stored = Buffer.from(await read.Body.transformToByteArray());
         if (!stored.equals(bytes) || sha(stored) !== digest) {

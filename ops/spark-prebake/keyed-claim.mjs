@@ -21,7 +21,7 @@ export async function activeId(row, recipe, query) {
 }
 
 // One previously reconciled BeatSaver backfill job. Never discover work here.
-export function keyedClaim({row, recipe, update, start, cutoff, now = Date.now}) {
+export function keyedClaim({row, recipe, update, start, cutoff, now = Date.now, expiredLease}) {
   assert.equal(row.status, 'eligible');
   for (const key of ['id', 'mapId', 'intermediateKey', 'inputDigest']) {
     assert(typeof row[key] === 'string' && row[key].length > 0);
@@ -35,6 +35,12 @@ export function keyedClaim({row, recipe, update, start, cutoff, now = Date.now})
     used = true;
     const leaseId = randomUUID();
     const fields = queuedFields(row);
+    if (expiredLease) {
+      const {leaseId:old, leaseExpiresAt:end, attempts} = expiredLease;
+      assert(typeof old === 'string' && old && Number.isSafeInteger(end) && end > 0 && attempts === 1);
+      if (end > t) return null;
+      Object.assign(fields, {state:'leased', leaseId:old, leaseExpiresAt:end, attempts});
+    }
     const names = {'#payload':'payload', '#purpose':'purpose', '#recipe':'recipe'};
     const values = {':purpose':'backfill', ':recipe':recipe, ':newLease':leaseId,
       ':now':t, ':end':t + options.leaseMs, ':leased':'leased', ':one':1};
@@ -51,7 +57,7 @@ export function keyedClaim({row, recipe, update, start, cutoff, now = Date.now})
         UpdateExpression:'SET #state = :leased, #leaseId = :newLease, #leaseExpiresAt = :end, leasedAt = :now ADD #attempts :one'});
       assert.equal(job.id, row.id);
       assert.equal(job.leaseId, leaseId);
-      assert.equal(job.attempts, 1);
+      assert.equal(job.attempts, fields.attempts + 1);
       return job;
     } catch (e) {
       if (e.name === 'ConditionalCheckFailedException') return null;

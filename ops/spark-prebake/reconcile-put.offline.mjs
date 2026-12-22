@@ -25,7 +25,7 @@ const head = ['HEAD', 200];
 const get = ['GET', 200];
 
 function scenario(name, steps, {reject = false, objectKey = key, cpuReadback = false,
-  reconcileCovers, currentPin, image = false} = {}) {
+  reconcileCovers, currentPin, gpuChartPutGo, gpu = false, image = false} = {}) {
   test(name, {timeout:15000}, async t => {
     const requests = [];
     const server = createServer((req, res) => {
@@ -59,7 +59,7 @@ function scenario(name, steps, {reject = false, objectKey = key, cpuReadback = f
       endpoint:`http://127.0.0.1:${server.address().port}`,
       credentials:{accessKeyId:'FAKELOOPBACK', secretAccessKey:'fake-loopback-only'}});
     t.after(() => client.destroy());
-    const blobs = createS3BlobStore({bucket, client:reconciledClient(client, {cpuReadback, reconcileCovers, currentPin})});
+    const blobs = createS3BlobStore({bucket, client:reconciledClient(client, {cpuReadback, reconcileCovers, currentPin, gpuChartPutGo})});
     const operation = steps[0]?.[0] === 'GET' ? blobs.get(objectKey) : blobs.put(objectKey, Buffer.from(body),
       image ? {ifAbsent:true, contentType:'image/ktx2'} : undefined);
     if (reject) await assert.rejects(operation, reject instanceof RegExp ? reject :
@@ -75,7 +75,7 @@ function scenario(name, steps, {reject = false, objectKey = key, cpuReadback = f
       let retry;
       if (request.method === 'PUT') {
         assert.ok(body.equals(request.body), 'PUT bytes changed');
-        if (objectKey !== key && !image) continue;
+        if (objectKey !== key && !image && !gpu) continue;
         if (image) assert.equal(request.headers['content-type'], 'image/ktx2');
         assert.equal(request.headers['content-md5'], md5.toString('base64'));
         assert.equal(request.headers['if-none-match'], '*');
@@ -117,6 +117,27 @@ scenario('absent after reset retries identical bytes', [reset, absent, put, head
 scenario('late commit on retry requires full verification', [reset, absent, exists, head, get]);
 scenario('three absent resets exhaust the budget', [reset, absent, reset, absent, reset, absent], {reject:true});
 scenario('wrong local digest sends nothing', [], {reject:true, objectKey:key.replace(sha, '0'.repeat(64))});
+const raw = `raw/${'a'.repeat(64)}.zip`;
+const base = `converted/${'b'.repeat(64)}.json.gz`;
+for (const objectKey of [raw, base]) {
+  const label = objectKey.split('/')[0];
+  scenario(`GPU ${label} reset is terminal by default`, [reset], {objectKey, reject:true});
+  scenario(`GPU ${label} requires explicit GO`, [reset], {objectKey, gpuChartPutGo:'1', reject:true});
+  const options = {objectKey, gpuChartPutGo:'GO', gpu:true};
+  scenario(`GPU ${label} lost acknowledgment verifies without rewrite`, [reset, head, get], options);
+  scenario(`GPU ${label} absent retries identical conditional bytes`, [reset, absent, put, head, get], options);
+  scenario(`GPU ${label} existing bytes differ`, [exists, head, corrupt], {...options, reject:/GET mismatch/});
+}
+for (const [name, steps] of [
+  ['third reset', [reset, absent, reset, absent, reset, absent]],
+  ['versioned absence', [reset, ['HEAD', 404, version]]],
+  ['denied HEAD', [reset, ['HEAD', 403]]],
+  ['missing after conflict', [exists, absent]],
+  ['unavailable PUT', [['PUT', 503]]],
+]) scenario(`GPU stops on ${name}`, steps, {objectKey:base, gpuChartPutGo:'GO', gpu:true, reject:true});
+for (const objectKey of [`transient-audio/${sha}`, `${base}.extra`, `raw/${sha}.json.gz`]) {
+  scenario(`GPU excludes ${objectKey}`, [reset], {objectKey, gpuChartPutGo:'GO', reject:true});
+}
 const pin = {mapId:'8824', sourceVersionHash:'b'.repeat(40)};
 const stem = `playlist-covers/${pin.mapId}-${pin.sourceVersionHash}`;
 const cover = {objectKey:`${stem}.128.ktx2`, image:true, cpuReadback:true,

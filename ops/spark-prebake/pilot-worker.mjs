@@ -3,6 +3,7 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 import {channel} from 'node:diagnostics_channel';
 import {activeId, keyedClaim} from './keyed-claim.mjs';
 import {createLeased} from './missing-claim.mjs';
+import {stageNewFamily} from './gpu-stage.mjs';
 import {existsSync, readFileSync} from 'node:fs';
 
 export function intakeWindow(spark, read = () => JSON.parse(readFileSync('window.json', 'utf8')), now = Date.now) {
@@ -92,7 +93,8 @@ export function meterQueue(doc, {GetCommand, UpdateCommand}, log) {
 
 // One static partition. Never retry a held key or reclaim a lease.
 export async function runPartition({rows, index, recipe, update, start, cutoff, options,
-  stores, provider, createPipeline, deps, stopped, stop, ready, log, verifyServing, missing}) {
+  stores, provider, createPipeline, deps, stopped, stop, ready, log, verifyServing, missing, recovery}) {
+  if (recovery) assert(rows.length === 1 && index === 0 && rows[0].status === 'eligible' && stores.publishFamily);
   assert([0, 1, 2, 3].includes(index));
   const deadline = typeof cutoff === 'function' ? cutoff : () => cutoff;
   for (let i = index; i < rows.length; i += 4) {
@@ -151,8 +153,26 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
         if (job) row.id = job.id;
         return job;
       };
-    } else claim = keyedClaim({row, recipe, start, cutoff: deadline(), update});
+    } else claim = keyedClaim({row, recipe, start, cutoff: deadline(), update, expiredLease: recovery?.expiredLease});
+    if (recovery) {
+      assert(recovery.expiredLease && recovery.expiredLease.id === row.id);
+      assert.equal(await stores.takedowns.get('beatsaver', row.mapId), null);
+      assert([1,19].includes(recovery.records?.length));
+      {
+        const job = await claim(options);
+        assert(job, 'recovery lease changed');
+        const {finishStagedFamily} = await import('./gpu-recovery.mjs');
+        const active = await finishStagedFamily(row, recovery, stores, deps.converter);
+        await stores.queue.complete(job.id, job.leaseId);
+        log({i, status:'switched', mapId:row.mapId, chartKey:active.base.chartKey,
+          sha256:active.base.packageSha256, selections:active.selected.length, textures:Object.keys(active.covers).length});
+        ready();
+        continue;
+      }
+    }
     let completing = false, beating = false;
+    const stage = stores.publishFamily ? stageNewFamily(stores.catalog, stores.publishFamily,
+      records => stores.checkpoint?.(i, row, leaseId, records)) : null;
     const queue = observed({
       async claim(filters) {
         const job = await claim(filters);
@@ -161,7 +181,8 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
       },
       async complete(id, lease) {
         assert(id === row.id && leaseId && lease === leaseId && !completing && !failureWrite);
-        completing = true; // Never turn an uncertain completion into a failure write.
+        completing = true; // Never turn an uncertain publication or completion into a failure write.
+        if (stage) await stage.commit();
         return stores.queue.complete(id, lease);
       },
       async heartbeat(...args) {
@@ -183,7 +204,8 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
       },
     }, 'dynamodb.queue', report);
     const catalog = observed(stores.catalog, 'dynamodb.catalog', report);
-    const pipeline = createPipeline({...deps, queue, catalog,
+    const pipeline = createPipeline({...deps, queue,
+      catalog: stage ? observed(stage.catalog, 'dynamodb.catalog', report) : catalog,
       blobs: observed(stores.blobs, 's3.charts', report),
       takedowns: observed(stores.takedowns, 'dynamodb.takedowns', report),
       providers: {beatsaver: observed(source, 'beatsaver', report)},
