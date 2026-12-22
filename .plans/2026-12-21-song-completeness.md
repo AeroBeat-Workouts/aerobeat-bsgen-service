@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 9:26 PM ET
+## Current decision — 9:36 PM ET
+
+API e4436afd deployed, revision c90ff8cf. Coordinator released only score writes, starting at 11611. Ranked, covers and scan await individual releases. Conversion still requires B release, claims, Center clearance and GO. Queue poll deferred to a real job.
+
+Signed Pro smoke on 119e9: login and nine sequential GETs HTTP 200 with no retries. D verified matching source, three hits with five nonempty levels each, Boxing/off/no knees and Flow/90/knees 1.2.8, and all three advertised KTX2 sizes. No token files. Route and entitlement pass only. The default base key and digest differ from the analyzed pin; it lacks musical analysis. Handler 3446c70 passes an empty recipe by default. Identity lines 119–121 choose null analysis; generate lines 441–444 read exactly that key. Switching variant pointers cannot fix it. Asked API owner to address default lookup and package while preserving historical fallback. Existing DONE checks require the pinned default and analysis 1.0.0. No replay.
+
+Offline queue pairing for 9c93t.1: coder 1e85c711-c5d0-4aa6-abef-a0bc88c4d256 verified running, then completed isolated cherry-pick cb3537a onto 24c0e97. Both hunks already present; 718aa64 records provenance with an identical tree. D rejected unrelated 87a9445 identity (no canonicalMapId). Using paired 11ff729 identity and 5718a27 estimator, all three fake-client queue tests passed. No deployment.
+
+### Daily exceptions — 9:26 PM ET
 
 Coordinator authorized the missing-job path for exactly 17 Daily maps marked ready in the frozen inventory but lacking a current analyzed base in the one-shot lookup. Run `python3 gpu-rows.py <gpu-shard.jsonl>` to project eligible rows in assignment order. Keep the source hash pinned. The worker requires an explicit null current base and an empty exact-key query before the conditional leased put. Any ambiguity holds. No fallback from active to missing. D CPU offline: all 12 GPU shards checked against frozen inventory (17 ready exceptions, 121,019 missing, 15,096 active unchanged). All 51 invalid Daily cases rejected. D Daily four-row offline launch passed, worker tests 22/22 with fake transport. No AWS. Await API deployment, B release and claim, Center and explicit GO.
 
