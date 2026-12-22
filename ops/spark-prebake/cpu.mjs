@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {openSync, readFileSync, writeSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {sparkS3Config} from './put-transport.mjs';
 import {runCpuShard} from './cpu-worker.mjs';
 import {intakeWindow} from './pilot-worker.mjs';
 import {createAwsStores} from '../vendor/src/index.js';
@@ -30,7 +31,7 @@ if (mode === 'offline') {
   assert(!window.stopped() && env.CPU_LIVE === `xyquq.5-${spark}-${mode}`);
   assert(/^aerobeat-charts-[0-9]{12}$/.test(env.CHART_BUCKET));
   const fd = openSync('cpu-results.jsonl','wx',0o600);
-  const stores = await createAwsStores({bucket:env.CHART_BUCKET,ensure:false,
+  const stores = await createAwsStores({bucket:env.CHART_BUCKET,ensure:false,s3:sparkS3Config(),
     tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}});
   const provider = createBeatSaverProvider({attempts:1});
   await runCpuShard({rows, spark, tier, repair, stores, provider, converter, prepareStoredFamily,

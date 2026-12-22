@@ -19,8 +19,11 @@ const variants = [4096, 32768, 131072, 65536].map((size, i) => {
 });
 const lost = variants.at(-1);
 
-for (const fresh of [false, true]) {
-  test(`lost PUT acknowledgment stops CPU shard (${fresh ? 'fresh' : 'default pool'})`,
+import {sparkS3Config} from './put-transport.mjs';
+
+for (const mode of ['default pool', 'fresh', 'Spark PUT', 'Spark absent']) {
+  const fresh = mode !== 'default pool';
+  test(`lost PUT acknowledgment stops CPU shard (${mode})`,
     {timeout:15000}, async t => {
       const requests = [], objects = new Map(), sockets = new Set();
       const server = createServer((req, res) => {
@@ -31,6 +34,7 @@ for (const fresh of [false, true]) {
         req.on('data', chunk => chunks.push(chunk));
         req.on('end', () => {
           if (req.method === 'PUT') {
+            if (mode === 'Spark absent' && path === `/${bucket}/${lost.key}`) return req.socket.destroy();
             objects.set(path, Buffer.concat(chunks));
             // Commit the entire body, then drop the response even on a fresh socket.
             if (path === `/${bucket}/${lost.key}`) return req.socket.destroy();
@@ -50,7 +54,7 @@ for (const fresh of [false, true]) {
       const client = new S3Client({region:'us-east-1', forcePathStyle:true, maxAttempts:1,
         endpoint:`http://127.0.0.1:${server.address().port}`,
         credentials:{accessKeyId:'FAKELOOPBACK', secretAccessKey:'fake-loopback-only'},
-        ...(fresh && {requestHandler:new NodeHttpHandler({httpAgent:new Agent({keepAlive:false})})})});
+        ...(mode.startsWith('Spark') ? sparkS3Config() : fresh && {requestHandler:new NodeHttpHandler({httpAgent:new Agent({keepAlive:false})})})});
       t.after(() => client.destroy());
       const blobs = createS3BlobStore({bucket, client});
       const rows = ['a','b'].map(mapId => ({mapId, spark:'d', tier:'popular',
@@ -73,8 +77,8 @@ for (const fresh of [false, true]) {
       t.diagnostic(`${requests.length} requests, ${sockets.size} sockets, ${Math.round(performance.now()-start)} ms`);
       const expected = variants.flatMap(({key}) => [`PUT /${bucket}/${key}`, `GET /${bucket}/${key}`]);
       assert.deepEqual(requests, expected.slice(0, -1));
-      assert.deepEqual(objects.get(`/${bucket}/${lost.key}`), lost.body);
-      assert.equal(sockets.size, fresh ? requests.length : 1);
+      assert.deepEqual(objects.get(`/${bucket}/${lost.key}`), mode === 'Spark absent' ? undefined : lost.body);
+      assert.equal(sockets.size, mode.startsWith('Spark') ? 5 : fresh ? requests.length : 1);
       assert.deepEqual(visited, ['a']);
       assert.deepEqual(switches, []);
       assert.deepEqual(events.map(e=>e.status), ['endpoint-error', 'stop']);

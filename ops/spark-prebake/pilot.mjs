@@ -4,6 +4,7 @@ import {appendFileSync, existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import {intakeWindow, runPartition, meterQueue} from './pilot-worker.mjs';
+import {sparkS3Config} from './put-transport.mjs';
 import {createAwsStores,createDynamoQueueStore} from '../vendor/src/index.js';
 import {workerProcessOptions} from '../vendor/src/worker-options.js';
 import {createPipeline} from '../service/src/pipeline/generate.js';
@@ -62,7 +63,7 @@ if (offline) { console.log('Offline manifest passed', rows.length); process.exit
 assert(env.PILOT_LIVE === `xyquq.5-${spark}` && env.CUDA_VISIBLE_DEVICES === '0');
 const window = intakeWindow(spark);
 assert(!window.stopped());
-const stores = await createAwsStores({bucket:env.CHART_BUCKET,ensure:false,tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}});
+const stores = await createAwsStores({bucket:env.CHART_BUCKET,ensure:false,s3:sparkS3Config(),tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}});
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({maxAttempts:1}),{marshallOptions:{removeUndefinedValues:true}});
 const log = event=>appendFileSync(`pilot-${index}.jsonl`,JSON.stringify({time:Date.now(),...event})+'\n',{mode:0o600});
 const metered = meterQueue(doc, require('@aws-sdk/lib-dynamodb'), log);
