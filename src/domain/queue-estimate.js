@@ -21,7 +21,8 @@
 //
 // Requests never wait on a refresh once a snapshot exists: the old one is served and
 // the refresh runs in the background. The first request in a process waits at most
-// `firstWaitMs`. Note a projected Scan still reads (and is billed for) whole rows.
+// `firstWaitMs` (3 s: a full-table scan takes longer than a few hundred ms, and Lambda
+// freezes background work between requests, so a short wait leaves every early poll null). Note a projected Scan still reads (and is billed for) whole rows.
 
 /** @typedef {{id: string, state: string, priority?: number, enqueuedAt?: string, leaseExpiresAt?: number, leasedAt?: number, doneAt?: number, provider?: string}} QueueRow */
 /** @typedef {{queuePosition: number | null, etaSeconds: number | null, etaSecondsMin: number | null, etaSecondsMax: number | null}} QueueEstimate */
@@ -52,7 +53,7 @@ const UNKNOWN = Object.freeze({ queuePosition: null, etaSeconds: null, etaSecond
 export function createQueueEstimator({
   list, get, now = Date.now, refreshMs = 30_000, maxAgeMs = 120_000,
   runtimeSeconds = [88, 156], startupSeconds = [120, 420],
-  throughputWindowMs = 15 * 60_000, runtimeWindowMs = 2 * 60 * 60_000, offlineAfterMs = 20 * 60_000, firstWaitMs = 300,
+  throughputWindowMs = 15 * 60_000, runtimeWindowMs = 2 * 60 * 60_000, offlineAfterMs = 20 * 60_000, firstWaitMs = 3000,
   log = () => {},
 }) {
   /** @typedef {{waiting: QueueRow[], busy: number, completions: number, runtime: [number, number], oldestWaitMs: number}} PoolStats */
