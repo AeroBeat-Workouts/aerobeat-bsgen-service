@@ -123,10 +123,38 @@ async function harness(t, failBake = false) {
     assert.equal(keys.size, 19);
     return complete(id, leaseId);
   };
-  return { pipeline, queue, calls, catalog, blobs };
+  return { pipeline, queue, calls, catalog, blobs, audio };
 }
 
 import { repairStoredFamily } from '../src/pipeline/bake-stored-variant.js';
+import { prepareStoredFamily } from '../src/pipeline/stored-family.js';
+
+test('CPU repairs one missing texture only on an explicitly writable public pin', async t => {
+  const { pipeline, catalog, blobs, calls, audio } = await harness(t);
+  await pipeline.submit(ref, recipe, { purpose: 'backfill', priority: 0 });
+  const { record, covers } = await pipeline.processNext();
+  const pin = { ...record, checkOnly: true };
+  const stores = { catalog, blobs, takedowns: { get: async () => null } };
+  let reads = 0, disposed = 0;
+  const provider = {
+    async resolve() { reads++; return { sourceVersionHash: pin.sourceVersionHash, archiveDigest: pin.inputDigest }; },
+    async audio() { return { path: audio, dispose: async () => { disposed++; } }; },
+  };
+  const opts = { pin, stores, provider, repair: true, converter: { converterVersion: 'fixture-v1', profileHash: 'p' } };
+  await assert.rejects(prepareStoredFamily({ ...opts, pin: { ...pin, provider: 'upload' } }), /Invalid public pin/);
+  await assert.rejects(prepareStoredFamily({ ...opts, stores: { ...stores, takedowns: { get: async () => true } } }), /Taken down/);
+  const missing = covers.find(c => c.width === 128);
+  await blobs.delete(missing.key);
+  await assert.rejects(prepareStoredFamily(opts), /Missing verified/);
+  assert.equal(reads, 0);
+  pin.checkOnly = false;
+  const result = await prepareStoredFamily(opts);
+  assert.equal(result.repaired, 0);
+  assert.equal(result.selected.length, 18);
+  assert.deepEqual(result.covers.filter(c => !c.reused).map(c => c.sha256), [missing.sha256]);
+  assert.ok((await prepareStoredFamily(opts)).covers.every(c => c.reused));
+  assert.deepEqual([reads, disposed, calls.analysis, calls.model], [1, 1, 1, 1]);
+});
 
 test('CPU inspects without writing and replaces only stale selections after readback', async t => {
   const { pipeline, catalog, blobs, calls } = await harness(t);

@@ -27,6 +27,7 @@ export async function ensureSongCovers(blobs, mapId, version, archive) {
       covers.push({ key, suffix, path, reused: body !== null });
     }
     if (covers.some(c => !c.reused)) {
+      if (typeof archive === 'function') archive = await archive();
       if (!(archive instanceof Uint8Array) || !archive.length) throw new Error('Missing verified BeatSaver ZIP for covers');
       await writeFile(join(dir, 'map.zip'), archive);
     }
