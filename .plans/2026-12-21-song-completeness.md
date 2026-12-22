@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 12:10 AM ET
+## Current decision — December 22, 12:24 AM ET
+
+Popular CPU is live on A/C/D only. Each `popular-cpu-043333` has 2,332 frozen assignments. Only `pin.checkOnly` changed after offline validation. Supervisors 3021640, 1215252 and 1578511 started at 12:23:06–08 AM ET, detached at nice 19 with one CPU worker each. All three switched songs. Initial holds: 32e and fd (S3 GET reset), 4adb (ineligible). No replay. Review with Center at 12:33:33 AM ET before any extension. The existing intake cutoff remains 1:33:33 AM ET; TERM and KILL remain 1:48:33 and 1:49:33 AM ET. The Coordinator retains claims through drain. Check all three 48 GiB trips and actual deadlines. Finish popular CPU before popular GPU.
+
+Daily GPU switched 13/13 after each host passed its own first live 18/18 readback. A/C/D peak sampled memory increases were 27,372,548 / 21,528,212 / 19,559,192 KiB. All 12 workers exited successfully by 12:13:28 AM ET. Supervisors and process groups were absent at 12:15 AM ET. No STOP. The Daily total for these hosts is 191 switched, not 191 DONE. The Coordinator authorized the next hourly signed check on Pico: all 13 GPU families first, then unchecked switched Daily CPU families within about 15 minutes. One login on Pro slot 1, serial rate-limited GETs, no replay or token files. Reconcile holds read-only after the window.
+
+## Daily CPU and initial serving — December 22, 12:10 AM ET
 
 Daily CPU drained at 12:07:48 AM ET. Of 182 assignments, 178 switched (A 59, C 58, D 61). First signed readback passed **3/3 DONE**: 119e9, 74ec and 7886. One login on Pico after release, 123 sequential successful GETs, no retries. Each family matched 19 active AWS chart records and packages including five levels, all 18 selected variants at 1.2.9, and all three advertised KTX2 textures. Screened public responses only were compared on D. This does not prove gameplay through Results.
 
