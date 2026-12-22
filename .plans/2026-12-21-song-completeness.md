@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 11:38 PM ET
+## Current decision — 11:55 PM ET
+
+At 11:53 PM ET, 101 families switched and one (2ac2b) was held as ineligible. The worker groups takedown and rulebook eligibility failures under this label. Do not infer a specific cause or replay it. No STOP on A, C or D.
+
+D confirmed all three uncertain objects present in five read units. The first invocation failed locally before signing. The Coordinator authorized the first actual requests with the existing worker profile. Daily CPU supplements `daily-extra-043333` are staged only: C 7c04, D 27306 and abe8. The latter moved from B to D and is not in B’s 58 CPU or 4 GPU reservations. Launch only after the respective original CPU worker drains. Daily GPU `daily-gpu-043333` passed offline checks on A/C/D (5/4/4), still ordered for December 22. Wait for global CPU drain. Signed serving checks await explicit account release after 12:01 AM ET.
+
+## Launch — 11:38 PM ET
 
 Daily CPU running on A/C/D after verified all-four handoff, Center clearance and bb75 GO. B reserved. One detached nice 19 worker each in `candidate-966d94c/daily-cpu-043333`, started 11:37:33/34/35 PM ET with 61/59/59 pins. All three local supervisors validated 48 GiB sampled trip and deadlines before processing. D retains 8 GiB for QA. Verify switches, resolve three one-shot refresh records and drain CPU globally before Daily GPU. SCORE 11861, scan off. Do not use Pro slot 1 from midnight until API owner release.
 
