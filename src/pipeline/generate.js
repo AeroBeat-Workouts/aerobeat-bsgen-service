@@ -23,6 +23,7 @@ import { unzipSync, zipSync } from "fflate";
 import { MANIFEST_ENTRY } from "../client/assemble.js";
 import { readFile, rm, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { RESTART_SETTING, restartLimit } from "../domain/restart-limit.js";
 import { ServiceError } from "../domain/errors.js";
 import { resolveVersion, assertGenerationAllowed } from "../domain/versions.js";
 
@@ -333,6 +334,12 @@ export function createPipeline(deps) {
       const item = live ? await queue.joinLive(live, priority) : await queue.enqueue({
         intermediateKey: p.intermediate, provider: p.ref.provider, mapId: p.ref.mapId, inputDigest: p.meta.archiveDigest, priority,
         payload: { recipe: p.baseRecipe, chartKey: isSelected(p.recipe) ? p.baseKey : p.key, purpose },
+        // Read only when a finished row would be started again.
+        ...(purpose === "backfill" ? {} : { restartLimit: async () => restartLimit((await deps.settings?.all())?.[RESTART_SETTING]) }),
+      }).catch((e) => {
+        if (e?.code !== "restart_limited") throw e;
+        const retry = e.retryAt === null ? {} : { retryAt: new Date(e.retryAt).toISOString(), retryAfterSeconds: Math.max(1, Math.ceil((e.retryAt - Date.now()) / 1000)) };
+        throw new ServiceError("restart_limited", e.message, { jobId: e.jobId, ...retry });
       });
       if (!item) throw new ServiceError("compute_unavailable", "work disappeared during join");
       if (item.state === "failed") throw new ServiceError("generation_failed", "generation failed during join");
@@ -568,6 +575,12 @@ export function createPipeline(deps) {
         await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), error instanceof Error ? error.message : String(error)).catch(() => {});
         return { jobId: claimed.id, ok: false, code: error instanceof ServiceError ? error.code : "generation_failed" };
       }
+    },
+
+    /** Operator reset of a job's restart count; it does not start the job. @param {string} jobId */
+    async resetRestarts(jobId) {
+      const item = await queue.resetRestarts(jobId);
+      return item && { jobId: item.id, state: item.state };
     },
 
     /**

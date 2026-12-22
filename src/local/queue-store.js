@@ -15,6 +15,7 @@
 import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { admitRestart } from "../domain/restart-limit.js";
 import { mutateStore } from "./store-mutation.js";
 
 /**
@@ -59,7 +60,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       return promote(data, data[existing.id], priority);
     },
     /**
-     * @param {{intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number, payload?: Record<string, unknown>}} spec
+     * @param {{intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number, payload?: Record<string, unknown>, restartLimit?: () => Promise<number>}} spec
      * @returns {Promise<WorkItem>}
      */
     async enqueue(spec) {
@@ -74,6 +75,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
         return promote(data, existing, spec.priority);
       }
       if (existing) {
+        if (spec.restartLimit) existing.restarts = admitRestart(existing, await spec.restartLimit());
         existing.state = "queued";
         existing.leaseId = null;
         existing.leaseExpiresAt = 0;
@@ -184,6 +186,15 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       return item;
     },
 
+    /** Forget a job's restarts, e.g. after an outage. Does not start it. @param {string} id */
+    async resetRestarts(id) {
+      const data = await load();
+      if (!data[id]) return null;
+      delete data[id].restarts;
+      await save(data);
+      return data[id];
+    },
+
     /** @param {string} intermediateKey */
     async findByKey(intermediateKey) {
       const data = await load();
@@ -201,7 +212,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       return Object.values(data);
     },
   };
-  for (const method of ["enqueue", "joinLive", "claim", "complete", "fail", "heartbeat"]) {
+  for (const method of ["enqueue", "joinLive", "claim", "complete", "fail", "heartbeat", "resetRestarts"]) {
     const action = store[method];
     store[method] = (...args) => mutateStore(file, () => action(...args));
   }

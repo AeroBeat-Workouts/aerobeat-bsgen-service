@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   "recommended.count": 3,
   "recommended.size": 10,
   "youtube.paidPerHour": 10,
+  "conversion.restartsPerDay": 3,
 });
 
 /** @param {string} file */
