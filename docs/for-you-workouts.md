@@ -32,7 +32,7 @@ The bounded pool alternates recent completed-play, actual AeroBeat popularity an
 
 For a new mix, prefer a valid sequence with one discovery spot: an artist absent from the resolved library and completed-play signals whose song matches a highest-weighted tag. Each completed play counts twice and each distinct library song once. Tied favorite tags qualify. Additional discoveries earn no extra priority. Without a viable match, normal ranking applies. Saved mixes never get reshuffled.
 
-Within that pool, the best valid three- or four-song sequence wins. Every song is at most 6 NPS. The opener is lowest or second-lowest. No upward step exceeds 1.6 NPS. The final song is strictly below the peak. NPS comes from the latest Standard Expert chart, or Hard only if Expert is absent; BPM is not a substitute. All-equal NPS cannot satisfy the strict cool-down rule.
+Within that pool, the best valid three- or four-song sequence wins. Every song is at most 6 NPS. The opener is lowest or second-lowest. No upward step exceeds 1.6 NPS. The final song is strictly below the peak. Use the latest Standard Expert chart for NPS. If Expert is absent, use Hard. Only if both are absent, use measured Standard ExpertPlus. BPM is not a substitute. All-equal NPS cannot satisfy the strict cool-down rule.
 
 ## Save and access
 

@@ -224,6 +224,24 @@ for (const snapshot of [false, true]) {
   });
 }
 
+test('v2 accepts live ExpertPlus at 6 NPS but not above it', async () => {
+  await withServer(async ({ get, activity, info }) => {
+    info.get('beatsaver:1').nps = 4.5;
+    const peak = info.get('beatsaver:2');
+    Object.assign(peak, { npsDifficulty: 'ExpertPlus', nps: 6.001 });
+    info.get('beatsaver:3').nps = 5;
+    assert.equal((await get('paid')).body.state, 'insufficient_catalog');
+    assert.equal((await activity.getMixes('paid')).length, 0);
+    peak.nps = 6;
+    const { workout } = (await get('paid')).body;
+    valid(workout);
+    assert.equal(workout.algorithmVersion, 'for-you-v2');
+    const song = workout.songs.find(s => s.mapId === '2');
+    assert.equal(song.npsDifficulty, 'ExpertPlus');
+    assert.equal(song.nps, 6);
+  }, { count: 3, snapshot: true });
+});
+
 test('v2 checks live versions, persists private reasons and excludes the previous mix', async () => {
   await withServer(async ({ get, activity, info, calls, nextDay, picks }) => {
     assert.equal((await get('free')).status, 403);

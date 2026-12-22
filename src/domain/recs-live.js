@@ -13,7 +13,7 @@ async function probe(row, { pipeline, fetchSongInfo, chartReadiness }) {
   if (info?.available !== true || !allowsForYouRating(info) ||
       info.sourceVersionHash?.toLowerCase() !== sourceVersionHash ||
       !Number.isFinite(info.seconds) || info.seconds <= 0 || info.seconds > 1500 ||
-      !Number.isFinite(info.nps) || info.nps < 0 || info.nps > 6 || !['Expert', 'Hard'].includes(info.npsDifficulty)) return null;
+      !Number.isFinite(info.nps) || info.nps < 0 || info.nps > 6 || !['Expert', 'Hard', 'ExpertPlus'].includes(info.npsDifficulty)) return null;
   const chart = await chartReadiness(mapId, sourceVersionHash);
   if (!chart?.ready) return null;
   const { seconds, nps, npsDifficulty } = info;
