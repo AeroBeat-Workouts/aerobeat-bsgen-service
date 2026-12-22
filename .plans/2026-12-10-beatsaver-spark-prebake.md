@@ -14,7 +14,17 @@ At 11:20 AM ET, the Lead verified private slot 1 provisioning on D. Backend3 con
 
 11:27 AM ET: trial 1 stopped after hosted return (~34 seconds). Trial 2 confirmed paid access and timed out waiting for Continue after calibration (`journey.mjs:131`). The fixed delay raced automatic account checks. Waiting for the actual route change or enabled Continue reached Home in trial 3 (12/12 offline still pass). The emulated controller then failed to hover Search (`journey.mjs:60,290`). Inspect the current controller targeting before another attempt. No new rental; requests unmetered by this runner. Beads recovered and the rdwmv note was pushed.
 
-11:36 AM ET: Re-aiming at the live target did not help (trial 4, reverted). Guest Latest had valid Search geometry and right-ray direction but no hover; aiming the left controller produced the exact Search hover. The menu chooses its primary hand on trigger press. Trial 5 used a right trigger facing away from the menu, then reached Search, typed and verified “must be christmas” and submitted it. BeatSaver returned 200 but no matching visible row for 262f was identified within 30 seconds. Next: distinguish search ranking from row identity; no Results or coverage yet.
+11:36 AM ET: Re-aiming at the live target did not help (trial 4, reverted). Guest Latest had valid Search geometry and right-ray direction but no hover; aiming the left controller produced the exact Search hover. The menu chooses its primary hand on trigger press. Trial 5 used a right trigger facing away from the menu, then reached Search, typed and verified “must be christmas” and submitted it. BeatSaver returned 200 but no matching visible row for 262f was identified within 30 seconds. Search exposed title, not ID. `4bc31ff` selected by title and trial 6 verified the exact 262f Preview. No Results or coverage yet.
+
+**Trial 6 debugging record**
+
+- Problem / expected: Search → 262f Preview → configure Flow Easy, turns and knees off → Play.
+- Observed symptom: `page.waitForFunction: Timeout 15000ms exceeded.` No saved Preview settings or playback samples.
+- Root cause hypothesis: `configure` keeps pressing Difficulty until the level changes, but the first press opens a list, hiding the original control. Lower-ranked alternative: a different Preview target is missing or locked. Hover has a different timeout.
+- Evidence: `journey.mjs` uses 15 seconds for target readiness. UI `preview.js` opens the difficulty modal; only a provider-level selection calls `app.js` setChoice.
+- Failed approaches: Search and focus fixes resolved earlier steps only. Repeating a tap does not choose a level.
+- Corrective action / verification test: observe the actual modal after pressing Difficulty, select the requested AeroBeat level only if open, verify all settings and run through natural Results. Record the field attempted to distinguish other missing controls.
+- Verification: Trial 7 on D passed 12/12 offline. Latest showed the difficulty list after the first press. Choosing AeroBeat level 1 reached the first verified playback sample and slot screenshot. No other Preview field needed changing. Await natural completion and inspect Results before starting the four-song workout (15 minutes 54 seconds of listed audio).
 
 Offline diagnosis (`dcd5edd`, Spark D, Node 22.22.2): `coverage.test.mjs` lines 30 and 50 counted 0 instead of 2 and 1. Flattening the kit broke the repo-relative fixture path. `passed()` resolves from two directories above the module and rejects absent evidence. No previous fixes. Restoring `ops/potd` alone gave 12/12 with `node --test ops/potd/*.test.mjs`, ruling out a scoring regression for these cases. Keep that layout. This does not test hosted login or playback.
 

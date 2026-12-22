@@ -183,7 +183,12 @@ async function configure(page, cell) {
     lane: 'preview-mod-lanes', knees: 'preview-mod-knees', speedChanged: 'preview-mod-speed' })) {
     for (let n = 0; (await read())[field] !== wanted[field]; n++) {
       assert(n < 18, `Cannot select ${field}`);
+      console.info('Preview control:', key);
       await select(page, key);
+      if (field === 'difficulty' && await page.evaluate(() => window.__integration.round5.previewSnapshot?.modal === 'difficulty')) {
+        console.info('Preview difficulty list: selecting AeroBeat level', wanted.difficulty);
+        await select(page, `aerobeat-${wanted.difficulty}`);
+      }
     }
   }
   const preview = await read();
