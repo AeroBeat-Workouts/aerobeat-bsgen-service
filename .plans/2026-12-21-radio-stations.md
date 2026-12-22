@@ -306,6 +306,8 @@ Sixteen stations fill the Library center panel, a 4 × 4 grid: 11 genre and mood
 | 15 | **Eras: 2010s Refresh** | Top hits of 2010–2019, any genre | 3–5 | A smartphone streaming glowing wave bars at a festival at dusk; coral and gold |
 | 16 | **Eras: 2020s Now** | Top hits of 2020 to today, any genre | 3–5 | Holographic headphones over a city skyline at night; electric violet and mint |
 
+**Station IDs** (stable; used in routes, `stationId` on activity and achievement rows): `warm-up-wave`, `chill-flow`, `pulse-pop`, `neon-drive`, `hip-hop-heat`, `k-pop-power`, `otaku-arena`, `level-up`, `riff-riot`, `bass-drop`, `peak-hour`, `eras-80s`, `eras-90s`, `eras-2000s`, `eras-2010s`, `eras-2020s`. The list route returns them in this order.
+
 **Era stations rank songs by popularity within the decade**, so they play that decade's top hits. Their covers share the same style, with a large era numeral built into the scene (not UI text), so the five read as a set.
 
 **Era stations need each song's release year, which AeroBeat doesn't have yet.** BeatSaver gives no year, and the song details the recommendation plan uses have none. Proposed source: the song's first release date from MusicBrainz, whose core data (including release dates) is CC0 and free to use ([license](https://musicbrainz.org/doc/About/Data_License)). The nightly fill looks up artist and title once per song and stores the year; unmatched songs are left out of the era stations. This is its own Bead (`4cfzk.6.9`). An era station ships once it has 3 hours of songs with a known year.
