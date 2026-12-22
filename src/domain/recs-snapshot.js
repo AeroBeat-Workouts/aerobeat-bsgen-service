@@ -1,4 +1,5 @@
 import { BEATSAVER_MAP_ID, canonicalSongKey, isTestAccount } from './activity.js';
+import { allowsForYouRating } from './for-you-safety.js';
 import { indexArtists } from './recs-artists.js';
 export { artistKeys, normalizeArtistKey } from './recs-artists.js';
 
@@ -54,8 +55,8 @@ export function measureRecsCoverage(versions, songInfo) {
     else if (!info) coverage.absent++;
     else if (!validHash(info.sourceVersionHash)) coverage.incomplete++;
     else if (!hashes.has(info.sourceVersionHash.toLowerCase())) coverage.mismatched++;
-    else if (info.nsfw === true || info.available === false) coverage.excluded++;
-    else if (info.nsfw !== false || info.available !== true || !text(info.artist) || !text(info.title)
+    else if (!allowsForYouRating(info) || info.available === false) coverage.excluded++;
+    else if (info.available !== true || !text(info.artist) || !text(info.title)
       || !Array.isArray(info.tags) || !info.tags.every(text)
       || !Number.isFinite(info.seconds) || info.seconds <= 0 || !Number.isFinite(info.nps) || info.nps < 0
       || !['Hard', 'Expert'].includes(info.npsDifficulty)) coverage.incomplete++;

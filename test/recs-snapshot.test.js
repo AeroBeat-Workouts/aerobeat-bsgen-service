@@ -4,8 +4,19 @@ import { buildRecsSnapshot, catalogVersions, completedAthleteCounts, measureRecs
 
 const date = '2026-12-22', builtAt = `${date}T05:00:00.000Z`;
 const chart = { provider: 'beatsaver', mapId: 'A', sourceVersionHash: 'a'.repeat(40), packageBlobKey: 'private-key', difficulties: ['Expert'] };
-const info = { title: 'Song', artist: 'A feat. B', tags: ['hiphop'], sourceVersionHash: 'A'.repeat(40), available: true, nsfw: false,
+const info = { title: 'Song', artist: 'A feat. B', tags: ['hiphop'], sourceVersionHash: 'A'.repeat(40), available: true, explicit: false, nsfw: false,
   nps: 3, npsDifficulty: 'Expert', seconds: 230, beatSaverPlays: 0, privateField: 'hidden' };
+
+test('allow unrated songs without overriding explicit, legacy or availability exclusions', () => {
+  const { nsfw, ...unknown } = { ...info, explicit: 'unknown' };
+  const rows = [unknown, { ...info, explicit: true }, { ...unknown, nsfw: true }, { ...unknown, available: false }];
+  const catalog = rows.map((_, i) => ({ ...chart, mapId: String(i) }));
+  const songInfo = new Map(rows.map((row, i) => [`beatsaver:${i}`, row]));
+  const { matched, coverage } = measureRecsCoverage(catalogVersions(catalog), songInfo);
+  assert.deepEqual([...matched.keys()], ['beatsaver:0']);
+  assert.equal(coverage.excluded, 3);
+  assert.equal(unknown.explicit, 'unknown');
+});
 
 test('join on current base version only and distinguish coverage gaps', () => {
   const catalog = [chart, chart, { ...chart, sourceVersionHash: 'b'.repeat(40) },
