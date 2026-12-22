@@ -67,7 +67,9 @@ test('default BeatSaver reads prefer analyzed packages but retain historical hit
   function base(musicalAnalysisVersion, packageBlobKey) {
     const recipe = normalizeRecipe({ bsgenVersion: stable.version, weightsHash: stable.weightsHash, musicalAnalysisVersion });
     const key = chartKey(bsIntermediateKey(recipe, ref, inputDigest), recipeConverterFingerprint(converter, recipe));
-    return { ...ref, chartKey: key, inputDigest, recipe, packageBlobKey };
+    return { ...ref, chartKey: key, inputDigest, recipe, packageBlobKey,
+      sourceVersionHash: 'd'.repeat(40), sourceDownloadUrl: 'https://example.invalid/source.zip',
+      sourceVersionVerifiedAt: '2026-12-21T00:00:00Z' };
   }
   const historical = base(null, 'historical');
   const analyzed = base('1.0.0', 'analyzed');
@@ -75,15 +77,18 @@ test('default BeatSaver reads prefer analyzed packages but retain historical hit
   const pipeline = createPipeline({
     converter, versions: { stable, preview: null, legacy: null },
     providers: { beatsaver: { resolve: async () => ({ ref, archiveDigest: inputDigest }) } },
-    catalog: { getChart: async key => charts.get(key) },
-    blobs: { get: async key => Buffer.from(key) },
+    catalog: { listByMap: async () => [], getChart: async key => charts.get(key) },
+    blobs: { get: async key => Buffer.from(JSON.stringify({ schema: 'aerobeat/generated-converted-charts', version: 1, key,
+      audioManifest: { source: { ...ref, serverDelivered: false, entry: 'song.ogg', archiveSha256: inputDigest,
+        sourceVersionHash: analyzed.sourceVersionHash, sourceDownloadUrl: analyzed.sourceDownloadUrl },
+        verify: { kind: 'sha256', sha256: 'e'.repeat(64) } } })) },
   });
   const options = { readOnly: true };
   const lookup = () => pipeline.lookup(ref, {}, options);
-  assert.equal((await pipeline.lookup(ref, {})).record, analyzed);
-  assert.equal((await pipeline.fetchPackage((await lookup()).record, options)).toString(), 'analyzed');
-  assert.equal((await pipeline.lookup(ref, { seed: 42 })).record, historical);
-  assert.equal((await pipeline.lookup(ref, { musicalAnalysisVersion: null })).record, historical);
+  assert.deepEqual((await pipeline.lookup(ref, {})).record, analyzed);
+  assert.equal(JSON.parse((await pipeline.fetchPackage((await lookup()).record, options)).toString()).key, 'analyzed');
+  assert.deepEqual((await pipeline.lookup(ref, { seed: 42 })).record, historical);
+  assert.deepEqual((await pipeline.lookup(ref, { musicalAnalysisVersion: null })).record, historical);
   charts.set(analyzed.chartKey, { ...analyzed, inputDigest: 'c'.repeat(64) });
   await assert.rejects(lookup, { code: 'input_stale' });
   charts.delete(analyzed.chartKey);
