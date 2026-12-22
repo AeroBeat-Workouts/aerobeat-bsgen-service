@@ -37,7 +37,7 @@ export function keyedClaim({row, recipe, update, start, cutoff, now = Date.now})
     const fields = queuedFields(row);
     const names = {'#payload':'payload', '#purpose':'purpose', '#recipe':'recipe'};
     const values = {':purpose':'backfill', ':recipe':recipe, ':newLease':leaseId,
-      ':end':t + options.leaseMs, ':leased':'leased', ':one':1};
+      ':now':t, ':end':t + options.leaseMs, ':leased':'leased', ':one':1};
     const conditions = ['#payload.#purpose = :purpose', '#payload.#recipe = :recipe'];
     for (const [key,value] of Object.entries(fields)) {
       names[`#${key}`] = key;
@@ -48,7 +48,7 @@ export function keyedClaim({row, recipe, update, start, cutoff, now = Date.now})
       const {Attributes: job} = await update({TableName:'aerobeat-queue', Key:{id:row.id},
         ConditionExpression:conditions.join(' AND '), ExpressionAttributeNames:names,
         ExpressionAttributeValues:values, ReturnValues:'ALL_NEW',
-        UpdateExpression:'SET #state = :leased, #leaseId = :newLease, #leaseExpiresAt = :end ADD #attempts :one'});
+        UpdateExpression:'SET #state = :leased, #leaseId = :newLease, #leaseExpiresAt = :end, leasedAt = :now ADD #attempts :one'});
       assert.equal(job.id, row.id);
       assert.equal(job.leaseId, leaseId);
       assert.equal(job.attempts, 1);

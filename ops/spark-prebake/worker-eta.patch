@@ -1,0 +1,22 @@
+diff --git a/src/index.js b/src/index.js
+--- a/src/index.js
++++ b/src/index.js
+@@ -397,4 +397,4 @@
+         try {
+           const res = await doc.send(new UpdateCommand({
+             TableName: table, Key: { id: c.id },
+-            UpdateExpression: "SET #s = :l, leaseId = :lid, leaseExpiresAt = :exp ADD attempts :one",
++            UpdateExpression: "SET #s = :l, leaseId = :lid, leaseExpiresAt = :exp, leasedAt = :now ADD attempts :one",
+@@ -417,10 +417,10 @@
+       try {
+         await doc.send(new UpdateCommand({
+           TableName: table, Key: { id },
+-          UpdateExpression: "SET #s = :done, leaseId = :n, leaseExpiresAt = :z",
++          UpdateExpression: "SET #s = :done, leaseId = :n, leaseExpiresAt = :z, doneAt = :at",
+           ConditionExpression: "leaseId = :mine",
+           ExpressionAttributeNames: { "#s": "state" },
+-          ExpressionAttributeValues: { ":done": "done", ":n": null, ":z": 0, ":mine": leaseId },
++          ExpressionAttributeValues: { ":done": "done", ":n": null, ":z": 0, ":mine": leaseId, ":at": Date.now() },
+         }));
+       } catch (e) {
+         if (conditionFailed(e)) throw stale(id);

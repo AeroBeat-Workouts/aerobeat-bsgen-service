@@ -19,10 +19,11 @@ test('single conditional update binds the entire public job and issues a fresh l
     assert.deepEqual(fields, {state:'queued',priority:0,attempts:0,provider:'beatsaver',mapId:'abcd',
       intermediateKey:'key',inputDigest:'digest',leaseId:null,leaseExpiresAt:0,'payload.purpose':'backfill','payload.recipe':recipe});
     const v = cmd.ExpressionAttributeValues;
+    assert.equal(v[':now'],10);
     assert.equal(v[':end'],900010);
     assert.match(v[':newLease'],/^[0-9a-f-]{36}$/);
     assert.equal(cmd.ReturnValues,'ALL_NEW');
-    assert.equal(cmd.UpdateExpression,'SET #state = :leased, #leaseId = :newLease, #leaseExpiresAt = :end ADD #attempts :one');
+    assert.equal(cmd.UpdateExpression,'SET #state = :leased, #leaseId = :newLease, #leaseExpiresAt = :end, leasedAt = :now ADD #attempts :one');
     return {Attributes:{id:row.id,leaseId:v[':newLease'],attempts:1}};
   });
   assert.equal((await claim(options)).id,row.id);
