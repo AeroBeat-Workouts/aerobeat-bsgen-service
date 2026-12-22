@@ -104,6 +104,10 @@ test("Standard Expert wins; Hard fallback only when Expert is absent", () => {
     { characteristic: "Standard", difficulty: "ExpertPlus", nps: 90 },
     { characteristic: "Standard", difficulty: "Hard", nps: 3 },
   ] });
+  const plus = { ...fallback, charts: [{ characteristic: "Standard", difficulty: "ExpertPlus", nps: 3 }] };
+  const p = run([plus, song("b", 4), song("c", 2)]); valid(p);
+  assert.equal(p.workout.songs.find((s) => s.mapId === "a").npsDifficulty, "ExpertPlus");
+  insufficient(run([{ ...plus, charts: [...plus.charts, { characteristic: "Standard", difficulty: "Hard", nps: null }] }, song("b", 4), song("c", 2)]));
   const r = run([fallback, song("b", 4), song("c", 2)]); valid(r);
   assert.equal(r.workout.songs.find((s) => s.mapId === "a").npsDifficulty, "Hard");
   for (const nps of [null, undefined, NaN, Infinity, -1, "3", 6.001]) {
@@ -121,7 +125,7 @@ test("malformed metadata, unsupported/private sources and unasserted eligibility
     { provider: "upload" }, { provider: "youtube" }, { provider: "aerobeat" }, { provider: "curated" },
     { mapId: "" }, { mapId: "upload:abc" }, { title: " " }, { artist: null },
     { seconds: "300" }, { seconds: null }, { seconds: NaN }, { seconds: Infinity }, { seconds: -10 }, { seconds: 0 },
-    { charts: null }, { charts: [{ characteristic: "Standard", difficulty: "ExpertPlus", nps: 3 }] },
+    { charts: null }, { charts: [{ characteristic: "Standard", difficulty: "ExpertPlus", nps: 6.001 }] },
     { charts: [{ characteristic: "Lawless", difficulty: "Expert", nps: 3 }] },
     { charts: [{ characteristic: "Standard", difficulty: "Expert", nps: 3 }, { characteristic: "Standard", difficulty: "Expert", nps: 4 }] },
   ].map((overrides) => song("a", 3, 300, overrides))];
