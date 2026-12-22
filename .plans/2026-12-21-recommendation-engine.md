@@ -313,9 +313,9 @@ No code changes, deployments, AWS writes or heavy jobs on Pico were made for thi
 
 ---
 
-## 15. Radio Stations — owned by a separate plan
+## 15. Radio Stations
 
-Radio Stations (themed shared stations, mid-song join, later multiplayer lobbies) is owned by the Radio Lead `pico/session-da7f7318-3d2d-46da-b616-1703a89aecc1` in its own plan. This plan doesn't design Radio. An earlier draft written here (commit `ee711de`, section 15) was offered to the Radio Lead as input only. Radio may reuse this engine's nightly snapshot (section 8) and scoring (section 5) for picking station songs; ask the For You Lead or this Lead for details.
+Radio Stations: see `aerobeat-bsgen-service/.plans/2026-12-21-radio-stations.md` (Radio Lead `pico/session-da7f7318-3d2d-46da-b616-1703a89aecc1`). The recommendation snapshot (section 8) feeds station song picks.
 
 ---
 
