@@ -96,6 +96,7 @@ test('guest can poll the completed base even if family scheduling fails', async 
     const api = createApi({ pipeline: h.pipeline, options: { inline: false } });
     const guest = await api.handle({ method: 'POST', path: '/v1/requests', body: { ...ref, recipe } });
     assert.equal(guest.status, 202, JSON.stringify(guest));
+    const enqueue = h.deps.queue.enqueue;
     let observed;
     h.deps.queue.enqueue = async spec => {
       observed = { spec, status: await api.handle({ method: 'GET', path: `/v1/requests/${guest.body.jobId}` }) };
@@ -109,6 +110,14 @@ test('guest can poll the completed base even if family scheduling fails', async 
     assert.equal(observed.spec.payload.pin.sourceVersionHash, SOURCE_VERSION);
     assert.equal(observed.spec.payload.pin.packageSha256, result.record.packageSha256);
     assert.equal((await h.pipeline.jobStatus(guest.body.jobId)).state, 'done');
+    h.deps.queue.enqueue = enqueue;
+    await h.pipeline.lookup(ref, recipe);
+    assert.equal(await h.deps.queue.claim({ purpose: 'family' }), null);
+    const cached = await api.handle({ method: 'POST', path: '/v1/requests', body: { ...ref, recipe } });
+    assert.equal(cached.status, 200);
+    assert.equal(cached.body.chartKey, guest.body.chartKey);
+    assert.equal((await h.deps.queue.claim({ purpose: 'family' })).payload.pin.chartKey, guest.body.chartKey);
+    assert.deepEqual(h.events, ['analyze-original', 'generate']);
   } finally { await rm(h.root, { recursive: true, force: true }); }
 });
 test("My Music stays on unchanged source edits and authorized original-audio redirect outside public finalization", async () => {
@@ -443,7 +452,17 @@ test('actual selected handler/pipeline uses REAL baker for90/360 and laneoff flo
       const status = await api.handle({ method: 'GET', headers: { authorization: 'Bearer local-paid' }, path: `/v1/requests/${queued.body.jobId}`, query: { musicalVariants: JSON.stringify(profile) } });
       assert.equal(status.status, 200, JSON.stringify({ status, profile })); assert.equal(status.body.state, 'done', JSON.stringify(status));
       assert.deepEqual(status.body.selectedMusicalProfile, profile);
-      if (profile === profiles[0]) assert.equal(status.body.chartKey, queued.body.chartKey);
+      if (profile === profiles[0]) {
+        assert.equal(status.body.chartKey, queued.body.chartKey);
+        // Simulate a catalog populated before family scheduling was enabled.
+        const queue = createLocalQueueStore({ root: join(h.root, 'empty-queue') });
+        const cachedPipeline = createPipeline({ ...h.deps, queue });
+        const cached = await cachedPipeline.submit(ref, { ...recipe, musicalVariants: profile });
+        assert.equal(cached.state, 'done');
+        assert.equal(cached.record.chartKey, queued.body.chartKey);
+        const recovered = await queue.claim({ purpose: 'family', maxPriority: 0 });
+        assert.deepEqual(recovered?.payload.pin, family.payload.pin);
+      }
       if (profile === profiles[2]) assert.equal(status.body.chartKey, joined.body.chartKey);
       if (profile.lane !== 'off') assert.equal(status.body.laneChangesAvailable, true, JSON.stringify(status));
       else assert.equal(Object.hasOwn(status.body, 'laneChangesAvailable'), false);

@@ -525,7 +525,22 @@ export function createPipeline(deps) {
     async submit(rawRef, recipeInput, options = {}) {
       const p = await prepare(rawRef, recipeInput, options.purpose ?? "cold");
       const hit = await cachedOrReconverted(p);
-      if (hit) return { state: "done", record: hit.record };
+      if (hit) {
+        // Only player POSTs repair a missing handoff. Lookup and package GETs
+        // stay read-only. Never substitute a different generation or source.
+        const record = hit.record;
+        if (record.provider === 'beatsaver' && (options.purpose ?? 'cold') === 'cold' && (options.priority ?? 1) > 0) {
+          const base = isSelected(p.recipe)
+            ? p.candidates.find(row => row.chartKey === chartKey(record.intermediateKey, p.baseCfp) &&
+                row.inputDigest === record.inputDigest && row.sourceVersionHash === record.sourceVersionHash)
+            : record;
+          if (base) {
+            try { await queueFamilyBackfill(queue, base); }
+            catch { console.warn('family_backfill_not_confirmed', 'cache', base.chartKey); }
+          }
+        }
+        return { state: "done", record };
+      }
       const before = await findActiveWork(p);
       const item = await enqueueFor(p, options.priority ?? 1, options.purpose ?? "cold");
       if (item.state === "done") {
