@@ -222,7 +222,7 @@ Within one client, notes already follow the audio clock, so hit timing is unchan
 - **Achievements still need full workouts (Derrick, 9:39 AM ET).** The `completion#` rows drive the "completed workouts" count, which earns First Steps (1) and the Aero theme (5) (`achievements.js:7-8,62-68`). Those rows stay as today. Weekly days count completed songs from a separate write-once row per athlete per local day, so songs can't inflate the workout count.
 - **Leaving:** a "Session summary" shows songs played, live minutes, average accuracy and calories.
 
-### 6.4 Radio achievements (Derrick, December 22, 9:39 AM ET; tiers proposed, awaiting approval)
+### 6.4 Radio achievements (Derrick, December 22, 9:39 AM ET; approved as proposed at 10:00 AM ET)
 
 Two new badge series, earned only on radio. They're badges only; no theme reward unless Derrick adds one. The existing workout achievements don't change.
 
@@ -494,7 +494,7 @@ All screens use the shared `@aerobeat/web-ui` kit, so flat and VR get the same s
 
 **Still open:**
 
-1. **Radio achievement tiers and names (section 6.4).** Recommended: as proposed, badges only.
+1. **Radio achievement tiers and names (section 6.4).** Decided 10:00 AM ET: approved as proposed, badges only.
 2. **R3 station lobbies versus the December 4 lobby decisions (section 9).** Allow station lobbies as a separate, smaller launch before friend rooms: no host or Pro sponsor, strangers allowed but shown only as a count unless they're opted-in adults, no voice or text, and the Lobby nav item opens for them. Friend rooms keep the full December 4 bundle. Recommended: yes, decided when R3 comes up for approval.
 
 ---
@@ -557,7 +557,7 @@ Bead parent: `aerobeat-web-assembly-4cfzk.6`. Live acceptance rows are in the Ra
 | `4cfzk.6.5` R1e | Library Radio Stations category, station preview, player UI, flat and VR | Radio Lead | R1c, R1d (fixture data until R1b lands) | `r1-library-category-golden`, `r1-station-preview-golden` |
 | `4cfzk.6.6` R1f | 16 covers generated on the Sparks | Theme/art Lead via bb75 | the Spark conversion run | `r1-covers-approved` |
 | `4cfzk.6.8` | One completed song counts as the day's workout, everywhere (changes the weekly-days rule outside radio) | API Lead a647 | none (decided 9:39 AM ET) | `r1-daily-workout-one-song` |
-| `4cfzk.6.10` | Radio achievements: station songs and radio minutes (§6.4) | API Lead a647; UI in R1e | R1b, then Derrick's tier approval | `r1-radio-achievements` |
+| `4cfzk.6.10` | Radio achievements: station songs and radio minutes (§6.4) | API Lead a647; UI in R1e | R1b (tiers approved 10:00 AM ET) | `r1-radio-achievements` |
 | `4cfzk.6.9` | Release-year fill for era stations (MusicBrainz first-release date) | API Lead a647 | `4cfzk.4` metadata fill | `r1-schedule-build` (era stations) |
 | `4cfzk.6.7` R1g | Latest E2E acceptance and docs | Radio Lead with integration Lead 81cf | R1a–R1f, `.8`, `.10` | `r1-done-when` |
 
