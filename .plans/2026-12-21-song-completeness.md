@@ -4,9 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 9:36 PM ET
+## Current decision — 9:49 PM ET
 
-API e4436afd deployed, revision c90ff8cf. Coordinator released only score writes, starting at 11611. Ranked, covers and scan await individual releases. Conversion still requires B release, claims, Center clearance and GO. Queue poll deferred to a real job.
+Backend3: hold conversion until Center clearance, larger claims and explicit GO. Queue poll deferred to a real job. API e4436afd deployed, revision c90ff8cf. Score reached 11641 after three guarded batches from 11611. At 9:51 PM ET Coordinator reconfirmed score only from 11641 and accepted A/C/D with B reserved. Enforce taskset and nice 19 for all, sampled memory stop and hard expiry. DynamoDB scan remains off.
+
+Coordinator retired the ranked writer at 1784. It targets 1.2.8; the 1.2.9 popular CPU assignments after Daily supersede it. Retire the cover writer at 5430 too: 4,250 of 4,299 remaining map/version pairs match the new assignments exactly. After 1.2.9 reconcile the 49 residuals (six different historical versions and 43 outside assignments) plus all holds. Neither retirement counts as verified coverage.
+
+Spark B shares with Apex through December 30. Keep all listeners off ports 28700–28849. Use nice 19 and the complement of the current Apex CPU notice, never a fixed assumption. No starts or growth during pair prechecks. Maintain at least 20 GiB available and yield before 18 GiB. If coordination cannot guarantee this, reserve B’s assignments until free.
+
+B baseline 966d94c passed 41/41 and mocked adapter 7/7 in a 1 GiB scope on CPUs 0–9, nice 19, during Plugin claim 4bbb10ab. Restored missing parent fflate and web package links from A. Analyzer imports, PIL 13, KTX 4.4.2 and bsgen 1.5.3 passed. A/B active v1.5 snapshot 2895632d matched across weights, NPZ and JSON (combined ca3716188656). Listing unused legacy snapshots returned dangling links, not used by this pin. All four bsgen Python trees match despite different commit markers. No AWS, GPU or live launch. The launcher fixes B at CPUs 0–9 and cannot detect an unannounced pair precheck. Proposed A/C/D with B reserved until a confirmed pair-free window through drain.
+
+Frozen CPU/GPU counts in A/B/C/D order: Daily 61/5, 58/4, 59/4, 59/4 plus three one-shot refreshes. Popular 2332/3438, 2332/3437, 2332/3437, 2332/3437. Rest 17/30592, 17/30592, 17/30591, 17/30591. Request 48 GiB unified per host; CPU drain across hosts before GPU per tier. Stage the reviewed claim and CPU overlays before launch; the baseline alone is not launchable.
 
 Signed Pro smoke on 119e9: login and nine sequential GETs HTTP 200 with no retries. D verified matching source, three hits with five nonempty levels each, Boxing/off/no knees and Flow/90/knees 1.2.8, and all three advertised KTX2 sizes. No token files. Route and entitlement pass only. The default base key and digest differ from the analyzed pin; it lacks musical analysis. Handler 3446c70 passes an empty recipe by default. Identity lines 119–121 choose null analysis; generate lines 441–444 read exactly that key. Switching variant pointers cannot fix it. Asked API owner to address default lookup and package while preserving historical fallback. Existing DONE checks require the pinned default and analysis 1.0.0. No replay.
 
