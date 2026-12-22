@@ -5,6 +5,7 @@ import { composeForYouWorkout } from "./for-you-workout.js";
 import { createRecsCache } from './recs-cache.js';
 import { rankSongs } from './recs-rank.js';
 import { liveWorkout } from './recs-live.js';
+import { allowsForYouRating } from './for-you-safety.js';
 
 const DAY = 86_400_000;
 const MAX_CANDIDATES = 24;
@@ -65,7 +66,7 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, music, read
     const songs = await Promise.all(mix.songs.map(async ({ cover, coverVariants, reason, discovery, ...song }) => {
       if (await pipeline.isTakenDown(song)) return null;
       const info = await activity.getSongInfo(key(song));
-      if (info?.available !== true || info.explicit !== false || info.nsfw !== false) return null;
+      if (info?.available !== true || !allowsForYouRating(info)) return null;
       const hash = info?.sourceVersionHash?.toLowerCase();
       return hash && cover?.endsWith(`-${hash}.256.png`) ? { ...song, cover, coverVariants } : song;
     }));
@@ -113,7 +114,7 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, music, read
               cacheWrites.push([song, info]);
             }
           }
-          if (info?.available !== true || info.explicit !== false || info.nsfw !== false) return null;
+          if (info?.available !== true || !allowsForYouRating(info)) return null;
           return { ...ref, ...info, eligible: true, visibility: "public",
             charts: [{ characteristic: "Standard", difficulty: info.npsDifficulty, nps: info.nps }] };
         }));

@@ -1,4 +1,5 @@
 import { nextWave } from './recs-rank.js';
+import { allowsForYouRating } from './for-you-safety.js';
 import { composeRankedWorkout } from './for-you-workout.js';
 
 // A snapshot ranks candidates; only a fresh provider check and a ready generated
@@ -9,7 +10,7 @@ async function probe(row, { pipeline, fetchSongInfo, chartReadiness }) {
   if (provider !== 'beatsaver' || !/^[a-f0-9]{1,16}$/.test(mapId) || id !== `beatsaver:${mapId}` ||
       !/^[a-f0-9]{40}$/.test(sourceVersionHash) || await pipeline.isTakenDown({ provider, mapId })) return null;
   const info = await fetchSongInfo(id);
-  if (info?.available !== true || info.explicit !== false || info.nsfw !== false ||
+  if (info?.available !== true || !allowsForYouRating(info) ||
       info.sourceVersionHash?.toLowerCase() !== sourceVersionHash ||
       !Number.isFinite(info.seconds) || info.seconds <= 0 || info.seconds > 1500 ||
       !Number.isFinite(info.nps) || info.nps < 0 || info.nps > 6 || !['Expert', 'Hard'].includes(info.npsDifficulty)) return null;

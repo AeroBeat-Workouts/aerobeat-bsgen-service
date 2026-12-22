@@ -147,27 +147,36 @@ test("guest archive, released projection, legacy For You and public Library isol
 
 for (const snapshot of [false, true]) {
   const version = snapshot ? 'v2' : 'v1';
-  test(`${version} rejects missing, unknown and explicit ratings before saving`, async () => {
-    await withServer(async ({ get, activity, info, calls, nextDay }) => {
-      delete info.get('beatsaver:1').explicit;
-      info.get('beatsaver:2').explicit = 'unknown';
-      info.get('beatsaver:3').explicit = true;
-      info.get('beatsaver:4').nsfw = true;
-      const check = async () => {
-        assert.equal((await get('paid')).body.state, 'insufficient_catalog');
-        assert.equal((await activity.getMixes('paid')).length, 0);
-      };
-      await check();
-      assert.equal(calls.length, 5);
-      if (!snapshot) {
-        await check(); // warm cache
-        assert.equal(calls.length, 5);
+  for (const [label, rating] of Object.entries({
+    legacy: { nsfw: false }, unknown: { explicit: 'unknown' },
+    unconfirmed: { explicit: 'unknown', nsfw: false }, missingFlag: { explicit: false },
+    explicit: { explicit: true, nsfw: false }, conflict: { explicit: false, nsfw: true },
+  })) {
+    test(`${version} rejects ${label} rating before saving`, async () => {
+      await withServer(async ({ get, activity, info, calls, nextDay }) => {
+        // All three songs are needed for a 15-minute workout.
+        info.get('beatsaver:3').nps = 2.5;
+        const { explicit, nsfw, ...song } = info.get('beatsaver:1');
+        info.set('beatsaver:1', { ...song, ...rating });
+        const check = async () => {
+          assert.equal((await get('paid')).body.state, 'insufficient_catalog');
+          assert.equal((await activity.getMixes('paid')).length, 0);
+        };
+        await check();
+        assert.equal(calls.length, 3);
+        if (!snapshot) {
+          await check(); // warm cache
+          assert.equal(calls.length, 3);
+          nextDay();
+          await check(); // expired cache
+          assert.equal(calls.length, 6);
+        }
+        info.set('beatsaver:1', { ...song, explicit, nsfw });
         nextDay();
-        await check(); // expired cache
-        assert.equal(calls.length, 10);
-      }
-    }, { count: 5, snapshot });
-  });
+        valid((await get('paid')).body.workout);
+      }, { count: 3, snapshot });
+    });
+  }
 
   test(`${version} hides a saved mix when a song loses confirmed safety`, async () => {
     await withServer(async ({ get, activity }) => {
