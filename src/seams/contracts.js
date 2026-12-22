@@ -94,6 +94,7 @@
  * so a worker can die mid-run and the item must be recoverable without two workers
  * both publishing a result.
  * @typedef {object} QueueStore
+ * @property {(existing: WorkItem, priority: number) => Promise<WorkItem | null>} joinLive Raise priority only; never replace a lease or requeue a terminal row.
  * @property {(item: {intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number}) => Promise<WorkItem>} enqueue
  * @property {(options: {leaseMs?: number, now?: number, minPriority?: number, maxPriority?: number, provider?: string, purpose?: string}) => Promise<WorkItem | null>} claim
  * @property {(id: string, leaseId: string) => Promise<void>} complete

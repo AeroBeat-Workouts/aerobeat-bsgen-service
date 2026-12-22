@@ -45,7 +45,19 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
     await rename(tmp, file);
   }
 
+  async function promote(data, item, priority) {
+    if (item && (item.state === "leased" || (item.state === "queued" && !item.leaseId)) && priority > item.priority) {
+      item.priority = priority;
+      await save(data);
+    }
+    return item ?? null;
+  }
+
   const store = {
+    async joinLive(existing, priority) {
+      const data = await load();
+      return promote(data, data[existing.id], priority);
+    },
     /**
      * @param {{intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number, payload?: Record<string, unknown>}} spec
      * @returns {Promise<WorkItem>}
@@ -59,12 +71,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       // means its result is gone (taken down and restored, or lost) or it failed:
       // returning the old finished item would strand the request forever.
       if (existing && (existing.state === "queued" || existing.state === "leased")) {
-        // A normal athlete may promote unattended work, but never steal an active lease.
-        if (existing.state === "queued" && !existing.leaseId && spec.priority > (existing.priority ?? 0)) {
-          existing.priority = spec.priority;
-          await save(data);
-        }
-        return existing;
+        return promote(data, existing, spec.priority);
       }
       if (existing) {
         existing.state = "queued";
@@ -194,7 +201,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       return Object.values(data);
     },
   };
-  for (const method of ["enqueue", "claim", "complete", "fail", "heartbeat"]) {
+  for (const method of ["enqueue", "joinLive", "claim", "complete", "fail", "heartbeat"]) {
     const action = store[method];
     store[method] = (...args) => mutateStore(file, () => action(...args));
   }

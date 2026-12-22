@@ -328,13 +328,23 @@ export function createPipeline(deps) {
   function enqueueFor(p, priority, purpose) {
     const enqueue = async (known = null) => {
       const live = known ?? await findActiveWork(p);
-      if (live?.state === "leased" || (live && live.priority >= priority)) return { ...live, joinedExisting: true };
-      const item = await queue.enqueue(live ? {
-        intermediateKey: live.intermediateKey, provider: live.provider, mapId: live.mapId, inputDigest: live.inputDigest, priority, payload: live.payload,
-      } : {
+      // Never re-enqueue a row that completed while we joined it. A promoted
+      // lease stays with its owner until expiry, then public workers can claim it.
+      const item = live ? await queue.joinLive(live, priority) : await queue.enqueue({
         intermediateKey: p.intermediate, provider: p.ref.provider, mapId: p.ref.mapId, inputDigest: p.meta.archiveDigest, priority,
         payload: { recipe: p.baseRecipe, chartKey: isSelected(p.recipe) ? p.baseKey : p.key, purpose },
       });
+      if (!item) throw new ServiceError("compute_unavailable", "work disappeared during join");
+      if (item.state === "failed") throw new ServiceError("generation_failed", "generation failed during join");
+      if (item.state === "done") {
+        const base = await catalog.getChart(item.payload?.chartKey ?? p.baseKey);
+        if (!base) throw new ServiceError("compute_unavailable", "completed chart unavailable");
+        await assertNotTakenDown(base);
+        const record = isSelected(p.recipe)
+          ? await deriveSelected(base, chartKey(item.intermediateKey, p.cfp), p.cfp, normalizeRecipe({ ...item.payload.recipe, musicalVariants: p.recipe.musicalVariants }))
+          : base;
+        return { state: "done", record: await sourceAudio.ensure(record), joinedExisting: true };
+      }
       return { ...item, joinedExisting: Boolean(live) };
     };
     if (!isSelected(p.recipe)) return enqueue();

@@ -156,7 +156,7 @@ test('Phase2A ordinary default promotes an analyzed legacy-case background job i
     const lease=await h.queue.claim({minPriority:1,leaseMs:60000});
     const selected=await pipeline.submit(ref,{musicalVariants:A},{priority:2});assert.equal(selected.state,'leased');assert.equal(selected.jobId,lease.id);
     assert.equal(selected.chartKey,chartKey(work.intermediate,recipeConverterFingerprint(h.deps.converter,normalizeRecipe({...work.recipe,musicalVariants:A}))));
-    assert.equal((await h.queue.get(lease.id)).leaseId,lease.leaseId);assert.equal((await h.queue.get(lease.id)).priority,1);assert.equal(h.calls.model,0);
+    assert.equal((await h.queue.get(lease.id)).leaseId,lease.leaseId);assert.equal((await h.queue.get(lease.id)).priority,2);assert.equal(h.calls.model,0);
   }finally{await h.close();}
 });
 test('Phase2A actual API joins a valid Spark lease without enqueue, launcher wake or lease/priority theft',async()=>{
@@ -167,7 +167,46 @@ test('Phase2A actual API joins a valid Spark lease without enqueue, launcher wak
     for(const recipe of [{},{musicalVariants:A}]){
       const reply=await api.handle({method:'POST',path:'/v1/requests',headers:{authorization:'Bearer paid'},body:{...ref,recipe}});assert.equal(reply.status,202);assert.equal(reply.body.state,'leased');assert.equal(reply.body.jobId,work.item.id);
     }
-    const after=await h.queue.get(lease.id);assert.equal(after.leaseId,lease.leaseId);assert.equal(after.priority,0);assert.equal(launch,0);assert.equal(h.calls.model,0);
+    const after=await h.queue.get(lease.id);assert.deepEqual(after,{...lease,priority:2});assert.equal(launch,0);assert.equal(h.calls.model,0);
+    assert.equal(await h.queue.claim({minPriority:1,now:lease.leaseExpiresAt-1}),null);
+    await h.queue.complete(lease.id,lease.leaseId);
+    assert.equal((await h.queue.get(lease.id)).state,'done');
+  }finally{await h.close();}
+});
+test('Phase2A selected player rescues an abandoned lease; public worker completes the same job',async()=>{
+  const h=await harness();try{
+    const work=await backgroundBase(h),pipeline=currentDefault(h);
+    const lease=await h.queue.claim({maxPriority:0,now:1,leaseMs:1});
+    assert.equal(await pipeline.processNext({minPriority:1}),null);
+    const recipe={musicalVariants:A};
+    const reply=await pipeline.submit(ref,recipe,{priority:2});
+    assert.equal(reply.jobId,work.item.id);assert.equal(reply.fresh,false);
+    assert.deepEqual(await h.queue.get(lease.id),{...lease,priority:2});
+    assert.equal((await pipeline.processNext({minPriority:1,provider:'beatsaver'})).ok,true);
+    const done=await pipeline.jobStatus(reply.jobId,recipe);
+    assert.equal(done.state,'done');assert.equal(done.record.chartKey,reply.chartKey);
+    assert.equal(done.attempts,2);assert.equal(h.calls.model,1);
+  }finally{await h.close();}
+});
+test('Phase2A losing promotion to completion uses the joined legacy chart and does not requeue',async()=>{
+  const h=await harness();try{
+    const work=await backgroundBase(h),pipeline=currentDefault(h),join=h.queue.joinLive;
+    h.queue.joinLive=async (...args)=>{
+      assert.equal((await pipeline.processNext({maxPriority:0})).ok,true);
+      return join(...args);
+    };
+    const reply=await pipeline.submit(ref,{musicalVariants:A},{priority:2});
+    assert.equal(reply.state,'done');assert.equal(reply.record.intermediateKey,work.intermediate);
+    assert.equal(reply.record.recipe.musicalVariants.mode,A.mode);
+    assert.equal((await h.queue.get(work.item.id)).state,'done');assert.equal(h.calls.model,1);
+  }finally{await h.close();}
+});
+for(const state of ['failed',null]) test(`Phase2A join race to ${state} never requeues`,async()=>{
+  const h=await harness();try{
+    await backgroundBase(h);const pipeline=currentDefault(h);
+    h.queue.joinLive=async item=>state?{...item,state}:null;
+    h.queue.enqueue=async()=>assert.fail('no requeue');
+    await assert.rejects(pipeline.submit(ref,{}, {priority:1}),{code:state?'generation_failed':'compute_unavailable'});
   }finally{await h.close();}
 });
 test('Phase2A inline processing honors the joined analyzed job recipe and actual legacy key',async()=>{
