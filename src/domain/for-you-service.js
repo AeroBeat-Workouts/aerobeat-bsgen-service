@@ -65,7 +65,7 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, music, read
     const songs = await Promise.all(mix.songs.map(async ({ cover, coverVariants, reason, discovery, ...song }) => {
       if (await pipeline.isTakenDown(song)) return null;
       const info = await activity.getSongInfo(key(song));
-      if (info?.available === false || info?.nsfw === true) return null;
+      if (info?.available !== true || info.explicit !== false || info.nsfw !== false) return null;
       const hash = info?.sourceVersionHash?.toLowerCase();
       return hash && cover?.endsWith(`-${hash}.256.png`) ? { ...song, cover, coverVariants } : song;
     }));
@@ -113,7 +113,7 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, music, read
               cacheWrites.push([song, info]);
             }
           }
-          if (!info || info.available !== true || info.nsfw === true) return null;
+          if (info?.available !== true || info.explicit !== false || info.nsfw !== false) return null;
           return { ...ref, ...info, eligible: true, visibility: "public",
             charts: [{ characteristic: "Standard", difficulty: info.npsDifficulty, nps: info.nps }] };
         }));

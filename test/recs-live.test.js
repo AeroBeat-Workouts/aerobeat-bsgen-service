@@ -12,7 +12,7 @@ const ranked = Array.from({ length: 30 }, (_, i) => {
 const ranking = { ranked, basis: 'popular-fallback' };
 const setup = () => ({
   pipeline: { isTakenDown: async () => false },
-  fetchSongInfo: async id => ({ ...ranked.find(r => r.id === id).song, available: true, nsfw: false }),
+  fetchSongInfo: async id => ({ ...ranked.find(r => r.id === id).song, available: true, nsfw: false, explicit: false }),
   chartReadiness: async () => ({ ready: true }), activity: { putSongInfo: async () => {} },
 });
 

@@ -29,7 +29,7 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
   const catalog = Array.from({ length: count }, (_, i) => ({ provider: "beatsaver", mapId: (i + 1).toString(16) }));
   const info = new Map(catalog.map((ref, i) => [`beatsaver:${ref.mapId}`, {
     title: `Song ${i}`, artist: `Artist ${i}`, tags: [i < 4 ? "rock" : "electronic"], seconds: 300,
-    nps: [2, 3, 4, 2.5][i % 4], npsDifficulty: "Expert", available: true, nsfw: false,
+    nps: [2, 3, 4, 2.5][i % 4], npsDifficulty: "Expert", available: true, nsfw: false, explicit: false,
     beatSaverDownloads: i < 4 ? 10 : 100,
   }]));
   let now = Date.parse("2026-12-06T12:00:00Z");
@@ -144,6 +144,44 @@ test("guest archive, released projection, legacy For You and public Library isol
     assert.equal((await call("GET", "/v1/library", "terminated")).status, 403);
   });
 });
+
+for (const snapshot of [false, true]) {
+  const version = snapshot ? 'v2' : 'v1';
+  test(`${version} rejects missing, unknown and explicit ratings before saving`, async () => {
+    await withServer(async ({ get, activity, info, calls, nextDay }) => {
+      delete info.get('beatsaver:1').explicit;
+      info.get('beatsaver:2').explicit = 'unknown';
+      info.get('beatsaver:3').explicit = true;
+      info.get('beatsaver:4').nsfw = true;
+      const check = async () => {
+        assert.equal((await get('paid')).body.state, 'insufficient_catalog');
+        assert.equal((await activity.getMixes('paid')).length, 0);
+      };
+      await check();
+      assert.equal(calls.length, 5);
+      if (!snapshot) {
+        await check(); // warm cache
+        assert.equal(calls.length, 5);
+        nextDay();
+        await check(); // expired cache
+        assert.equal(calls.length, 10);
+      }
+    }, { count: 5, snapshot });
+  });
+
+  test(`${version} hides a saved mix when a song loses confirmed safety`, async () => {
+    await withServer(async ({ get, activity }) => {
+      const { workout } = (await get('paid')).body;
+      valid(workout);
+      const id = `beatsaver:${workout.songs[0].mapId}`;
+      const row = await activity.getSongInfo(id);
+      await activity.putSongInfo(id, { ...row, explicit: 'unknown' });
+      const reopened = (await get('paid')).body;
+      assert.equal(reopened.workout, null);
+      assert.deepEqual(reopened.mixes, []);
+    }, { snapshot });
+  });
+}
 
 test('v2 checks live versions, persists private reasons and excludes the previous mix', async () => {
   await withServer(async ({ get, activity, info, calls, nextDay, picks }) => {
