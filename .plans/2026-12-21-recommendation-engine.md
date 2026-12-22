@@ -2,7 +2,12 @@
 
 **Date:** 2026-12-21
 **Status:** Phase 1 APPROVED (Derrick, 11:09 PM ET December 21: "Recommendation engine plan is also approved"). #2092 passed on Latest. Phase 1 is in offline testing. Radio Stations moved to its own Lead (section 15).
-**Last Updated:** December 22, 2026, 11:31 AM ET
+**Last Updated:** December 22, 2026, 11:51 AM ET
+
+**Next check:** The API Lead will evaluate six synthetic players after the catalog fill and separately review Derrick’s own daily picks read-only. Use `topic/4cfzk-ranker` at `eb4c45b` offline. Keep v1 installed.
+
+**Catalog fallback (`4cfzk.5`):** The Coordinator approved empty tags for missing tags and measured Standard ExpertPlus only if Expert and Hard are both absent. The ranker includes the API Lead’s `656e878` as `40013c6`. The v2 live check now accepts that label without raising the limit of six notes per second. Cookie passed 32 local HTTP, 14 composer and 27 recommendation checks. At 6.001 the API saved nothing; at 6 it returned the measured label. Fresh QA `14402f72-df79-4ec6-84b1-428007d31bf4` was verified running to inspect the fallback and HTTP boundary.
+
 **Decision: keep v1.** The API Lead sampled 400 of 9,636 frozen chart versions (`4cfzk.4`). Of those, 399 had no cached song details and one had incomplete details. None could be ranked. Switching chart pointers does not populate this on-demand cache. Do not publish v2.
 **Approvals:** Derrick approved filling missing details. He replaced the AWS replay and seven-day comparison with synthetic players after fill and read-only checks of his own admin recommendations (`4cfzk.7`, API Lead). No other athlete histories.
 **Rating decision, December 22, 10:55 AM ET (Derrick via bb75, #2158):** "For unknown songs on radio and for you, lets allow them, we can continue researching ways to fill the explicit details for our database as an ongoing task, but we shouldn't block the features from having access to the large BeatSaver song database."
