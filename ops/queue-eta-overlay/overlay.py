@@ -13,7 +13,17 @@ def patch(old, new):
 mod = (svc / 'src/domain/queue-estimate.js').read_text()
 mod = '\n'.join(l.replace('export ', '') for l in mod.splitlines() if not l.startswith('import '))
 anchor = 'function createApi({'
-patch(anchor, 'const { createQueueEstimator } = (() => {\n' + mod + '\nreturn { createQueueEstimator };\n})();\n' + anchor)
+iife = 'const { createQueueEstimator } = (() => {\n' + mod + '\nreturn { createQueueEstimator };\n})();\n'
+head, tail = 'const { createQueueEstimator } = (() => {\n', 'return { createQueueEstimator };\n})();\n'
+if b.count(head) == 1:
+    # Base already carries an earlier overlay: refresh only the estimator module.
+    i = b.index(head); j = b.index(tail, i) + len(tail)
+    b = b[:i] + iife + b[j:]
+    dst.write_text(b)
+    subprocess.run(['node', '--check', str(dst)], check=True)
+    print('overlay ok (estimator refreshed)', dst)
+    sys.exit(0)
+patch(anchor, iife + anchor)
 # Vendor queue: timestamps + projected summary scan.
 patch('UpdateExpression: "SET #s = :l, leaseId = :lid, leaseExpiresAt = :exp ADD attempts :one"',
       'UpdateExpression: "SET #s = :l, leaseId = :lid, leaseExpiresAt = :exp, leasedAt = :now ADD attempts :one"')
