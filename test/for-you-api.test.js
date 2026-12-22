@@ -111,7 +111,9 @@ for (const [label, flags] of Object.entries({ legacy: {}, defaulted: { nsfw: fal
       assert.equal((await get('paid')).body.workout.id, workout.id);
       const id = `beatsaver:${workout.songs[0].mapId}`;
       const row = await activity.getSongInfo(id);
-      for (const flag of [{ explicit: true }, { nsfw: true }]) {
+      await activity.putSongInfo(id, flags);
+      assert.equal((await get('paid')).body.workout.id, workout.id);
+      for (const flag of [{ explicit: true }, { nsfw: true }, { available: false }]) {
         await activity.putSongInfo(id, { ...row, ...flag });
         const hidden = (await get('paid')).body;
         assert.equal(hidden.workout, null);
