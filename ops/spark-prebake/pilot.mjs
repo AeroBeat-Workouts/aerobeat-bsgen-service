@@ -66,12 +66,8 @@ assert(!window.stopped());
 const stores = await sparkStores({bucket:env.CHART_BUCKET,ensure:false,tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}},
   {gpuChartPutGo:env.GPU_CHART_PUT_RETRY});
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({maxAttempts:1}),{marshallOptions:{removeUndefinedValues:true}});
-if (env.GPU_FAMILY_TRANSACTION === 'GO') {
-  const {createFamilyPublisher} = await import('../vendor/src/family-transaction.js');
-  const {saveStage} = await import('./gpu-stage.mjs');
-  stores.checkpoint = saveStage.bind(null, process.cwd());
-  stores.publishFamily = createFamilyPublisher({doc, catalogTable:'aerobeat-catalog', takedownTable:'aerobeat-takedowns'});
-}
+const {wireFamilyPublisher} = await import('./gpu-stage.mjs');
+await wireFamilyPublisher(stores, doc, env.GPU_FAMILY_TRANSACTION);
 const log = event=>appendFileSync(`pilot-${index}.jsonl`,JSON.stringify({time:Date.now(),...event})+'\n',{mode:0o600});
 const metered = meterQueue(doc, require('@aws-sdk/lib-dynamodb'), log);
 stores.queue = createDynamoQueueStore({table:'aerobeat-queue',doc:metered});

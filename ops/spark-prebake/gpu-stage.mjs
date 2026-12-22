@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import {closeSync, fsyncSync, openSync, renameSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
+export async function wireFamilyPublisher(stores, doc, enabled, directory = process.cwd()) {
+  if (enabled !== 'GO') return;
+  const {createFamilyPublisher} = await import('../vendor/src/family-transaction.js');
+  stores.checkpoint = saveStage.bind(null, directory);
+  stores.publishFamily = createFamilyPublisher({doc, catalogTable:'aerobeat-catalog', takedownTable:'aerobeat-takedowns'});
+}
+
 // Keep the previous base checkpoint readable until all 19 pointers are durable.
 export function saveStage(directory, i, row, leaseId, records) {
   const {id, mapId, inputDigest, intermediateKey} = row;

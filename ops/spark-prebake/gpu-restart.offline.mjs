@@ -5,10 +5,10 @@ import {mkdtempSync,readFileSync,writeFileSync,renameSync,rmSync,existsSync} fro
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
-import {saveStage} from './gpu-stage.mjs';
+import {wireFamilyPublisher} from './gpu-stage.mjs';
 import {fixture} from './gpu-fixture.offline.mjs';
 import {runPartition} from './pilot-worker.mjs';
-import {createFamilyPublisher} from '../vendor/src/family-transaction.js';
+
 
 const read = path=>JSON.parse(readFileSync(path));
 const save = (path,value)=>writeFileSync(path,JSON.stringify(value),{flush:true});
@@ -41,7 +41,10 @@ async function worker(root,phase) {
     if(phase==='lost')throw Object.assign(Error('lost response'),{code:'ECONNRESET'});
     return {};
   }};
-  const publish=createFamilyPublisher({doc,catalogTable:'catalog',takedownTable:'takedown'});
+  const wired = {};
+  process.chdir(root);
+  await wireFamilyPublisher(wired, doc, 'GO');
+  const publish = wired.publishFamily;
   if (restart) {
     const saved=read(pin);
     for (const key of ['id','leaseId','mapId','inputDigest','intermediateKey']) assert.equal(saved[key], expiredLease[key]);
@@ -54,7 +57,7 @@ async function worker(root,phase) {
   blobs.put=async (key,...rest)=>{const result=await put(key,...rest);if(key.split('/').length===3&&key.startsWith('converted/')&&++n===9)kill('upload');return result};
   await runPartition({rows:[row],index:0,recipe,options,provider,deps,createPipeline,update,start:0,cutoff:Date.now()+60000,
     recovery:restart?{expiredLease,records:read(pin).records,archive:()=>readFileSync(join(root,'source.zip'))}:undefined,
-    stores:{queue,catalog,takedowns,blobs,publishFamily,checkpoint:saveStage.bind(null,root)},stopped:()=>false,stop:()=>{},ready:()=>{ready=true},log:console.log});
+    stores:{queue,catalog,takedowns,blobs,...wired,publishFamily},stopped:()=>false,stop:()=>{},ready:()=>{ready=true},log:console.log});
   assert(ready);assert.equal(read(q).state,'done');assert.equal(read(q).attempts,2);
   const records=read(c); assert.equal(records.length,19);
   for(const r of records)assert.equal(createHash('sha256').update(await blobs.get(r.packageBlobKey)).digest('hex'),r.packageSha256);
