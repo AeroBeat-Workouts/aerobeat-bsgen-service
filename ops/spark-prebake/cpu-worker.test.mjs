@@ -62,6 +62,34 @@ test('upload errors expose only public keys and scalar diagnostics, never guess 
   }
 });
 
+test('preparation stops log only a fixed class and site, never exception fields',async()=>{
+  const {events,options}=setup();
+  const failure=Object.assign(new TypeError('https://private.invalid/?token=secret'),{
+    name:'private-account',code:'private-code',stack:'at private (/private/path:1:2)'});
+  options.prepareStoredFamily=async()=>{throw failure};
+  await assert.rejects(runCpuShard(options),{message:'CPU shard requires reconciliation'});
+  assert.deepEqual(events,[{mapId:'a',status:'stop',eligibility:undefined,reason:'integrity-or-unknown',
+    errorClass:'TypeError',errorSite:'prepareStoredFamily'}]);
+});
+
+test('authored Flow mismatch records only the known comparison and slot, still stops',async()=>{
+  const {events,options}=setup();
+  options.prepareStoredFamily=async()=>{throw new TypeError('Musical variants require valid unchanged authored package hashes: package[1]: flow_content_hash_mismatch, hash mismatch')};
+  await assert.rejects(runCpuShard(options),/reconciliation/);
+  assert.deepEqual(events,[{mapId:'a',status:'stop',eligibility:undefined,reason:'integrity-or-unknown',
+    errorClass:'TypeError',errorSite:'prepareStoredFamily',errorReason:'flow_content_hash_mismatch',packageIndex:1}]);
+});
+
+test('missing cover and eligibility holds keep their original diagnostics and continue',async()=>{
+  const {events,options}=setup();
+  options.prepareStoredFamily=async({pin})=>{
+    throw new Error(pin.mapId==='a'?'Missing verified BeatSaver ZIP for covers':'Taken down');
+  };
+  await runCpuShard(options);
+  assert.deepEqual(events,[{mapId:'a',status:'held',eligibility:undefined,reason:'missing-cover'},
+    {mapId:'b',status:'held',eligibility:'takedown',reason:'ineligible'}]);
+});
+
 test('ambiguous writes and failed active readback stop the shard',async()=>{
   for(const write of [true,false]) {
     const {events,options}=setup();options.repair=true;
@@ -69,6 +97,8 @@ test('ambiguous writes and failed active readback stop the shard',async()=>{
     options.stores.catalog.putChart=async()=>{throw new Error('unknown write result')};
     options.prepareStoredFamily=async({stores})=>write?stores.catalog.putChart({}):{selected:[]};
     await assert.rejects(runCpuShard(options),/reconciliation/);
-    assert.equal(events.at(-1).status,'stop');assert(events.every(e=>e.mapId==='a'));
+    assert.deepEqual(events.at(-1),{mapId:'a',status:'stop',eligibility:undefined,
+      ...(write ? {reason:'endpoint'} : {reason:'integrity-or-unknown',errorClass:'Error',errorSite:'readActiveFamily'})});
+    assert(events.every(e=>e.mapId==='a'));
   }
 });

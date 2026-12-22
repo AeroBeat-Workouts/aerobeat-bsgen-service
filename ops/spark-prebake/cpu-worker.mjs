@@ -4,6 +4,25 @@ import {observed} from './pilot-worker.mjs';
 import {matchesCatalogObject} from './catalog-object.mjs';
 import {readActiveFamily} from './verify-serving.mjs';
 
+// Never copy exception fields into the log, even name or code.
+function errorClass(error) {
+  if (error instanceof assert.AssertionError) return 'AssertionError';
+  if (error instanceof TypeError) return 'TypeError';
+  if (error instanceof RangeError) return 'RangeError';
+  if (error instanceof SyntaxError) return 'SyntaxError';
+  if (error instanceof ReferenceError) return 'ReferenceError';
+  return error instanceof Error ? 'Error' : 'unknown';
+}
+
+function integrityDetail(error, errorSite) {
+  const detail = {errorClass:errorClass(error), errorSite};
+  if (error instanceof TypeError && typeof error.message === 'string') {
+    const match = /^Musical variants require valid unchanged authored package hashes: package\[([0-4])\]: flow_content_hash_mismatch, hash mismatch$/.exec(error.message);
+    if (match) return {...detail, errorReason:'flow_content_hash_mismatch', packageIndex:Number(match[1])};
+  }
+  return detail;
+}
+
 // One already-cleared CPU shard, never a generation queue or a serving check.
 export async function runCpuShard({rows, spark, tier, repair = false, stores, provider, converter,
   prepareStoredFamily, stopped, log}) {
@@ -39,18 +58,24 @@ export async function runCpuShard({rows, spark, tier, repair = false, stores, pr
     };
     const blobs = observed(stores.blobs, 's3', report);
     const takedowns = observed(stores.takedowns, 'dynamodb.takedowns', report);
-    let event;
+    let event, errorSite = 'prepareStoredFamily';
     try {
       const out = await prepareStoredFamily({pin, repair, converter, stores:{catalog, blobs, takedowns},
         provider:observed(provider, 'beatsaver', report)});
-      if (repair) await readActiveFamily(out, catalog, blobs);
+      if (repair) {
+        errorSite = 'readActiveFamily';
+        await readActiveFamily(out, catalog, blobs);
+      }
+      errorSite = 'runCpuShard.result';
       event = {mapId, status:repair ? 'switched' : 'inspected', needed:out.needed, repaired:out.repaired};
     } catch (error) {
       const missingCover = !repair && error.message === 'Missing verified BeatSaver ZIP for covers';
       const code = eligibility(error);
       const held = !unsafe && (endpointFailure || missingCover || code);
-      log({mapId, status:held ? 'held' : 'stop', eligibility:code, reason:missingCover ? 'missing-cover' :
-        endpointFailure ? 'endpoint' : held ? 'ineligible' : 'integrity-or-unknown'});
+      const reason = missingCover ? 'missing-cover' : endpointFailure ? 'endpoint' :
+        held ? 'ineligible' : 'integrity-or-unknown';
+      log({mapId, status:held ? 'held' : 'stop', eligibility:code, reason,
+        ...(reason === 'integrity-or-unknown' ? integrityDetail(error, errorSite) : {})});
       if (!held) throw new Error('CPU shard requires reconciliation');
       continue;
     }
