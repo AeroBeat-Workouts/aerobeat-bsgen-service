@@ -52,7 +52,7 @@ test('playlist Personal is caller-only with Friends off and excludes other or un
   assert.equal((await get('a', 'friends')).status, 400);
   assert.equal((await get('a', 'global')).status, 400);
   await post('b', run('other', 900));
-  assert.deepEqual((await get('a')).body, { mine: null, last: null });
+  assert.deepEqual((await get('a')).body, { mine: null, last: null, completionCount: 0 });
   await post('a', run('best', 500));
   await post('a', run('last', 200));
   events[1].at = '2026-10-01T00:00:00.000Z';
@@ -63,8 +63,36 @@ test('playlist Personal is caller-only with Friends off and excludes other or un
   const response = await get('a');
   assert.equal(response.status, 200);
   assert.equal(response.headers['cache-control'], 'private, no-store');
-  assert.deepEqual(response.body, { mine: { points: 500, achievedAt: events[1].at }, last: { points: 200, achievedAt: events[2].at } });
+  assert.deepEqual(response.body, { completionCount: 2, mine: { points: 500, achievedAt: events[1].at }, last: { points: 200, achievedAt: events[2].at } });
   assert.equal((await get('b')).body.last.points, 900);
+}));
+
+test('Personal excludes partial playlist runs and counts exact full runs once even without points', () => fixture(async ({ post, call }) => {
+  const count = async () => (await call('GET', 'leaderboards/playlists/daily', 'a', null, { audience: 'personal' })).body.completionCount;
+  const play = { kind: 'playlist_play', playlist: 'daily', completed: true, partial: false, completionId: 'run' };
+  await post('a', { ...play, partial: true });
+  await post('a', { ...play, partial: undefined });
+  await post('a', { ...play, playlist: 'daily-2' });
+  assert.equal(await count(), 0);
+  await post('a', play); await post('a', play);
+  assert.equal(await count(), 1);
+}));
+
+test('Personal counts a completed song inside a playlist across modes, not other providers or athletes', () => fixture(async ({ post, call, add }) => {
+  await add('a'); await add('b');
+  const get = async (provider, audience = 'personal') => (await call('GET', 'leaderboards/songs/abc', 'a', null, { audience, provider, athleteId: 'b' })).body;
+  const song = { kind: 'song_play', song: 'beatsaver:ABC', playlist: 'daily', completed: true, mode: 'flow', completionId: 'first' };
+  await post('a', song); await post('a', song);
+  assert.deepEqual(await get('beatsaver'), { rows: [], completionCount: 1 });
+  await post('a', { ...song, mode: 'boxing', difficulty: 'hard', completionId: 'second' });
+  await post('a', { ...song, partial: true, completionId: 'partial' });
+  await post('a', { ...song, completed: false, completionId: 'quit' });
+  await post('a', { ...song, song: 'aerobeat:abc', completionId: 'other' });
+  await post('b', { ...song, completionId: 'foreign' });
+  assert.equal((await get('beatsaver')).completionCount, 2);
+  assert.equal((await get('aerobeat')).completionCount, 1);
+  assert.ok(!('completionCount' in await get(undefined)));
+  assert.ok(!('completionCount' in await get('beatsaver', 'global')));
 }));
 
 test('BeatSaver Search and readiness share historical scores without reviving withdrawn Global scores', () => fixture(async ({ add, social, opt, post, rows, events }) => {

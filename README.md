@@ -46,9 +46,11 @@ Open `GET /v1/music/shared/:owner/:id` with the listening athlete’s credential
 
 ## Playlist Personal (integration branch)
 
-`GET /v1/leaderboards/playlists/{id}?audience=personal` returns only the signed-in athlete’s best (`mine`) and most recent (`last`) completed, nonpartial playlist scores. Each is `{points, achievedAt}` or `null`. Friends and public sharing can both be off. This endpoint rejects other audiences and does not return playlist content.
+`GET /v1/leaderboards/playlists/{id}?audience=personal` returns the signed-in athlete’s `completionCount` for full, explicitly nonpartial runs of that exact playlist, plus best (`mine`) and most recent (`last`) completed, nonpartial playlist scores. Each is `{points, achievedAt}` or `null`. Friends and public sharing can both be off. This endpoint rejects other audiences and does not return playlist content.
 
 ## Song leaderboards (integration branch)
+
+For Personal songs, add `&provider=beatsaver`, `&provider=upload` or `&provider=aerobeat` to request a top-level `completionCount` alongside `rows`. It includes completed songs inside playlists across all modes and difficulties. Both counts use the caller’s recorded activity, not ranked scores. Retries with the same completion ID count once. Missing means unavailable, not zero.
 
 `GET /v1/leaderboards/songs/{id}?audience=personal|friends|global` uses a stable song ID across chart revisions. Personal and Friends require a signed-in athlete. For uploads, use the AeroBeat `upload-` ID, never the package SHA. Wire `createLeaderboard` to `uploadAccess(id, viewer)` for each read and finish. Return `public` for a ready upload that the viewer can currently access, or null otherwise. This check also applies to Global. It does not grant access to the audio or playlist. Every upload uses the same Personal, Friends and Global rules as catalog songs, including athlete consent. Changing playlist visibility never hides or resets scores.
 

@@ -94,7 +94,7 @@ test('partial play earns no completion, goal day, points, Recent entry or board 
   assert.deepEqual(await recent(), []);
   assert.deepEqual(await song('personal'), []);
   assert.deepEqual(await song('global'), []);
-  assert.deepEqual(await playlist(), { mine: null, last: null });
+  assert.deepEqual(await playlist(), { mine: null, last: null, completionCount: 0 });
 }));
 
 test('Personal and Recent keep the earliest eligible standalone time in either read order', async () => {
@@ -128,7 +128,7 @@ test('historical BeatSaver keys match either spelling and no-ID plays remain dis
   for (const key of [upper, lower]) {
     await fixture(async ({ playlist, recent }) => {
       assert.deepEqual(await playlist(), {
-        mine: { points: 800, achievedAt: rows[1].at }, last: { points: 410, achievedAt: rows[0].at },
+        completionCount: 3, mine: { points: 800, achievedAt: rows[1].at }, last: { points: 410, achievedAt: rows[0].at },
       });
       assert.deepEqual(await recent(), [0, 1, 3, 4].map(i => ({ kind: 'song_play', song: lower, at: rows[i].at })));
     }, key, undefined, rows);

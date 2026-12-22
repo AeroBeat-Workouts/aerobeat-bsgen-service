@@ -360,12 +360,13 @@ function normalizeMapId(r) {
         let id;
         try { id = canonicalSongKey(decodeURIComponent(parts[3])); } catch { throw new ServiceError("invalid_request", "invalid playlist ID"); }
         let mine = null, last = null;
-        const standalone = isSongWorkout(id), scores = new Map();
+        const standalone = isSongWorkout(id), scores = new Map(), completions = new Set();
         for (const event of await activity.recent(me.subject, "0")) {
-          const points = event.score?.points;
-          if (event.kind !== "playlist_play" || canonicalSongKey(event.playlist) !== id || event.completed !== true || event.partial !== false ||
-              typeof points !== "number" || !Number.isFinite(points) || points < 0) continue;
+          if (event.kind !== "playlist_play" || canonicalSongKey(event.playlist) !== id || event.completed !== true || event.partial !== false) continue;
           if (standalone && event.context && event.context !== 'workout') continue;
+          completions.add(event.completionId || event);
+          const points = event.score?.points;
+          if (typeof points !== "number" || !Number.isFinite(points) || points < 0) continue;
           keepEarliest(scores, standalone ? event.completionId : undefined, { points, at: event.at });
         }
         for (const { points, at } of scores.values()) {
@@ -373,7 +374,7 @@ function normalizeMapId(r) {
           if (!mine || points > mine.points || (points === mine.points && at < mine.achievedAt)) mine = result;
           if (!last || at > last.achievedAt) last = result;
         }
-        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { mine, last } };
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { mine, last, completionCount: completions.size } };
       }
       if (leaderboard && parts.length === 4 && parts.slice(0, 3).join("/") === "v1/leaderboards/songs" && request.method === "GET") {
         const audience = request.query?.audience;
@@ -382,7 +383,23 @@ function normalizeMapId(r) {
         if (audience !== "global" && (!me?.subject || me.subject === "admin-token")) throw new ServiceError("unauthenticated", "not signed in");
         let id;
         try { id = decodeURIComponent(parts[3]); } catch { throw new ServiceError("invalid_request", "invalid song ID"); }
-        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await leaderboard.song(id, audience, me?.subject) };
+        const board = await leaderboard.song(id, audience, me?.subject);
+        const provider = request.query?.provider;
+        let body = board;
+        if (audience === 'personal' && activity?.recent && ['beatsaver', 'upload', 'aerobeat'].includes(provider)) {
+          const key = canonicalSongKey(`${provider}:${id}`);
+          const events = await activity.recent(me.subject, '0').catch(() => null);
+          if (events) {
+            const completions = new Set();
+            for (const event of events) {
+              if (event.kind === 'song_play' && canonicalSongKey(event.song) === key && event.completed === true && event.partial !== true) {
+                completions.add(event.completionId || event);
+              }
+            }
+            body = { ...board, completionCount: completions.size };
+          }
+        }
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body };
       }
       if (leaderboard && parts.length === 3 && parts[1] === "leaderboards" && request.method === "GET") {
         return { status: 200, headers: { "cache-control": "no-store" }, body: await leaderboard.top(parts[2], request.query) };
