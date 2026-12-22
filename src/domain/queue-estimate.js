@@ -51,14 +51,15 @@ const UNKNOWN = Object.freeze({ queuePosition: null, etaSeconds: null, etaSecond
  *   PROVISIONAL: 88 s is the p25 of 13 Spark GPU families; 300 s rests on a single live
  *   run (map 10002, about 289 s, Dec 22), probably on EC2.
  * startupSeconds: time for a worker to start [low, high] when none is active.
- *   PROVISIONAL: a guess, checked against one start of about 200 s (same run).
+ *   PROVISIONAL: a guess of 2-7 min, checked against one start of about 225 s (same run),
+ *   plus up to 60 s because the one-minute queue recheck launches EC2, not the request.
  * learn: use recorded run times and completions for run time and worker count. Off until
  *   rows record the worker pool: only some workers write timestamps, so fast Spark runs
  *   would make EC2 estimates far too short.
  */
 export function createQueueEstimator({
   list, get, now = Date.now, refreshMs = 30_000, maxAgeMs = 120_000,
-  runtimeSeconds = [88, 300], startupSeconds = [120, 420],
+  runtimeSeconds = [88, 300], startupSeconds = [120, 480],
   throughputWindowMs = 15 * 60_000, runtimeWindowMs = 2 * 60 * 60_000, offlineAfterMs = 20 * 60_000, firstWaitMs = 3000, learn = false,
   log = () => {},
 }) {

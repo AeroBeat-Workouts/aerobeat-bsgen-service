@@ -41,4 +41,20 @@ const item = { id: "p", state: "queued", priority: 1, provider: "beatsaver", enq
 const postApi = m.createApi({ pipeline: { submit: async () => ({ state: "queued", jobId: "p", chartKey: "k", item }) }, queueEstimate: slow, resolveIdentity: async () => null });
 const t0 = Date.now(), post = await postApi.handle({ method: "POST", path: "/v1/requests", headers: {}, query: {}, body: { provider: "beatsaver", mapId: "1000c" } });
 assert.equal(post.status, 202); assert.ok(Date.now() - t0 < 500, "POST never waits for the scan"); assert.equal(scans, 0); assert.equal(post.body.queuePosition, null);
-console.log("bundle queue-eta: 16 checks passed");
+const text = await (await import("node:fs/promises")).readFile(process.argv[2], "utf8");
+assert.equal(text.includes("onQueued: launcher"), false, "no request launches EC2");
+assert.match(text, /event\.job === "queue-recheck"[^\n]*\n\s*return launcher \? launcher\.ensureWorker\(\)/);
+let lease, runs = 0, describeFails = 1;
+const refuse = () => Object.assign(new Error("denied"), { name: "ConditionalCheckFailedException" });
+const metaDoc = { async send(c) { const v = c.input.ExpressionAttributeValues;
+  if (c.constructor.name.startsWith("Put")) { if (lease && lease.expiresAt > v[":now"]) throw refuse(); lease = c.input.Item; }
+  else { if (lease?.owner !== v[":owner"]) throw refuse(); lease = undefined; } return {}; } };
+const ec2 = { async send(c) { const n = c.constructor.name;
+  if (n.startsWith("DescribeInstances")) { if (describeFails-- > 0) throw new Error("throttled"); return { Reservations: [] }; }
+  if (n.startsWith("DescribeSubnets")) return { Subnets: [{ SubnetId: "s" }] };
+  runs++; return { Instances: [{ InstanceId: "i" }] }; } };
+const recheck = (at) => m.createWorkerLauncher({ launchTemplate: "t", launchLease: m.createDynamoLaunchLease({ table: "meta", doc: metaDoc }), ec2, countQueued: async () => 1, log() {}, now: () => at }).ensureWorker();
+await recheck(0); assert.equal(runs, 0, "failed before launch");
+await Promise.all([recheck(60_000), recheck(60_000)]); assert.equal(runs, 1, "next recheck retries; overlap launches one");
+await recheck(120_000); assert.equal(runs, 1);
+console.log("bundle queue-eta: 21 checks passed");

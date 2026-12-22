@@ -248,7 +248,10 @@ test("default covers the live 10002 run: cold start plus one conversion", async 
   const est = createQueueEstimator({ list: async () => [me], now: () => at });
   const e = await est.estimate({ jobId: "bs", state: "queued", item: me });
   assert.equal(e?.etaSecondsMin, 208); // 120 + 88
-  assert.equal(e?.etaSecondsMax, 720); // 420 + 300; actual was about 499 s
+  assert.equal(e?.etaSecondsMax, 780); // 480 (includes up to 60 s to launch) + 300; actual was about 499 s
+  const waiting = (/** @type {number} */ s) => createQueueEstimator({ list: async () => [me], now: () => at + s * 1000 }).estimate({ jobId: "bs", state: "queued", item: me });
+  assert.equal((await waiting(470))?.etaOverdue, false, "a launch delayed 60 s is not overdue");
+  assert.equal((await waiting(481))?.etaOverdue, true);
 });
 
 test("a queued estimate does not depend on snapshot age (same answer in every container)", async () => {

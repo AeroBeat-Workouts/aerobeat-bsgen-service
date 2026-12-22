@@ -13,6 +13,13 @@ def fast_posts():
     old, new = '...await queueFields(submitted)', '...await queueFields({ ...submitted, wait: false })'
     n, done = b.count(old), b.count(new); assert (n, done) in ((3, 0), (0, 3)), (n, done)
     b = b.replace(old, new)
+def recheck_launch():
+    # Requests never launch EC2; the one-minute queue-recheck event does.
+    global b
+    assert b.count('event.job === "queue-recheck"') == 1, 'base has no queue-recheck handler'
+    old, new = 'onQueued: launcher ? () => launcher.ensureWorker() : void 0', 'onQueued: void 0'
+    n, done = b.count(old), b.count(new); assert (n, done) in ((2, 0), (0, 2)), (n, done)
+    b = b.replace(old, new)
 def patch(old, new):
     global b
     n = b.count(old); assert n == 1, (n, old[:90]); b = b.replace(old, new)
@@ -26,6 +33,7 @@ if b.count(head) == 1:
     i = b.index(head); j = b.index(tail, i) + len(tail)
     b = b[:i] + iife + b[j:]
     fast_posts()
+    recheck_launch()
     dst.write_text(b)
     subprocess.run(['node', '--check', str(dst)], check=True)
     print('overlay ok (estimator refreshed)', dst)
@@ -80,6 +88,7 @@ patch('attempts: status.attempts,', 'attempts: status.attempts,\n            ...
 patch('  const api = createApi({ leaderboard,',
       '  const queueEstimate = createQueueEstimator({ list: () => stores.queue.listSummary(), get: (id) => stores.queue.get(id), log: (m) => console.log(m) });\n  const api = createApi({ queueEstimate, leaderboard,')
 fast_posts()
+recheck_launch()
 dst.write_text(b)
 subprocess.run(['node', '--check', str(dst)], check=True)
 print('overlay ok', dst)

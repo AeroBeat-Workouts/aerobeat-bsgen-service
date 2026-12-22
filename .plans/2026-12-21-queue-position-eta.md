@@ -92,3 +92,17 @@ The dd91651 live recheck (map 1000c) was inconclusive: the POST took 20.3 s and 
 
 **Done offline:** POSTs no longer scan or wait for the estimate (`wait: false`); polls supply it. This saves under 1 s on the runs above. It does not fix the slow launch step.
 **Artifact without a launch fix:** `artifacts/combined-on-591d6857/index.mjs`, sha256 bc8dd4fc135ec711eda48b2273168f14c9f5f4e5b344cc9bd70c08cd4c384f6d. Not deployed. Service 448/466 (same 18 baseline failures), bundle 16/16.
+
+## Fast POST: launch from the recheck (Dec 22, offline, not deployed)
+
+Requests queue the job and answer. Only the existing one-minute `queue-recheck` event launches EC2 for athlete work. This also covers My Music uploads. The high start-up time is now 480 s, to include up to 60 s of launch delay.
+
+**Live rule (a647):** enabled, 60/60 deliveries succeeded 12:27-1:26 PM ET. Delivery does not prove the handler completed.
+
+**Retry limits:** a missed recheck, or one that fails before trying EC2, is retried a minute later. Once a RunInstances call has been tried, a failure waits for the five-minute launch lease. That is existing behaviour and prevents duplicate workers. The 480 s maximum does not cover that case; the job then shows `etaOverdue`.
+
+**Results (Spark-D):** service 448/466 and vendor 9c93t 272/287, both with the same failures as their baselines (18 and 15); bundle 21/21.
+
+**Artifact:** `artifacts/fast-post-on-591d6857/index.mjs`, sha256 8e325cd55171c61fa61f189a28f4b9f8b61402fa880bd511254c6c43ba5adda2. Base and rollback: 591d6857 (ZIP 554ad757). Replaces bc8dd4fc and 0cd02030.
+
+**Vendor note:** 24c0e97 already contained the `provider` projection; cb3537a does not need cherry-picking onto it.
