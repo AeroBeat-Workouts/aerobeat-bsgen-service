@@ -52,12 +52,13 @@ function uploadTrace([key, body]) {
     method:null, s3Host:null, reusedSocket:null, expectContinue:null, socketTimeoutMs:null};
 }
 
-export function observed(target, service, report) {
+export function observed(target, service, report, beforeMutation) {
   return new Proxy(target, {
     get(object, key) {
       const fn = object[key];
       if (typeof fn !== 'function') return fn;
       return async (...args) => {
+        if (beforeMutation && /^(put|delete|update|remove|tag)/.test(String(key))) beforeMutation();
         const trace = service === 's3' && key === 'put' ? uploadTrace(args) : null;
         const start = trace && performance.now();
         try {

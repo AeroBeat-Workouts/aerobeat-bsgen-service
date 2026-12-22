@@ -1,6 +1,73 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {runCpuShard} from './cpu-worker.mjs';
+import {exclusionJournal} from './cpu-exclusions.mjs';
+import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+const mismatch = 'Musical variants require valid unchanged authored package hashes: package[0]: prototype_content_hash_mismatch, hash mismatch';
+function mismatchCase() {
+  const {options, events, calls} = setup();
+  options.repair = true;
+  for (const row of options.rows) row.pin.checkOnly = false;
+  options.putAttempts = () => 0;
+  options.exclude = () => { calls.push('flush'); return 1; };
+  options.stores.catalog.getChart = async key => ({...options.rows[0].pin, packageBlobKey:`converted/${key}.json.gz`});
+  options.prepareStoredFamily = async ({pin,stores}) => {
+    calls.push(pin.mapId);
+    if (pin.mapId === 'b') throw new Error('Taken down');
+    await stores.catalog.getChart(pin.chartKey);
+    throw new TypeError(mismatch);
+  };
+  return {options,events,calls};
+}
+
+test('exact pinned prototype exclusion flushes before next row; count survives reopening',async t=>{
+  const dir = mkdtempSync(join(tmpdir(),'exclusions-'));
+  t.after(()=>rmSync(dir,{recursive:true}));
+  for (const expected of [1,2]) {
+    const {options,events,calls} = mismatchCase();
+    const flush = exclusionJournal(dir);
+    options.exclude = async event => {
+      const total = flush(event);
+      await Promise.resolve();
+      calls.push('flush');
+      return total;
+    };
+    await runCpuShard(options);
+    assert.deepEqual(calls,['a','flush','b']);
+    assert.equal(events[0].total,expected);
+    const last = JSON.parse(readFileSync(join(dir,'prototype-exclusions.jsonl'),'utf8').trim().split('\n').at(-1));
+    assert.equal(last.errorReason,'prototype_content_hash_mismatch');
+    assert.deepEqual(last.pin,options.rows[0].pin);
+    assert.equal(last.total,expected);
+  }
+});
+
+test('near match, stale pin, attempted mutation, failed journal or missing transport counter stop',async()=>{
+  for (const kind of ['suffix','flow','wrong class','pin','catalog','cover','blob','retry','journal','counter']) {
+    const {options,calls} = mismatchCase();
+    const prepare = options.prepareStoredFamily;
+    if (kind==='pin') options.stores.catalog.getChart=async()=>null;
+    if (kind==='retry') options.putAttempts=()=>2;
+    if (kind==='counter') delete options.putAttempts;
+    if (kind==='journal') options.exclude=()=>{throw new Error('flush failed')};
+    options.stores.catalog.putChart=options.stores.blobs.put=async()=>{};
+    options.prepareStoredFamily=async args=>{
+      if(kind==='catalog') await args.stores.catalog.putChart({});
+      if(kind==='cover'||kind==='blob') await args.stores.blobs.put(kind==='cover'?'playlist-covers/a.ktx2':'converted/a',Buffer.alloc(1));
+      try { return await prepare(args); } catch (e) {
+        if(kind==='wrong class') throw new Error(mismatch);
+        if(kind==='suffix') throw new TypeError(mismatch+'!');
+        if(kind==='flow') throw new TypeError(mismatch.replace('prototype','flow'));
+        throw e;
+      }
+    };
+    await assert.rejects(runCpuShard(options),kind==='journal'?/flush failed/:/reconciliation/);
+    assert.deepEqual(calls,['a'],kind);
+  }
+});
 
 function setup() {
   const events = [], calls = [];

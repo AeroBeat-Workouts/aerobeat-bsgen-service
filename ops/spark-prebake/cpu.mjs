@@ -41,7 +41,9 @@ if (mode === 'offline') {
     tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}}, {cpuReadback:true, journal,
       reconcileCovers:repair && env.SPARK_COVER_RETRY === '1', currentPin:()=>activePin});
   const provider = createBeatSaverProvider({attempts:1});
-  await runCpuShard({rows, spark, tier, repair, stores, provider, converter,
+  const exclude = repair && env.SPARK_PROTOTYPE_SKIP === 'GO'
+    ? (await import('./cpu-exclusions.mjs')).exclusionJournal('..') : undefined;
+  await runCpuShard({rows, spark, tier, repair, stores, provider, converter, exclude, putAttempts:()=>counts.PUT,
     async prepareStoredFamily(args) {
       mapId = args.pin.mapId;
       counts = {PUT:0, HEAD:0, GET:0};

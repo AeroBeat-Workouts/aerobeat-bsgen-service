@@ -17,15 +17,15 @@ function errorClass(error) {
 function integrityDetail(error, errorSite) {
   const detail = {errorClass:errorClass(error), errorSite};
   if (error instanceof TypeError && typeof error.message === 'string') {
-    const match = /^Musical variants require valid unchanged authored package hashes: package\[([0-4])\]: flow_content_hash_mismatch, hash mismatch$/.exec(error.message);
-    if (match) return {...detail, errorReason:'flow_content_hash_mismatch', packageIndex:Number(match[1])};
+    const match = /^Musical variants require valid unchanged authored package hashes: package\[([0-4])\]: ((?:flow|prototype)_content_hash_mismatch), hash mismatch$/.exec(error.message);
+    if (match) return {...detail, errorReason:match[2], packageIndex:Number(match[1])};
   }
   return detail;
 }
 
 // One already-cleared CPU shard, never a generation queue or a serving check.
 export async function runCpuShard({rows, spark, tier, repair = false, stores, provider, converter,
-  prepareStoredFamily, stopped, log}) {
+  prepareStoredFamily, stopped, log, exclude, putAttempts}) {
   assert(['a','b','c','d'].includes(spark) && ['daily','popular','rest'].includes(tier));
   assert(typeof repair === 'boolean' && rows.length > 0);
   const ids = new Set(), keys = new Set();
@@ -47,17 +47,21 @@ export async function runCpuShard({rows, spark, tier, repair = false, stores, pr
       endpointFailure = true;
       log({mapId, status:'endpoint-error', ...failure});
     };
-    const db = observed(stores.catalog, 'dynamodb.catalog', report);
+    let mutations = 0, pinned = false;
+    const attempt = () => { mutations++; };
+    const db = observed(stores.catalog, 'dynamodb.catalog', report, attempt);
     const catalog = {
       async getChart(key) {
         const record = await db.getChart(key);
         if (record) assert(matchesCatalogObject(record, key), 'Unexpected catalog object');
+        if (key === pin.chartKey) pinned = ['provider','mapId','chartKey','sourceVersionHash','packageSha256']
+          .every(field => record?.[field] === pin[field]);
         return record;
       },
       putChart:record=>db.putChart(record),
     };
-    const blobs = observed(stores.blobs, 's3', report);
-    const takedowns = observed(stores.takedowns, 'dynamodb.takedowns', report);
+    const blobs = observed(stores.blobs, 's3', report, attempt);
+    const takedowns = observed(stores.takedowns, 'dynamodb.takedowns', report, attempt);
     let event, errorSite = 'prepareStoredFamily';
     try {
       const out = await prepareStoredFamily({pin, repair, converter, stores:{catalog, blobs, takedowns},
@@ -71,7 +75,17 @@ export async function runCpuShard({rows, spark, tier, repair = false, stores, pr
     } catch (error) {
       const missingCover = !repair && error.message === 'Missing verified BeatSaver ZIP for covers';
       const code = eligibility(error);
-      const held = !unsafe && (endpointFailure || missingCover || code);
+      const detail = integrityDetail(error, errorSite);
+      const prototype = detail.errorReason === 'prototype_content_hash_mismatch';
+      if (prototype && repair && exclude && pinned && !endpointFailure && errorSite === 'prepareStoredFamily' &&
+          mutations === 0 && putAttempts?.() === 0) {
+        const skipped = {mapId, status:'excluded', pin, ...detail, mutations};
+        const total = await exclude(skipped);
+        assert(Number.isSafeInteger(total) && total > 0);
+        log({...skipped, total});
+        continue;
+      }
+      const held = !prototype && !unsafe && (endpointFailure || missingCover || code);
       const reason = missingCover ? 'missing-cover' : endpointFailure ? 'endpoint' :
         held ? 'ineligible' : 'integrity-or-unknown';
       log({mapId, status:held ? 'held' : 'stop', eligibility:code, reason,
