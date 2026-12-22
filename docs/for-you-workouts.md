@@ -42,9 +42,13 @@ Known eligible public BeatSaver chart packages are also available to guest and f
 
 The existing daily/calendar and legacy archive recommendation endpoints remain unchanged. This new service is not company playlist curation, automatic public publication, or a legal eligibility guarantee.
 
-## Offline replay
+## Offline evaluation
 
-Run `replayRecommendations` in `src/domain/recs-replay.js` inside AWS only for real histories. Pass catalog rows and a song-info Map available at the training cutoff, activity events, dated picks and playlist saves, and the exclusive window end in milliseconds (`endMs`). Do not use provider counts from after the cutoff. Missing historical inputs must be reported, not silently treated as a valid shipping comparison.
+Use `recsPersonas(snapshot, nowMs)` from `test/fixtures/recs-personas.js` after catalog fill. Pass each history to `rankSongs({ snapshot, nowMs, ...persona })`. Report `persona.gap` instead of treating missing seeds as cold starts. Compare new songs, difficulty, style, variety, coverage and insufficient workouts. Mode labels describe style or speed proxies, not mode controls. Only the API Lead checks the approved admin account’s existing daily picks read-only. Do not trigger first-open writes.
+
+### Deferred historical comparison
+
+Do not run an AWS replay or seven-day holdout in this phase. If separately approved later, `replayRecommendations` in `src/domain/recs-replay.js` must keep real histories inside AWS. Pass catalog rows and a song-info Map available at the training cutoff, activity events, dated picks and playlist saves, and the exclusive window end in milliseconds (`endMs`). Do not use provider counts from after the cutoff. Missing historical inputs must be reported, not silently treated as a valid shipping comparison.
 
 Days 1–23 train the profile and popularity counts. Days 24–30 measure completed BeatSaver plays, with first-time songs counted separately. The comparison uses the top 25 against smoothed popularity and v1's existing pool of at most 24. Workout feasibility is estimated on the supplied catalog without external provider calls. Only return aggregates. A pass needs 200 completions across 30 athletes, a positive lower bound on the paired 90% interval for new-song lift over popularity, and no increase in insufficient workouts versus v1. Smaller samples require a separate qualitative decision.
 
