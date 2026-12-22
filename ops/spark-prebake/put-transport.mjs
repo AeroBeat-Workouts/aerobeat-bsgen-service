@@ -9,20 +9,20 @@ import {createRequire} from 'node:module';
 const vendor = createRequire(new URL('../vendor/src/index.js', import.meta.url));
 const {NodeHttpHandler} = createRequire(vendor.resolve('@aws-sdk/client-s3'))('@smithy/node-http-handler');
 
-// Do not reuse an idle socket for a write. GET/HEAD retain the SDK pool.
-// A reset on a fresh connection is still ambiguous; never retry it here.
+// PUT and explicit verification retries must not reuse idle sockets.
 class SparkS3Handler extends NodeHttpHandler {
-  #writes = new NodeHttpHandler({
+  #fresh = new NodeHttpHandler({
     httpAgent: new HttpAgent({keepAlive:false}),
     httpsAgent: new HttpsAgent({keepAlive:false}),
   });
 
   handle(request, options) {
-    return request.method === 'PUT' ? this.#writes.handle(request, options) : super.handle(request, options);
+    const fresh = request.method === 'PUT' || options?.freshRead;
+    return fresh ? this.#fresh.handle(request, options) : super.handle(request, options);
   }
 
   destroy() {
-    this.#writes.destroy();
+    this.#fresh.destroy();
     super.destroy();
   }
 }
@@ -43,23 +43,42 @@ function checkStorage(response) {
 }
 
 // Keep the adapter's project tags. Covers and all non-package commands retain
-// the existing single-attempt behavior. Never retry a failed verification read.
+// the existing single-attempt behavior. Only digest-keyed verification reads retry.
 export function reconciledClient(s3, {cpuReadback = false, journal} = {}) {
-  const client = {send(command) {
+  const client = {send(command, options) {
     const method = command instanceof PutObjectCommand ? 'PUT' : command instanceof HeadObjectCommand ? 'HEAD' : command instanceof GetObjectCommand ? 'GET' : null;
     if (method) journal?.({event:'request', method});
-    return s3.send(command);
+    return s3.send(command, options);
   }};
+  async function verifyRead(Command, input) {
+    for (let attempt = 1; ; attempt++) {
+      let response;
+      try {
+        response = await client.send(new Command(input), {freshRead:attempt > 1});
+        checkStorage(response);
+        if (Command === HeadObjectCommand) return response;
+        // Include interrupted body streams in the same bounded GET budget.
+        const bytes = await response.Body.transformToByteArray();
+        return {...response, Body:{transformToByteArray:async () => bytes}};
+      } catch (error) {
+        response?.Body?.destroy?.();
+        const interrupted = ['ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'ERR_STREAM_PREMATURE_CLOSE'].includes(error.code);
+        if (attempt === 3 || !interrupted || error.$metadata?.httpStatusCode != null) throw error;
+        const event = {event:'verification-read-retry', key:input.Key,
+          read:Command === HeadObjectCommand ? 'HEAD' : 'GET', attempt, reason:error.code};
+        if (journal) journal(event); else console.info(JSON.stringify(event));
+        await delay(attempt === 1 ? 500 : 2000);
+      }
+    }
+  }
   return {async send(command) {
     const {Key, Bucket, Body} = command.input;
     const match = command instanceof PutObjectCommand && converted.exec(Key);
     if (!match) {
-      const response = await client.send(command);
       if (cpuReadback && command instanceof GetObjectCommand && converted.test(Key)) {
-        try { checkStorage(response); }
-        catch (error) { response.Body?.destroy(); throw error; }
+        return verifyRead(GetObjectCommand, command.input);
       }
-      return response;
+      return client.send(command);
     }
     if (!(Body instanceof Uint8Array) || !Body.byteLength || sha(Body) !== match[1]) {
       throw new Error('Converted package digest mismatch');
@@ -81,7 +100,7 @@ export function reconciledClient(s3, {cpuReadback = false, journal} = {}) {
       if (result) checkStorage(result);
       let head;
       try {
-        head = await client.send(new HeadObjectCommand({Bucket, Key}));
+        head = await verifyRead(HeadObjectCommand, {Bucket, Key});
       } catch (error) {
         const headers = error.$response?.headers;
         if (!reset || error.$metadata?.httpStatusCode !== 404 || error.name !== 'NotFound' ||
@@ -97,9 +116,8 @@ export function reconciledClient(s3, {cpuReadback = false, journal} = {}) {
       // bakeStoredVariants already does its own immediate GET and SHA check
       // before the CPU switch. The GPU batch requires that check here instead.
       if (!cpuReadback) {
-        const read = await client.send(new GetObjectCommand({Bucket, Key}));
+        const read = await verifyRead(GetObjectCommand, {Bucket, Key});
         const stored = Buffer.from(await read.Body.transformToByteArray());
-        checkStorage(read);
         if (!stored.equals(bytes) || sha(stored) !== match[1]) throw new Error('Converted GET mismatch');
       }
       return result ?? head;

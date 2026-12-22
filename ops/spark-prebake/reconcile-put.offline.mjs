@@ -29,7 +29,7 @@ function scenario(name, steps, {reject = false, objectKey = key, cpuReadback = f
     const requests = [];
     const server = createServer((req, res) => {
       const [, status, headers, data] = steps[requests.length] ?? [];
-      const request = {method:req.method, path:req.url.split('?')[0], headers:req.headers, at:performance.now()};
+      const request = {method:req.method, path:req.url.split('?')[0], headers:req.headers, socket:req.socket, at:performance.now()};
       requests.push(request);
       const chunks = [];
       req.on('data', chunk => chunks.push(chunk));
@@ -37,6 +37,11 @@ function scenario(name, steps, {reject = false, objectKey = key, cpuReadback = f
         request.body = Buffer.concat(chunks);
         request.responded = performance.now();
         if (status === 'reset') return req.socket.destroy();
+        if (status === 'interrupted') {
+          // Flush a valid response and a partial body before breaking the stream.
+          res.writeHead(200, {'Content-Length':body.length});
+          return res.write(body.subarray(0, 4096), () => req.socket.destroy());
+        }
         if (status !== 200) return res.writeHead(status ?? 400, headers).end();
         if (req.method === 'HEAD') return res.writeHead(200, {'Content-Length':body.length, ETag:etag, ...headers}).end();
         res.writeHead(200, headers).end(req.method === 'GET' ? data ?? body : undefined);
@@ -54,28 +59,52 @@ function scenario(name, steps, {reject = false, objectKey = key, cpuReadback = f
       credentials:{accessKeyId:'FAKELOOPBACK', secretAccessKey:'fake-loopback-only'}});
     t.after(() => client.destroy());
     const blobs = createS3BlobStore({bucket, client:reconciledClient(client, {cpuReadback})});
-    const upload = blobs.put(objectKey, Buffer.from(body));
-    if (reject) await assert.rejects(upload);
-    else await upload;
+    const operation = steps[0]?.[0] === 'GET' ? blobs.get(objectKey) : blobs.put(objectKey, Buffer.from(body));
+    if (reject) await assert.rejects(operation, steps.at(-1) === corrupt ? /Converted GET mismatch/ : undefined);
+    else if (steps[0]?.[0] === 'GET') assert.ok(body.equals(Buffer.from(await operation)));
+    else await operation;
     assert.deepEqual(requests.map(r => r.method), steps.map(([method]) => method));
-    let attempts = 0;
+    let puts = 0, readRetries = 0;
     for (const [i, request] of requests.entries()) {
       assert.equal(request.path, `/${bucket}/${objectKey}`);
-      if (request.method !== 'PUT') continue;
-      assert.deepEqual(request.body, body);
-      if (objectKey !== key) continue;
-      assert.equal(request.headers['content-md5'], md5.toString('base64'));
-      assert.equal(request.headers['if-none-match'], '*');
-      if (attempts) {
-        const elapsed = request.at - requests[i - 1].responded;
-        const delay = attempts === 1 ? 500 : 2000;
-        assert.ok(elapsed >= delay - 5, `retry after ${elapsed} ms, expected at least ${delay} ms`);
+      const previous = requests[i - 1];
+      if (previous?.method !== request.method) readRetries = 0;
+      let retry;
+      if (request.method === 'PUT') {
+        assert.ok(body.equals(request.body), 'PUT bytes changed');
+        if (objectKey !== key) continue;
+        assert.equal(request.headers['content-md5'], md5.toString('base64'));
+        assert.equal(request.headers['if-none-match'], '*');
+        retry = puts++;
+        if (retry) assert.deepEqual(steps[i - 1], absent);
+      } else if (previous?.method === request.method) {
+        assert.ok(['reset', 'interrupted'].includes(steps[i - 1][1]));
+        assert.equal(request.headers.connection, 'close');
+        assert.ok(request.socket !== previous.socket, 'read retry reused a socket');
+        retry = ++readRetries;
       }
-      attempts++;
+      if (retry) {
+        const elapsed = request.at - previous.responded;
+        const delay = retry === 1 ? 500 : 2000;
+        assert.ok(elapsed >= delay - 5, `${request.method} retry after ${elapsed} ms, expected at least ${delay} ms`);
+      }
     }
   });
 }
 
+const headReset = ['HEAD', 'reset'];
+const getReset = ['GET', 'reset'];
+const interrupted = ['GET', 'interrupted'];
+const corrupt = ['GET', 200, {}, Buffer.alloc(body.length)];
+scenario('each verification read has its own three attempts', [reset, headReset, headReset, head, getReset, interrupted, get]);
+scenario('new PUT gets a new HEAD budget', [reset, headReset, absent, put, headReset, head, get]);
+scenario('CPU converted GET restarts partial body on fresh socket', [interrupted, getReset, get], {cpuReadback:true});
+scenario('CPU converted GET exhausts body retries', [interrupted, interrupted, interrupted], {cpuReadback:true, reject:true});
+scenario('CPU cover GET reset is terminal', [getReset], {cpuReadback:true, reject:true, objectKey:`playlist-covers/a-${'b'.repeat(40)}.512.ktx2`});
+scenario('fresh HEAD retry confirms lost acknowledgment', [reset, headReset, head, get]);
+scenario('fresh HEAD retry confirms success', [put, headReset, head, get]);
+scenario('fresh HEAD retry confirms existing object', [exists, headReset, head, get]);
+scenario('only definitive absence after PUT reset permits rewrite', [reset, headReset, absent, put, head, get]);
 scenario('successful PUT verifies HEAD and GET', [put, head, get]);
 scenario('existing package verifies HEAD and GET', [exists, head, get]);
 scenario('lost acknowledgment verifies without rewriting', [reset, head, get]);
@@ -92,7 +121,8 @@ for (const [name, steps] of [
   ['wrong size', [reset, ['HEAD', 200, {'Content-Length':body.length + 1}]]],
   ['wrong ETag', [exists, ['HEAD', 200, {ETag:`"${'0'.repeat(32)}"`}]]],
   ['multipart ETag', [put, ['HEAD', 200, {ETag:`"${md5.toString('hex')}-1"`}]]],
-  ['wrong bytes of equal size', [reset, head, ['GET', 200, {}, Buffer.alloc(body.length)]]],
+  ['wrong bytes of equal size', [reset, head, corrupt]],
+  ['complete but short GET', [put, head, ['GET', 200, {}, body.subarray(1)]]],
   ['versioned PUT', [['PUT', 200, version]]],
   ['versioned HEAD', [reset, ['HEAD', 200, version]]],
   ['versioned GET', [exists, head, ['GET', 200, version]]],
@@ -101,8 +131,19 @@ for (const [name, steps] of [
   ['unknown encryption', [reset, ['HEAD', 200, {'x-amz-server-side-encryption':'aws:kms'}]]],
   ['denied HEAD', [reset, ['HEAD', 403]]],
   ['unknown HEAD status', [reset, ['HEAD', 503]]],
-  ['HEAD reset', [reset, ['HEAD', 'reset']]],
-  ['GET reset', [reset, head, ['GET', 'reset']]],
+  ['third HEAD reset', [reset, headReset, headReset, headReset]],
+  ['HEAD retry denied', [reset, headReset, ['HEAD',403]]],
+  ['HEAD retry versioned absence', [reset, headReset, ['HEAD',404,version]]],
+  ['HEAD retry missing after success', [put, headReset, absent]],
+  ['HEAD retry missing after conflict', [exists, headReset, absent]],
+  ['HEAD retry ETag drift', [reset, headReset, ['HEAD', 200, {ETag:`"${'0'.repeat(32)}"`}]]],
+  ['third GET reset', [reset, head, getReset, getReset, getReset]],
+  ['third interrupted GET body', [put, head, interrupted, interrupted, interrupted]],
+  ['GET retry body drift', [reset, head, interrupted, corrupt]],
+  ['GET retry versioned', [exists, head, getReset, ['GET', 200, version]]],
+  ['GET retry denied', [put, head, getReset, ['GET', 403]]],
+  ['missing GET after reset', [reset, head, ['GET', 404]]],
+  ['unavailable GET', [put, head, ['GET', 503]]],
   ['denied GET', [put, head, ['GET', 403]]],
   ['denied PUT', [['PUT', 403]]],
   ['conflicting PUT', [['PUT', 409]]],

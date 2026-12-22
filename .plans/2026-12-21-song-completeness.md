@@ -58,6 +58,14 @@ The server target is AeroBeat AWS: current catalog bindings, stored base and 18 
 2. **Proposed, not installed:** isolate Spark S3 PUTs on fresh HTTPS connections, keep reads pooled and SDK attempts at one. Preserve conditional writes, checksums and cover conflict handling. This eliminates stale pooled PUT sockets, not all network resets. On a lost acknowledgment stop that worker; use the exact pinned key and digest to reconcile, never infer absence from a timeout. Independently review the patch. Run the same loopback failure through the actual configured worker path, plus acknowledged PUT/readback, digest mismatch and absent-object cases. Confirm fresh PUTs, no duplicate writes and no switch on uncertainty. No change to shared AWS clients. A failed test means fix locally and rerun offline, not launch.
 3. With live clearance use one untouched eligible CPU row as canary, read back the complete active family and covers, then expand. Do not treat the mock as proof of the production reset cause. Compare live overhead and error counts. Reconcile Daily first once verified.
 
+### December 22, 10:46 AM ET — live recovery and next changes
+
+Live CPU stays on d360204f. The current untouched starts are A353, C373 and D230. Keep ten pins excluded: the original six plus 10793, 1c8c0, 8aa2 and 3da7. Each new failure was a HEAD reset after a PUT with no switch. Do not replay without separate clearance. The table below records the earlier growth boundary only.
+
+D offline candidate 49c5ccac passed 80 worker and transport tests plus 7 vendor checks. Only interrupted verification HEAD and GET requests may retry the same converted key, using fresh connections after 0.5 and 2 seconds. Each read has at most three attempts. Keep all PUT rules, mismatch checks and stop behavior. Await live GO and use a between-row boundary only.
+
+For xyquq.5.2, implement the approved knee fallbacks and protect Mixed anchors. Keep Boxing switches outside the first and last 30 seconds. Bump the heuristic version and verify zero drops, stance bounds, 164b0 and 123a1 on D. Review and separate GO precede any live changes or held-song re-conversion.
+
 ### Exact resume boundary
 
 Use D’s `~/aerobeat-prebake/xyquq5-ac7b558/candidate-966d94c/vendor/remaining-2026-12-21/` frozen files. Before launch compare unique attempted IDs to the exact per-host prefixes, including D’s six-row suffix. If they differ, reconcile by ID before starting that shard. Never resume by switch count. One-based inclusive rows in `popular-cpu-{a,c,d}.jsonl`:
