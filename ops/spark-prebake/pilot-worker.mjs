@@ -47,6 +47,17 @@ export function observed(target, service, report) {
   });
 }
 
+export function meterQueue(doc, {GetCommand, UpdateCommand}, log) {
+  return {async send(command) {
+    if (command instanceof GetCommand) return doc.send(command);
+    assert(command instanceof UpdateCommand);
+    command.input.ReturnConsumedCapacity = 'INDEXES';
+    const result = await doc.send(command);
+    log({status:'queue-update',writeUnits:result.ConsumedCapacity.CapacityUnits});
+    return result;
+  }};
+}
+
 // One static partition. Never retry a held key or reclaim a lease.
 export async function runPartition({rows, index, recipe, update, start, cutoff, options,
   stores, provider, createPipeline, deps, stopped, stop, ready, log, verifyServing, missing}) {
@@ -57,7 +68,7 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
     const row = rows[i];
     let unsafe = false, recorded = false, failureWrite, leaseId, endpoint;
     const report = (failure, fatal) => {
-      unsafe ||= fatal;
+      if (fatal && !unsafe) { unsafe = true; stop(); }
       endpoint = failure.endpoint;
       log({i, status: 'endpoint-error', ...failure});
     };
@@ -98,16 +109,26 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
         return job;
       };
     } else claim = keyedClaim({row, recipe, start, cutoff: deadline(), update});
+    let completing = false, beating = false;
     const queue = observed({
       async claim(filters) {
         const job = await claim(filters);
         leaseId = job?.leaseId;
         return job;
       },
-      complete: stores.queue.complete,
-      heartbeat: stores.queue.heartbeat,
+      async complete(id, lease) {
+        assert(id === row.id && leaseId && lease === leaseId && !completing && !failureWrite);
+        completing = true; // Never turn an uncertain completion into a failure write.
+        return stores.queue.complete(id, lease);
+      },
+      async heartbeat(...args) {
+        if (unsafe || beating || completing || failureWrite) return;
+        beating = true;
+        try { return await stores.queue.heartbeat(...args); }
+        finally { beating = false; }
+      },
       async fail(id, lease, message) {
-        assert(id === row.id && leaseId && lease === leaseId);
+        assert(id === row.id && leaseId && lease === leaseId && !completing);
         // The pipeline's inner and outer catches can both fail the same lease.
         // Share the first outcome, including rejection; never retry an ambiguous write.
         failureWrite ??= Promise.resolve().then(() => stores.queue.fail(id, lease, message));

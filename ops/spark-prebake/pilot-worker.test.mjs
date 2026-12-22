@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {runPartition, intakeWindow} from './pilot-worker.mjs';
+import {runPartition, intakeWindow, meterQueue} from './pilot-worker.mjs';
+import {createRequire} from 'node:module';
 
 test('only a bounded same-host renewal before expiry can extend claims', () => {
   let t = 150000;
@@ -49,7 +50,30 @@ sparkTest('missing public map resolves once and yields to a late takedown before
   assert(stopped);
 });
 
-async function inject(message, {failWrite = false, pipeline = createPipeline, centerStop = false} = {}) {
+sparkTest('metered vendor completion and failure pass consistent reads and measure only updates', async () => {
+  const {createDynamoQueueStore} = await import('../vendor/src/index.js');
+  const sdk = createRequire(new URL('../vendor/src/index.js', import.meta.url))('@aws-sdk/lib-dynamodb');
+  const calls=[], logs=[];
+  const doc = meterQueue({async send(cmd) {
+    assert.equal(cmd.input.Key.id,'job');
+    if (cmd instanceof sdk.GetCommand) {
+      assert.equal(cmd.input.ConsistentRead,true);
+      calls.push('get'); return {Item:{id:'job'}};
+    }
+    assert(cmd instanceof sdk.UpdateCommand);
+    assert.equal(cmd.input.ReturnConsumedCapacity,'INDEXES');
+    assert.equal(cmd.input.ExpressionAttributeValues[':mine'],'lease');
+    calls.push(cmd.input.ExpressionAttributeValues[':done'] ?? cmd.input.ExpressionAttributeValues[':f']);
+    return {ConsumedCapacity:{CapacityUnits:3}};
+  }},sdk,e=>logs.push(e.writeUnits));
+  const queue=createDynamoQueueStore({table:'offline',doc});
+  await queue.complete('job','lease');
+  await queue.fail('job','lease','held');
+  assert.deepEqual(calls,['get','done','get','failed']);
+  assert.deepEqual(logs,[3,3]);
+});
+
+async function inject(message, {failWrite = false, pipeline = createPipeline, centerStop = false, methods={}, onStop=()=>{}} = {}) {
   const recipe = {musicalAnalysisVersion: '1.0.0'};
   const rows = Array.from({length: 5}, (_, i) => ({id: `job${i}`, status: 'eligible',
     mapId: `${i}`, inputDigest: 'digest', intermediateKey: `key${i}`}));
@@ -63,13 +87,13 @@ async function inject(message, {failWrite = false, pipeline = createPipeline, ce
       return {Attributes: {...rows[0], leaseId: cmd.ExpressionAttributeValues[':newLease'],
         attempts: 1, provider: 'beatsaver', payload: {recipe}}};
     },
-    stores: {queue: {async fail(id, lease, error) {
+    stores: {queue: {...methods, async fail(id, lease, error) {
       assert(lease); failures.push([id, error]);
       if (failWrite) throw new Error('write failed');
     }}, blobs: {}, catalog: {async putChart() { throw new Error('write uncertain'); }}, takedowns: {}},
     provider: {async resolve() { throw new Error(message); }},
     deps: {}, createPipeline: pipeline, stopped: () => stopped || (centerStop && claims.length > 0),
-    stop: () => { stopped = true; },
+    stop: () => { stopped = true; onStop(); },
     ready: () => assert.fail('unverified result'), log: event => events.push(event),
   });
   return {events, claims, failures, stopped};
@@ -98,6 +122,25 @@ sparkTest('confirmed non-reset provider failure holds one key and logs only its 
   assert.equal(events.find(e => e.held)?.endpoint, 'beatsaver.resolve');
   assert(!JSON.stringify(events).includes('sensitive'));
 });
+
+for (const operation of ['heartbeat','complete']) {
+  test(`uncertain ${operation} stops before pipeline returns and prevents repeated mutation`, async () => {
+    let immediate=false, sends=0;
+    const result=await inject('', {onStop:()=>{immediate=true;},
+      methods:{async [operation](){sends++; throw new Error('uncertain');}},
+      pipeline:({queue})=>({async processNext(options){
+        const {id,leaseId}=await queue.claim(options);
+        await assert.rejects(queue[operation](id,leaseId),/uncertain/);
+        assert(immediate);
+        if(operation==='heartbeat') await queue.heartbeat(id,900000);
+        else await queue.fail(id,leaseId,'failed').catch(()=>{});
+        return {jobId:id,ok:false,code:'generation_failed'};
+      }})});
+    assert.equal(sends,1);
+    assert.deepEqual(result.failures,[]);
+    assert.deepEqual(result.claims,['job0']);
+  });
+}
 
 // Exercise the worker boundary even without the installed Spark module. Reproduce
 // the two nested catches in runClaimed/processNext, including swallowed rejections.

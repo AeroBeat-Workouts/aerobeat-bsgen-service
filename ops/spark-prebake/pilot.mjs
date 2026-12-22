@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {appendFileSync, existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
-import {intakeWindow, runPartition} from './pilot-worker.mjs';
+import {intakeWindow, runPartition, meterQueue} from './pilot-worker.mjs';
 import {createAwsStores,createDynamoQueueStore} from '../vendor/src/index.js';
 import {workerProcessOptions} from '../vendor/src/worker-options.js';
 import {createPipeline} from '../service/src/pipeline/generate.js';
@@ -65,13 +65,7 @@ assert(!window.stopped());
 const stores = await createAwsStores({bucket:env.CHART_BUCKET,ensure:false,tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}});
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({maxAttempts:1}),{marshallOptions:{removeUndefinedValues:true}});
 const log = event=>appendFileSync(`pilot-${index}.jsonl`,JSON.stringify({time:Date.now(),...event})+'\n',{mode:0o600});
-const metered = {async send(command) {
-  assert(command instanceof UpdateCommand);
-  command.input.ReturnConsumedCapacity = 'INDEXES';
-  const result = await doc.send(command);
-  log({status:'queue-update',writeUnits:result.ConsumedCapacity.CapacityUnits});
-  return result;
-}};
+const metered = meterQueue(doc, require('@aws-sdk/lib-dynamodb'), log);
 stores.queue = createDynamoQueueStore({table:'aerobeat-queue',doc:metered});
 await runPartition({rows,index,recipe,update:cmd=>metered.send(new UpdateCommand(cmd)),...window,options,stores,provider,createPipeline,log,
   missing:{bsIntermediateKey,chartKey:key=>chartKey(key,converterFingerprint(converter)),
