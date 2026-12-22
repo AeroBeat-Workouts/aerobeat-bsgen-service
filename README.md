@@ -4,6 +4,10 @@
 
 A stored admin role includes Pro features, including premium profile icons and selected charts. A free account with that role sees `paid` in `/v1/me` without changing its billing record. Removing the role restores the stored tier. A developer role alone does not grant Pro.
 
+## Radio load failures
+
+If a scheduled song cannot load, post one `song_play` to `/v1/activity` with `context: "radio"`, `song`, `stationId`, `stationDate`, `slot`, `joinedAtSec: 0`, `durationSec: 0`, `partial: true`, `completed: false`, `loadFailed: true` and `failReason` (`refused`, `fetch`, `decode` or `version`). The service checks the station and song before recording the reason. A failure earns no workout credit or listening time.
+
 ## Verify cached BeatSaver charts
 
 Default BeatSaver metadata and package reads prefer the analyzed base for the current source digest. If that key is missing, they check the historical base. Explicit recipes and selections still request their exact key.

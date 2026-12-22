@@ -40,7 +40,7 @@ const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]
 /**
  * @typedef {{athleteId: string, at: string, id: string, schema: number, kind: string, testAccount?: boolean|string, song?: string, playlist?: string,
  *   durationSec?: number, completed?: boolean, completionId?: string, context?: string, partial?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
- *   stationId?: string, stationDate?: string, slot?: number, joinedAtSec?: number,
+ *   stationId?: string, stationDate?: string, slot?: number, joinedAtSec?: number, loadFailed?: boolean, failReason?: string,
  *   score?: {points?: number, accuracy?: number, combo?: number}, calories?: number}} ActivityEvent
  * @typedef {{add: (e: ActivityEvent) => Promise<void>, recent: (athleteId: string, sinceIso: string) => Promise<ActivityEvent[]>,
  *   since: (sinceIso: string) => Promise<ActivityEvent[]>, putPopularity: (window: string, rows: any[]) => Promise<void>,
@@ -65,8 +65,18 @@ export function normalizeEvent(b, athleteId, now) {
       || typeof b.stationId !== 'string' || !/^[a-z0-9-]{1,40}$/.test(b.stationId)
       || (b.stationDate !== undefined && (typeof b.stationDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.stationDate)))
       || !Number.isSafeInteger(b.slot) || b.slot < 0 || !Number.isSafeInteger(b.joinedAtSec) || b.joinedAtSec < 0
-      || !(num(b.durationSec, 6 * 3600) > 0) || typeof b.partial !== 'boolean'
-      || b.completed !== !b.partial || (b.completed && b.joinedAtSec !== 0)) bad('invalid radio play');
+      || typeof b.partial !== 'boolean' || b.completed !== !b.partial || (b.completed && b.joinedAtSec !== 0)) bad('invalid radio play');
+    if (b.loadFailed === true) {
+      if (!b.partial || b.durationSec !== 0 || b.joinedAtSec !== 0 || !b.stationDate
+        || !['refused', 'fetch', 'decode', 'version'].includes(b.failReason)) bad('invalid radio failure');
+      // A failed load is diagnostic only. Never copy scores, stats or rating sections.
+      const at = new Date(now()).toISOString();
+      return { athleteId, at, id: `${at}#${Math.random().toString(36).slice(2, 8)}`, schema: ACTIVITY_SCHEMA,
+        kind: 'song_play', context: 'radio', song: canonicalSongKey(b.song), stationId: b.stationId,
+        stationDate: b.stationDate, slot: b.slot, joinedAtSec: 0, durationSec: 0, partial: true,
+        completed: false, loadFailed: true, failReason: b.failReason };
+    }
+    if (!(num(b.durationSec, 6 * 3600) > 0) || b.failReason !== undefined) bad('invalid radio play');
   }
   const at = new Date(now()).toISOString();
   return {
@@ -106,6 +116,7 @@ export function normalizeEvent(b, athleteId, now) {
 export function popularity(events) {
   /** @type {Map<string, Set<string>>} */ const pl = new Map(); /** @type {Map<string, Set<string>>} */ const so = new Map();
   for (const e of events) {
+    if (e.loadFailed) continue;
     if (e.playlist) (pl.get(e.playlist) ?? pl.set(e.playlist, new Set()).get(e.playlist))?.add(e.athleteId);
     if (e.song) (so.get(e.song) ?? so.set(e.song, new Set()).get(e.song))?.add(e.athleteId);
   }
@@ -129,7 +140,7 @@ export function forYou({ archive, events, library, popular, catalogInfo, athlete
 
   // Taste profile from library + played songs.
   const tags = new Map(), artists = new Map(); const bpms = [];
-  const liked = [...library.map((l) => l.song), ...events.filter((e) => e.song).map((e) => /** @type {string} */ (e.song))];
+  const liked = [...library.map((l) => l.song), ...events.filter((e) => e.song && !e.loadFailed).map((e) => /** @type {string} */ (e.song))];
   for (const s of liked) {
     const i = catalogInfo(s); if (!i) continue;
     for (const t of i.tags ?? []) tags.set(t, (tags.get(t) ?? 0) + 1);
@@ -175,6 +186,7 @@ export function communityTotals(events) {
   const global = blank(); /** @type {Map<string, any>} */ const region = new Map(); /** @type {Map<string, any>} */ const playlist = new Map(); /** @type {Map<string, any>} */ const song = new Map();
   const add = (/** @type {any} */ t, /** @type {any} */ e) => { t.athletes.add(e.athleteId); if (e.kind === "song_play") { t.plays++; t.seconds += e.durationSec ?? 0; t.punches += e.punches ?? 0; t.hits += e.hits ?? e.punches ?? 0; } };
   for (const e of events) {
+    if (e.loadFailed) continue;
     if (e.kind !== "song_play" && e.kind !== "playlist_play") continue;
     add(global, e);
     if (e.region) add(region.get(e.region) ?? region.set(e.region, blank()).get(e.region), e);

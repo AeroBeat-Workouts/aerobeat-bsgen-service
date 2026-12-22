@@ -851,6 +851,7 @@ function normalizeMapId(r) {
           rating = ratingView(out.record);
         }
         await activity.add(e);
+        if (e.loadFailed) return { status: 201, body: { id: e.id } };
         // Leaderboards are optional; malformed runs or storage failures cannot undo private activity.
         // Standalone summaries count for goals, but only the native song has a rankable score.
         if (leaderboard && request.body?.leaderboard && !(e.kind === 'playlist_play' && isSongWorkout(e.playlist))) {
