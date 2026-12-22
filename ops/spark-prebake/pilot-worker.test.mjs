@@ -22,6 +22,33 @@ test('only a bounded same-host renewal before expiry can extend claims', () => {
 const sparkTest = process.env.PILOT_PIPELINE ? test : test.skip;
 const {createPipeline} = process.env.PILOT_PIPELINE ? await import(process.env.PILOT_PIPELINE) : {};
 
+sparkTest('missing public map resolves once and yields to a late takedown before compute', async () => {
+  const events=[], writes=[], failures=[];
+  let reads=0, resolves=0, queries=0, stopped=false;
+  const args={rows:[{mapId:'abc',status:'missing'}],index:0,start:0,cutoff:Date.now()+60000,
+    recipe:{musicalAnalysisVersion:'1.0.0'},deps:{},createPipeline,
+    options:{provider:'beatsaver',purpose:'backfill',minPriority:0,maxPriority:0,leaseMs:900000},
+    provider:{async resolve(ref){resolves++;return {ref,archiveDigest:'a'.repeat(64),sourceVersionHash:'f'.repeat(40)};}},
+    stores:{takedowns:{get:async()=>++reads===2?{}:null},catalog:{getChart:async()=>null},blobs:{},
+      queue:{fail:async(id,lease)=>failures.push([id,lease])}},
+    missing:{bsIntermediateKey:()=> 'b'.repeat(64),chartKey:()=> 'c'.repeat(64),reserve:async()=>true,
+      query:async()=>{queries++;return {Items:writes.map(({id})=>({id}))};},
+      put:async cmd=>{writes.push(cmd.Item);return {ConsumedCapacity:{CapacityUnits:4}};}},
+    stopped:()=>stopped,stop:()=>{stopped=true;},log:e=>events.push(e)};
+  await runPartition(args);
+  assert.deepEqual([resolves,queries,writes.length,reads,stopped],[1,2,1,2,false]);
+  assert.deepEqual(failures,[[writes[0].id,writes[0].leaseId]]);
+  assert.equal(events.at(-1).code,'taken_down');
+  args.stores.catalog.getChart=async()=>({});
+  await runPartition(args);
+  assert.equal(events.at(-1).endpoint,'base_present');
+  args.stores.catalog.getChart=async()=>null;
+  args.missing.query=async()=>({Items:[]});
+  args.missing.put=async()=>{throw new Error('ambiguous');};
+  await assert.rejects(runPartition(args),/ambiguous/);
+  assert(stopped);
+});
+
 async function inject(message, {failWrite = false, pipeline = createPipeline, centerStop = false} = {}) {
   const recipe = {musicalAnalysisVersion: '1.0.0'};
   const rows = Array.from({length: 5}, (_, i) => ({id: `job${i}`, status: 'eligible',

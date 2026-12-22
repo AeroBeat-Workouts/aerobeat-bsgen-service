@@ -36,13 +36,19 @@ export async function createLeased({row, recipe, chartKey, query, put, fail, sto
   for (const key of [row.intermediateKey,row.inputDigest,chartKey]) assert(/^[a-f0-9]{64}$/.test(key));
   assert.equal(recipe.musicalAnalysisVersion,'1.0.0');
   const id = `backfill-${row.intermediateKey}`;
-  const busy = async () => {
+  const busy = async (ownId) => {
     const result = await query({TableName:'aerobeat-queue',IndexName:'byKey',
       KeyConditionExpression:'intermediateKey = :key',ExpressionAttributeValues:{':key':row.intermediateKey},
       ProjectionExpression:'id',Limit:2});
-    return result.LastEvaluatedKey || result.Items.some(item=>item.id !== id);
+    return result.LastEvaluatedKey || result.Items.some(item=>item.id !== ownId);
   };
-  if (stopped() || await busy() || !await reserve(stopped) || stopped()) return null;
+  if (stopped()) return null;
+  try { if (await busy()) return null; }
+  catch {
+    log({status:'held',mapId:row.mapId,endpoint:'dynamodb.queue.byKey'});
+    return null;
+  }
+  if (!await reserve(stopped) || stopped()) return null;
   const time = now();
   const job = {id,intermediateKey:row.intermediateKey,provider:'beatsaver',mapId:row.mapId,
     inputDigest:row.inputDigest,priority:0,state:'leased',attempts:1,leaseId:randomUUID(),
@@ -57,7 +63,7 @@ export async function createLeased({row, recipe, chartKey, query, put, fail, sto
     throw error;
   }
   let conflict;
-  try { conflict = await busy(); }
+  try { conflict = await busy(id); }
   catch {
     await fail(id,job.leaseId,'Owner check unavailable');
     log({status:'held',mapId:row.mapId,endpoint:'dynamodb.queue.byKey'});

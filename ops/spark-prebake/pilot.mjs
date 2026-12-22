@@ -4,10 +4,10 @@ import {appendFileSync, existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import {intakeWindow, runPartition} from './pilot-worker.mjs';
-import {createAwsStores} from '../vendor/src/index.js';
+import {createAwsStores,createDynamoQueueStore} from '../vendor/src/index.js';
 import {workerProcessOptions} from '../vendor/src/worker-options.js';
 import {createPipeline} from '../service/src/pipeline/generate.js';
-import {normalizeRecipe, bsIntermediateKey} from '../service/src/domain/identity.js';
+import {normalizeRecipe, bsIntermediateKey, chartKey, converterFingerprint} from '../service/src/domain/identity.js';
 import {createBeatSaverProvider} from '../service/src/providers/beatsaver.js';
 import {createLocalComputeRunner} from '../service/src/local/compute-runner.js';
 import {createAeroBeatGate} from '../service/src/pipeline/beatsaver-gate.js';
@@ -34,7 +34,7 @@ const converter = {converterVersion:'web-content-authoring@0.1.0+src.105a65b55f8
 console.log(JSON.stringify({source, namespace:converter.converterVersion}));
 const require = createRequire(new URL('../vendor/src/index.js', import.meta.url));
 const {DynamoDBClient} = require('@aws-sdk/client-dynamodb');
-const {DynamoDBDocumentClient,UpdateCommand} = require('@aws-sdk/lib-dynamodb');
+const {DynamoDBDocumentClient,UpdateCommand,QueryCommand,PutCommand} = require('@aws-sdk/lib-dynamodb');
 const gate = createAeroBeatGate({vendorRepoPath:env.VENDOR_REPO});
 const provider = createBeatSaverProvider({attempts: 1});
 if (offline && !existsSync('eligible.jsonl')) {
@@ -45,9 +45,17 @@ const rows = readFileSync('eligible.jsonl','utf8').trim().split('\n').map(x=>JSO
 const ids = JSON.parse(readFileSync('assigned.json','utf8'));
 assert.equal(ids.spark, spark);
 assert.deepEqual(rows.map(r=>r.mapId), ids.mapIds);
-for (const key of ['id','mapId','intermediateKey']) assert.equal(new Set(rows.map(r=>r[key])).size, rows.length);
+const existing = rows.filter(row=>row.status==='eligible');
+assert.equal(new Set(ids.mapIds).size,rows.length);
+for (const key of ['id','intermediateKey']) assert.equal(new Set(existing.map(r=>r[key])).size, existing.length);
 for (const row of rows) {
-  assert(row.status==='eligible' && row.id && row.inputDigest && /^[0-9a-f]+$/.test(row.mapId));
+  assert(/^[0-9a-f]{1,16}$/.test(row.mapId));
+  if (row.status==='missing') {
+    assert(Object.keys(row).every(k=>['status','mapId','sourceVersionHash'].includes(k)));
+    assert(row.sourceVersionHash == null || /^[a-f0-9]{40}$/.test(row.sourceVersionHash));
+    continue;
+  }
+  assert(row.status==='eligible' && row.id && row.inputDigest);
   assert.equal(row.intermediateKey, bsIntermediateKey(recipe,{provider:'beatsaver',mapId:row.mapId},row.inputDigest));
 }
 if (offline) { console.log('Offline manifest passed', rows.length); process.exit(0); }
@@ -57,7 +65,17 @@ assert(!window.stopped());
 const stores = await createAwsStores({bucket:env.CHART_BUCKET,ensure:false,tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}});
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({maxAttempts:1}),{marshallOptions:{removeUndefinedValues:true}});
 const log = event=>appendFileSync(`pilot-${index}.jsonl`,JSON.stringify({time:Date.now(),...event})+'\n',{mode:0o600});
-await runPartition({rows,index,recipe,update:cmd=>doc.send(new UpdateCommand(cmd)),...window,options,stores,provider,createPipeline,log,
+const metered = {async send(command) {
+  assert(command instanceof UpdateCommand);
+  command.input.ReturnConsumedCapacity = 'INDEXES';
+  const result = await doc.send(command);
+  log({status:'queue-update',writeUnits:result.ConsumedCapacity.CapacityUnits});
+  return result;
+}};
+stores.queue = createDynamoQueueStore({table:'aerobeat-queue',doc:metered});
+await runPartition({rows,index,recipe,update:cmd=>metered.send(new UpdateCommand(cmd)),...window,options,stores,provider,createPipeline,log,
+  missing:{bsIntermediateKey,chartKey:key=>chartKey(key,converterFingerprint(converter)),
+    query:cmd=>doc.send(new QueryCommand(cmd)),put:cmd=>doc.send(new PutCommand(cmd))},
   deps:{compute,gate,workDir:`${process.cwd()}/scratch-${index}`,converter,
     versions:{stable:{version:'1.5.3',weightsHash:weights},preview:null,legacy:null}},
   stop:()=>{writeFileSync('STOP','failure');process.exitCode=1},

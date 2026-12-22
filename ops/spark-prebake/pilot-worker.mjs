@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {keyedClaim} from './keyed-claim.mjs';
+import {createLeased} from './missing-claim.mjs';
 import {existsSync, readFileSync} from 'node:fs';
 
 export function intakeWindow(spark, read = () => JSON.parse(readFileSync('window.json', 'utf8')), now = Date.now) {
@@ -48,7 +49,7 @@ export function observed(target, service, report) {
 
 // One static partition. Never retry a held key or reclaim a lease.
 export async function runPartition({rows, index, recipe, update, start, cutoff, options,
-  stores, provider, createPipeline, deps, stopped, stop, ready, log, verifyServing}) {
+  stores, provider, createPipeline, deps, stopped, stop, ready, log, verifyServing, missing}) {
   assert([0, 1, 2, 3].includes(index));
   const deadline = typeof cutoff === 'function' ? cutoff : () => cutoff;
   for (let i = index; i < rows.length; i += 4) {
@@ -60,7 +61,43 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
       endpoint = failure.endpoint;
       log({i, status: 'endpoint-error', ...failure});
     };
-    const claim = keyedClaim({row, recipe, start, cutoff: deadline(), update});
+    let claim, source = provider;
+    if (row.status === 'missing') {
+      const ref = {provider:'beatsaver',mapId:row.mapId};
+      const closed = () => stopped() || Date.now() >= deadline();
+      const held = endpoint => log({i,status:'held',endpoint});
+      let meta, key;
+      try {
+        if (await observed(stores.takedowns,'dynamodb.takedowns',report).get(ref.provider,ref.mapId)) {
+          held('taken_down'); continue;
+        }
+        if (closed()) break;
+        meta = await observed(provider,'beatsaver',report).resolve(ref);
+        assert.deepEqual(meta.ref,ref);
+        if (!/^[a-f0-9]{40}$/.test(meta.sourceVersionHash) ||
+            (row.sourceVersionHash && row.sourceVersionHash !== meta.sourceVersionHash)) {
+          held('source_changed'); continue;
+        }
+        row.inputDigest = meta.archiveDigest;
+        row.intermediateKey = missing.bsIntermediateKey(recipe,ref,row.inputDigest);
+        key = missing.chartKey(row.intermediateKey);
+        if (await observed(stores.catalog,'dynamodb.catalog',report).getChart(key)) {
+          held('base_present'); continue;
+        }
+      } catch (error) {
+        if (unsafe || !endpoint) { stop(); throw error; }
+        held(endpoint); continue;
+      }
+      // BeatSaver binds the downloaded ZIP to this exact metadata object.
+      source = {...provider,resolve:async request=>{assert.deepEqual(request,ref);return meta;}};
+      claim = async filters => {
+        assert.deepEqual(filters,{provider:'beatsaver',purpose:'backfill',minPriority:0,maxPriority:0,leaseMs:900000});
+        const job = await createLeased({...missing,row,recipe,chartKey:key,stopped:closed,
+          fail:stores.queue.fail,log:event=>log({i,...event})});
+        if (job) row.id = job.id;
+        return job;
+      };
+    } else claim = keyedClaim({row, recipe, start, cutoff: deadline(), update});
     const queue = observed({
       async claim(filters) {
         const job = await claim(filters);
@@ -84,10 +121,12 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
     const pipeline = createPipeline({...deps, queue, catalog,
       blobs: observed(stores.blobs, 's3.charts', report),
       takedowns: observed(stores.takedowns, 'dynamodb.takedowns', report),
-      providers: {beatsaver: observed(provider, 'beatsaver', report)},
+      providers: {beatsaver: observed(source, 'beatsaver', report)},
     });
     log({i, status: 'attempt'});
-    const out = await pipeline.processNext(options);
+    let out;
+    try { out = await pipeline.processNext(options); }
+    catch (error) { stop(); throw error; }
     if (!out) {
       assert(!leaseId && !unsafe);
       log({i, status: 'skipped'});

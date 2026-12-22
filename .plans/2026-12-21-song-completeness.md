@@ -4,9 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 8:50 PM ET
+## Current decision — 9:03 PM ET
 
-Coordinator accepted offline readiness and approved implementing missing-job claims offline only on Spark D. Before launch confirm both paid launcher and worker exclude priority-zero and expired backfills. Read-only source QA f006f1dd-1f1f-4557-9fc7-7b5348dc4e5f verified running for that check. Parent owns worker code and tests. No live access.
+No AWS or GPU access until Coordinator GO. Spark D CPU-only claim2 passed 18/18 with the staged pipeline, fake sends, late takedown, single source resolution, existing base skip and ambiguous put STOP. Offline launcher accepted one synthetic missing row. Puts and queue updates request indexed consumed capacity. No live measurements yet. Next: final worker staging after clearance, deployment confirmation and all-four Center handoff. B remains off pending Apex release and claim.
+
+Paid isolation checked by f006f1dd and parent. In AWS 921eb9a/8b6cec0, src/lambda.js:113–118,187,213,219,244,258–259 shares the paid count. Even when src/nightly-backfill.js:230–231 calls the launcher, src/launcher.js:16–17,52–53 requires priority ≥1. src/worker.js:28,71 and src/worker-options.js:34–46 enforce the same EC2 floor. src/index.js:367–392,401 applies that floor to queued and expired leases at scan and conditional claim. Do not substitute main c09f254 or ffae1ae: their nightly count and worker allow priority zero.
+
+Deploy owner a647 confirmed at 9:02 PM ET: Lambda ZIP 10069b4adc1c matches retained bundle with shared count. EC2 launch template lt-026dcb5187015f94e latest v65 uses worker src-xuupc-f1c41912 with MIN_PRIORITY=1. Lambda’s compatibility value 0 is not the EC2 floor. Neither artifact is a clean Git build. This is configuration and bundle evidence, not a runtime test. Candidate e4436afd preserves isolation. No separate isolation deployment indicated.
 
 Create one already-leased priority-zero job per eligible missing song at claim time, not a separate enqueue writer. Check public source, takedown, current base and byKey first. Conditional put on a deterministic ID derived from the intermediate key, then recheck byKey and yield to any other owner before compute. Limit to one new claim per ten seconds per Spark. Measure consumed units; estimated $0.61–1.21 for puts and terminal updates including the index, excluding heartbeats and content. STOP prevents new puts and drains. Skip conflicts; stop on ambiguous writes, no retries. Linked follow-up binpb: simultaneous athlete requests can race the eventually consistent index because the API uses random IDs. Unlikely duplicate work or delay; shared IDs can follow later.
 
