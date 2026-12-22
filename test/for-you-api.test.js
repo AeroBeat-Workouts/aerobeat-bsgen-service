@@ -99,6 +99,43 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
   }
 }
 
+for (const [label, flags] of Object.entries({ legacy: {}, defaulted: { nsfw: false }, unknown: { explicit: 'unknown' } })) {
+  test(`v1 generates and reopens ${label} mixes unless either explicit flag is true`, async () => {
+    await withServer(async ({ get, info, activity }) => {
+      for (const song of info.values()) {
+        delete song.nsfw;
+        Object.assign(song, flags);
+      }
+      const { workout } = (await get('paid')).body;
+      valid(workout);
+      assert.equal((await get('paid')).body.workout.id, workout.id);
+      const id = `beatsaver:${workout.songs[0].mapId}`;
+      const row = await activity.getSongInfo(id);
+      for (const flag of [{ explicit: true }, { nsfw: true }]) {
+        await activity.putSongInfo(id, { ...row, ...flag });
+        const hidden = (await get('paid')).body;
+        assert.equal(hidden.workout, null);
+        assert.deepEqual(hidden.mixes, []);
+        await activity.putSongInfo(id, row);
+        assert.equal((await get('paid')).body.workout.id, workout.id);
+      }
+    });
+  });
+}
+
+for (const flag of ['explicit', 'nsfw']) {
+  test(`v1 rejects ${flag} on cold and warm generation`, async () => {
+    await withServer(async ({ get, info, activity, calls }) => {
+      for (const song of info.values()) song[flag] = true;
+      for (let i = 0; i < 2; i++) {
+        assert.equal((await get('paid')).body.state, 'insufficient_catalog');
+        assert.equal((await activity.getMixes('paid')).length, 0);
+        assert.equal(calls.length, info.size);
+      }
+    });
+  });
+}
+
 function valid(workout) {
   assert.ok(workout.songs.length >= 3 && workout.songs.length <= 4);
   assert.ok(workout.totalSeconds >= 900 && workout.totalSeconds <= 1500);
