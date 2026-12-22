@@ -216,14 +216,24 @@ test("default per-song time is the measured full family (88-156 s)", async () =>
   assert.equal(e?.etaSecondsMax, 156);
 });
 
-test("a queued estimate counts down between snapshot refreshes instead of restarting", async () => {
+test("a queued estimate does not depend on snapshot age (same answer in every container)", async () => {
   const rows = [q("a", 1, 1, { provider: "beatsaver" }), q("me", 1, 2, { provider: "beatsaver" })];
   const f = fixture(rows);
   const first = await f.est.estimate({ jobId: "me", state: "queued" });
   f.clock.t += 20_000; // same snapshot, 20 s later
   const later = await f.est.estimate({ jobId: "me", state: "queued" });
   assert.equal(f.scans(), 1);
-  assert.equal(later?.etaSecondsMin, Number(first?.etaSecondsMin) - 20);
-  assert.equal(later?.etaSecondsMax, Number(first?.etaSecondsMax) - 20);
-  assert.equal(later?.queuePosition, 2);
+  assert.deepEqual(later, first);
+});
+
+test("a snapshot older than maxAge waits for the refresh instead of answering null", async () => {
+  const clock = { t: T0 + 600_000 }; let scans = 0;
+  const est = createQueueEstimator({
+    list: async () => { scans++; return [q("me", 1, 590)]; },
+    get: async () => q("me", 1, 590), now: () => clock.t, firstWaitMs: 1000,
+  });
+  assert.equal((await est.estimate({ jobId: "me", state: "queued" }))?.queuePosition, 1);
+  clock.t += 200_000; // container was frozen; snapshot is past maxAge
+  assert.equal((await est.estimate({ jobId: "me", state: "queued" }))?.queuePosition, 1);
+  assert.equal(scans, 2);
 });

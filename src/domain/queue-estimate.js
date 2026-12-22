@@ -93,7 +93,9 @@ export function createQueueEstimator({
     if ((!snapshot || now() - snapshot.at >= refreshMs) && now() - lastAttempt >= refreshMs) {
       refreshing ??= rebuild().catch((e) => log(`queue estimate refresh failed: ${e instanceof Error ? e.message : String(e)}`)).finally(() => { refreshing = null; });
     }
-    if (!snapshot && refreshing) {
+    // No usable snapshot (cold container, or one too old because Lambda froze the
+    // background refresh): wait briefly for the scan rather than answer null.
+    if ((!snapshot || now() - snapshot.at > maxAgeMs) && refreshing) {
       /** @type {ReturnType<typeof setTimeout> | undefined} */ let timer;
       await Promise.race([refreshing, new Promise((done) => { timer = setTimeout(done, firstWaitMs); })]);
       clearTimeout(timer);
@@ -133,11 +135,12 @@ export function createQueueEstimator({
         // Nothing busy, nothing finished recently and work has waited past a worker's
         // start-up: the workers look offline, so a time would be a guess.
         if (snap.busy === 0 && snap.completions === 0 && snap.oldestWaitMs > offlineAfterMs) return range(position, null, null);
-        // Count down between refreshes: the range was true when the snapshot was taken.
-        const since = Math.max(0, (at - snapshotNow.at) / 1000);
-        const low = startup[0] + Math.floor(ahead / workers) * runLow + runLow - since;
-        const high = startup[1] + (Math.ceil(ahead / workers) + 1) * runHigh + (snap.busy > 0 ? runHigh : 0) - since;
-        return range(position, Math.max(0, low), Math.max(30, high));
+        // Depends only on the line (jobs ahead, busy workers, run times), never on the
+        // snapshot's age, so every container gives the same answer for the same line.
+        // It falls as jobs ahead finish; a running job counts down from its leasedAt.
+        const low = startup[0] + Math.floor(ahead / workers) * runLow + runLow;
+        const high = startup[1] + (Math.ceil(ahead / workers) + 1) * runHigh + (snap.busy > 0 ? runHigh : 0);
+        return range(position, low, high);
       } catch (e) {
         log(`queue estimate failed: ${e instanceof Error ? e.message : String(e)}`);
         return { ...UNKNOWN };
