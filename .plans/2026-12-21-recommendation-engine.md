@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-21
 **Status:** Phase 1 APPROVED (Derrick, 11:09 PM ET December 21: "Recommendation engine plan is also approved"). #2092 passed on Latest. Phase 1 is in offline testing. Radio Stations moved to its own Lead (section 15).
-**Last Updated:** December 22, 2026, 11:18 AM ET
+**Last Updated:** December 22, 2026, 11:22 AM ET
 **Decision: keep v1.** The API Lead sampled 400 of 9,636 frozen chart versions (`4cfzk.4`). Of those, 399 had no cached song details and one had incomplete details. None could be ranked. Switching chart pointers does not populate this on-demand cache. Do not publish v2.
 **Approvals:** Derrick approved filling missing details. He replaced the AWS replay and seven-day comparison with synthetic players after fill and read-only checks of his own admin recommendations (`4cfzk.7`, API Lead). No other athlete histories.
 **Rating decision, December 22, 10:55 AM ET (Derrick via bb75, #2158):** "For unknown songs on radio and for you, lets allow them, we can continue researching ways to fill the explicit details for our database as an ongoing task, but we shouldn't block the features from having access to the large BeatSaver song database."
@@ -18,7 +18,9 @@ Allow recorded unknowns and legacy records missing `explicit`, including `nsfw: 
 
 **Synthetic inputs (`4cfzk.5` supporting `.7`):** Sent `0bd57e7` to the API Lead. `test/fixtures/recs-personas.js` builds six histories from a supplied snapshot. Boxing uses fitness tags, lanes uses accuracy tags, slow Flow uses low notes per second, and Hard uses tracks measured on Hard. These are proxies, not mode or difficulty controls. Cold start has no history. The favorite-tag case reserves an unseen match. Missing seeds are gaps, not cold starts. The first tag test measured zero because a hard-coded ID had a different tag after sorting. Selecting an actual unseen match confirmed a one-point effect. Cookie passed 27/27 recommendation checks with synthetic data. The post-fill evaluation is still pending.
 
-**Next Acceptance Check:** Confirm the API Lead’s v1 installation readback. Reassess playable coverage after fill. Test the scenarios in section 9; they cannot measure real-world lift.
+**Installed v1, December 22 at 11:20 AM ET:** The API Lead confirmed `ce7e12f0` (service `1fa09f3`, AWS `38b27a8`). Guest returned HTTP 401 before and after. No signed check in this window: a first open can write a mix. Generation requires confirmed availability. Saved mixes tolerate missing availability but still hide unavailable, taken-down or flagged songs. Offline `f57b7a2` matches that behavior and includes both legacy snapshot cases. Cookie passed 45 HTTP/composer and 27 recommendation checks. V2 remains offline.
+
+**Next Acceptance Check:** Reassess playable coverage after fill. Test the scenarios in section 9; they cannot measure real-world lift.
 
 Derrick, December 21, 10:17 PM ET (via bb75): "create a new task lead to design the architecture for a proper recommendation engine based on similar artists, genres, tags, and popularity, let's use YouTube and Spotify as inspirations for our recommendation and discovery engine".
 
