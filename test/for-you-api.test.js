@@ -39,6 +39,7 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
     dev: { subject: "dev", tier: "free", roles: ["dev"], verified: true },
     paid: { subject: "paid", tier: "paid", verified: true },
     admin: { subject: "admin", tier: "admin", verified: true },
+    service: { subject: "admin-token", tier: "admin", verified: true },
     terminated: { subject: "terminated", tier: "paid", verified: true },
   };
   const pipeline = /** @type {any} */ ({
@@ -165,6 +166,7 @@ test('For You mirrors only exact opener covers and preserves ordering on a versi
 test("For You requires Pro or admin; private mixes share only the provider cache", async () => {
   await withServer(async ({ get, calls }) => {
     assert.equal((await get()).status, 401);
+    assert.equal((await get("service")).status, 401);
     for (const token of ["free", "dev"]) assert.equal((await get(token)).status, 403);
     assert.equal(calls.length, 0);
     const ids = new Set();

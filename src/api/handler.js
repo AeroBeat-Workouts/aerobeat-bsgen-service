@@ -848,7 +848,7 @@ function normalizeMapId(r) {
       // Daily mixes are private to the Pro athlete; archive routes remain unchanged.
       if (request.method === "GET" && parts[1] === "workouts" && parts[2] === "for-you" && parts.length === 3 && forYouWorkouts) {
         const me = await checkedIdentity(token);
-        if (!me) throw new ServiceError("unauthenticated", "not signed in");
+        if (!me?.subject || me.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         if (me.tier !== "paid" && me.tier !== "admin") throw new ServiceError("forbidden_tier", "For You requires Pro");
         const result = await forYouWorkouts.get(me.subject);
         return { status: 200, body: result, headers: { "cache-control": "private, no-store" } };
