@@ -12,7 +12,9 @@ At 2:42:34–37 AM ET A/C/D had no owned worker or verifier processes and no GPU
 
 Center deferred D diagnosis. No Spark access for diagnosis without new clearance. Coordinator approved an offline CPU comparison on D with a loopback mock only, no AWS. Add bounded socket, size and public key diagnostics. Review and test before another night; no live changes.
 
-### Upload diagnosis — preliminary source evidence
+### Upload diagnosis — source only, December 22, 2:46 AM ET
+
+Prepared error-only logging in `pilot-worker.mjs` and a redaction check in `cpu-worker.test.mjs`. The observer does not replace the agent. Unknown socket data stays null. The public key allowlist excludes URLs and private paths. No live changes. After CPU clearance, stage beside the installed candidate vendor in a new isolated directory. Run `node --test --test-concurrency=1 cpu-worker.test.mjs pilot-worker.test.mjs upload-transport.offline.mjs` with empty credential environment and metadata disabled. The explicit loopback check uses synthetic data and a stub catalog, not the live converter. Expect seven requests per mode, one versus seven sockets and a single lost PUT acknowledgment with no switch or next row. Not run. Even a pass would not identify the cause of the production resets.
 
 - **Observed vs expected:** five `s3.put ECONNRESET` stops across three hosts, not five proven failed writes. Expected one acknowledged write and a digest-checked read per staged variant. The first two read-only inspections found 15 and six staged objects before the first missing key. No delete or replay. Object presence alone does not establish which request lost its acknowledgment.
 - **Path:** `cpu.mjs` opens one store for a shard. `repairStoredFamily` alternates serial level-9 gzip variant PUTs and GETs before switching catalog records. `createS3BlobStore` sends single `PutObjectCommand` requests (no multipart); covers use the same operation with different conditions. `observed` reports only service, operation and normalized error, not key, size or socket. `launch.sh` sets us-east-1 and one attempt. Resuming untouched rows did not change transport.

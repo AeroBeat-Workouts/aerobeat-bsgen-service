@@ -43,6 +43,25 @@ test('reads historical dotted, plain and nested objects but refuses another dige
   }
 });
 
+test('upload errors expose only public keys and scalar diagnostics, never guess socket reuse', async()=>{
+  const cover = `playlist-covers/a-${'b'.repeat(40)}.512.ktx2`;
+  for (const key of [cover, `${cover}?private`, 'private/audio']) {
+    const {events,options}=setup();
+    options.repair=true;
+    for (const row of options.rows) row.pin.checkOnly=false;
+    const failure=Object.assign(new Error('private'),{code:'ECONNRESET',$metadata:{attempts:1,requestId:'private'}});
+    options.stores.blobs.put=async()=>{throw failure};
+    options.prepareStoredFamily=async({stores})=>stores.blobs.put(key,Buffer.from('private'));
+    await assert.rejects(runCpuShard(options), /reconciliation/);
+    assert.deepEqual(events.map(e=>e.status),['endpoint-error','stop']);
+    assert.equal(events[0].objectKey,key===cover ? cover : null);
+    assert.equal(events[0].bytes,7);
+    assert.equal(events[0].attempts,1);
+    assert.equal(events[0].reusedSocket,null);
+    assert(!JSON.stringify(events).includes('private'));
+  }
+});
+
 test('ambiguous writes and failed active readback stop the shard',async()=>{
   for(const write of [true,false]) {
     const {events,options}=setup();options.repair=true;

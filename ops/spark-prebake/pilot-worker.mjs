@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {AsyncLocalStorage} from 'node:async_hooks';
+import {channel} from 'node:diagnostics_channel';
 import {activeId, keyedClaim} from './keyed-claim.mjs';
 import {createLeased} from './missing-claim.mjs';
 import {existsSync, readFileSync} from 'node:fs';
@@ -27,19 +29,49 @@ const holdable = new Set(['generation_failed', 'provider_payload', 'provider_not
   'provider_unavailable', 'archive_invalid', 'unsupported_format', 'audio_unavailable',
   'compute_unavailable', 'rate_limited', 'taken_down', 'version_unavailable']);
 
-// Record the service and operation, never request arguments, URLs or signed keys.
+// Observe Node's actual request without replacing the SDK agent or retry policy.
+// Only retain scalar data. A missing request signal is not evidence of a fresh socket.
+const upload = new AsyncLocalStorage();
+channel('http.client.request.start').subscribe(({request}) => {
+  const trace = upload.getStore();
+  if (!trace || !['PUT','HEAD'].includes(request.method)) return;
+  trace.method = request.method; // Conditional PUT may be followed by HEAD.
+  // Strip the bucket and reject nonstandard hosts rather than expose account data.
+  trace.s3Host = request.host?.match(/(?:^|\.)(s3(?:\.us-east-1)?\.amazonaws\.com)$/)?.[1] ?? null;
+  trace.reusedSocket = request.reusedSocket ?? null;
+  trace.expectContinue = request.getHeader('expect') === '100-continue';
+  trace.socketTimeoutMs = request.socket?.timeout ?? null;
+});
+
+// Never log arbitrary request arguments, URLs, headers or signed keys.
+function uploadTrace([key, body]) {
+  const publicChart = typeof key === 'string' && /^converted\/[a-f0-9]{64}(?:[./][a-f0-9]{64})?\.json\.gz$/.test(key);
+  const publicCover = typeof key === 'string' && /^playlist-covers\/[a-f0-9]{1,16}-[a-f0-9]{40}\.(?:256\.png|(?:128|256|512)\.ktx2)$/.test(key);
+  return {objectKey:publicChart || publicCover ? key : null, bytes:ArrayBuffer.isView(body) ? body.byteLength : null,
+    method:null, s3Host:null, reusedSocket:null, expectContinue:null, socketTimeoutMs:null};
+}
+
 export function observed(target, service, report) {
   return new Proxy(target, {
     get(object, key) {
       const fn = object[key];
       if (typeof fn !== 'function') return fn;
       return async (...args) => {
-        try { return await fn.apply(object, args); }
-        catch (error) {
+        const trace = service === 's3' && key === 'put' ? uploadTrace(args) : null;
+        const start = trace && performance.now();
+        try {
+          if (trace) return await upload.run(trace, () => fn.apply(object, args));
+          return await fn.apply(object, args);
+        } catch (error) {
+          if (trace) {
+            trace.elapsedMs = Math.round(performance.now() - start);
+            const attempts = error?.$metadata?.attempts;
+            trace.attempts = Number.isSafeInteger(attempts) ? attempts : null;
+          }
           const reset = error?.code === 'ECONNRESET' || error?.cause?.code === 'ECONNRESET' || error?.message === 'read ECONNRESET';
           const unsafe = service === 'dynamodb.queue' || /^(put|delete|update)/.test(String(key)) ||
             error?.code === 'ERR_ASSERTION';
-          report({endpoint: `${service}.${String(key)}`, error: reset ? 'ECONNRESET' : 'operation_failed'}, unsafe);
+          report({endpoint: `${service}.${String(key)}`, error: reset ? 'ECONNRESET' : 'operation_failed', ...trace}, unsafe);
           throw error;
         }
       };
