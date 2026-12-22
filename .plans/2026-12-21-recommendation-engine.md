@@ -2,13 +2,15 @@
 
 **Date:** 2026-12-21
 **Status:** Phase 1 APPROVED (Derrick, 11:09 PM ET December 21: "Recommendation engine plan is also approved"). #2092 passed on Latest. Phase 1 is in offline testing. Radio Stations moved to its own Lead (section 15).
-**Last Updated:** December 22, 2026, 9:27 AM ET
+**Last Updated:** December 22, 2026, 10:41 AM ET
 **Decision: keep v1.** The API Lead sampled 400 of 9,636 frozen chart versions (`4cfzk.4`). Of those, 399 had no cached song details and one had incomplete details. None could be ranked. Switching chart pointers does not populate this on-demand cache. Do not publish v2.
-**Approvals:** Filling missing song details (assembly proposal `bf0ec252`) and replaying athlete signals in AWS are separate decisions. Neither is confirmed. Filling today's cache cannot establish what was available at the historical training cutoff.
+**Approvals:** Derrick approved filling missing details and testing recommendations when enough data is available. No historical snapshot exists. The API Lead owns a prospective seven-day comparison in AWS after fill (`4cfzk.7`). No athlete reads before the start; report only permitted aggregates.
+**Safety:** BeatSaver can omit its explicit-content flag. Store that as unknown, not clean. Check For You generation, refresh and saved mixes offline (`4cfzk.5`); legacy `nsfw: false` alone does not confirm safety.
 **Bead:** `aerobeat-web-assembly-4cfzk.2`, a child of the For You epic `4cfzk`. The Pro daily mix is `4cfzk.1` (#2092).
 **Owners:** The API Lead (a647) owns the nightly catalog job, storage and Lambda settings (`4cfzk.4`). The For You Lead owns the ranker and mix builder (`4cfzk.5`, #2158), which use that snapshot. Deployment needs bb75’s go-ahead. Phases 2–4 still need separate approval.
 **Offline results:** Independent review of `topic/4cfzk-ranker` at `206da03` passed after fixes to private discovery attribution and replay inputs. Cookie passed 25 recommendation checks and 27 workout and local HTTP checks using synthetic data. Tracker: `pico/session-992441ca-a9bb-4f92-a9b7-2649d179e59b`, rows `rank-score`, `rank-service`, `rank-replay`.
-**Next Acceptance Check:** After an approved fill, reassess playable catalog coverage with the API Lead. With separate replay approval and valid training inputs, compare next-new-song predictions with popularity and v1 under section 9. Synthetic results do not establish recommendation quality.
+**Safety verification:** `07cde39` requires both `explicit: false` and `nsfw: false`. Before the change, both versions built a mix with unconfirmed ratings and returned a saved mix after a rating became unknown. All four regressions now pass. Cookie passed 17 local HTTP, 14 composer and 25 recommendation tests with synthetic inputs. QA `61c31c4c-03dc-406b-81d0-f37155f4cc0b` was verified running and independently passed the same 56 checks. The generation test groups invalid ratings; isolate each rating during snapshot integration. Not deployed.
+**Next Acceptance Check:** Integrate the API Lead’s snapshot safety change offline and rerun replay tests. After fill, reassess playable coverage with the API Lead. With sufficient data, freeze predictions before observing the next seven days and compare with popularity and v1 under section 9. Synthetic results do not establish recommendation quality.
 
 Derrick, December 21, 10:17 PM ET (via bb75): "create a new task lead to design the architecture for a proper recommendation engine based on similar artists, genres, tags, and popularity, let's use YouTube and Spotify as inspirations for our recommendation and discovery engine".
 
