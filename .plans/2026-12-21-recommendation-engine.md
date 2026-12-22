@@ -1,14 +1,14 @@
 # Recommendation and discovery engine — architecture design
 
 **Date:** 2026-12-21
-**Status:** Draft — design only, awaiting Derrick's approval of Phase 1
+**Status:** Phase 1 APPROVED (Derrick, 11:09 PM ET December 21: "Recommendation engine plan is also approved"). Build starts after #2092 lands on Latest. Radio Stations design (section 15) is in review.
 **Last Updated:** 2026-12-21 10:36 PM ET
 **Blocked Reason:** None
 **Bead:** `aerobeat-web-assembly-4cfzk.2`, a child of the For You epic `4cfzk`. The Pro daily mix is `4cfzk.1` (#2092).
-**Current Decision:** Derrick approves, changes or rejects Phase 1. Nothing is built until then.
+**Current Decision:** Phase 1 approved. Phase 1 Beads: `aerobeat-web-assembly-4cfzk.4` (nightly catalog job, API Lead a647; deployment needs bb75's GO) and `aerobeat-web-assembly-4cfzk.5` (ranker, For You Lead 992441ca; depends on 4cfzk.4). Both depend on #2092 (`4cfzk.1`) reaching Latest. Phases 2–4 still need their own approval.
 **Next Acceptance Check:** after approval, the Phase 1 owner (1) measures how much of the playable catalog has song details and (2) runs the time-split replay test in section 9. The test must show Phase 1 finds athletes' next new songs better than plain popularity.
 **Owners if approved:** the API Lead owns the nightly job, storage and Lambda settings. The covers/For You Lead owns the ranker and mix builder. Session IDs are at the end of this file. Each phase gets its own Bead.
-**Dependencies:** the #2092 Pro daily mix and its unfamiliar-artist slot. Both are on review branches, not yet on `main`: `review/xyquq-song` in `aerobeat-bsgen-service` and `review/xyquq-song-storage` in `aerobeat-vendor-aws`. Phase 1 starts only after #2092 is on `main`, and extends its discovery flag.
+**Dependencies:** the #2092 Pro daily mix and its unfamiliar-artist slot. Both are on review branches, not yet on `main`: `review/xyquq-song` in `aerobeat-bsgen-service` and `review/xyquq-song-storage` in `aerobeat-vendor-aws`. Phase 1 starts only after #2092 is on Latest, and extends its discovery flag.
 
 Derrick, December 21, 10:17 PM ET (via bb75): "create a new task lead to design the architecture for a proper recommendation engine based on similar artists, genres, tags, and popularity, let's use YouTube and Spotify as inspirations for our recommendation and discovery engine".
 
