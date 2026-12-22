@@ -10,7 +10,7 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **No ramp tonight (cc8hv).** A had 9 resets in the second ten minutes (2,0,0,1,0,1,3,0,1,1) and 15 in the third (0,0,3,1,2,2,3,1,1,2). Two consecutive windows above seven cancel D and C per bb75. GPU remains off. At 5:42:37 PM ET A was live with 45 switches, no terminal PUT and another zero-PUT GET hold (2516). The monitor stops intake at 16 resets in any rolling ten minutes. No overnight restart after that stop. All three owners notified.
 
-**Offline split:** 884bc12 on the isolated iq566 branch passed 11/11 local-store checks on D. Next test the stage entry, actual baker and single uploader. No rollout approval.
+**Offline split, 5:53 PM ET:** iq566 isolated branch 0aff359 stage entry, 0ac6e20 single Spark D uploader, dd830cf integration and operations. D qa-iq566-4 passed 24/24 offline checks. qa-iq566-5 failed before staging because ffprobe was missing from PATH. Matching the launcher PATH restored real audio duration. qa-iq566-6 passed real converter, baker, KTX and transaction construction with fixture model, local stores and mocked DynamoDB dispatch (1/1). QA child 6fe0ff4a-b931-4d7a-ba91-4f6b03c8a62d verified running to review the offline candidate against staging, upload and publication requirements. Next resolve review feedback. No rollout approval.
 
 **First ten minutes passed.** Through 5:22:34 PM ET: 0,0,0,0,0,0,0,1,0,0. One GET reset (28bc1, zero PUT), 6aaf ineligible, 14 switched and no terminal PUT. A continues. Reported to bb75, fcb and Center. Signed DONE stays at 74.
 
