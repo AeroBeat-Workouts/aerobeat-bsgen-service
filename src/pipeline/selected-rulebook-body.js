@@ -1,4 +1,6 @@
 // @ts-check
+import { createAuthoredBeatToTimelineMs } from '@aerobeat/web-contracts/authored-timing';
+import { rulebookGridPoint } from './selected-rulebook-moments.js';
 import { transitionTailMs } from './stance-actions.js';
 // Rulebook-v1 body scheduling. These private windows REPLACE conflicting ordinary
 // targets in the derived producer; they are not natural-gap or runtime immunity.
@@ -7,6 +9,7 @@ const kneeSpacingMs = 20000;
 const mixedDwellMs = 30000;
 // Rings/grab, then a full READY second, one strike, then a short respite.
 const kneePhases = { prepareMs: 2000, holdMs: 1000, descentMs: 600, recoveryMs: 800 };
+const beforeMs = kneePhases.prepareMs + kneePhases.holdMs + kneePhases.descentMs;
 
 function duration(value) {
   if (!Number.isFinite(value) || value < 0) throw new RangeError('Finite nonnegative song duration required');
@@ -27,26 +30,67 @@ function orderedMoments(moments, kind) {
   return [...entries].sort((a, b) => a.timeMs - b.timeMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-/** Return the existing native three-profile knee shape and one shared private
- * replacement window per real drop. One genuine opportunity is enough; no
- * eligible anchor is explicitly unavailable, never a fabricated fallback.
- */
-export function bakeRulebookKnees({ moments, durationMs, durations }) {
+// Use one snapped energy peak, or a strong beat near the midpoint. Check both
+// sides of a protected switch so an otherwise empty song can still have a knee.
+function fallbackKnee(bundle, durationMs, eligible, protectedCut) {
+  const timing = bundle.packages[0].package.song.timing;
+  const analysis = bundle.audioManifest.musicalAnalysis;
+  const seconds = point => point.chartSeconds ?? point.sourceSeconds + analysis.timing.audioLeadInSeconds;
+  const bins = (analysis.energy?.bins ?? []).filter(bin => bin.rmsRelative > 0)
+    .sort((a, b) => b.rmsRelative - a.rmsRelative);
+  for (const bin of bins) {
+    const point = rulebookGridPoint(timing, (seconds(bin.start) + seconds(bin.end)) * 500);
+    if (eligible(point.timeMs)) return { ...point, kind: 'energy', id: `energy-${point.authoredBeat}` };
+  }
+  const map = createAuthoredBeatToTimelineMs(timing);
+  const middle = Math.max(beforeMs, durationMs / 2);
+  const targets = [middle];
+  if (protectedCut) targets.push(protectedCut.startMs - kneePhases.recoveryMs, protectedCut.endMs + beforeMs);
+  const candidates = [];
+  for (const target of targets) {
+    const beat = rulebookGridPoint(timing, target, 'floor').authoredBeat;
+    const downbeat = Math.floor(beat / 4) * 4;
+    for (const authoredBeat of [downbeat, downbeat + 4, downbeat - 4]) {
+      if (authoredBeat < 0) continue;
+      const timeMs = map(authoredBeat);
+      if (eligible(timeMs)) candidates.push({ authoredBeat, timeMs, kind: 'grid', id: `grid-${authoredBeat}` });
+    }
+  }
+  return candidates.sort((a, b) => Math.abs(a.timeMs - middle) - Math.abs(b.timeMs - middle))[0];
+}
+
+/** Schedule all three native hand profiles from the same contact times. */
+export function bakeRulebookKnees({ moments, durationMs, durations, bundle = undefined, mixedPolicy = undefined }) {
   duration(durationMs);
   if (!durations || Object.keys(kneePhases).some(key => durations[key] !== kneePhases[key]) || Object.keys(durations).length !== 4) {
     throw new TypeError('Rulebook knees require full 2000/1000/600/800 phases');
   }
   const drops = orderedMoments(moments, 'drop');
-  const beforeMs = durations.prepareMs + durations.holdMs + durations.descentMs;
-  const tooShort = durationMs < beforeMs + durations.recoveryMs;
-  const accepted = [];
-  if (!tooShort) {
-    for (const moment of drops) {
-      if (moment.timeMs < beforeMs || moment.timeMs + durations.recoveryMs > durationMs ||
-          (accepted.length && moment.timeMs - accepted.at(-1).timeMs < kneeSpacingMs)) continue;
-      accepted.push(moment);
-      if (accepted.length === 6) break;
+  const sections = orderedMoments(moments, 'section');
+  const conflicts = (timeMs, cut) => timeMs - beforeMs <= cut.endMs && timeMs + durations.recoveryMs >= cut.startMs;
+  function schedule(protectedCut = undefined) {
+    const eligible = timeMs => timeMs >= beforeMs && timeMs + durations.recoveryMs <= durationMs &&
+      (!protectedCut || !conflicts(timeMs, protectedCut));
+    const accepted = [];
+    for (const candidates of [drops, sections]) {
+      for (const moment of candidates) {
+        if (!eligible(moment.timeMs) || (accepted.length && moment.timeMs - accepted.at(-1).timeMs < kneeSpacingMs)) continue;
+        accepted.push(moment);
+        if (accepted.length === 6) break;
+      }
+      if (accepted.length) return accepted;
     }
+    const fallback = bundle && durationMs >= beforeMs + durations.recoveryMs && fallbackKnee(bundle, durationMs, eligible, protectedCut);
+    return fallback ? [fallback] : [];
+  }
+  let accepted = schedule();
+  if (mixedPolicy && accepted.length) {
+    // Keep knee priority unless it would eliminate every legal first switch.
+    // Reschedule from the original list so a formerly too-close drop can win.
+    const cuts = sections.filter(({ timeMs }) => timeMs >= mixedDwellMs && timeMs < durationMs - transitionTailMs &&
+      timeMs >= mixedPolicy.cueLeadMs && timeMs + mixedPolicy.recoveryMs <= durationMs)
+      .map(({ timeMs }) => ({ startMs: timeMs - mixedPolicy.cueLeadMs, endMs: timeMs + mixedPolicy.recoveryMs }));
+    if (cuts.length && cuts.every(cut => accepted.some(moment => conflicts(moment.timeMs, cut)))) accepted = schedule(cuts[0]);
   }
   const kneePlans = kneeHands.map(hands => {
     const cues = accepted.map((moment, index) => {

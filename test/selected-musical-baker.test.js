@@ -181,7 +181,12 @@ test('laneoff keeps ordinary transport when no move is requested, and carries po
     }
     await annotateMusicalVariants(b, selection('off', mode, true));
     assert.equal(b.musicalVariants.schemaVersion, 5);
-    assert.deepEqual(b.musicalVariants.plans, [{ variant: 'full-circle', cueDurationMs: 600, initialState: { clockPosition: 12, headingDegrees: 0 }, transitions: [] }]);
+    if (mode === 'boxing') {
+      assert.deepEqual(b.musicalVariants.plans, ordinary.musicalVariants.plans);
+      assert.ok(b.musicalVariants.stanceActions.length >= 1);
+    } else {
+      assert.deepEqual(b.musicalVariants.plans, [{ variant: 'full-circle', cueDurationMs: 600, initialState: { clockPosition: 12, headingDegrees: 0 }, transitions: [] }]);
+    }
     assert.ok(b.musicalVariants.kneePlans.every(p => p.cues.length >= 3));
     assert.notEqual(b.packages[0].packageHash, before.packages[0].packageHash);
   }
@@ -209,7 +214,7 @@ test('SYNTHETIC Mixed accepts exactly one genuine section switch without a Flow 
   const entry = b.packages[0], checked = await validateAuthoredPackage(entry.package);
   assert.equal(checked.valid, true); assert.equal(checked.packageHash, entry.packageHash);
 });
-test('one real knee opportunity is enough; zero drops stays empty and Mixed still needs a section', async () => {
+test('one drop suffices, zero drops falls back and Mixed still needs a section', async () => {
   const short = await bundle(120, {}, 30);
   short.audioManifest.musicalAnalysis.drops = [{ id: 'short-real-shaped-drop', ...point(10), strength: 1, confidence: 1, reasons: ['sustained_energy_release'] }];
   await annotateMusicalVariants(short, selection('off', 'mixed', true));
@@ -218,18 +223,17 @@ test('one real knee opportunity is enough; zero drops stays empty and Mixed stil
   const oneDrop = await bundle(); oneDrop.audioManifest.musicalAnalysis.drops.length = 1;
   await annotateMusicalVariants(oneDrop, selection('off', 'flow', true));
   assert.ok(oneDrop.musicalVariants.kneePlans.every(p => p.cues.length === 1));
-  const missingDrops = await bundle(), before = structuredClone(missingDrops); missingDrops.audioManifest.musicalAnalysis.drops.length = 0;
+  const missingDrops = await bundle(); missingDrops.audioManifest.musicalAnalysis.drops.length = 0;
   await annotateMusicalVariants(missingDrops, selection('off', 'flow', true));
-  assert.ok(missingDrops.musicalVariants.kneePlans.every(p => p.cues.length === 0));
-  assert.deepEqual(missingDrops.packages, before.packages);
+  assert.ok(missingDrops.musicalVariants.kneePlans.every(p => p.cues.length >= 1));
   const missingSections = await bundle(); missingSections.audioManifest.musicalAnalysis.sections.length = 1;
   await assert.rejects(() => annotateMusicalVariants(missingSections, selection('off', 'mixed', false)), /1 eligible real section anchor after knee priority; found 0/);
 });
 test('stance end must precede the final thirty seconds of audio', () => {
   const plan = { initialState: { mode: 'boxing' }, transitions: [] };
-  const actions = duration => phraseStances([{ timeMs: 10000, authoredBeat: 20 }], plan, duration, []);
-  assert.equal(actions(41001)[0].endTimeMs, 11000);
-  assert.deepEqual(actions(41000), []);
+  const actions = duration => phraseStances([{ timeMs: 30000, authoredBeat: 60 }], plan, duration, []);
+  assert.equal(actions(61001)[0].endTimeMs, 31000);
+  assert.deepEqual(actions(61000), []);
 });
 test('shared stance limit counts only active centers on every difficulty, including a cut instant', async () => {
   const b = await bundle(120, {}, 60);
@@ -248,7 +252,7 @@ test('Boxing and Mixed restore punches under cancelled stances and cuts on exten
     b.audioManifest.musicalAnalysis = analysis(130);
     const before = structuredClone(b), profile = selection('off', mode);
     await annotateMusicalVariants(b, profile);
-    assert.deepEqual(b.musicalVariants.stanceActions.map(a => a.endTimeMs), mode === 'mixed' ? [] : [11000, 31000]);
+    assert.deepEqual(b.musicalVariants.stanceActions.map(a => a.endTimeMs), mode === 'mixed' ? [40000] : [31000]);
     if (mode === 'mixed') assert.deepEqual(b.musicalVariants.plans[0].transitions.map(c => c.cutTimeMs), [30000]);
     assertReplacedOriginals(before, b, profile);
   }

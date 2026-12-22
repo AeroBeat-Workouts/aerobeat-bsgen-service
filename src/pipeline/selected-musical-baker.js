@@ -30,7 +30,8 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
   const { durationMs } = reservations;
   const moments = readRulebookMoments(bundle, durationMs);
   const knee = selection.knees
-    ? bakeRulebookKnees({ moments, durationMs, durations: configuration.knees.durations })
+    ? bakeRulebookKnees({ bundle, moments, durationMs, durations: configuration.knees.durations,
+      mixedPolicy: selection.mode === 'mixed' ? configuration.policy : undefined })
     : { kneePlans: undefined, windows: [], unavailable: false };
   if (selection.knees && !knee.unavailable && (!knee.kneePlans?.length || knee.kneePlans.some(plan => plan.cues.length < 1))) throw new TypeError('Rulebook requires at least one real knee strike');
   const mixed = selection.mode === 'mixed'
@@ -57,10 +58,8 @@ async function editForModes(bundle, selection, configuration, moments, durationM
 
   // Lane edits already carry their own per-chart windows and hit limits.
   const windows = [...knee.windows, ...mixed.windows];
-  const modePlan = selection.mode === 'boxing' && (!selection.knees || selection.lane !== 'off')
+  const modePlan = selection.mode === 'boxing'
     ? { variant: 'mixed', initialState: { mode: 'boxing' }, transitions: [] } : mixed.plan;
-  const stanceActions = phraseStances(moments.sections, modePlan, durationMs,
-    [...windows, ...lane.windows, ...configuration.activityIntervalsMs]);
   const editPackages = stanceWindows => Promise.all(bundle.packages.map(async (entry, index) => {
     const laneEdits = lane.editsByPackage[index];
     const declared = entry.package.charts.flatMap(chart => (chart.mode === 'boxing' ? [...windows, ...stanceWindows] : windows).map(window => ({ chartId: chart.chartId, startMs: window.startMs, endMs: window.endMs })));
@@ -71,8 +70,12 @@ async function editForModes(bundle, selection, configuration, moments, durationM
     return applySelectedMusicalEdits(entry, [...declared, ...(laneEdits?.windows ?? [])], laneEdits?.additions ?? [],
       beat => selectedPresentationSpan(beat, entry.package, configuration), () => true);
   }));
+  let packages = await editPackages([]);
+  const endpoint = modePlan ? Math.min(durationMs, sharedLastTargetMs(packages, modePlan)) : durationMs;
+  const stanceActions = phraseStances(moments.sections, modePlan, endpoint,
+    [...windows, ...lane.windows, ...configuration.activityIntervalsMs], bundle);
   const stanceWindows = stanceActions.map(({ startTimeMs, endTimeMs }) => ({ startMs: startTimeMs, endMs: endTimeMs }));
-  let packages = await editPackages(stanceWindows);
+  if (stanceWindows.length) packages = await editPackages(stanceWindows);
   const cutoff = () => Math.min(durationMs, modePlan ? sharedLastTargetMs(packages, modePlan) : Infinity) - transitionTailMs;
   let cutoffMs = cutoff();
   // Restore original punches before judging the Mixed prefix. Removing stance

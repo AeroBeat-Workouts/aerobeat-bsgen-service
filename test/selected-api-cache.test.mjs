@@ -88,7 +88,7 @@ test('cold unavailable90 and lane-off knees share successful base and retain own
   assert.deepEqual([h.calls.analyze,h.calls.model],[1,1]);assert.equal(h.calls.bake.length,2);
  }finally{await h.close();}
 });
-test('one real synthetic knee is available through the actual API; zero stays explicitly unavailable',async()=>{
+test('the API reports available knees with or without a qualifying drop',async()=>{
   for(const count of[1,0]){
     const h=await harness();try{
       h.deps.compute.analyzeAudio=async()=>{h.calls.analyze++;return{...analysis(),drops:count?[{id:'drop-only',...point(20),strength:1,confidence:1,reasons:['sustained_energy_rise']}]:[]};};
@@ -97,12 +97,11 @@ test('one real synthetic knee is available through the actual API; zero stays ex
       const generated=await pipeline.generate(ref,{...base,musicalVariants:selection});
       const bundle=JSON.parse(new TextDecoder().decode(await pipeline.fetchPackage(generated.record)));
       assert.equal(bundle.musicalVariants.schemaVersion,5);
-      assert.ok(bundle.musicalVariants.kneePlans.every(p=>p.cues.length===count));
+      assert.ok(bundle.musicalVariants.kneePlans.every(p=>count ? p.cues.length===1 : p.cues.length>=1));
       const api=createApi({pipeline,options:{inline:false},resolveIdentity:async()=>({subject:'fixture-athlete',tier:'paid',verified:true})});
       const reply=await api.handle(h.request(selection));
-      assert.equal(reply.status,200);assert.equal(reply.body.state,'done');assert.equal(reply.body.kneeStrikesAvailable,Boolean(count));
-      if(count)assert.equal(Object.hasOwn(reply.body,'message'),false);
-      else assert.equal(reply.body.message,'No eligible musical opportunity for knee strikes');
+      assert.equal(reply.status,200);assert.equal(reply.body.state,'done');assert.equal(reply.body.kneeStrikesAvailable,true);
+      assert.equal(Object.hasOwn(reply.body,'message'),false);
       assert.deepEqual([h.calls.analyze,h.calls.model],[1,1]);
     }finally{await h.close();}
   }

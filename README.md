@@ -1,5 +1,11 @@
 # aerobeat-bsgen-service
 
+## Selected choreography 1.2.10 (review source, not installed)
+
+Knees use qualifying drops first, then section starts, an energy peak or a central beat. The producer keeps the 3.6-second lead, 0.8-second recovery, 20-second spacing and six-strike limit. If knees block every legal Mixed section change, it reserves one change and picks knees again.
+
+Boxing stance warnings start no earlier than 30 seconds and finish before the last 30 seconds of both the audio and the playable targets. If no section fits a Boxing span, the producer looks for an unblocked beat using the measured energy. The rule applies with lanes off and knees on too.
+
 ## Selected lane continuity (review source, not installed)
 
 Ordinary hits can approach during a turn warning. Only hits or holds overlapping
