@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict';
 import {openSync, readFileSync, writeSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {sparkS3Config} from './put-transport.mjs';
+import {stageCpu} from './cpu-stage.mjs';
+import {sparkStores} from './put-transport.mjs';
 import {runCpuShard} from './cpu-worker.mjs';
 import {intakeWindow} from './pilot-worker.mjs';
-import {createAwsStores} from '../vendor/src/index.js';
 import {createBeatSaverProvider} from '../service/src/providers/beatsaver.js';
 import {prepareStoredFamily} from '../service/src/pipeline/stored-family.js';
 import {converterSourceHash} from '../service/src/pipeline/convert.js';
@@ -31,10 +31,22 @@ if (mode === 'offline') {
   assert(!window.stopped() && env.CPU_LIVE === `xyquq.5-${spark}-${mode}`);
   assert(/^aerobeat-charts-[0-9]{12}$/.test(env.CHART_BUCKET));
   const fd = openSync('cpu-results.jsonl','wx',0o600);
-  const stores = await createAwsStores({bucket:env.CHART_BUCKET,ensure:false,s3:sparkS3Config(),
-    tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}});
+  const audit = openSync('cpu-transport.jsonl','wx',0o600);
+  let mapId, counts;
+  function journal(event) {
+    if (event.method) counts[event.method]++;
+    writeSync(audit, JSON.stringify({time:Date.now(),mapId,...event,counts})+'\n');
+  }
+  const stores = await sparkStores({bucket:env.CHART_BUCKET,ensure:false,
+    tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}}, {cpuReadback:true, journal});
   const provider = createBeatSaverProvider({attempts:1});
-  await runCpuShard({rows, spark, tier, repair, stores, provider, converter, prepareStoredFamily,
+  await runCpuShard({rows, spark, tier, repair, stores, provider, converter,
+    prepareStoredFamily(args) {
+      mapId = args.pin.mapId;
+      counts = {PUT:0, HEAD:0, GET:0};
+      if (repair) args.stores = stageCpu(args.stores, args.pin, journal);
+      return prepareStoredFamily(args);
+    },
     stopped:()=>window.stopped() || Date.now() >= window.cutoff(),
-    log:event=>writeSync(fd, JSON.stringify({time:Date.now(),...event})+'\n')});
+    log:event=>writeSync(fd, JSON.stringify({time:Date.now(),...event,counts})+'\n')});
 }

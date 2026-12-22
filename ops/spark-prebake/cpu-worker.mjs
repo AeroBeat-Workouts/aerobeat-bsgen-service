@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {eligibility} from './cpu-stage.mjs';
 import {observed} from './pilot-worker.mjs';
 import {matchesCatalogObject} from './catalog-object.mjs';
 import {readActiveFamily} from './verify-serving.mjs';
@@ -46,9 +47,9 @@ export async function runCpuShard({rows, spark, tier, repair = false, stores, pr
       event = {mapId, status:repair ? 'switched' : 'inspected', needed:out.needed, repaired:out.repaired};
     } catch (error) {
       const missingCover = !repair && error.message === 'Missing verified BeatSaver ZIP for covers';
-      const held = !unsafe && (endpointFailure || missingCover || error.message === 'Taken down' ||
-        /^(Rulebook Mixed needs |No eligible )/.test(error.message));
-      log({mapId, status:held ? 'held' : 'stop', reason:missingCover ? 'missing-cover' :
+      const code = eligibility(error);
+      const held = !unsafe && (endpointFailure || missingCover || code);
+      log({mapId, status:held ? 'held' : 'stop', eligibility:code, reason:missingCover ? 'missing-cover' :
         endpointFailure ? 'endpoint' : held ? 'ineligible' : 'integrity-or-unknown'});
       if (!held) throw new Error('CPU shard requires reconciliation');
       continue;

@@ -19,9 +19,10 @@ const variants = [4096, 32768, 131072, 65536].map((size, i) => {
 });
 const lost = variants.at(-1);
 
-import {sparkS3Config} from './put-transport.mjs';
+import {reconciledClient, sparkS3Config} from './put-transport.mjs';
 
-for (const mode of ['default pool', 'fresh', 'Spark PUT', 'Spark absent']) {
+for (const mode of ['default pool', 'fresh', 'Spark PUT', 'Spark absent', 'Spark bad readback']) {
+  const cpu = mode === 'Spark bad readback';
   const fresh = mode !== 'default pool';
   test(`lost PUT acknowledgment stops CPU shard (${mode})`,
     {timeout:15000}, async t => {
@@ -39,8 +40,11 @@ for (const mode of ['default pool', 'fresh', 'Spark PUT', 'Spark absent']) {
             // Commit the entire body, then drop the response even on a fresh socket.
             if (path === `/${bucket}/${lost.key}`) return req.socket.destroy();
             res.end();
+          } else if (cpu && req.method === 'HEAD' && objects.has(path)) {
+            const data = objects.get(path);
+            res.writeHead(200, {'Content-Length':data.length, ETag:`"${createHash('md5').update(data).digest('hex')}"`}).end();
           } else if (req.method === 'GET' && objects.has(path)) {
-            res.end(objects.get(path));
+            res.end(cpu && path === `/${bucket}/${lost.key}` ? Buffer.alloc(lost.body.length) : objects.get(path));
           } else res.writeHead(400).end();
         });
       });
@@ -56,7 +60,7 @@ for (const mode of ['default pool', 'fresh', 'Spark PUT', 'Spark absent']) {
         credentials:{accessKeyId:'FAKELOOPBACK', secretAccessKey:'fake-loopback-only'},
         ...(mode.startsWith('Spark') ? sparkS3Config() : fresh && {requestHandler:new NodeHttpHandler({httpAgent:new Agent({keepAlive:false})})})});
       t.after(() => client.destroy());
-      const blobs = createS3BlobStore({bucket, client});
+      const blobs = createS3BlobStore({bucket, client:cpu ? reconciledClient(client, {cpuReadback:true}) : client});
       const rows = ['a','b'].map(mapId => ({mapId, spark:'d', tier:'popular',
         pin:{mapId, provider:'beatsaver', checkOnly:false, chartKey:mapId.repeat(64),
           sourceVersionHash:mapId.repeat(40), packageSha256:mapId.repeat(64)}}));
@@ -69,13 +73,22 @@ for (const mode of ['default pool', 'fresh', 'Spark PUT', 'Spark absent']) {
           visited.push(pin.mapId);
           for (const {key, body} of variants) {
             await stores.blobs.put(key, body);
-            assert.deepEqual(Buffer.from(await stores.blobs.get(key)), body);
+            // Avoid building a huge assertion diff for the deliberately corrupt response.
+            const readback = Buffer.from(await stores.blobs.get(key));
+            if (!readback.equals(body)) throw new Error('variant readback mismatch');
           }
           await stores.catalog.putChart(pin);
         },
       }), /CPU shard requires reconciliation/);
       t.diagnostic(`${requests.length} requests, ${sockets.size} sockets, ${Math.round(performance.now()-start)} ms`);
       const expected = variants.flatMap(({key}) => [`PUT /${bucket}/${key}`, `GET /${bucket}/${key}`]);
+      if (cpu) {
+        assert.deepEqual(requests, variants.flatMap(({key}) => ['PUT','HEAD','GET'].map(m=>`${m} /${bucket}/${key}`)));
+        assert.deepEqual(visited, ['a']);
+        assert.deepEqual(switches, []);
+        assert.deepEqual(events.map(e=>e.status), ['stop']);
+        return;
+      }
       assert.deepEqual(requests, expected.slice(0, -1));
       assert.deepEqual(objects.get(`/${bucket}/${lost.key}`), mode === 'Spark absent' ? undefined : lost.body);
       assert.equal(sockets.size, mode.startsWith('Spark') ? 5 : fresh ? requests.length : 1);

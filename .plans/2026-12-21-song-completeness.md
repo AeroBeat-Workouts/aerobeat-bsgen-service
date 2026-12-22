@@ -4,7 +4,21 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 9:26 AM ET
+## Current decision — December 22, 10:06 AM ET
+
+**No live writer cleared.** bb75 approved one D198 run on 9be88015. At 9:56:32–9:56:52 AM ET 123a1 returned held/ineligible. Exit zero did not prove publication. No reset or 412 was logged; prior successful writes were not counted. Isolated synthetic D tests reproduced the same journal for takedown and both Mixed anchor failures despite 0, 12 or 13 mock uploads. No attribution from elapsed time.
+
+bb75 authorized staging pending packages in memory before upload, then read-only D198 reconciliation followed by no-write D199 preflight. CPU now journals candidate keys, eligibility codes, per-song S3 command counts, HEAD and byte/SHA checks. It rechecks the base after all real readbacks before the first pointer change. Guarded Spark-D d360204f passed 59/59 plus 7/7 offline, no skips, peak 111,088 and 84,980 KiB. Next: exact D198 reads once, stop on drift. D199 13b80 is untouched, not yet verified eligible. No second live canary, replay, listing or growth.
+
+### Prior recovery — December 22, 9:54 AM ET
+
+**All writers held. No Node tests or builds on Pico.** My uncapped mock and one relaunch before the stop caused service out-of-memory restarts at 9:30:49 and 9:42:53 AM ET. Both runs are invalid. Post-restart counters cannot rule out earlier kills. Verified zero matching processes or jobs at 9:51:56 AM ET. Report readings to Chip and bb75 every 30 minutes and immediately on restart or threshold breach. No restart or rollback without both owners.
+
+At 9:27 AM ET bb75 approved digest-named single-part uploads only: one SDK attempt, identical Content-MD5 and If-None-Match: * bytes, at most three PUTs. Only a reset followed by definitive HEAD 404 permits another PUT after 0.5 then 2 seconds. Success, reset or 412 requires exact size and single-part MD5 ETag plus verified GET before switch. Quarantine unknown, denied, mismatched, versioned and opaque results. No cover retry, diagnostic writes or cross-host experiments.
+
+QA child d1515f36 supplied reset scenarios. Source reviewer c14e5cdb outcome pending after restart. Replaced the intentional corrupt-buffer assertion diff with direct byte equality. On claimed D isolated qa-reconcile-0954 (composite 9be88015), 54/54 and 7/7 passed offline without skips, 4.32 and 0.16 seconds, peak 111,240 and 84,936 KiB. Nice 19, 1 GiB scope, 384 MiB heap, 48 GiB drop trip. A/C/D claims reconfirmed. Next: finish review and await explicit writer clearance before one untouched D198. This does not clear the six quarantined songs.
+
+### Prior canary — December 22, 9:26 AM ET
 
 **The D canary failed on a fresh connection. Do not expand yet.** Center and bb75 cleared sustained A/C/D work after the serving owner unloaded and released all four hosts. Native AeroBeat claims held on A/C/D. All three passed the 100 GiB admission check, and isolated fe3a4c0 scripts matched local hashes with 48 GiB drop protection and bounded drain. D installed offline: Node 22.22.0, S3 3.1183.0, Smithy 4.14.2, 24/24 plus 7/7 passed, 1/7/5/5 sockets, 0.60s and 0.17s, peak 99,472 and 76,784 KiB. Cookie fallback canceled. Prior unique attempts match exactly 307/350/196 frozen rows, including D’s suffix.
 
