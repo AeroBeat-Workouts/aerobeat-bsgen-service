@@ -19,6 +19,7 @@ import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domai
 import { normalizeEvent, popularity, forYou, communityTotals, isTestAccount, isSongWorkout, canonicalSongKey } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
 import { createForYouWorkouts } from "../domain/for-you-service.js";
+import { readRadio } from "../domain/radio-read.js";
 import { summarizeReviewQueue } from "../domain/dmca-review.js";
 import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
 import { randomUUID, createHash } from "node:crypto";
@@ -125,6 +126,8 @@ function selectedResult(record) {
  * @param {{presignPut: (key: string, maxBytes: number) => Promise<string>, presignGet: (key: string) => Promise<string>}} [deps.captures]  Capture file storage.
  * @param {ReturnType<typeof import("../domain/device-auth.js").createDeviceAuth>} [deps.deviceAuth]  Device-code sign-in (headsets).
  * @param {() => number} [deps.forYouNow]
+ * @param {() => number} [deps.now] Server clock in milliseconds for radio and time.
+ * @param {import("../domain/radio-read.js").Radio} [deps.radio]
  * @param {() => Promise<Array<{provider: string, mapId: string}>>} [deps.catalogMaps]  Maps with stored charts (for the offline mirror).
  * @param {ReturnType<typeof import("../domain/dmca.js").createDmca>} [deps.dmca]  DMCA notices, strikes, inbox.
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
@@ -152,7 +155,7 @@ function publicPlaylist(p) {
     theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ forYouNow, leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, options = {} }) {
+export function createApi({ forYouNow, radio, now = Date.now, leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -225,6 +228,8 @@ function normalizeMapId(r) {
    * @returns {Promise<ApiResponse>}
    */
   async function handle(request) {
+    const timeRequest = request.method === "GET" && request.path === "/v1/time";
+    const stationRequest = request.method === "GET" && /^\/v1\/stations(?:\/[^/]+\/schedule)?$/.test(request.path);
     try {
       const parts = request.path.split("/").filter(Boolean);
       const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
@@ -242,6 +247,15 @@ function normalizeMapId(r) {
       // Even guest-readable service routes must not accept a terminated bearer.
       // Anonymous legal submission/locator and payment management stay available.
       if (token && parts[1] !== "dmca" && parts[1] !== "billing" && dmca?.accountStatus) await checkedIdentity(token);
+
+      if (timeRequest) return { status: 200, headers: { "cache-control": "no-store" }, body: { serverMs: now() } };
+      if (stationRequest) {
+        const principal = principalFromClaims(await checkedIdentity(token));
+        if (principal?.tier !== "paid" && principal?.tier !== "admin") throw new ServiceError("forbidden_tier", "Radio Stations requires Pro");
+        if (!radio) throw new ServiceError("provider_not_found", "Radio Stations unavailable");
+        const releaseHourUtc = radio.releaseHourUtc ?? Number((await settings?.all())?.["daily.releaseHourUtc"] ?? 5);
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await readRadio({ ...radio, releaseHourUtc }, now(), parts[2]) };
+      }
 
       if (request.method === 'POST' && request.path === '/v1/charts/readiness') {
         const input = /** @type {any} */ (request.body)?.maps;
@@ -1351,6 +1365,7 @@ function normalizeMapId(r) {
       const client = toClientError(error);
       return {
         status: client.httpStatus,
+        ...(timeRequest || stationRequest ? { headers: { "cache-control": "no-store" } } : {}),
         body: {
           code: client.code,
           message: client.message,
