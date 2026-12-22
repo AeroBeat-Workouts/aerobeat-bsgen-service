@@ -2,6 +2,16 @@
 
 **Date:** 2026-12-10
 
+## December 22 — no fresh ledger (4a82, qoawv #1530)
+
+December 21 remains the last verified ledger. Backend3 owns diagnosis. The Coordinator requested no reinstall or retry by this Lead. Await recovery word and report only a changed outcome on the next scheduled run.
+
+The inventory finished with 146,070 records across 1,491 pages. That is not an eligible count. At 4:36:16 AM ET the service exited 1 before reconciliation or transfer to Spark B.
+
+- Problem: Node could not load `@aerobeat/web-contracts` from `musical-variants.js` (`ERR_MODULE_NOT_FOUND`).
+- Evidence: the service `node_modules` directory was absent. Offline `import.meta.resolve` failed for both contracts and content authoring, even with `--preserve-symlinks`. That flag helps resolve existing links, not absent packages. The paired AWS SDK path was also absent but was not the first failure. Why the dependencies disappeared is unknown.
+- Verification: after owner recovery, check offline package resolution and the next scheduled service exit, fresh reconciled totals and transfer. No manual run.
+
 ## December 21 — 42 more missing maps; variant backlog unchanged (4a82, qoawv #1530)
 
 Pico’s scheduled transfer to Spark B finished successfully at 4:37:56 AM ET. After one takedown, 146,042 eligible maps = 9,726 ready + 136,164 remaining (121,061 missing and 15,103 queued or leased) + 152 failed.
