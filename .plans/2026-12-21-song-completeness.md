@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 8:19 PM ET
+## Current decision — 8:26 PM ET
+
+Daily reconciliation pending. One S3 base timeout and one S3 variant timeout remain unknown, not missing. No retries. The entitled reader entry point `serve-pins.mjs` passed dependency preflight in D reader1 with two synthetic pins, no token, no live requests and no output file. Serving tests 21/21 offline. Use the pinned worker tree on the authorized reader host only for live work. Provide check-only rows in serving.jsonl and a reader credential only through the environment after deployment confirmation and clearance. Stop on entitlement failure. Readback and serving are separate from the storage audit.
+
+## Earlier checks — 8:19 PM ET
 
 Daily reconciliation is still running. Keep the single S3 variant timeout unknown; no retry. Follow the 8:12 PM ET instructions after the main pass. On D `cpu2`, `bash launch.sh cpu offline daily` accepted two synthetic inspection pins without opening AWS stores. Four CPU tests plus a local-store integration passed: the shard repaired a missing 128 texture, checked all active pointers and reused the family without repeating analysis or generation. The offline integration used the installed same-job test harness with the shard inserted at its repair step. CPU live mode needs a dedicated phase directory, matching claim, intake window, fresh `cpu.jsonl` shard, explicit mode and separate clearance. Do not reuse cpu2 or treat this as a live result.
 
