@@ -148,7 +148,7 @@ test("guest archive, released projection, legacy For You and public Library isol
 for (const snapshot of [false, true]) {
   const version = snapshot ? 'v2' : 'v1';
   for (const [label, rating] of Object.entries({
-    legacy: { nsfw: false }, unknown: { explicit: 'unknown' },
+    legacy: { nsfw: false }, flagged: { explicit: true, nsfw: true },
     unconfirmed: { explicit: 'unknown', nsfw: false }, missingFlag: { explicit: false },
     explicit: { explicit: true, nsfw: false }, conflict: { explicit: false, nsfw: true },
   })) {
@@ -178,19 +178,24 @@ for (const snapshot of [false, true]) {
     });
   }
 
-  test(`${version} hides a saved mix when a song loses confirmed safety`, async () => {
-    await withServer(async ({ get, activity }) => {
+  test(`${version} builds and reopens an unrated mix but hides it when flagged explicit`, async () => {
+    await withServer(async ({ get, activity, info }) => {
+      for (const song of info.values()) {
+        song.explicit = 'unknown';
+        delete song.nsfw;
+      }
       const { workout } = (await get('paid')).body;
       valid(workout);
+      assert.equal((await get('paid')).body.workout.id, workout.id);
       const id = `beatsaver:${workout.songs[0].mapId}`;
-      const { nsfw, ...row } = await activity.getSongInfo(id);
-      for (const flags of [{}, { nsfw }]) {
-        await activity.putSongInfo(id, { ...row, explicit: 'unknown', ...flags });
-        const reopened = (await get('paid')).body;
-        assert.equal(reopened.workout, null);
-        assert.deepEqual(reopened.mixes, []);
-      }
-      await activity.putSongInfo(id, { ...row, nsfw });
+      const row = await activity.getSongInfo(id);
+      assert.equal(row.explicit, 'unknown');
+      assert.equal(row.nsfw, undefined);
+      await activity.putSongInfo(id, { ...row, explicit: true, nsfw: true });
+      const reopened = (await get('paid')).body;
+      assert.equal(reopened.workout, null);
+      assert.deepEqual(reopened.mixes, []);
+      await activity.putSongInfo(id, row);
       assert.equal((await get('paid')).body.workout.id, workout.id);
     }, { snapshot });
   });
