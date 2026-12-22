@@ -4,7 +4,21 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 8:26 PM ET
+## Current decision — 8:48 PM ET
+
+Offline assignments ready; live launch not cleared. Coordinator accepted Daily and approved resolving the three failed paths from exact catalog records at launch, then one HEAD per failed object. Hold new transport errors without retry. Both variant timeouts stay CPU-only; only a confirmed absent base may go to GPU. No AWS until clearance.
+
+D `vendor/remaining-2026-12-21/` contains ordered popular (9,328 CPU / 13,749 potential GPU) and rest (68 CPU / 122,366 potential GPU) files and four partitions per file. All 16 partitions match the ordered files. CPU pins passed worker preflight without execution. Across all tiers: 145,768 disjoint candidates plus 232 held = 146,000 frozen catalog rows. Of the non-Daily GPU candidates 121,019 are missing in the snapshot and 15,096 were active. None constitutes a verified eligible job. No scanning or enqueuing. Next: final launcher staging, B after release, deployment and exact job clearance before live use. Readiness sent to Coordinator. Keep GPU and writers stopped.
+
+## Earlier checks — 8:46 PM ET
+
+Daily storage reconciliation accepted. No more AWS reads or writes until launch clearance. Backend3 owns the date-ordered assignments on Spark D under `~/aerobeat-prebake/xyquq5-ac7b558/candidate-966d94c/vendor/daily-2026-12-21/`. Reorder if the launch date changes. B remains off pending Apex release and a claim. Deployment, serving, queue and GPU access remain separate decisions.
+
+- 257 distinct songs, 239 analyzed bases present including 7 corrected dotted paths, 17 no matching analyzed base, 1 base timeout. 119 have all required objects present, but none are current. Of 4,300 present variants, 3,724 use 1.2.8 and 576 use 1.2.5. Zero confirmed missing variants; two variant timeouts. 130 missing 128 textures; all 256 and 512 present. Categories overlap. Read units: 4,549 direct + 8.5 index = 4,557.5. No retries.
+- CPU: 237 check-only pins (A/B/C/D 61/58/59/59) need all 4,266 selections at 1.2.9 with both 30-second guards and 118 missing 128 textures. Do not rerun the model. GPU: 17 full conversions (5/4/4/4), 10 missing 128 textures. These are planning rows, not eligible jobs. Refresh: 3 timeout rows, 2 missing 128 textures. Asked about path resolution and retaining CPU-only treatment for the two verified bases. All eight shards match filtered date order; CPU worker preflight passed without executing.
+- Reader 295edda on D passed a local five-level family through the pinned adapter with mocked SDK sends (39 database gets, 5 object gets). A simulated 401 stopped after one lookup, before the second song. No real token or network. Next verify switched pointers, then live serving after clearance. Not installed acceptance.
+
+## Earlier checks — 8:26 PM ET
 
 Daily reconciliation pending. One S3 base timeout and one S3 variant timeout remain unknown, not missing. No retries. The entitled reader entry point `serve-pins.mjs` passed dependency preflight in D reader1 with two synthetic pins, no token, no live requests and no output file. Serving tests 21/21 offline. Use the pinned worker tree on the authorized reader host only for live work. Provide check-only rows in serving.jsonl and a reader credential only through the environment after deployment confirmation and clearance. Stop on entitlement failure. Readback and serving are separate from the storage audit.
 
