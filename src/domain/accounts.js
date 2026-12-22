@@ -7,7 +7,7 @@
 // - Payment events set paid/free on the athlete, never demoting an admin.
 
 import { timingSafeEqual } from "node:crypto";
-import { publicAppearance } from "./profile-appearance.js";
+import { effectiveTier, publicAppearance } from "./profile-appearance.js";
 
 /**
  * @param {{identity: import("../seams/accounts.js").IdentityProvider, athletes: import("../seams/accounts.js").AthleteStore, billing?: import("../seams/accounts.js").BillingProvider, adminToken?: string}} o
@@ -29,7 +29,7 @@ export function createAccounts({ identity, athletes, billing, adminToken, sessio
       const s = id ? await athletes.get(id) : null;
       if (!s) return null;
       const r = [...new Set([...(s.roles ?? []), ...(s.tier === "admin" ? ["admin"] : [])])];
-      return { subject: s.athleteId, tier: s.tier, ...(s.testAccount === true ? { testAccount: true } : {}), roles: r, prefs: s.prefs ?? {}, verified: true, ...(s.email ? { email: s.email } : {}) };
+      return { subject: s.athleteId, tier: effectiveTier(s), ...(s.testAccount === true ? { testAccount: true } : {}), roles: r, prefs: s.prefs ?? {}, verified: true, ...(s.email ? { email: s.email } : {}) };
     }
     const who = await identity(token);
     if (!who) return null;
@@ -37,7 +37,7 @@ export function createAccounts({ identity, athletes, billing, adminToken, sessio
     if (!a) return null;
     // Roles are capability flags; the admin tier implies the admin role (existing admins).
     const roles = [...new Set([...(a.roles ?? []), ...(a.tier === "admin" ? ["admin"] : [])])];
-    return { subject: a.athleteId, tier: a.tier, ...(a.testAccount === true ? { testAccount: true } : {}), roles, prefs: a.prefs ?? {}, verified: who.emailVerified, ...(a.email ? { email: a.email } : {}) };
+    return { subject: a.athleteId, tier: effectiveTier(a), ...(a.testAccount === true ? { testAccount: true } : {}), roles, prefs: a.prefs ?? {}, verified: who.emailVerified, ...(a.email ? { email: a.email } : {}) };
   }
 
   const tiers = {

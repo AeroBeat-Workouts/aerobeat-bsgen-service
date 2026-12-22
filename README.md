@@ -1,6 +1,12 @@
 # aerobeat-bsgen-service
 
+## Admin access
+
+A stored admin role includes Pro features, including premium profile icons and selected charts. A free account with that role sees `paid` in `/v1/me` without changing its billing record. Removing the role restores the stored tier. A developer role alone does not grant Pro.
+
 ## Verify cached BeatSaver charts
+
+Default BeatSaver metadata and package reads prefer the analyzed base for the current source digest. If that key is missing, they check the historical base. Explicit recipes and selections still request their exact key.
 
 Add `readOnly=1` to both `GET /v1/maps/beatsaver/<id>` and its `/package` route. Use the same `musicalVariants` query on both requests, or omit it for the base chart. This checks existing charts without creating an athlete, associating a source version, repairing audio or generating a missing package. Source freshness checks can still contact BeatSaver. Normal access, premium and takedown rules apply.
 

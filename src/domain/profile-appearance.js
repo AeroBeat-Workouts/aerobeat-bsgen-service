@@ -1,6 +1,12 @@
 import { iconTier, validAvatar } from './appearance.js';
 import { ServiceError } from './errors.js';
 
+// Use only the stored athlete for access. Billing still reads the original tier.
+/** @param {{tier: string, roles?: readonly string[]}} athlete */
+export function effectiveTier({ tier, roles }) {
+  return tier === 'free' && Array.isArray(roles) && roles.includes('admin') ? 'paid' : tier;
+}
+
 const premium = tier => tier === 'paid' || tier === 'admin';
 
 export function appearanceUpdate(body, tier) {
@@ -38,7 +44,7 @@ export function publicAppearance(athlete) {
   const { profileIconId, avatar } = athlete?.prefs ?? {};
   const required = iconTier(profileIconId);
   return {
-    ...(required === 'free' || (required === 'paid' && premium(athlete.tier)) ? { profileIconId } : {}),
+    ...(required === 'free' || (required === 'paid' && premium(effectiveTier(athlete))) ? { profileIconId } : {}),
     ...(validAvatar(avatar) ? { avatar } : {}),
   };
 }

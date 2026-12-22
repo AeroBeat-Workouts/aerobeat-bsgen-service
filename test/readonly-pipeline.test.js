@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import { createPipeline } from '../src/pipeline/generate.js';
+import { bsIntermediateKey, chartKey, normalizeRecipe, recipeConverterFingerprint } from '../src/domain/identity.js';
 
 // Also usable against the packaged createPipeline in offline overlay checks.
 export async function checkReadOnly(makePipeline) {
@@ -57,3 +58,37 @@ export async function checkReadOnly(makePipeline) {
 }
 
 test('read-only pipeline preserves cache checks and scoring without repairs', () => checkReadOnly(createPipeline));
+
+test('default BeatSaver reads prefer analyzed packages but retain historical hits', async () => {
+  const ref = { provider: 'beatsaver', mapId: '119e9' };
+  const inputDigest = 'b'.repeat(64);
+  const stable = { version: '1.5.3', weightsHash: 'a'.repeat(64) };
+  const converter = { converterVersion: '1.0.0', profileHash: 'p1' };
+  function base(musicalAnalysisVersion, packageBlobKey) {
+    const recipe = normalizeRecipe({ bsgenVersion: stable.version, weightsHash: stable.weightsHash, musicalAnalysisVersion });
+    const key = chartKey(bsIntermediateKey(recipe, ref, inputDigest), recipeConverterFingerprint(converter, recipe));
+    return { ...ref, chartKey: key, inputDigest, recipe, packageBlobKey };
+  }
+  const historical = base(null, 'historical');
+  const analyzed = base('1.0.0', 'analyzed');
+  const charts = new Map([historical, analyzed].map(record => [record.chartKey, record]));
+  const pipeline = createPipeline({
+    converter, versions: { stable, preview: null, legacy: null },
+    providers: { beatsaver: { resolve: async () => ({ ref, archiveDigest: inputDigest }) } },
+    catalog: { getChart: async key => charts.get(key) },
+    blobs: { get: async key => Buffer.from(key) },
+  });
+  const options = { readOnly: true };
+  const lookup = () => pipeline.lookup(ref, {}, options);
+  assert.equal((await pipeline.lookup(ref, {})).record, analyzed);
+  assert.equal((await pipeline.fetchPackage((await lookup()).record, options)).toString(), 'analyzed');
+  assert.equal((await pipeline.lookup(ref, { seed: 42 })).record, historical);
+  assert.equal((await pipeline.lookup(ref, { musicalAnalysisVersion: null })).record, historical);
+  charts.set(analyzed.chartKey, { ...analyzed, inputDigest: 'c'.repeat(64) });
+  await assert.rejects(lookup, { code: 'input_stale' });
+  charts.delete(analyzed.chartKey);
+  assert.equal((await lookup()).record, historical);
+  assert.equal((await pipeline.lookup(ref, { musicalAnalysisVersion: '1.0.0' })).hit, false);
+  charts.clear();
+  assert.deepEqual(await lookup(), { hit: false, reason: 'miss' });
+});

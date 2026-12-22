@@ -438,10 +438,15 @@ export function createPipeline(deps) {
       const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
       await assertNotTakenDown(ref);
 
-      const intermediate = bsIntermediateKey(recipe, ref, meta.archiveDigest);
       const cfp = recipeConverterFingerprint(converter, recipe);
-      const key = chartKey(intermediate, cfp);
-      const record = await catalog.getChart(key); // GET remains read-only; submit/poll derives selected results.
+      // Only unqualified BeatSaver reads prefer analyzed bases. Keep explicit
+      // recipes exact and fall back to historical charts only on a cache miss.
+      let record;
+      if (ref.provider === "beatsaver" && Object.keys(recipeInput).length === 0) {
+        const analyzed = bsIntermediateKey({ ...recipe, musicalAnalysisVersion: "1.0.0" }, ref, meta.archiveDigest);
+        record = await catalog.getChart(chartKey(analyzed, cfp));
+      }
+      record ??= await catalog.getChart(chartKey(bsIntermediateKey(recipe, ref, meta.archiveDigest), cfp));
       if (!record) return { hit: false, reason: "miss" };
 
       // A stored artifact whose recorded input digest no longer matches the
