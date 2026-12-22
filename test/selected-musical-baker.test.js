@@ -214,7 +214,7 @@ test('SYNTHETIC Mixed accepts exactly one genuine section switch without a Flow 
   const entry = b.packages[0], checked = await validateAuthoredPackage(entry.package);
   assert.equal(checked.valid, true); assert.equal(checked.packageHash, entry.packageHash);
 });
-test('one drop suffices, zero drops falls back and Mixed still needs a section', async () => {
+test('one drop suffices, zero drops falls back and Mixed can use measured energy without a section', async () => {
   const short = await bundle(120, {}, 30);
   short.audioManifest.musicalAnalysis.drops = [{ id: 'short-real-shaped-drop', ...point(10), strength: 1, confidence: 1, reasons: ['sustained_energy_release'] }];
   await annotateMusicalVariants(short, selection('off', 'mixed', true));
@@ -227,7 +227,11 @@ test('one drop suffices, zero drops falls back and Mixed still needs a section',
   await annotateMusicalVariants(missingDrops, selection('off', 'flow', true));
   assert.ok(missingDrops.musicalVariants.kneePlans.every(p => p.cues.length >= 1));
   const missingSections = await bundle(); missingSections.audioManifest.musicalAnalysis.sections.length = 1;
-  await assert.rejects(() => annotateMusicalVariants(missingSections, selection('off', 'mixed', false)), /1 eligible real section anchor after knee priority; found 0/);
+  await annotateMusicalVariants(missingSections, selection('off', 'mixed', false));
+  const cuts = missingSections.musicalVariants.plans[0].transitions;
+  assert.equal(cuts.length, 1);
+  assert.equal(cuts[0].sourceCandidateKind, 'authored');
+  assert.match(cuts[0].sourceCandidateId, /^energy-fallback:\d+$/);
 });
 test('stance end must precede the final thirty seconds of audio', () => {
   const plan = { initialState: { mode: 'boxing' }, transitions: [] };

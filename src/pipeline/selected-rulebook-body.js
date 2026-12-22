@@ -1,7 +1,7 @@
 // @ts-check
 import { createAuthoredBeatToTimelineMs } from '@aerobeat/web-contracts/authored-timing';
 import { rulebookGridPoint } from './selected-rulebook-moments.js';
-import { transitionTailMs } from './stance-actions.js';
+import { sharedLastTargetMs, transitionTailMs } from './stance-actions.js';
 // Rulebook-v1 body scheduling. These private windows REPLACE conflicting ordinary
 // targets in the derived producer; they are not natural-gap or runtime immunity.
 const kneeHands = [['left'], ['left', 'right'], ['right']];
@@ -111,10 +111,37 @@ export function bakeRulebookKnees({ moments, durationMs, durations, bundle = und
   return { kneePlans, windows, unavailable: accepted.length === 0 };
 }
 
-/** Start in Flow; each genuine section switch follows at least30 seconds in its
- * current mode. Knee windows win; no ordinary-chart activity is consulted here.
- */
-export function bakeRulebookMixed({ moments, durationMs, blockedWindows, policy }) {
+// Only when the legal interval contains no section, use the strongest
+// measured change between adjacent energy bins on the authored grid.
+function energyCut(bundle, firstCutMs, cutoffMs, blockedWindows, policy) {
+  const analysis = bundle?.audioManifest?.musicalAnalysis;
+  const bins = analysis?.energy?.bins ?? [];
+  if (bins.length < 2) return;
+  // A single fallback ends in Boxing. Bound it by every level's last punch,
+  // not by a silent audio tail. The edited packages are checked again later.
+  const boxingEnd = sharedLastTargetMs(bundle.packages, { initialState: { mode: 'boxing' }, transitions: [] });
+  const latest = Math.min(cutoffMs, boxingEnd - transitionTailMs);
+  let best, strongest = 0;
+  for (let i = 1; i < bins.length; i++) {
+    const { start, rmsRelative } = bins[i];
+    const previous = bins[i - 1].rmsRelative;
+    if (!Number.isFinite(previous) || !Number.isFinite(rmsRelative)) continue;
+    const change = Math.abs(rmsRelative - previous);
+    if (change <= strongest) continue;
+    const seconds = Number.isFinite(start?.chartSeconds) ? start.chartSeconds : start?.sourceSeconds + analysis.timing.audioLeadInSeconds;
+    if (!Number.isFinite(seconds)) continue;
+    const point = rulebookGridPoint(bundle.packages[0].package.song.timing, seconds * 1000);
+    const cue = point.timeMs - policy.cueLeadMs, end = point.timeMs + policy.recoveryMs;
+    if (point.timeMs < firstCutMs || point.timeMs >= latest || end > cutoffMs + transitionTailMs ||
+        blockedWindows.some(w => w.startMs <= end && cue <= w.endMs)) continue;
+    strongest = change;
+    best = { ...point, kind: 'authored', id: `energy-fallback:${i}` };
+  }
+  return best;
+}
+
+/** Start in Flow; preserve 30 seconds of dwell and the final 30 seconds. */
+export function bakeRulebookMixed({ moments, durationMs, blockedWindows, policy, bundle = undefined }) {
   duration(durationMs);
   if (!policy || !Number.isFinite(policy.cueLeadMs) || policy.cueLeadMs < 0 || !Number.isFinite(policy.recoveryMs) || policy.recoveryMs < 0) {
     throw new TypeError('Explicit finite nonnegative Mixed cue/recovery policy required');
@@ -128,12 +155,16 @@ export function bakeRulebookMixed({ moments, durationMs, blockedWindows, policy 
   const transitions = [], windows = [];
   let previousCutMs = 0;
   if (!tooShort) {
+    if (!sections.some(s => s.timeMs >= firstCutMs && s.timeMs < cutoffMs)) {
+      const fallback = energyCut(bundle, firstCutMs, cutoffMs, blockedWindows, policy);
+      if (fallback) sections.push(fallback);
+    }
     for (const moment of sections) {
       const cutTimeMs = moment.timeMs, cueTimeMs = cutTimeMs - policy.cueLeadMs, endMs = cutTimeMs + policy.recoveryMs;
       if (cutTimeMs >= cutoffMs || cutTimeMs - previousCutMs < mixedDwellMs || cueTimeMs < 0 || endMs > durationMs ||
           (windows.length && cueTimeMs <= windows.at(-1).endMs) ||
           blockedWindows.some(window => window.startMs <= endMs && cueTimeMs <= window.endMs)) continue;
-      transitions.push({ id: `mixed:section:${moment.id}`, sourceCandidateId: moment.id, sourceCandidateKind: 'section',
+      transitions.push({ id: `mixed:${moment.kind}:${moment.id}`, sourceCandidateId: moment.id, sourceCandidateKind: moment.kind,
         cueTimeMs, cutTimeMs, authoredBeat: moment.authoredBeat, state: { mode: transitions.length % 2 === 0 ? 'boxing' : 'flow' } });
       windows.push({ startMs: cueTimeMs, endMs, kind: 'mixed', sourceCandidateId: moment.id });
       previousCutMs = cutTimeMs;

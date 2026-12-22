@@ -1,6 +1,8 @@
 # aerobeat-bsgen-service
 
-## Selected choreography 1.2.10 (review source, not installed)
+## Selected choreography 1.2.11 (review source, not installed)
+
+When no section starts in the legal Mixed interval, use one measured energy change. Pick the strongest absolute change between adjacent energy bins that fits after snapping to the authored beat grid. Keep the knee windows and at least 30 seconds at the beginning. Leave more than 30 seconds at the end of both audio and playable Boxing targets. The annotation identifies the authored cut as `energy-fallback`, not a detected section.
 
 Knees use qualifying drops first, then section starts, an energy peak or a central beat. The producer keeps the 3.6-second lead, 0.8-second recovery, 20-second spacing and six-strike limit. If knees block every legal Mixed section change, it reserves one change and picks knees again.
 

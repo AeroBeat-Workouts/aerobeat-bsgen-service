@@ -35,7 +35,7 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
     : { kneePlans: undefined, windows: [], unavailable: false };
   if (selection.knees && !knee.unavailable && (!knee.kneePlans?.length || knee.kneePlans.some(plan => plan.cues.length < 1))) throw new TypeError('Rulebook requires at least one real knee strike');
   const mixed = selection.mode === 'mixed'
-    ? bakeRulebookMixed({ moments, durationMs, blockedWindows: knee.windows, policy: configuration.policy })
+    ? bakeRulebookMixed({ bundle, moments, durationMs, blockedWindows: knee.windows, policy: configuration.policy })
     : { plan: undefined, windows: [], unavailable: false };
   if (selection.mode === 'mixed' && !mixed.unavailable && (mixed.plan?.transitions.length ?? 0) < 1) throw new TypeError('Rulebook requires at least one mode switch');
   // Removing a cut changes the active stream and lane preparation. Retry from
