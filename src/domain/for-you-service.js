@@ -8,6 +8,27 @@ import { liveWorkout } from './recs-live.js';
 
 const DAY = 86_400_000;
 const MAX_CANDIDATES = 24;
+
+// Share the shipped candidate limit and interleaving with offline replay.
+export function v1Seeds({ known, events, popularity, library, at }) {
+  const seeds = [
+    events.filter(event => event.kind === 'song_play' && event.completed === true
+      && Date.parse(event.at) >= at - 30 * DAY && Date.parse(event.at) <= at)
+      .sort((a, b) => String(b.at).localeCompare(String(a.at))).map(event => event.song),
+    popularity.filter(row => row.kind === 'song').map(row => row.id),
+    library.map(row => row.song),
+  ].map(rows => [...new Set(rows)].filter(song => known.has(song)));
+  const ordered = new Set();
+  for (let i = 0; i < Math.max(...seeds.map(rows => rows.length)); i++) {
+    for (const rows of seeds) if (rows[i]) ordered.add(rows[i]);
+    if (ordered.size >= MAX_CANDIDATES) break;
+  }
+  if (ordered.size < MAX_CANDIDATES) for (const song of [...known.keys()].sort()) {
+    ordered.add(song);
+    if (ordered.size >= MAX_CANDIDATES) break;
+  }
+  return [...ordered].slice(0, MAX_CANDIDATES);
+}
 const key = (ref) => `${ref.provider}:${String(ref.mapId).toLowerCase()}`;
 
 /**
@@ -75,24 +96,7 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, music, read
       // Only catalog members can enter; private/shared/upload identities never do.
       const known = new Map(catalog.filter((ref) => ref.provider === "beatsaver" && !excluded.has(key(ref)) && /^[0-9a-f]+$/i.test(String(ref.mapId)))
         .map((ref) => [key(ref), { provider: "beatsaver", mapId: String(ref.mapId).toLowerCase() }]));
-      const seeds = [
-        events.filter((event) => event.kind === "song_play" && event.completed === true
-          && Date.parse(event.at) >= at - 30 * DAY && Date.parse(event.at) <= at)
-          .sort((a, b) => String(b.at).localeCompare(String(a.at))).map((event) => event.song),
-        popularity.filter((row) => row.kind === "song").map((row) => row.id),
-        library.map((row) => row.song),
-      ].map((rows) => [...new Set(rows)].filter((song) => known.has(song)));
-      // One large library or repeated-play history must not hide every other signal.
-      const ordered = [];
-      for (let i = 0; i < Math.max(...seeds.map((rows) => rows.length)); i++) {
-        for (const rows of seeds) if (rows[i] && !ordered.includes(rows[i])) ordered.push(rows[i]);
-        if (ordered.length >= MAX_CANDIDATES) break;
-      }
-      for (const song of [...known.keys()].sort()) {
-        if (ordered.length >= MAX_CANDIDATES) break;
-        if (!ordered.includes(song)) ordered.push(song);
-      }
-      ordered.length = Math.min(ordered.length, MAX_CANDIDATES);
+      const ordered = v1Seeds({ known, events, popularity, library, at });
       const candidates = [];
       // At most two parallel waves of provider probes (4s metadata + 4s availability
       // per probe), below the deployed 29s API deadline. Warm reads use the cache.

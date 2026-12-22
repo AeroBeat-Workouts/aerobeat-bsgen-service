@@ -147,13 +147,21 @@ export function composeRankedWorkout({ ranked, basis }) {
   return buildWorkout(pool, basis, 'for-you-v2');
 }
 
-function buildWorkout(pool, basis, algorithmVersion) {
+// Replay only needs feasibility, not the highest-scoring order.
+export function canBuildWorkout(pool, algorithmVersion) {
+  const rows = pool.slice(0, POOL_SIZE);
+  return buildWorkout(algorithmVersion === 'for-you-v2' ? rows.map(row => ({ ...row, artistKeys: row.song.artistKeys })) : rows,
+    null, algorithmVersion, true).state === 'ready';
+}
+
+function buildWorkout(pool, basis, algorithmVersion, firstOnly = false) {
   const ranked = algorithmVersion === 'for-you-v2';
   let best = null, bestScore = null, bestKey = "";
   const visit = (sequence, seconds) => {
     if (sequence.length >= 3 && seconds >= 900) {
       const values = sequence.map((c) => c.song.nps);
       if (values.filter((n) => n < values[0]).length <= 1 && values.at(-1) < Math.max(...values)) {
+        if (firstOnly) { best = sequence; return; }
         const score = sequence[0].preference.map((_, i) => sequence.reduce((sum, c) => sum + c.preference[i], 0) / sequence.length);
         // Reserve one spot only when the whole workout fits. No bonus for more.
         const discoveries = sequence.filter(c => c.discovery);
@@ -177,6 +185,7 @@ function buildWorkout(pool, basis, algorithmVersion) {
       const step = c.song.nps - (sequence.at(-1)?.song.nps ?? c.song.nps);
       if ((ranked ? Math.abs(step) : step) > 1.6 + 1e-12) continue;
       visit([...sequence, c], seconds + c.song.seconds);
+      if (firstOnly && best) return;
     }
   };
   visit([], 0);
