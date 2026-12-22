@@ -90,6 +90,27 @@ async function harness(gate = createPermissiveGate()) {
 }
 
 suite("musical generate/export");
+test('guest can poll the completed base even if family scheduling fails', async () => {
+  const h = await harness();
+  try {
+    const api = createApi({ pipeline: h.pipeline, options: { inline: false } });
+    const guest = await api.handle({ method: 'POST', path: '/v1/requests', body: { ...ref, recipe } });
+    assert.equal(guest.status, 202, JSON.stringify(guest));
+    let observed;
+    h.deps.queue.enqueue = async spec => {
+      observed = { spec, status: await api.handle({ method: 'GET', path: `/v1/requests/${guest.body.jobId}` }) };
+      throw new Error('family queue unavailable');
+    };
+    const result = await h.pipeline.processNext();
+    assert.equal(result.ok, true, JSON.stringify(result));
+    assert.equal(observed?.status.body.state, 'done', JSON.stringify(observed));
+    assert.equal(observed.status.body.chartKey, guest.body.chartKey);
+    assert.equal(observed.spec.priority, 0);
+    assert.equal(observed.spec.payload.pin.sourceVersionHash, SOURCE_VERSION);
+    assert.equal(observed.spec.payload.pin.packageSha256, result.record.packageSha256);
+    assert.equal((await h.pipeline.jobStatus(guest.body.jobId)).state, 'done');
+  } finally { await rm(h.root, { recursive: true, force: true }); }
+});
 test("My Music stays on unchanged source edits and authorized original-audio redirect outside public finalization", async () => {
   const h = await harness();
   try {
@@ -412,6 +433,10 @@ test('actual selected handler/pipeline uses REAL baker for90/360 and laneoff flo
     assert.equal(queued.body.jobId, joined.body.jobId, 'all requested profiles join ONE analyzed base job');
     assert.notEqual(queued.body.chartKey, joined.body.chartKey, 'requesting profiles retain own final identities');
     const baseResult = await h.pipeline.processNext(); assert.equal(baseResult.ok, true, JSON.stringify(await h.pipeline.jobStatus(queued.body.jobId)));
+    const family = await h.deps.queue.claim({ purpose: 'family', maxPriority: 0 });
+    assert.equal(family?.payload.pin.chartKey, baseResult.record.chartKey);
+    assert.equal(family.payload.pin.packageBlobKey, baseResult.record.packageBlobKey);
+    assert.equal(await h.deps.queue.claim({ purpose: 'family' }), null);
     const rawBefore = await h.deps.blobs.get(baseResult.record.rawChartsKey), baseBefore = await h.pipeline.fetchPackage(baseResult.record);
     const packets = [];
     for (const profile of profiles) {
