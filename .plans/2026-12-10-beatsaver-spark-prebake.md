@@ -2,6 +2,14 @@
 
 **Date:** 2026-12-10
 
+## December 22 — full-access playback on Sparks (4a82, rdwmv #1602)
+
+At 10:55 AM ET the Coordinator relayed Derrick’s approval to test one song with a full-access account before scaling up. This replaces the earlier playback hold, not individual map holds. No playback on Pico. Report elapsed time, cost and whether Latest reached Results. The trial is not a four-song pass.
+
+1. Coordinate CPU-only emulated Quest playback with Backend3. Notify the Coordinator before signing in. Use existing environment variables only; never copy credentials. Spark A lacked all three required variables at 10:58 AM ET. Its Latest entry referenced `integration-Dxq7riQf.js`. No sign-in or browser run. Check Spark D with Backend3 next.
+2. After a successful trial, prioritize today, tomorrow, the remaining existing playlists, then future playlists. Keep the existing `ops/potd/coverage.json` schema. Only credit full ordered playback through Results on that build. Keep missing and held rows required.
+3. Update runner documentation and evidence. Verify both Latest surfaces before closure. Source navigation trace delegated to `47b7f24c-76dc-4f33-b0fa-c042c4f7d629` (running, read-only): identify single-song athlete controls and Results events. Lead owns login, runner and validation.
+
 ## December 22 — no fresh ledger (4a82, qoawv #1530)
 
 December 21 remains the last verified ledger. Backend3 owns diagnosis. The Coordinator requested no reinstall or retry by this Lead. Await recovery word and report only a changed outcome on the next scheduled run.
