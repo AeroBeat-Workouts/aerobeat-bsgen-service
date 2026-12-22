@@ -53,7 +53,8 @@ const titleKey = (v) => norm(text(v).replace(/\([^)]*\)|\[[^\]]*\]/g, "")
  *
  * Search all sequences of 3–4 in the top 24 ranked unique identities (at most
  * 24*23*22*21 four-song leaves). Duration/curve validity precedes preference.
- * Maximize mean affinity, fresh fraction, mean AeroBeat popularity, mean provider
+ * Prefer a sequence with an unfamiliar artist matching a top tag, then maximize
+ * mean affinity, fresh fraction, mean AeroBeat popularity, mean provider
  * plays, mean downloads, then count; sequence identity breaks ties. This bounded
  * pool may miss a valid workout outside it. insufficient_catalog means none in this search, not proof
  * that no possible combination exists in the full provider catalog.
