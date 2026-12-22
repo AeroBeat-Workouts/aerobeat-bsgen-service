@@ -8,7 +8,7 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 At 7:13 PM ET A/C/D passed `launch.sh offline` from fresh dry2 directories, with no assignment files, worker launch or GPU. The initial default converter helper looked under the service instead of resolving the shared installed package. Passing the resolved package root fixed that failure. The launcher checks the actual authoring source at 8f8e1bae60f2 (23ec274 includes v5 lane routing, left-first knees and constant Boxing stance support). It uses the API's existing 105a65b55f8c/default namespace to derive the chart keys, not as proof of identical code. Changing only the worker namespace would write keys the API does not request. Verify all 19 live matches before counting a song. No GPU launch until the Coordinator and Center clear the exact claims. Supply the approved bucket only in the live environment.
 
-Partition coder `dd84810d-a8e2-449f-a7c5-2ec426d7d4b3` verified running: implement offline dated priority and disjoint host assignments with tests. Parent owns Spark testing and integration. Real eligible manifests are pending; dry2 checks dependencies only.
+Partition coder `dd84810d-a8e2-449f-a7c5-2ec426d7d4b3` verified running: implement offline dated priority and disjoint host assignments with tests. Delivered priority_manifest.py and test_priority_manifest.py. Parent ran all four checks successfully on D, including global phase ordering, disjoint shards, holds and private exclusion. Supply dated Daily IDs and extra historic holds, drain every shard in a phase before advancing. Real eligible manifests are pending; dry2 checks dependencies only.
 
 ## Order and reuse
 
