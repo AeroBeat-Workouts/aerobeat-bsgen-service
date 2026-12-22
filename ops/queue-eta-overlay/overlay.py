@@ -39,7 +39,7 @@ function createDynamoTakedownStore(''', '''        const out = await doc.send(ne
       const items = [];
       let start;
       do {
-        const out = await doc.send(new import_lib_dynamodb3.ScanCommand({ TableName: table, ExclusiveStartKey: start, ProjectionExpression: "id, #s, priority, enqueuedAt, leaseExpiresAt, leasedAt, doneAt", ExpressionAttributeNames: { "#s": "state" } }));
+        const out = await doc.send(new import_lib_dynamodb3.ScanCommand({ TableName: table, ExclusiveStartKey: start, ProjectionExpression: "id, #s, #p, priority, enqueuedAt, leaseExpiresAt, leasedAt, doneAt", ExpressionAttributeNames: { "#s": "state", "#p": "provider" } }));
         items.push(...out.Items ?? []);
         start = out.LastEvaluatedKey;
       } while (start);

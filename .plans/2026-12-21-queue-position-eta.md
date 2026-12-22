@@ -32,3 +32,28 @@ Unknown values are null. Done and failed responses are unchanged. The client (ly
 
 - Fresh independent review (in progress).
 - a647: candidate integration, then deployment after bb75's GO. Workers start writing `leasedAt` and `doneAt` when their code is next published. Until then the defaults apply.
+
+## Review follow-ups (Dec 21, 7:55 PM ET)
+
+The independent review verdict was GO WITH FOLLOW-UPS. These changes are now on the branch:
+
+- Separate lines per worker pool. BeatSaver jobs (taken by Sparks) and other athlete jobs (taken by EC2) are counted separately. `listSummary` now also returns `provider`.
+- No waiting on a refresh. Once a snapshot exists, requests get the old one while a new one builds in the background. The first request in a process waits at most 300 ms.
+- EC2 start-up time (2–7 min) applies only to non-BeatSaver work.
+- A run longer than usual shows no time instead of a stuck "0–30 s".
+- The comment no longer says a projected scan is cheaper. DynamoDB bills full rows either way.
+- The workers write `leasedAt`/`doneAt` only after the claim/complete change ships in the worker build. That build comes from the vendor Spark-first lineage, so the vendor commit is also on `review/0h53s-queue-eta-9c93t`, which is based on `origin/review/9c93t-cpu-covers`.
+
+Left as accepted nits:
+- Failed runs don't add to recent throughput, so the estimate is a little cautious.
+- Spark time spent on backfill is not counted.
+- The estimate scan is separate from the existing EC2-launch scan.
+
+Spark-D results:
+
+| Suite | Result | Notes |
+|---|---|---|
+| Service | 440/458 | The same 18 failures as the origin/main baseline; all 21 queue-estimate cases pass. |
+| Vendor, main base | 179/180 | The 1 failure is also in the baseline. |
+| Vendor, 9c93t base | 266/281 | The same 15 failures as the 9c93t baseline; 3 new cases pass. |
+| Bundle overlay | 9/9 | Output index.mjs sha256 is bcd4ac0a…e5fe. |

@@ -9,15 +9,21 @@
 //
 // Position follows the claim order: priority descending, then the oldest enqueuedAt
 // (id breaks exact ties). It is counted per worker pool. Athlete jobs (priority >= 1)
-// are the foreground pool. Priority-zero backfill is claimed by Sparks in a different
-// order, never ahead of athletes, so it gets no position.
+// are the foreground pool, split by provider: Sparks take BeatSaver jobs, EC2 takes the
+// rest (and helps with BeatSaver), so each kind only counts its own kind ahead.
+// Priority-zero backfill is claimed by Sparks in a different order, never ahead of
+// athletes, so it gets no position.
 //
 // The time range uses the jobs ahead, the number of workers busy now, recent
 // throughput and measured run times. When no worker is busy it adds start-up time.
 // Unknown parts are null: a stale snapshot hides both values, and workers that look
-// offline hide the time while keeping the position.
+// offline (or a run past its usual length) hide the time while keeping the position.
+//
+// Requests never wait on a refresh once a snapshot exists: the old one is served and
+// the refresh runs in the background. The first request in a process waits at most
+// `firstWaitMs`. Note a projected Scan still reads (and is billed for) whole rows.
 
-/** @typedef {{id: string, state: string, priority?: number, enqueuedAt?: string, leaseExpiresAt?: number, leasedAt?: number, doneAt?: number}} QueueRow */
+/** @typedef {{id: string, state: string, priority?: number, enqueuedAt?: string, leaseExpiresAt?: number, leasedAt?: number, doneAt?: number, provider?: string}} QueueRow */
 /** @typedef {{queuePosition: number | null, etaSeconds: number | null, etaSecondsMin: number | null, etaSecondsMax: number | null}} QueueEstimate */
 
 const UNKNOWN = Object.freeze({ queuePosition: null, etaSeconds: null, etaSecondsMin: null, etaSecondsMax: null });
@@ -34,18 +40,20 @@ const UNKNOWN = Object.freeze({ queuePosition: null, etaSeconds: null, etaSecond
  *   throughputWindowMs?: number,
  *   runtimeWindowMs?: number,
  *   offlineAfterMs?: number,
+ *   firstWaitMs?: number,
  *   log?: (message: string) => void,
  * }} options
  * runtimeSeconds: one job's run time [low, high] until enough measured runs exist.
- * startupSeconds: time to start a worker [low, high] when none is busy.
+ * startupSeconds: time to start an EC2 worker [low, high] when none ran recently.
  */
 export function createQueueEstimator({
   list, get, now = Date.now, refreshMs = 30_000, maxAgeMs = 120_000,
   runtimeSeconds = [60, 180], startupSeconds = [120, 420],
-  throughputWindowMs = 15 * 60_000, runtimeWindowMs = 2 * 60 * 60_000, offlineAfterMs = 20 * 60_000,
+  throughputWindowMs = 15 * 60_000, runtimeWindowMs = 2 * 60 * 60_000, offlineAfterMs = 20 * 60_000, firstWaitMs = 300,
   log = () => {},
 }) {
-  /** @type {{at: number, waiting: QueueRow[], busy: number, completions: number, runtime: [number, number], oldestWaitMs: number} | null} */
+  /** @typedef {{waiting: QueueRow[], busy: number, completions: number, runtime: [number, number], oldestWaitMs: number}} PoolStats */
+  /** @type {{at: number, pools: Record<string, PoolStats>} | null} */
   let snapshot = null;
   /** @type {Promise<void> | null} */
   let refreshing = null;
@@ -54,7 +62,14 @@ export function createQueueEstimator({
   async function rebuild() {
     const at = now();
     lastAttempt = at;
-    const rows = (await list()).filter(foreground);
+    const all = (await list()).filter(foreground);
+    /** @type {Record<string, PoolStats>} */ const pools = {};
+    for (const name of ["beatsaver", "other"]) pools[name] = stats(all.filter((r) => pool(r) === name), at);
+    snapshot = { at, pools };
+  }
+
+  /** @param {QueueRow[]} rows @param {number} at @returns {PoolStats} */
+  function stats(rows, at) {
     const waiting = rows.filter((r) => eligible(r, at)).sort(claimOrder);
     const busy = rows.filter((r) => r.state === "leased" && Number(r.leaseExpiresAt ?? 0) > at).length;
     const done = rows.filter((r) => r.state === "done" && Number.isFinite(r.doneAt));
@@ -66,15 +81,19 @@ export function createQueueEstimator({
     // Three measured runs give a usable spread; fewer keep the configured range.
     const runtime = /** @type {[number, number]} */ (runs.length >= 3 ? [quantile(runs, 0.25), quantile(runs, 0.75)] : runtimeSeconds);
     const oldest = waiting.reduce((min, r) => Math.min(min, Date.parse(String(r.enqueuedAt)) || at), at);
-    snapshot = { at, waiting, busy, completions, runtime, oldestWaitMs: at - oldest };
+    return { waiting, busy, completions, runtime, oldestWaitMs: at - oldest };
   }
 
-  /** Rebuild when due. A failed rebuild keeps the previous snapshot until it is too old. */
+  /** Refresh when due, in the background. A failed rebuild keeps the previous snapshot until it is too old. */
   async function current() {
     if ((!snapshot || now() - snapshot.at >= refreshMs) && now() - lastAttempt >= refreshMs) {
       refreshing ??= rebuild().catch((e) => log(`queue estimate refresh failed: ${e instanceof Error ? e.message : String(e)}`)).finally(() => { refreshing = null; });
     }
-    if (refreshing) await refreshing;
+    if (!snapshot && refreshing) {
+      /** @type {ReturnType<typeof setTimeout> | undefined} */ let timer;
+      await Promise.race([refreshing, new Promise((done) => { timer = setTimeout(done, firstWaitMs); })]);
+      clearTimeout(timer);
+    }
     return snapshot && now() - snapshot.at <= maxAgeMs ? snapshot : null;
   }
 
@@ -90,16 +109,19 @@ export function createQueueEstimator({
       try {
         const row = item ?? (get ? await get(jobId) : null);
         if (!row || !foreground(row)) return { ...UNKNOWN };
-        const snap = await current();
-        if (!snap) return { ...UNKNOWN };
+        const snapshotNow = await current();
+        if (!snapshotNow) return { ...UNKNOWN };
+        const kind = pool(row);
+        const snap = snapshotNow.pools[kind];
         const at = now();
         const [runLow, runHigh] = snap.runtime;
         const workers = Math.max(1, snap.busy, Math.round((snap.completions / (throughputWindowMs / 1000)) * ((runLow + runHigh) / 2)));
-        // Start-up applies only when nothing ran recently; idle polling Sparks start at once.
-        const startup = snap.busy === 0 && snap.completions === 0 ? startupSeconds : [0, 0];
+        // Start-up applies only to EC2 work when nothing ran recently; polling Sparks start at once.
+        const startup = kind === "other" && snap.busy === 0 && snap.completions === 0 ? startupSeconds : [0, 0];
         if (row.state === "leased" && Number(row.leaseExpiresAt ?? 0) > at) {
           // Running now: no place in line; time left is the run time minus elapsed.
           const elapsed = Number.isFinite(row.leasedAt) ? Math.max(0, (at - Number(row.leasedAt)) / 1000) : 0;
+          if (elapsed > runHigh) return range(null, null, null); // longer than usual: no honest time
           return range(null, Math.max(0, runLow - elapsed), Math.max(30, runHigh - elapsed));
         }
         const ahead = snap.waiting.filter((r) => r.id !== row.id && claimOrder(r, row) < 0).length;
@@ -120,6 +142,9 @@ export function createQueueEstimator({
 
 /** Athlete jobs. Priority-zero backfill belongs to the Spark backfill pool. @param {QueueRow} r */
 function foreground(r) { return Number(r.priority ?? 0) >= 1; }
+
+/** Worker pool by provider: Sparks claim BeatSaver; everything else needs EC2. @param {QueueRow} r */
+function pool(r) { return r.provider === "beatsaver" ? "beatsaver" : "other"; }
 
 /** Claimable now: queued, or leased with a lapsed lease. @param {QueueRow} r @param {number} at */
 function eligible(r, at) { return r.state === "queued" || (r.state === "leased" && Number(r.leaseExpiresAt ?? 0) <= at); }

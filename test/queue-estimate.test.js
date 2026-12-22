@@ -160,3 +160,48 @@ test("an unknown job id returns unknown fields without throwing", async () => {
   const { est } = fixture([]);
   assert.deepEqual(await est.estimate({ jobId: "nope", state: "queued" }), { queuePosition: null, etaSeconds: null, etaSecondsMin: null, etaSecondsMax: null });
 });
+
+suite("queue estimate: review follow-ups");
+
+test("BeatSaver and other athlete jobs are separate lines", async () => {
+  const rows = [q("bs1", 1, 1, { provider: "beatsaver" }), q("up1", 1, 2, { provider: "upload" }), q("bs2", 1, 3, { provider: "beatsaver" }), q("up2", 1, 4, { provider: "upload" })];
+  const { est } = fixture(rows);
+  assert.equal((await est.estimate({ jobId: "bs2", state: "queued" }))?.queuePosition, 2);
+  assert.equal((await est.estimate({ jobId: "up2", state: "queued" }))?.queuePosition, 2);
+});
+
+test("BeatSaver work gets no EC2 start-up time when idle", async () => {
+  const rows = [q("me", 1, 590, { provider: "beatsaver" })];
+  const { est } = fixture(rows);
+  const e = await est.estimate({ jobId: "me", state: "queued" });
+  assert.equal(e?.etaSecondsMin, 60);
+  assert.equal(e?.etaSecondsMax, 180);
+});
+
+test("a run longer than usual has no time, never a stuck 0-30 s", async () => {
+  const at = T0 + 600_000;
+  const rows = [q("run", 1, 1, { state: "leased", leaseExpiresAt: at + 600_000, leasedAt: at - 400_000 })];
+  const { est } = fixture(rows, { at });
+  assert.deepEqual(await est.estimate({ jobId: "run", state: "leased" }), { queuePosition: null, etaSeconds: null, etaSecondsMin: null, etaSecondsMax: null });
+});
+
+test("after the first snapshot, a due refresh runs in the background", async () => {
+  const clock = { t: T0 + 600_000 };
+  let release = () => {}; let scans = 0;
+  const est = createQueueEstimator({
+    list: async () => { scans++; if (scans > 1) await new Promise((r) => { release = () => r(undefined); }); return [q("me", 1, 590)]; },
+    get: async () => q("me", 1, 590), now: () => clock.t,
+  });
+  assert.equal((await est.estimate({ jobId: "me", state: "queued" }))?.queuePosition, 1);
+  clock.t += 31_000;
+  assert.equal((await est.estimate({ jobId: "me", state: "queued" }))?.queuePosition, 1, "served from the old snapshot while the scan is pending");
+  assert.equal(scans, 2);
+  release();
+});
+
+test("the first request waits at most firstWaitMs for a slow scan", async () => {
+  const est = createQueueEstimator({ list: () => new Promise(() => {}), get: async () => q("me", 1, 590), firstWaitMs: 20 });
+  const started = Date.now();
+  assert.deepEqual(await est.estimate({ jobId: "me", state: "queued" }), { queuePosition: null, etaSeconds: null, etaSecondsMin: null, etaSecondsMax: null });
+  assert.ok(Date.now() - started < 1000);
+});

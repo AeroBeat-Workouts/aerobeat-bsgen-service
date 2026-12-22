@@ -27,7 +27,7 @@ assert.equal((await poll("a")).queuePosition, 1);
 assert.equal((await poll("bf")).queuePosition, null, "backfill has no position");
 assert.equal(doc.sent.filter((s) => s.n === "ScanCommand").length, 1, "one summary scan for many polls");
 const scan = doc.sent.find((s) => s.n === "ScanCommand").i;
-assert.ok(scan.ProjectionExpression.includes("leasedAt") && !scan.ConsistentRead);
+assert.ok(scan.ProjectionExpression.includes("leasedAt") && scan.ProjectionExpression.includes("#p") && !scan.ConsistentRead);
 const c = await q.claim({ leaseMs: 60_000, now });
 assert.equal(c.id, "a"); assert.equal(rows[0].leasedAt, now);
 await q.complete("a", c.leaseId); assert.equal(typeof rows[0].doneAt, "number");
