@@ -5,7 +5,8 @@ import {runCpuShard} from './cpu-worker.mjs';
 function setup() {
   const events = [], calls = [];
   const rows = ['a','b'].map(mapId=>({spark:'d',tier:'daily',mapId,
-    pin:{mapId,provider:'beatsaver',checkOnly:true,chartKey:mapId.repeat(64)}}));
+    pin:{mapId,provider:'beatsaver',checkOnly:true,chartKey:mapId.repeat(64),
+      sourceVersionHash:mapId.repeat(40),packageSha256:mapId.repeat(64)}}));
   const options = {spark:'d',tier:'daily',rows,log:e=>events.push(e),stopped:()=>false,
     provider:{},stores:{catalog:{},blobs:{},takedowns:{}},
     async prepareStoredFamily({pin,repair}) {

@@ -13,6 +13,8 @@ export async function runCpuShard({rows, spark, tier, repair = false, stores, pr
     const {pin} = row;
     assert(row.spark === spark && row.tier === tier && row.mapId === pin?.mapId);
     assert(pin.provider === 'beatsaver' && pin.checkOnly === !repair);
+    assert(/^[a-f0-9]{1,16}$/.test(pin.mapId) && /^[a-f0-9]{40}$/.test(pin.sourceVersionHash));
+    assert(/^[a-f0-9]{64}$/.test(pin.chartKey) && /^[a-f0-9]{64}$/.test(pin.packageSha256));
     assert(!ids.has(pin.mapId) && !keys.has(pin.chartKey));
     ids.add(pin.mapId); keys.add(pin.chartKey);
   }

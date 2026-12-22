@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 8:12 PM ET
+## Current decision — 8:19 PM ET
+
+Daily reconciliation is still running. Keep the single S3 variant timeout unknown; no retry. Follow the 8:12 PM ET instructions after the main pass. On D `cpu2`, `bash launch.sh cpu offline daily` accepted two synthetic inspection pins without opening AWS stores. Four CPU tests plus a local-store integration passed: the shard repaired a missing 128 texture, checked all active pointers and reused the family without repeating analysis or generation. The offline integration used the installed same-job test harness with the shard inserted at its repair step. CPU live mode needs a dedicated phase directory, matching claim, intake window, fresh `cpu.jsonl` shard, explicit mode and separate clearance. Do not reuse cpu2 or treat this as a live result.
+
+## Earlier checks — 8:12 PM ET
 
 Finish bash-9 before any corrective reads. Historical records confirm `751f` and `567` use a dotted digest path missing from the original inspection allowlist. The CPU reader now accepts that exact layout as well as nested and plain paths. New writes are unchanged. D passed 4/4 offline checks. Coordinator approved a single corrective GetItem per path-mismatch base only, followed by previously untouched objects and selections. Use D candidate `vendor/daily-dotted.mjs correct-dotted` once with the worker profile after 257 rows, then `python3 -B combined-counts.py`. Report corrected bases separately. No retries, cover rereads or additional index queries. Only after the report use `combined-counts.py assign` for inspection pins.
 

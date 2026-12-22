@@ -18,6 +18,20 @@ export BSGEN_ROOT="$W/bsgen" PYTHON="$W/.venv/bin/python" VENDOR_REPO="$W/src/ae
 export AWS_PROFILE=aerobeat-spark-worker AWS_REGION=us-east-1 AWS_MAX_ATTEMPTS=1 WORKER_POOL=spark NO_SHUTDOWN=1
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 HF_HUB_OFFLINE=1 AWS_EC2_METADATA_DISABLED=true
 [[ ! -e supervise.pid && ! -e STOP && ! -e first-ok && ! -e APEX-PRECHECK ]]
+if [[ ${1:-} == cpu ]]; then
+  [[ -s cpu.jsonl && ! -e cpu-results.jsonl ]]
+  export CUDA_VISIBLE_DEVICES=''
+  if [[ ${2:-} != offline ]]; then
+    [[ ${2:-} == inspect || ${2:-} == repair ]]
+    [[ ${4:-} =~ ^[a-f0-9]{32}$ && $4 == "$(<cpu-claim)" && -s window.json ]]
+    exec 8>>"/tmp/aerobeat-spark${SPARK}-prebake.lock"
+    flock -n 8
+    export CPU_LIVE="xyquq.5-$SPARK-$2"
+  fi
+  prefix=(nice -n 19)
+  if [[ $SPARK == b ]]; then prefix=(taskset -c 0-9 nice -n 19); fi
+  exec "${prefix[@]}" node --max-old-space-size=1024 cpu.mjs "$2" "$3"
+fi
 if [[ ${1:-} == offline ]]; then
   CUDA_VISIBLE_DEVICES='' nice -n 19 node pilot.mjs 0 offline
   exit
