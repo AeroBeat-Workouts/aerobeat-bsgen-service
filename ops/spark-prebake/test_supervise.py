@@ -90,6 +90,21 @@ assert s.INTAKE == 300
 '''], cwd=root, check=True)
     print('finite renewal PASS')
 
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    shutil.copy(Path(__file__).with_name('supervise.py'), root)
+    (root/'cpu.mjs').write_text('''
+import fs from 'node:fs';
+if (process.argv.slice(2).join(' ') !== 'repair daily') process.exit(8);
+fs.writeFileSync('cpu-start', 'single', {flag:'wx'});
+''')
+    r = subprocess.run([sys.executable, '-B', '-c', RUN.replace('s.main()',
+                        "s.main(['repair', 'daily'])"), 'cpu'], cwd=root,
+                       capture_output=True, text=True, timeout=10, check=True)
+    assert (root/'cpu-start').exists() and not (root/'first-ok').exists()
+    assert json.loads(r.stdout.splitlines()[-1])['reason'] == 'complete'
+    print('single CPU runner PASS')
+
 for mode, expected, reason in [('early','','outside'), ('late','','outside'),
                                ('b-precheck','','intake-stop'), ('b-low','','intake-stop'), ('b-kill','','memory'),
                                ('stale','','stale'), ('supervise.pid','','FileExistsError'),

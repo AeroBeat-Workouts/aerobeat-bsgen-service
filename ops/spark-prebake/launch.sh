@@ -18,6 +18,15 @@ export BSGEN_ROOT="$W/bsgen" PYTHON="$W/.venv/bin/python" VENDOR_REPO="$W/src/ae
 export AWS_PROFILE=aerobeat-spark-worker AWS_REGION=us-east-1 AWS_MAX_ATTEMPTS=1 WORKER_POOL=spark NO_SHUTDOWN=1
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 HF_HUB_OFFLINE=1 AWS_EC2_METADATA_DISABLED=true
 [[ ! -e supervise.pid && ! -e STOP && ! -e first-ok && ! -e APEX-PRECHECK ]]
+prefix=(taskset -c 0-19 nice -n 19)
+if [[ $SPARK == b ]]; then prefix=(taskset -c 0-9 nice -n 19); fi
+start_supervisor() {
+  # B is reserved until the Coordinator confirms a pair-free window through drain.
+  [[ $SPARK != b || ${B_PAIR_FREE_CLAIM:-} == "$1" ]]
+  shift
+  setsid nohup "${prefix[@]}" /usr/bin/python3 -Bu supervise.py "$@" </dev/null >supervise.log 2>&1 &
+  echo "started supervisor $!"
+}
 if [[ ${1:-} == cpu ]]; then
   [[ -s cpu.jsonl && ! -e cpu-results.jsonl ]]
   export CUDA_VISIBLE_DEVICES=''
@@ -27,9 +36,10 @@ if [[ ${1:-} == cpu ]]; then
     exec 8>>"/tmp/aerobeat-spark${SPARK}-prebake.lock"
     flock -n 8
     export CPU_LIVE="xyquq.5-$SPARK-$2"
+    [[ ${CHART_BUCKET:-} =~ ^aerobeat-charts-[0-9]{12}$ ]]
+    start_supervisor "$4" "$2" "$3"
+    exit
   fi
-  prefix=(nice -n 19)
-  if [[ $SPARK == b ]]; then prefix=(taskset -c 0-9 nice -n 19); fi
   exec "${prefix[@]}" node --max-old-space-size=1024 cpu.mjs "$2" "$3"
 fi
 if [[ ${1:-} == offline ]]; then
@@ -45,7 +55,4 @@ apps=$(nvidia-smi --query-compute-apps=process_name --format=csv,noheader)
 while read -r app; do [[ -z $app || ( $SPARK == c && ${app##*/} == blender ) ]]; done <<< "$apps"
 awk '/^MemAvailable:/ {ok=($2>=104857600)} END {exit !ok}' /proc/meminfo
 export CUDA_VISIBLE_DEVICES=0 PILOT_LIVE="xyquq.5-$SPARK"
-prefix=(nice -n 15)
-if [[ $SPARK == b ]]; then prefix=(taskset -c 0-9 nice -n 19); fi
-setsid nohup "${prefix[@]}" /usr/bin/python3 -Bu supervise.py </dev/null >supervise.log 2>&1 &
-echo "started supervisor $!"
+start_supervisor "$2"

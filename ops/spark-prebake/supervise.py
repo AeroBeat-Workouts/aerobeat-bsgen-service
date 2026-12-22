@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import sys
 import time
 
 ET = timezone(timedelta(hours=-5))  # winter ET
@@ -105,7 +106,10 @@ def cleanup(workers, groups, grace, memory_trip):
         time.sleep(0.05)
 
 
-def main():
+def main(cpu_args=()):
+    if cpu_args and (len(cpu_args) != 2 or cpu_args[0] not in ('inspect', 'repair')
+                     or cpu_args[1] not in ('daily', 'popular', 'rest')):
+        raise SystemExit('invalid CPU arguments')
     stopped = False
 
     def stop(*_):
@@ -159,7 +163,7 @@ def main():
             index = len(workers)
             # A clean all-held partition passes the single-worker slot onward.
             # Only a verified first success permits parallel workers.
-            ready = index < 4 and (not alive or marker.is_file())
+            ready = index == 0 if cpu_args else index < 4 and (not alive or marker.is_file())
             now = time.time()
             if not draining:
                 refresh_window(now)
@@ -172,13 +176,14 @@ def main():
                 draining = True
                 log('intake-stop')
             if ready and now < INTAKE and not draining:
-                p = subprocess.Popen(['node', 'pilot.mjs', str(index)],
-                                     stdin=subprocess.DEVNULL, start_new_session=True)
+                command = (['node', '--max-old-space-size=1024', 'cpu.mjs', *cpu_args]
+                           if cpu_args else ['node', 'pilot.mjs', str(index)])
+                p = subprocess.Popen(command, stdin=subprocess.DEVNULL, start_new_session=True)
                 workers[p.pid] = p
                 groups.add(p.pid)
                 log('launch', index=index, pgid=p.pid)
             elif not alive or all(p.returncode is not None for p in workers.values()):
-                reason = 'complete' if marker.is_file() else 'no-first-ok'
+                reason = 'complete' if cpu_args or marker.is_file() else 'no-first-ok'
                 if draining:
                     reason = 'intake-stop'
                 break
@@ -191,4 +196,4 @@ def main():
 
 if __name__ == '__main__':
     os.chdir(Path(__file__).resolve().parent)
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))
