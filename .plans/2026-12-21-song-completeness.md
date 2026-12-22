@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 9:55 PM ET
+## Current decision — 9:58 PM ET
+
+Center accepted offline readiness and the watchdog timing, not launch. Await all-four serving handoff, actual claims and bb75 GO. B excluded through a separate pair-free clearance covering intake and drain. Backend3 owns A/C/D expiry, drain, emergency stop and process-clear checks. bb75 coordinates claims and Center restoration. Initial intake expires December 22 at 12:00 AM ET, TERM 12:15 AM ET, KILL 12:16 AM ET. Review December 21 at 11:00 PM ET then hourly. Explicit one-hour renewals only with continuing clearance, healthy hosts and valid claims through drain. Never revive an expired window or launch against a stale bound.
+
+One GPU worker per host until that host’s first live 18/18 active family readback, not just any successful job. The marker follows fresh catalog checks on all 19 records, unique profiles, five levels and bound covers. This is not the authenticated serving check. All 93 untouched pilot keys are active at ranks 9759–9854 and none are Daily. Keep them in normal popular order. Exclude all seven attempted keys.
 
 Launcher a2751b6 now applies the same sampled 48 GiB stop, intake cutoff and hard expiry to one CPU runner as to GPU workers. A/C/D use taskset 0–19 and nice 19. B needs an explicit pair-free confirmation matching its claim. D passed all 21 supervisor checks including single CPU dispatch. A/C/D phase7 passed offline dependency checks and validated 61/59/59 Daily CPU rows. These are check-only pins; after GO use fresh repair directories, not phase7. No conversion launch or live flags. Score cursor 11661.
 
