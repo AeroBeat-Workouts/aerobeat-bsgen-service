@@ -36,6 +36,23 @@ test('requires four natural finishes and ordered results', () => {
   assert.throws(() => verifyFrame(journey, tracks, result), /results/);
 });
 
+test('one-song trial needs a natural finish and cannot enter daily playback', async () => {
+  const trial = [{ ...journey[0], playlistId: 'beatsaver:aa@abcd' }];
+  await assert.rejects(playJourney({ journey: trial }), /four slots/);
+  const tracks = [{ samples: [] }];
+  for (let t = 0; t < 10; t++) {
+    const f = frame(0, t);
+    Object.assign(f.play, { queue: ['aa'], playlist: trial[0].playlistId });
+    verifyFrame(trial, tracks, f);
+  }
+  const song = { ...frame(1).events[0], next: null };
+  const result = { playlist: trial[0].playlistId, end: 'completed', songs: [{ map: 'aa', end: 'completed' }] };
+  assert.throws(() => verifyFrame(trial, tracks, { events: [song], results: true }), /Early/);
+  verifyFrame(trial, tracks, { events: [song, result], results: true });
+  song.end = 'stopped';
+  assert.throws(() => verifyFrame(trial, tracks, { events: [song, result], results: true }), /transition/);
+});
+
 test('rejects wrong selection, source, speed, duration and late start', () => {
   for (const bad of [{ queue: mapIds.slice().reverse() }, { sourceMap: 'ff' }, { map: 'ff' }, { audio: 'stale' },
     { mode: 'boxing' }, { knees: true }, { recipe: {} }, { fixed: 'auto' }, { difficulty: 'Normal' }, { rate: 1.25 },

@@ -192,20 +192,22 @@ function observe() {
 export function verifyFrame(journey, tracks, frame) {
   const { events, play, ms } = frame;
   assert(!frame.error && !frame.state?.startsWith('paused'), 'Preparation failed or playback paused');
-  assert(events.length <= 5, 'Extra transition');
-  for (const [i, event] of events.slice(0, 4).entries()) {
+  const total = journey.length;
+  assert(total === 4 || total === 1, 'Unexpected queue length');
+  assert(events.length <= total + 1, 'Extra transition');
+  for (const [i, event] of events.slice(0, total).entries()) {
     const track = tracks[i], last = track.samples.at(-1);
     assert(event.index === i && event.end === 'completed' && lower(event.map) === lower(journey[i].mapId)
-      && (i === 3 ? event.next === null : lower(event.next) === lower(journey[i+1].mapId)), 'Unexpected song transition');
+      && (i === total - 1 ? event.next === null : lower(event.next) === lower(journey[i+1].mapId)), 'Unexpected song transition');
     assert(last && track.samples.length > 1 && track.duration - last.seconds <= 1.5
       && event.ms - track.samples[0].ms >= (track.duration - track.samples[0].seconds - .5) * 1000, 'Incomplete playback');
   }
-  if (events.length === 5) {
-    const result = events[4];
-    assert(result.playlist === journey[0].playlistId && result.end === 'completed' && result.songs.length === 4
+  if (events.length === total + 1) {
+    const result = events[total];
+    assert(result.playlist === journey[0].playlistId && result.end === 'completed' && result.songs.length === total
       && result.songs.every((s,i) => lower(s.map) === lower(journey[i].mapId) && s.end === 'completed'), 'Invalid results');
   }
-  if (frame.results) assert.equal(events.length, 5, 'Early results');
+  if (frame.results) assert.equal(events.length, total + 1, 'Early results');
   if (!play) return;
   const i = events.length, cell = journey[i], track = tracks[i];
   assert(cell && play.index === i && play.purpose === 'play' && play.playlist === cell.playlistId, 'Wrong run or slot');
@@ -231,8 +233,39 @@ export function verifyFrame(journey, tracks, frame) {
   track.samples.push({ ms, seconds: play.seconds, mode: play.mode });
 }
 
-export async function playJourney({ page, url, journey, evidenceDir }) {
+export async function playJourney(options) {
+  validate(options.journey);
+  return playQueue(options);
+}
+
+// Search creates its own playlist. Never return daily coverage rows for a trial.
+export async function playTrial({ page, url, journey, evidenceDir, query, slot = 1 }) {
   validate(journey);
+  const cell = journey[slot - 1];
+  assert(cell && /^[a-f0-9]+$/i.test(cell.mapId) && /^[a-z0-9 ]{1,50}$/.test(query ?? ''), 'Invalid trial selection');
+  await select(page, 'v2-nav-search');
+  await select(page, 'search-field');
+  const text = () => page.evaluate(() => [...window.__integration.round5.kit.items]
+    .find(p => p.name === 'keyboard-slab' && p.alive && !p.removing)?.text);
+  const initial = await text();
+  assert.equal(typeof initial, 'string');
+  for (const _ of initial) await select(page, 'key-back');
+  for (const c of query) await select(page, c === ' ' ? 'key-space' : `key-${c}`);
+  assert.equal(await text(), query);
+  await select(page, 'key-enter');
+  const target = await page.waitForFunction(id => [...window.__integration.round5.kit.items]
+    .find(p => /^search-result-\d+$/.test(p.key) && p.alive && !p.removing && !p.hidden &&
+      p.readPlaylist?.()?.id?.toLowerCase() === id)?.key, lower(cell.mapId));
+  await select(page, await target.jsonValue());
+  await target.dispose();
+  await page.waitForFunction(() => window.__integration.round5.route === 'preview');
+  const playlistId = await page.evaluate(() => window.__integration.round5.playlistId);
+  assert.match(playlistId, new RegExp(`^beatsaver:${cell.mapId}@[a-f0-9]+$`, 'i'));
+  const [result] = await playQueue({ page, url, evidenceDir, journey: [{ ...cell, playlistId, slot: 1 }] });
+  return { trial: true, mapId: cell.mapId, evidencePath: result.evidencePath };
+}
+
+async function playQueue({ page, url, journey, evidenceDir }) {
   const root = resolve(evidenceDir);
   await mkdir(root, { recursive: true });
   const dir = await mkdtemp(join(root, 'journey-'));
