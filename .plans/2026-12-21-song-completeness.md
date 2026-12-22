@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 12:40 AM ET
+## Current decision — December 22, 1:00 AM ET
+
+At 1:00 AM ET, 462 songs switched on A/C/D: 191 Daily and 271 popular (90/93/88). Eighteen held, including four Daily. Popular holds are ten ineligible and four S3 read resets (2c2f4, fd, 32e, 75f1). No new ambiguous write or STOP. Keep the enforced 2:33:33 AM ET cutoff unless Center explicitly extends it at review. B remains excluded.
+
+Three songs passed authenticated serving. The Coordinator reserved Pro slot 1 from 1:04 AM ET until release for **only the 13 GPU Daily songs**, even if they take about 18 minutes. No CPU additions. Release the slot immediately after the one-login serial capture ends. Validate complete public responses against AWS before counting them.
+
+SCORE reached 11911 after restoring missing local dependencies in the isolated service checkout. The import failure occurred before any song attempt. Further writes remain held at the memory threshold. No scan.
+
+## First extension — December 22, 12:40 AM ET
 
 Center explicitly approved one more hour at 12:39 AM ET. A/C/D detached supervisors logged the new intake epoch 1797924813. At 12:40:09–11 AM ET each local supervisor configuration confirmed intake 2:33:33 AM ET, TERM 2:48:33 AM ET, KILL 2:49:33 AM ET and the unchanged 48 GiB sampled trip. No STOP. Review again at 1:33:33 AM ET; do not renew automatically. B remains excluded.
 
