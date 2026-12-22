@@ -4,7 +4,46 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 4:00 AM ET
+## Reopening A/C/D — December 22, 8:52 AM ET • planning only
+
+Derrick via bb75: “The standing plan was to fix issues as they appear and continue the conversions, not to stop and relinquish the sparks back to deepseek until the BeatSaver catalog is stored on one of our sparks, and the entire corpus is converted following our plan, and available on our server”. Recorded on xyquq.4 and xyquq.5. Backend3 owns execution. Request sustained A/C/D access; **no Spark access until bb75 relays Center clearance and confirms assigned claims**. B remains excluded. This supersedes the overnight early-drain policy, not safety stops, integrity checks or the need for authorized live access. Goal round cap: Maximum safe integer.
+
+### Storage and serving
+
+Target **Spark D**, `~/aerobeat-mirror/maps/` for the durable public BeatSaver source ZIPs, with catalog metadata and version index under `~/aerobeat-mirror/`. This is a target, **not a claim that a complete mirror exists**. First inspect existing roots, disk space and file ownership read-only. Reuse an existing verified Spark mirror rather than starting a duplicate. Compare the current public catalog against map ID, Published version and verified ZIP contents, not file count. Reconcile newer rows separately from the frozen 146,000. Report missing, stale, corrupt and unavailable sources; fill only verified gaps within approved provider, transfer and disk limits. Cookie’s 9,725 nonempty map directories are neither a complete catalog nor Spark proof.
+
+The server target is AeroBeat AWS: current catalog bindings, stored base and 18 precomputed selections, five levels each, all three KTX2 sizes, associated playback assets and metadata. Require authenticated lookup, package and cover verification below before DONE. Preserve BeatSaver previews for provider songs and AeroBeat previews for athlete uploads. No private sources in the public mirror, paid jobs or Create retries. Neither a ZIP nor a catalog switch proves serving. Track storage versus 159 GB / $3.65 monthly variant estimate; alert bb75 above +25%.
+
+### First minutes after clearance — fix before resume
+
+1. Confirm host, claim, available memory and GPU state. On D use the installed isolated vendor and a new scratch phase, CPU only, nice 19, synthetic credentials, metadata disabled, no external requests. Run the `51a417e` comparison and focused tests below. Record SDK version, socket reuse, attempts, elapsed time and peak resources. Require seven requests in each mode, one pooled versus seven fresh sockets, the fourth PUT stored then reset, and **no automatic replay, switch or next row**. Cookie is fallback only under its original window and limits.
+2. **Proposed, not installed:** isolate Spark S3 PUTs on fresh HTTPS connections, keep reads pooled and SDK attempts at one. Preserve conditional writes, checksums and cover conflict handling. This eliminates stale pooled PUT sockets, not all network resets. On a lost acknowledgment stop that worker; use the exact pinned key and digest to reconcile, never infer absence from a timeout. Independently review the patch. Run the same loopback failure through the actual configured worker path, plus acknowledged PUT/readback, digest mismatch and absent-object cases. Confirm fresh PUTs, no duplicate writes and no switch on uncertainty. No change to shared AWS clients. A failed test means fix locally and rerun offline, not launch.
+3. With live clearance use one untouched eligible CPU row as canary, read back the complete active family and covers, then expand. Do not treat the mock as proof of the production reset cause. Compare live overhead and error counts. Reconcile Daily first once verified.
+
+### Exact resume boundary
+
+Use D’s `~/aerobeat-prebake/xyquq5-ac7b558/candidate-966d94c/vendor/remaining-2026-12-21/` frozen files. Before launch compare unique attempted IDs to the exact per-host prefixes, including D’s six-row suffix. If they differ, reconcile by ID before starting that shard. Never resume by switch count. One-based inclusive rows in `popular-cpu-{a,c,d}.jsonl`:
+
+| Host | Attempted | Untouched popular CPU | Popular GPU candidates | Rest CPU | Rest GPU candidates |
+|---|---:|---:|---:|---:|---:|
+| A | 307 | 308–2332 (2,025) | 3,438 | 17 | 30,592 |
+| C | 350 | 351–2332 (1,982) | 3,437 | 17 | 30,591 |
+| D | 196 | 197–2332 (2,136) | 3,437 | 17 | 30,591 |
+
+No untouched A/C/D Daily rows. Continue playlist first, popular in descending popularity, then rest; drain CPU across participating hosts before GPU within each tier. First ordinary resume pool: **6,143** untouched popular CPU pins, subject to current base, version and digest checks. The 108,280 A/C/D candidates plus 36,440 reserved B rows, 232 pre-existing holds, 992 switched and 56 conversion holds account for 146,000. No direct queue replay. GPU candidates require fresh exact eligible priority-zero public jobs with the frozen recipe and untouched attempts; no active-row creation, scans, or blanket missing-row submissions. Preserve the seven pilot exclusions. Resolve B coverage with Coordinator separately.
+
+Keep `35766`, `292ed`, `1c680`, `1badc`, `4054` out of all suffixes. After fix verification reconstruct the exact pinned family and compare active records and staged bytes. Reuse only digest matches. A missing key is not permission for a blind retry: require the same current base and authorized conditional create-only repair, then read back before publishing. Hold conflicts, uncertain reads and changed bases for resolution. Reconcile interrupted `78ec` against retained evidence separately, no repeat HTTP capture. Keep `164b0` as content-ineligible knees, not DONE. Track the remaining holds to resolution rather than counting them as completed.
+
+### Local safety, cleanup and fix-and-continue
+
+- Use new phase directories, the host lock, matching claim and bounded local `window.json` even for sustained access. Confirm each renewed cutoff before expiry under Center terms. Never revive STOP or expired windows. Nice 19, CPUs 0–19, CUDA hidden for CPU. Require at least 100 GiB MemAvailable at admission. The local supervisor samples about every 0.2 seconds: a **48 GiB drop from launch baseline** is an emergency stop (not a 48 GiB free-space reading). Treat missing readings as unsafe. No reliance on a remote monitor. Respect any stricter Center limit.
+- Before GPU launch require `nvidia-smi` free of foreign compute except the protected C Blender process; confirm its identity. No DeepSeek overlap. Start one worker per host and permit growth to at most four only after that host’s fresh live 18/18 family readback. Keep one until failure isolation is verified: today’s supervisor tears down siblings on worker failure. Do not share that failure domain across independent workers without correcting and testing it.
+- On ordinary failure isolate the affected worker and in-flight key, preserve receipts, diagnose, patch, review and run the affected test. Resume only reconciled work and untouched IDs in a fresh phase under valid clearance. Other healthy workers continue. **No fleet-wide early drain or claim release for a row failure.** Escalate shared hazards to Center and bb75 immediately; safety stops override throughput.
+- At cutoff or local STOP cease intake and drain in-flight work. TERM by cutoff +15 minutes and force cleanup by +16 minutes; memory emergency or lost safety control terminates the affected local group immediately with bounded escalation. Signal only owned groups and adopted descendants. Verify no owned processes, GPU contexts or held lock, report recovered memory and disk, retain logs, receipts, STOP markers, installs and mirror, remove only owned disposable scratch. Protect stock workers, Blender, other claims and locks. Coordinator retains claims through drain and coordinates any release with Center.
+
+Local evidence checks (both verified running, now finished): `01bd6ac4-7f82-45dd-b688-ad2052d6831c` found historical Cookie storage only, not Spark proof. Include version, download URL, ZIP and declared audio checks. `475f0666-15b0-442e-bc1d-c035bf138ee1` found five partial Pico chart/package pins but not the full attempted pins. Read the original phase manifests by ID after clearance, including D’s suffix. Never reuse expired reconciliation scripts. No remote access. Update operator docs and this plan with actual installed behavior, mirror gaps, serving results and independent review before closure.
+
+## Historical decision — December 22, 4:00 AM ET
 
 **Offline QA deferred. The one-time Spark D authorization is spent.** At 4:00:29 AM ET D had 24,942,684 KiB available, below the 25,165,824 KiB minimum. Admission stopped before port checks or staging. No test ran, so peak test CPU and memory are unavailable. No remote files remained. Claim released at 4:00:38 AM ET. No retry, extension or fallback.
 
