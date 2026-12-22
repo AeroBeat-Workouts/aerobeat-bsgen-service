@@ -35,6 +35,7 @@ test('player completion stays visible while its pinned family waits behind playe
   await q.complete(player.id,lease.leaseId);
   const family = await queueFamilyBackfill(q,base);
   assert.notEqual(family.id,player.id);
+  assert.equal(await q.claim(),null,'generic generation workers must ignore CPU jobs');
   assert.equal((await q.get(player.id)).state,'done');
   assert.equal(await q.claim({minPriority:1}),null);
   assert.equal(await q.claim({purpose:'backfill'}),null);

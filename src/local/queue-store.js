@@ -67,6 +67,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       // Idempotent on the cache key. A second request for the same work joins the
       // existing item instead of queueing a duplicate run.
       const existing = Object.values(data).find((i) => i.intermediateKey === spec.intermediateKey);
+      if (existing && spec.payload?.purpose === 'family') return existing;
       // Join live work. Finished work is only re-queued when asked for again, which
       // means its result is gone (taken down and restored, or lost) or it failed:
       // returning the old finished item would strand the request forever.
@@ -118,7 +119,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
           (i.state === "queued" && i.leaseId === null) ||
           (i.state === "leased" && i.leaseExpiresAt <= now),
       ).filter((i) => (i.priority ?? 0) >= minPriority && (i.priority ?? 0) <= maxPriority &&
-        (provider === undefined || i.provider === provider) && (purpose === undefined || i.payload?.purpose === purpose));
+        (provider === undefined || i.provider === provider) && (purpose === undefined ? i.payload?.purpose !== 'family' : i.payload?.purpose === purpose));
       if (eligible.length === 0) return null;
 
       // Highest priority first, then oldest. Ties on priority resolve to whoever
