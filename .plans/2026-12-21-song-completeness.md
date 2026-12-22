@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 2:42 AM ET
+## Current decision — December 22, 4:00 AM ET
+
+**Offline QA deferred. The one-time Spark D authorization is spent.** At 4:00:29 AM ET D had 24,942,684 KiB available, below the 25,165,824 KiB minimum. Admission stopped before port checks or staging. No test ran, so peak test CPU and memory are unavailable. No remote files remained. Claim released at 4:00:38 AM ET. No retry, extension or fallback.
+
+Backend3: wait for the Coordinator’s non-Spark CPU allocation and explicit clearance for the synthetic loopback comparison only. Independent QA child `1c437385-1b26-4619-988d-5f46f9832420` (verified running, then finished) reviewed `b392113` for redaction, unchanged error handling and lost-response assertions. No blocking source defect found. The mock checks seven requests in each mode, one versus seven sockets, one failed PUT attempt, no switch and no second row. It does not establish the production cause. A random high port can collide; consider OS port selection if the next host permits it. No runtime evidence. Keep one attempt and stop before switching the catalog on an ambiguous upload. Do not change connection policy or restart writers. DeepSeek resumed on all four hosts at 2:50 AM ET.
+
+### Conversion drain — December 22, 2:42 AM ET
 
 **All conversion work stopped early. No restart, retry, replay or extension.** C hit its second ambiguous S3 PUT reset on `4054` at 2:39:12 AM ET. The worker exited 1 and the supervisor recorded worker failure. The group is gone. C popular ended with 333 switched, 12 ineligible, four GET holds, one ambiguous PUT and 1,982 untouched. Fleet: 992 switched (191 Daily + 284 A + 333 C + 184 D), 56 conversion holds including five ambiguous writes. Only 17 authenticated DONE. Keep interrupted and unverified captures untouched.
 
