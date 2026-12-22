@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 1:27 AM ET
+## Current decision — December 22, 1:39 AM ET
+
+**Continue popular CPU on A/C/D only.** Center approved the second one-hour extension at 1:38 AM ET. All three detached supervisors logged the new intake cutoff at readback by 1:39:17 AM ET. Intake ends at 3:33:33 AM ET, termination at 3:48:33 AM ET and forced stop at 3:49:33 AM ET. Keep claims through drain. Next Center review 2:33:33 AM ET; no automatic renewal. Each sampled limit remains 48 GiB. No STOP or new ambiguous write. B remains excluded.
+
+736 switched (191 Daily and 545 popular). Of 34 conversion holds, four are Daily and 30 popular (24 ineligible, six S3 read resets including 18218 and 1bb86). No retries. Signed DONE stays at 15, with one separate knees hold. Twelve unchecked Daily CPU songs are staged for the 2:04 AM ET signed slot. SCORE remains at 11911 pending Pico memory headroom.
+
+## Signed checks — December 22, 1:27 AM ET
 
 **15 signed DONE. One content-ineligible knees hold.** The GPU Daily batch captured 533 signed responses from 1:04 to 1:20 AM ET. Pro slot 1 was released. D verified 12 more songs against active AWS records, each with 19 lookups, 19 packages and three covers. For 164b0 (provisional December 27), all nine knees-on lookups reported no eligible musical opportunity despite HTTP 200. Keep it separate from conversion failures. No retry or DONE credit pending Derrick’s decision. No gameplay credit.
 
