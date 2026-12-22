@@ -123,8 +123,33 @@ async function harness(t, failBake = false) {
     assert.equal(keys.size, 19);
     return complete(id, leaseId);
   };
-  return { pipeline, queue, calls };
+  return { pipeline, queue, calls, catalog, blobs };
 }
+
+import { repairStoredFamily } from '../src/pipeline/bake-stored-variant.js';
+
+test('CPU inspects without writing and replaces only stale selections after readback', async t => {
+  const { pipeline, catalog, blobs, calls } = await harness(t);
+  await pipeline.submit(ref, recipe, { purpose: 'backfill', priority: 0 });
+  const { record: pin, selected } = await pipeline.processNext();
+  const options = { catalog, blobs, pin, converter: { converterVersion: 'fixture-v1', profileHash: 'p' } };
+  assert.equal((await repairStoredFamily(options)).needed, 0);
+  for (const record of selected.slice(0, 2)) await catalog.putChart({ ...record, variantHeuristicVersion: '1.2.8' });
+  const writes = [], put = catalog.putChart;
+  catalog.putChart = record => { writes.push(record.chartKey); return put(record); };
+  assert.equal((await repairStoredFamily(options)).needed, 2);
+  assert.equal(writes.length, 0);
+  const get = blobs.get;
+  await assert.rejects(repairStoredFamily({ ...options, repair: true, blobs: { ...blobs,
+    get: key => key === selected[1].packageBlobKey ? Buffer.from('bad') : get(key) } }), /readback mismatch/);
+  assert.equal(writes.length, 0);
+  const repaired = await repairStoredFamily({ ...options, repair: true });
+  assert.equal(repaired.repaired, 2);
+  assert.equal(repaired.selected.length, 18);
+  assert.deepEqual(writes, selected.slice(0, 2).map(r => r.chartKey));
+  assert.equal((await repairStoredFamily(options)).needed, 0);
+  assert.deepEqual([calls.analysis, calls.model], [1, 1]);
+});
 
 test('processNext stores every selection before completing one analyzed backfill', async t => {
   const { pipeline, queue, calls } = await harness(t);

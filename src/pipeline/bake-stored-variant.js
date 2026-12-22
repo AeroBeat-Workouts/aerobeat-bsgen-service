@@ -37,6 +37,54 @@ export async function bakeStoredVariant({ catalog, blobs, converter, chartKey, p
   return record;
 }
 
+// CPU repair never submits work. Inspection is the default and cannot publish.
+export async function repairStoredFamily({ catalog, blobs, converter, pin, repair = false }) {
+  const base = await catalog.getChart(pin.chartKey);
+  const recipe = base && storedRecipe(base);
+  if (!recipe || base.provider !== 'beatsaver' || base.mapId !== pin.mapId ||
+      base.chartKey !== pin.chartKey || base.packageSha256 !== pin.packageSha256 ||
+      base.sourceVersionHash !== pin.sourceVersionHash || recipe.musicalVariants || base.selectedMusicalProfile ||
+      recipe.musicalAnalysisVersion !== '1.0.0' || !base.inputDigest ||
+      finalKey(bsIntermediateKey(recipe, base, base.inputDigest), recipeConverterFingerprint(converter, recipe)) !== pin.chartKey)
+    throw new Error('Expected pinned analyzed family');
+  const bytes = await blobs.get(base.packageBlobKey);
+  if (!bytes || sha256(bytes) !== pin.packageSha256) throw new Error('Stored base digest mismatch');
+  const bundle = JSON.parse(gunzipSync(bytes));
+  const source = bundle.audioManifest?.source;
+  if (bundle.musicalVariants || bundle.rawChartsKey !== base.rawChartsKey ||
+      source?.provider !== 'beatsaver' || source.mapId !== pin.mapId || source.archiveSha256 !== base.inputDigest ||
+      source.sourceVersionHash !== pin.sourceVersionHash || bundle.audioManifest.musicalAnalysis?.algorithmVersion !== '1.0.0' ||
+      bundle.packages.map(p => p.difficulty).sort().join() !== 'Easy,Expert,ExpertPlus,Hard,Normal')
+    throw new Error('Stored base binding mismatch');
+  const selected = [], pending = [];
+  for (const selection of variantSelections) {
+    const target = { ...recipe, musicalVariants: selection };
+    const fingerprint = recipeConverterFingerprint(converter, target);
+    const key = finalKey(bsIntermediateKey(target, base, base.inputDigest), fingerprint);
+    const active = await catalog.getChart(key);
+    if (active?.baseChartKey === base.chartKey && active.basePackageSha256 === base.packageSha256 &&
+        active.variantHeuristicVersion === variantHeuristicVersion && active.sourceVersionHash === pin.sourceVersionHash &&
+        active.chartKey === key && hashValue(active.selectedMusicalProfile ?? null) === hashValue(selection)) {
+      selected.push(active);
+    } else pending.push({ target, fingerprint });
+  }
+  const staged = [];
+  if (repair === true && pending.length) {
+    for (const { target, fingerprint } of pending) {
+      const record = await stageVariant(blobs, base, structuredClone(bundle), target, fingerprint, annotateMusicalVariants);
+      const body = await blobs.get(record.packageBlobKey);
+      if (!body || sha256(body) !== record.packageSha256) throw new Error('Variant readback mismatch');
+      staged.push(record);
+    }
+    const current = await catalog.getChart(pin.chartKey);
+    if (current?.packageSha256 !== pin.packageSha256 || current.sourceVersionHash !== pin.sourceVersionHash)
+      throw new Error('Base changed during repair');
+    for (const record of staged) await catalog.putChart(record);
+    selected.push(...staged);
+  }
+  return { record: base, selected, needed: pending.length, repaired: staged.length };
+}
+
 // Use the same selection identity as this worker's API. The separate stored-base
 // tool above deliberately targets a fixed deployment instead.
 export async function bakeJobVariants({ catalog, blobs, converter, base, bundle, annotate = annotateMusicalVariants }) {
