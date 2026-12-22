@@ -50,6 +50,41 @@ sparkTest('missing public map resolves once and yields to a late takedown before
   assert(stopped);
 });
 
+sparkTest('active jobs resolve once, query by digest and conditionally claim only a unique exact match', async () => {
+  const recipe={musicalAnalysisVersion:'1.0.0'};
+  const job={id:'queued-id',provider:'beatsaver',mapId:'abc',priority:0,state:'queued',attempts:0,
+    leaseId:null,leaseExpiresAt:0,inputDigest:'a'.repeat(64),intermediateKey:'b'.repeat(64),payload:{recipe,purpose:'backfill'}};
+  const single={Items:[job]};
+  const cases=[['take',single],['conflict',single],['stop',single],['base',single],['error',null],
+    ['none',{Items:[]}],['multiple',{Items:[job,job]}],['truncated',{...single,LastEvaluatedKey:{id:'more'}}],
+    ...Object.entries({...job,id:'',provider:'other',mapId:'def',priority:1,state:'leased',attempts:1,leaseId:'mine',
+      leaseExpiresAt:1,inputDigest:'changed',intermediateKey:'changed',payload:{recipe:{},purpose:'backfill'}})
+      .map(([k,v])=>[k,{Items:[{...job,[k]:v}]}]),['purpose',{Items:[{...job,payload:{recipe,purpose:'other'}}]}]];
+  for (const [scenario,result] of cases) {
+    const calls=[], events=[];
+    let closed=false, reads=0;
+    const row={status:'active',mapId:job.mapId};
+    await runPartition({rows:[row],index:0,start:0,cutoff:Date.now()+60000,recipe,createPipeline,deps:{},
+      options:{provider:'beatsaver',purpose:'backfill',minPriority:0,maxPriority:0,leaseMs:900000},
+      provider:{async resolve(ref){calls.push('resolve');return {ref,archiveDigest:job.inputDigest,sourceVersionHash:'f'.repeat(40)};}},
+      stores:{takedowns:{get:async()=>++reads===2?{}:null},catalog:{getChart:async()=>{calls.push('base');return scenario==='base'?{}:null;}},
+        blobs:{},queue:{fail:async()=>calls.push('fail')}},
+      missing:{bsIntermediateKey:()=>job.intermediateKey,chartKey:()=> 'c'.repeat(64),put:async()=>calls.push('put'),
+        query:async cmd=>{calls.push([cmd.IndexName,cmd.Limit,cmd.ExpressionAttributeValues[':key']]);
+          if (!result) throw new Error('transport'); if(scenario==='stop') closed=true; return result;}},
+      update:async cmd=>{calls.push(cmd.Key.id);if(scenario==='conflict') throw Object.assign(new Error(),{name:'ConditionalCheckFailedException'});
+        return {Attributes:{...job,attempts:1,leaseId:cmd.ExpressionAttributeValues[':newLease']}};},
+      stopped:()=>closed,stop:()=>assert.fail('unexpected STOP'),log:e=>events.push(e)});
+    const expected=['resolve','base'];
+    if(scenario!=='base') expected.push(['byKey',2,job.intermediateKey]);
+    if(['take','conflict'].includes(scenario)) expected.push(job.id);
+    if(scenario==='take') expected.push('fail'); // late takedown in staged processNext
+    assert.deepEqual(calls,expected,scenario);
+    if(!['take','stop'].includes(scenario)) assert(events.some(e=>e.status==='held'),scenario);
+    assert.equal(row.status,'active');
+  }
+});
+
 sparkTest('metered vendor completion and failure pass consistent reads and measure only updates', async () => {
   const {createDynamoQueueStore} = await import('../vendor/src/index.js');
   const sdk = createRequire(new URL('../vendor/src/index.js', import.meta.url))('@aws-sdk/lib-dynamodb');

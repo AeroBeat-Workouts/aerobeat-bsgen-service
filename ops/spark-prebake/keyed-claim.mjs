@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 
+import {isDeepStrictEqual} from 'node:util';
+
+function queuedFields(row) {
+  return {state:'queued', priority:0, attempts:0, provider:'beatsaver', mapId:row.mapId,
+    intermediateKey:row.intermediateKey, inputDigest:row.inputDigest, leaseId:null, leaseExpiresAt:0};
+}
+
+// Query only the resolved digest. A stale index hit must still pass keyedClaim.
+export async function activeId(row, recipe, query) {
+  assert.equal(row.status,'active');
+  const result = await query({TableName:'aerobeat-queue',IndexName:'byKey',Limit:2,
+    KeyConditionExpression:'intermediateKey = :key',ExpressionAttributeValues:{':key':row.intermediateKey}});
+  if (result.LastEvaluatedKey || result.Items?.length !== 1) return null;
+  const [job] = result.Items;
+  if (typeof job?.id !== 'string' || !job.id || job.payload?.purpose !== 'backfill' ||
+      !isDeepStrictEqual(job.payload.recipe,recipe)) return null;
+  return Object.entries(queuedFields(row)).every(([k,v])=>job[k]===v) ? job.id : null;
+}
+
 // One previously reconciled BeatSaver backfill job. Never discover work here.
 export function keyedClaim({row, recipe, update, start, cutoff, now = Date.now}) {
   assert.equal(row.status, 'eligible');
@@ -15,10 +34,7 @@ export function keyedClaim({row, recipe, update, start, cutoff, now = Date.now})
     if (used || !(start <= t && t < cutoff)) return null;
     used = true;
     const leaseId = randomUUID();
-    const fields = {
-      state:'queued', priority:0, attempts:0, provider:'beatsaver', mapId:row.mapId,
-      intermediateKey:row.intermediateKey, inputDigest:row.inputDigest, leaseId:null, leaseExpiresAt:0,
-    };
+    const fields = queuedFields(row);
     const names = {'#payload':'payload', '#purpose':'purpose', '#recipe':'recipe'};
     const values = {':purpose':'backfill', ':recipe':recipe, ':newLease':leaseId,
       ':end':t + options.leaseMs, ':leased':'leased', ':one':1};

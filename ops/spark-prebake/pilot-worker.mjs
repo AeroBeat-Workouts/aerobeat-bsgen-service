@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {keyedClaim} from './keyed-claim.mjs';
+import {activeId, keyedClaim} from './keyed-claim.mjs';
 import {createLeased} from './missing-claim.mjs';
 import {existsSync, readFileSync} from 'node:fs';
 
@@ -73,7 +73,7 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
       log({i, status: 'endpoint-error', ...failure});
     };
     let claim, source = provider;
-    if (row.status === 'missing') {
+    if (row.status === 'missing' || row.status === 'active') {
       const ref = {provider:'beatsaver',mapId:row.mapId};
       const closed = () => stopped() || Date.now() >= deadline();
       const held = endpoint => log({i,status:'held',endpoint});
@@ -103,6 +103,17 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
       source = {...provider,resolve:async request=>{assert.deepEqual(request,ref);return meta;}};
       claim = async filters => {
         assert.deepEqual(filters,{provider:'beatsaver',purpose:'backfill',minPriority:0,maxPriority:0,leaseMs:900000});
+        if (row.status === 'active') {
+          if (closed()) return null;
+          try { row.id = await activeId(row,recipe,missing.query); }
+          catch { held('dynamodb.queue.byKey'); return null; }
+          if (!row.id) { held('no_unique_eligible_job'); return null; }
+          if (closed()) return null;
+          const take = keyedClaim({row:{...row,status:'eligible'},recipe,start,cutoff:deadline(),update});
+          const job = await take(filters);
+          if (!job) held('claim_changed');
+          return job;
+        }
         const job = await createLeased({...missing,row,recipe,chartKey:key,stopped:closed,
           fail:stores.queue.fail,log:event=>log({i,...event})});
         if (job) row.id = job.id;

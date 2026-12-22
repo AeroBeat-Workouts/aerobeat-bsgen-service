@@ -50,7 +50,7 @@ assert.equal(new Set(ids.mapIds).size,rows.length);
 for (const key of ['id','intermediateKey']) assert.equal(new Set(existing.map(r=>r[key])).size, existing.length);
 for (const row of rows) {
   assert(/^[0-9a-f]{1,16}$/.test(row.mapId));
-  if (row.status==='missing') {
+  if (row.status==='missing' || row.status==='active') {
     assert(Object.keys(row).every(k=>['status','mapId','sourceVersionHash'].includes(k)));
     assert(row.sourceVersionHash == null || /^[a-f0-9]{40}$/.test(row.sourceVersionHash));
     continue;

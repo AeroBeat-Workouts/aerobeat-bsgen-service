@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 9:13 PM ET
+## Current decision — 9:15 PM ET
+
+Coordinator approved active rows offline on D only. Resolve once, check current base, then query byKey with limit two. Require one exact untouched priority-zero queued backfill. Fence the keyed update. Hold changed, ambiguous or absent matches; never create for active. Next: D regression checks and fresh independent review. No AWS until GO. Shared deterministic ID follow-up binpb mirrored as #2149.
+
+### Worker readiness — 9:13 PM ET
 
 14e91b25 cleared c81c3d4 offline. Addressed the nonblocking diagnostic: a suppressed fail after uncertain completion no longer overwrites the original endpoint. Clean all-held partitions now hand off serially until first verified readback. Spark D claim4.tap passed 21/21 workers, offline manifest and 20/20 supervisor checks including serial handoff and all-held non-success. Fake transport and accelerated subprocess tests do not prove live heartbeat timing, capacity or fleet drain. Next: final staging after clearance. No AWS or GPU until Coordinator GO. B remains off.
 
