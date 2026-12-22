@@ -16,6 +16,38 @@ const LEVEL_BADGES = [
   { level: 75, name: "Headliner" },
   { level: 100, name: "Centurion" },
 ];
+const STATION_BADGES = [
+  { id: 'tuned-in', name: 'Tuned In', stations: 3 },
+  { id: 'channel-surfer', name: 'Channel Surfer', stations: 8 },
+  { id: 'full-dial', name: 'Full Dial', stations: 16 },
+];
+const MINUTE_BADGES = [
+  { id: 'on-air', name: 'On Air', minutes: 60 },
+  { id: 'regular-listener', name: 'Regular Listener', minutes: 300 },
+  { id: 'superfan', name: 'Superfan', minutes: 1000 },
+  { id: 'radio-legend', name: 'Radio Legend', minutes: 3000 },
+];
+
+/** @param {any[]} awards */
+function radioBadges(awards) {
+  // Count historical stations even if they have since left the dial.
+  const stations = awards.filter(r => r.sk.startsWith('radiostation#'));
+  let seconds = 0;
+  const plays = awards.filter(r => r.sk.startsWith('radioplay#')).map(r => {
+    seconds += r.durationSec;
+    return { at: r.at, seconds };
+  });
+  return [
+    ...STATION_BADGES.map(({ id, name, stations: target }) => ({
+      id, name, requirement: { radioStations: target }, progress: stations.length,
+      earnedAt: stations[target - 1]?.at ?? null,
+    })),
+    ...MINUTE_BADGES.map(({ id, name, minutes }) => ({
+      id, name, requirement: { radioMinutes: minutes }, progress: Math.floor(seconds / 60),
+      earnedAt: plays.find(p => p.seconds >= minutes * 60)?.at ?? null,
+    })),
+  ];
+}
 const PK = (a) => `achievements#${a}`;
 const completionKey = (id) => `completion#${createHash("sha256").update(id).digest("hex")}`;
 
@@ -51,6 +83,14 @@ export function createAchievements({ social, now = Date.now }) {
     /** Completion remains validated client-reported activity, not physical/anti-cheat proof.
      * @param {string} athlete @param {any} event @param {string} [timeZone] */
     async onActivity(athlete, event, timeZone = "UTC") {
+      // checkRadioPlay has validated the station/day/slot and capped live seconds.
+      if (event.kind === 'song_play' && event.context === 'radio' && event.stationDate) {
+        const { stationId, stationDate, slot, durationSec, at } = event;
+        await social.putIfAbsent(PK(athlete), `radioplay#${stationId}#${stationDate}#${slot}`, { at, durationSec });
+        if (event.completed === true && event.partial === false && event.joinedAtSec === 0) {
+          await social.putIfAbsent(PK(athlete), `radiostation#${stationId}`, { at });
+        }
+      }
       if (event.completed !== true || event.partial === true) return { counted: false };
       // Legacy song producers send completed without context or partial.
       if (event.kind === "song_play" && (!event.context || event.context === "workout" || (event.context === "radio" && event.partial === false && event.joinedAtSec === 0))) {
@@ -91,7 +131,8 @@ export function createAchievements({ social, now = Date.now }) {
     /** @param {string} athlete @param {string} tier @param {Record<number,string>} [crossings] */
     async view(athlete, tier, crossings = {}) {
       const awards = await social.query(PK(athlete), "");
-      const rows = awards.filter((r) => r.sk.startsWith("completion#") && Number.isFinite(Date.parse(r.at))).sort((a, b) => a.at.localeCompare(b.at));
+      const chronological = awards.filter(r => Number.isFinite(Date.parse(r.at))).sort((a, b) => a.at.localeCompare(b.at));
+      const rows = chronological.filter(r => r.sk.startsWith('completion#'));
       const achievements = CATALOG.map((item) => {
         const earned = item.requirement ? rows[item.requirement.completedWorkouts - 1] : rows.find((r) => inWindow(item.id, r.at));
         return { ...item, earnedAt: earned?.at ?? null, ...(!item.requirement ? { window: earningWindow(item.id, now()) } : {}) };
@@ -110,7 +151,7 @@ export function createAchievements({ social, now = Date.now }) {
         badges.push({ id: `level-${level}`, name, requirement: { level }, earnedAt });
       }
       return { completedWorkouts: rows.length, earnedThemeIds: achievements.filter((a) => a.earnedAt && a.reward).map((a) => a.reward.id),
-        canEquipRewards: tier === "paid" || tier === "admin", achievements: [...achievements, ...badges],
+        canEquipRewards: tier === "paid" || tier === "admin", achievements: [...achievements, ...badges, ...radioBadges(chronological)],
         grandfathering: { status: "no_reliable_server_evidence" } };
     },
     /** Account deletion only; turning Friends off must retain account awards. */
