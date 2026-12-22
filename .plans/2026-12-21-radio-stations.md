@@ -1,7 +1,7 @@
 # Radio stations — plan and architecture
 
 **Date:** 2026-12-21
-**Status:** R1 APPROVED (Derrick, December 22, 9:21 AM ET: "But in general, yes approved"). That covers the revised R1, the 12 station names and cover concepts, and no weekly workout days in R1. R1 Beads are filed (section 18). No implementation until bb75 confirms the first slice. R2–R4 need their own approval.
+**Status:** R1 APPROVED (Derrick, December 22, 9:21 AM ET: "But in general, yes approved"). That covers the revised R1 and the station names and cover concepts; at 9:26 AM ET Derrick split Throwback Jams into decade Eras stations (16 stations now) and made one completed song count toward the daily workout. R1 Beads are filed (section 18). First slice R1c is under way (source only). R2–R4 need their own approval.
 **Last Updated:** 2026-12-22 9:35 AM ET (Derrick's December 22 decisions applied; earlier reviews in section 17)
 **Bead:** `aerobeat-web-assembly-4cfzk.6` (child of the For You / recommendation epic `4cfzk`)
 **Current decision:** R1 approved. Proposed first slice: R1c live join (gameplay and renderer) on a fixture schedule, because it is the riskiest part and has no backend dependency. Waiting for bb75 to confirm it. R1a and R1b wait for `4cfzk.4`'s metadata fill.
@@ -22,6 +22,12 @@ Derrick, December 22, 9:13 AM ET (via bb75), verbatim:
 Radio stations would be a pro tier, no free tier access."
 
 Derrick, December 22, 9:21 AM ET (via bb75), verbatim: "But in general, yes approved"
+
+Derrick, December 22, 9:26 AM ET (via bb75), verbatim:
+"- The only feedback on the stations I have is that I would like to split throwback jams into 'Eras' (80's, 90's, 2000's, 2010's, 2020's), thats four stations instead of one throwback. These would play the top hits from any genre within those decades.
+- Completing one song should count towards your daily workout."
+
+Note: the quote says "four stations" but lists five decades. This plan carries five (16 stations in total). bb75 is confirming with Derrick; if he means four, the likely drop is the 2020's.
 
 Answer sent to Derrick about Daily Rewind (9:14 AM ET): it was a looping station of recent Playlist of the Day songs, proposed as the safest first station because every song was hand-approved. With server-picked themed stations it isn't needed, so it's dropped.
 
@@ -44,12 +50,12 @@ Answer sent to Derrick about Daily Rewind (9:14 AM ET): it was a looping station
 
 ## 1. Summary
 
-- **What it does.** Radio Stations is a Pro feature: a new **Library → Radio Stations** category of 12 themed stations, each shown as an album cover. Each station plays one fixed song schedule per day. Everyone on that station hears the same song at the same moment, like real radio. Tuning in drops you into the song that's playing. You see its notes, obstacles and bombs translucent while a 3-2-1 countdown runs, then play live from there. Each athlete plays their own mode, modifiers and difficulty on the same song, using AeroBeat charts. Song speed is locked to normal so everyone stays in sync. The server picks every song from each station's theme; no agent or curator picks songs.
+- **What it does.** Radio Stations is a Pro feature: a new **Library → Radio Stations** category of 16 themed stations (11 genre and mood stations plus 5 decade "Eras" stations), each shown as an album cover. Each station plays one fixed song schedule per day. Everyone on that station hears the same song at the same moment, like real radio. Tuning in drops you into the song that's playing. You see its notes, obstacles and bombs translucent while a 3-2-1 countdown runs, then play live from there. Each athlete plays their own mode, modifiers and difficulty on the same song, using AeroBeat charts. Song speed is locked to normal so everyone stays in sync. The server picks every song from each station's theme; no agent or curator picks songs.
 - **My answer to Derrick's question:** yes, the same songs for everyone is right. It makes stations feel like a shared live class, and it's the cheapest design. Every player works out "what's playing now" from the schedule and the clock. Solo radio (R1) needs no real-time server at all.
 - **Audio.** The browser gets the song straight from BeatSaver; AeroBeat never hosts it. To be precise, it isn't streamed: the game downloads the whole song file (a few MB) before playing, as it does today, because BeatSaver's song files don't support partial downloads. The game can already start a song at any second. The next song downloads while the current one plays.
 - **Phases.** R1 solo stations; R2 polish ("listening now" count, up next, station board); R3 multiplayer lobbies per station; R4 later options.
 - **Cost.** R1 and R2 together cost about $1 a month today and about $5–6 a month at 1,000 daily listeners. R3 live scores cost about $0.007 per athlete-hour: about $8 a month at today's likely use, or about $150 a month at 1,000 daily listeners (section 10).
-- **Recommendation.** Approve the revised R1 with the 12 stations in section 7.4 (any station without 3 hours of eligible songs waits until it has them). Decide R3 after R1 has run for a few weeks.
+- **Recommendation.** Approve the revised R1 with the 16 stations in section 7.4 (any station without 3 hours of eligible songs waits until it has them). Decide R3 after R1 has run for a few weeks.
 
 ---
 
@@ -210,7 +216,9 @@ Within one client, notes already follow the audio clock, so hit timing is unchan
 
 - **Minutes:** `context: "radio"` is added to lifetime minutes. Community minutes already count every `song_play`. Partial songs count for the minutes actually played.
 - **Daily streak (Derrick, December 22):** playing at least one song to completion anywhere in AeroBeat counts toward the daily streak. That is already the server's rule: any `song_play` not marked `completed: false` extends the streak (`src/domain/friend-activity.js:50-52`). Radio reuses it with no streak change. A song is complete only if the athlete played it live from its start to its end. A song joined mid-way posts `completed: false, partial: true`, so it adds minutes but not a streak day. In practice, the first whole song after tuning in counts.
-- **Weekly workout days and achievements stay as they are.** They count only completed playlists (`achievements.js:37`). Radio has no end, so radio adds no weekly workout days in R1. The earlier proposal of a 15-minute radio completion is dropped.
+- **Daily workout (Derrick, December 22, 9:26 AM ET): completing one song counts toward the daily workout, everywhere in AeroBeat, radio included.** On radio, "completing" means a song played live from its start to its end, as for the streak.
+- **This changes an existing rule outside radio, so it's its own Bead (`4cfzk.6.8`).** Today a weekly workout day needs a completed playlist: `achievements.onActivity` writes a `completion#` row only for a complete, non-partial `playlist_play` in `context: "workout"` (`achievements.js:37`), and `progress()` marks a day done from those rows. The new rule marks a day done when any song is completed that day, in any workout context including radio.
+- **Side effect on achievements, needing a decision.** The same `completion#` rows also drive the "completed workouts" count, which earns First Steps (1) and the Aero theme (5) (`achievements.js:7-8,63-68`). If every completed song wrote a row, Aero would unlock after 5 songs instead of 5 workouts. Recommendation: keep them separate. Weekly days count completed songs (one write-once row per athlete per day, so it can't inflate); achievements keep counting completed workouts as today. bb75 is confirming with Derrick.
 - **Leaving:** a "Session summary" shows songs played, live minutes, average accuracy and calories.
 
 ### 6.4 Leaderboards
@@ -256,24 +264,32 @@ This is automatic: the build picks released POTD songs that match the station's 
 
 ### 7.4 Proposed stations, themes and cover concepts (for Derrick's approval)
 
-Twelve stations fill the Library center panel, a 4 × 3 grid. Names and covers are proposals and go through normal approvals. A station ships when the build finds at least 3 hours of eligible songs for it; any that falls short waits, and the build reports it.
+Sixteen stations fill the Library center panel, a 4 × 4 grid: 11 genre and mood stations, then 5 decade "Eras" stations. Names and covers are proposals and go through normal approvals. A station ships when the build finds at least 3 hours of eligible songs for it; any that falls short waits, and the build reports it.
 
-**Shared cover system.** Covers are generated on the Sparks and look like album art, the same shape as playlist covers, so the grid reads as one family. Each cover is one bold scene in AeroBeat's glossy Frutiger Aero style (sky, glass, light), with a small radio-wave badge in one corner that says "live station" in every cover. No title text is baked in; the UI already draws the name. Each station has its own main color so the 12 covers are easy to tell apart at thumbnail size.
+**Shared cover system.** Covers are generated on the Sparks and look like album art, the same shape as playlist covers, so the grid reads as one family. Each cover is one bold scene in AeroBeat's glossy Frutiger Aero style (sky, glass, light), with a small radio-wave badge in one corner that says "live station" in every cover. No title text is baked in; the UI already draws the name. Each station has its own main color so the 16 covers are easy to tell apart at thumbnail size.
 
 | # | Station | Theme (what the server picks) | Intensity (notes per second) | Cover concept |
 | --- | --- | --- | --- | --- |
 | 1 | **Warm-Up Wave** | Easy songs from every genre; a gentle first station | 1.5–3 | A soft ocean wave curling into a sunrise; pale aqua and gold |
 | 2 | **Chill Flow** | Lo-fi, downtempo, indie and acoustic | 2–3.5 | Glass bubbles floating over a still teal lake at twilight |
 | 3 | **Pulse Pop** | Mainstream pop hits | 3–5 | A glossy magenta heart made of sound waves over a bright morning sky |
-| 4 | **Throwback Jams** | 70s–2000s hits | 3–5 | A cassette tape unspooling a rainbow ribbon across clouds |
-| 5 | **Neon Drive** | Synthwave and retro electronic | 3.5–5.5 | A chrome car silhouette on a glowing grid road into a purple dusk |
-| 6 | **Hip-Hop Heat** | Hip-hop and rap | 3–5 | A gold boombox on a rooftop in orange evening haze |
-| 7 | **K-Pop Power** | K-pop | 3.5–5.5 | A holographic light stick bursting into colorful confetti |
-| 8 | **Otaku Arena** | Anime openings, J-pop and J-rock | 4–6 | Cherry-blossom petals swirling around a glowing microphone; sakura pink and sky blue |
-| 9 | **Level Up** | Video game and game-soundtrack music | 4–6 | A pixel-art heart power-up floating above an arcade glow; lime and cyan |
-| 10 | **Riff Riot** | Rock, punk and metal | 4–6 | A guitar headstock striking lightning through storm clouds; electric blue |
-| 11 | **Bass Drop** | EDM, dubstep and drum & bass | 5–7 | A speaker cone firing cyan shock-wave rings through glass |
-| 12 | **Peak Hour** | The hardest songs from every genre | 6+ | A mountain summit with a glowing flame under a starry sky; deep red and gold |
+| 4 | **Neon Drive** | Synthwave and retro electronic | 3.5–5.5 | A chrome car silhouette on a glowing grid road into a purple dusk |
+| 5 | **Hip-Hop Heat** | Hip-hop and rap | 3–5 | A gold boombox on a rooftop in orange evening haze |
+| 6 | **K-Pop Power** | K-pop | 3.5–5.5 | A holographic light stick bursting into colorful confetti |
+| 7 | **Otaku Arena** | Anime openings, J-pop and J-rock | 4–6 | Cherry-blossom petals swirling around a glowing microphone; sakura pink and sky blue |
+| 8 | **Level Up** | Video game and game-soundtrack music | 4–6 | A pixel-art heart power-up floating above an arcade glow; lime and cyan |
+| 9 | **Riff Riot** | Rock, punk and metal | 4–6 | A guitar headstock striking lightning through storm clouds; electric blue |
+| 10 | **Bass Drop** | EDM, dubstep and drum & bass | 5–7 | A speaker cone firing cyan shock-wave rings through glass |
+| 11 | **Peak Hour** | The hardest songs from every genre | 6+ | A mountain summit with a glowing flame under a starry sky; deep red and gold |
+| 12 | **Eras: '80s Rewind** | Top hits of 1980–1989, any genre | 3–5 | A neon cassette and boombox under a laser-grid sunset; hot pink and teal |
+| 13 | **Eras: '90s Remix** | Top hits of 1990–1999, any genre | 3–5 | A translucent CD and flip phone floating in bubbly clouds; lime and purple |
+| 14 | **Eras: 2000s Replay** | Top hits of 2000–2009, any genre | 3–5 | A glossy click-wheel music player with white earbuds over a blue sky; silver and sky blue |
+| 15 | **Eras: 2010s Refresh** | Top hits of 2010–2019, any genre | 3–5 | A smartphone streaming glowing wave bars at a festival at dusk; coral and gold |
+| 16 | **Eras: 2020s Now** | Top hits of 2020 to today, any genre | 3–5 | Holographic headphones over a city skyline at night; electric violet and mint |
+
+**Era stations rank songs by popularity within the decade**, so they play that decade's top hits. Their covers share the same style, with a large era numeral built into the scene (not UI text), so the five read as a set.
+
+**Era stations need each song's release year, which AeroBeat doesn't have yet.** BeatSaver gives no year, and the song details the recommendation plan uses have none. Proposed source: the song's first release date from MusicBrainz, whose core data (including release dates) is CC0 and free to use ([license](https://musicbrainz.org/doc/About/Data_License)). The nightly fill looks up artist and title once per song and stores the year; unmatched songs are left out of the era stations. This is its own Bead (`4cfzk.6.9`). An era station ships once it has 3 hours of songs with a known year.
 
 The intensity bands are starting points. The build reports how many hours each band yields, and the Lead adjusts bands, not songs, if a station is thin.
 
@@ -376,14 +392,14 @@ Ways to cut R3: send scores every 5 seconds instead of 2 (about 60% less); only 
 Each phase ships only after the previous one meets its checks. Each gets its own Bead.
 
 **R1 — Solo stations (smallest useful).**
-1. Theme configs for the approved stations (up to 12); covers generated on the Sparks and approved.
+1. Theme configs for the approved stations (up to 16); release-year fill for the era stations (`4cfzk.6.9`); covers generated on the Sparks and approved.
 2. Nightly schedule build in `aerobeat-recs`, two days ahead, seeded, exact 86,400-second days.
 3. `/v1/stations`, `/v1/stations/:id/schedule` (today, plus tomorrow near rollover) and `/v1/time`.
 4. Pro-only station routes; served songs and picks `via: "radio"`; `context: "radio"` with its fields; radio minutes; streak from whole songs (no streak code change).
 5. Client: Library → Radio Stations category, station preview (now playing plus next 3, locked AeroBeat charts), station player, clock sync and one-time correction, prefetch, ghost preview, countdown overlay, `goLive`, live re-entry after pause and tracking loss, "song unavailable → next up", partial scoring, session summary. Speed option disabled on stations.
 6. Entry points (section 12), flat and VR, proved on Latest.
 7. Docs: this repo's `README.md`, the `aerobeat-web-api` README for the new client methods, and the `aerobeat-docs` architecture page through the docs gardener.
-- **Done when:** two browsers and an emulated Quest on Latest, then one real Quest, tune in to one station at different times. Each logs audio position minus station position under 250 ms p95, speaker delay excluded. The late joiner sees the ghost preview and countdown and plays live. Joins at the start, middle and last 20 seconds of a song, a manual pause and a tracking loss all re-enter live. Minutes count, and the first whole song counts toward the daily streak while a mid-song join does not. A Free account sees the Pro offer, not a station. A refused package shows "next up" and rejoins the next slot. No station song fails to load in a full day's schedule check.
+- **Done when:** two browsers and an emulated Quest on Latest, then one real Quest, tune in to one station at different times. Each logs audio position minus station position under 250 ms p95, speaker delay excluded. The late joiner sees the ghost preview and countdown and plays live. Joins at the start, middle and last 20 seconds of a song, a manual pause and a tracking loss all re-enter live. Minutes count, and the first whole song counts toward the daily streak and that day's workout, while a mid-song join does not. A Free account sees the Pro offer, not a station. A refused package shows "next up" and rejoins the next slot. No station song fails to load in a full day's schedule check.
 
 **R2 — Station polish.**
 - "Listening now" count from a once-a-minute heartbeat, shown only when at least 3 people are tuned in, so "1 listening" can't single someone out.
@@ -401,7 +417,7 @@ Each phase ships only after the previous one meets its checks. Each gets its own
 
 All screens use the shared `@aerobeat/web-ui` kit, so flat and VR get the same screens. Proposals are built in the real game on Latest, not as standalone mockups, per the AeroBeat delivery rules. Menus, play and results stay in one theme world; stations use the athlete's current theme.
 
-- **Library → new "Radio Stations" category** (R1, decided by Derrick). It sits beside Daily, Popular and For You, and fills the center panel with the 12 station covers, shown exactly like playlist covers. No circled checkmark, because a station can't be completed (the preview already supports hiding it: `completed: null`, `preview-contracts.js:33`). No nav change.
+- **Library → new "Radio Stations" category** (R1, decided by Derrick). It sits beside Daily, Popular and For You, and fills the center panel with the 16 station covers, shown exactly like playlist covers. No circled checkmark, because a station can't be completed (the preview already supports hiding it: `completed: null`, `preview-contracts.js:33`). No nav change.
 - **Station preview.** Clicking a cover opens the normal playlist preview. The song list on the right shows the **song playing now plus the next 3**, as if it were a 4-song playlist, and moves on as songs change. Songs are **not clickable**: no choosing, skipping, or per-song difficulty or chart. The center panel's difficulty and chart selector offers **AeroBeat charts only**, locked, with no BeatSaver option. The main button is **Tune in**.
 - **Lobby nav item** (R3, only if Derrick approves decision 4). It stays "Coming soon" until then. We don't ship a button for something that doesn't work.
 - **Home** stays unchanged; the approved baseline isn't touched.
@@ -453,11 +469,14 @@ All screens use the shared `@aerobeat/web-ui` kit, so flat and VR get the same s
 
 **Decided by Derrick, December 22, 9:13 AM ET:** Pro only, no Free access. 9–12 themed stations; no Daily Rewind. Streaks use the existing rule: one song completed anywhere counts. Song speed is disabled on stations. The server's heuristics pick all songs; no agent curation. Library → "Radio Stations" category of album covers, without a checkmark. Covers are generated on the Sparks and go through normal approvals. The preview shows now playing plus the next 3; songs can't be clicked. AeroBeat charts only.
 
+**Decided by Derrick, December 22, 9:21 and 9:26 AM ET:** R1 approved; Throwback Jams split into decade Eras stations; one completed song counts toward the daily workout, everywhere.
+
 **Still open:**
 
 1. **Approve the revised R1?** Recommended: yes.
 2. **Station names, themes and cover concepts (section 7.4).** Recommended: the 12 as proposed, with edits.
-3. **Weekly workout days.** Radio adds minutes and streak days but no weekly workout days, because those count only completed playlists. Recommended: leave it that way for R1; revisit if athletes ask.
+3. **Four or five Eras stations?** The quote lists five decades but says four. The plan carries five; if four, drop the 2020's.
+5. **Achievements under the one-song rule.** Should First Steps and the Aero theme still need completed workouts (recommended), or unlock from completed songs like the weekly days?
 4. **R3 station lobbies versus the December 4 lobby decisions (section 9).** Allow station lobbies as a separate, smaller launch before friend rooms: no host or Pro sponsor, strangers allowed but shown only as a count unless they're opted-in adults, no voice or text, and the Lobby nav item opens for them. Friend rooms keep the full December 4 bundle. Recommended: yes, decided when R3 comes up for approval.
 
 ---
@@ -468,7 +487,7 @@ All screens use the shared `@aerobeat/web-ui` kit, so flat and VR get the same s
 2. **Complete — write this plan** (draft `6e4acfa`).
 3. **Complete — two independent reviews plus a fresh check; all blocking items fixed** (section 17).
 4. **Complete — pushed and summarized to bb75** (`a649933`, December 21).
-6. **Complete — December 22 revision** for Derrick's decisions and the 12 station proposals. Waiting for approval; no R1 Beads yet.
+6. **Complete — December 22 revisions** for Derrick's decisions, then R1 approval and Beads, then the Eras split and the one-song daily workout.
 5. **Deferred — documentation.** This plan is the design record. Project docs are updated in R1, step 7.
 
 No code changes, deployments, AWS writes or heavy jobs on Pico were made for this design. Acceptance rows: N/A for a design-only plan; R1 rows are created when R1 is approved.
@@ -499,13 +518,15 @@ No code changes, deployments, AWS writes or heavy jobs on Pico were made for thi
 
 **December 22 revision** for Derrick's 9:13 AM ET decisions: Pro only; 12 proposed stations with cover concepts; Daily Rewind and the curator's pin and block dropped; the streak uses the existing whole-song rule (`friend-activity.js:50-52`), replacing the 15-minute radio completion; the speed lock is decided; Library → Radio Stations with no checkmark; the preview shows now playing plus the next 3, not clickable; AeroBeat charts only.
 
+**December 22, 9:26 AM ET revision:** Throwback Jams replaced by five Eras stations (16 total) with cover concepts; release-year data dependency (`4cfzk.6.9`); one completed song counts toward the daily workout everywhere, as its own Bead (`4cfzk.6.8`), with the achievements side effect flagged.
+
 **Filed follow-ups (unlikely, non-blocking):** none.
 
 ---
 
 ## 18. R1 execution breakdown
 
-Bead parent: `aerobeat-web-assembly-4cfzk.6`. Live acceptance rows are in the Radio Lead's `acceptance_tracker` (session `pico/session-da7f7318-3d2d-46da-b616-1703a89aecc1`). Row keys: `r1-schedule-build`, `r1-routes-pro-only`, `r1-activity-radio`, `r1-live-join`, `r1-ghost-preview-golden`, `r1-clock-sync`, `r1-library-category-golden`, `r1-station-preview-golden`, `r1-covers-approved`, `r1-done-when`.
+Bead parent: `aerobeat-web-assembly-4cfzk.6`. Live acceptance rows are in the Radio Lead's `acceptance_tracker` (session `pico/session-da7f7318-3d2d-46da-b616-1703a89aecc1`). Row keys: `r1-schedule-build`, `r1-routes-pro-only`, `r1-activity-radio`, `r1-live-join`, `r1-ghost-preview-golden`, `r1-clock-sync`, `r1-library-category-golden`, `r1-station-preview-golden`, `r1-covers-approved`, `r1-done-when`, `r1-daily-workout-one-song`.
 
 | Bead | Work | Owner | Depends on | Acceptance rows |
 | --- | --- | --- | --- | --- |
@@ -514,7 +535,9 @@ Bead parent: `aerobeat-web-assembly-4cfzk.6`. Live acceptance rows are in the Ra
 | `4cfzk.6.3` R1c | Live join: ghost preview, `goLive`, live re-entry; translucent render state | New Radio client Lead; gameplay owner reviews | none (fixture schedule) | `r1-live-join`, `r1-ghost-preview-golden` |
 | `4cfzk.6.4` R1d | Clock sync, one-time audio correction, speed disabled, prefetch | New Radio client Lead | R1b `/v1/time` (local stub first) | `r1-clock-sync` |
 | `4cfzk.6.5` R1e | Library Radio Stations category, station preview, player UI, flat and VR | New Radio client Lead | R1c, R1d (fixture data until R1b lands) | `r1-library-category-golden`, `r1-station-preview-golden` |
-| `4cfzk.6.6` R1f | 12 covers generated on the Sparks | Theme/art Lead via bb75 | the Spark conversion run | `r1-covers-approved` |
+| `4cfzk.6.6` R1f | 16 covers generated on the Sparks | Theme/art Lead via bb75 | the Spark conversion run | `r1-covers-approved` |
+| `4cfzk.6.8` | One completed song counts as the day's workout, everywhere (changes the weekly-days rule outside radio) | API Lead a647 | Derrick's answer on achievements | `r1-daily-workout-one-song` |
+| `4cfzk.6.9` | Release-year fill for era stations (MusicBrainz first-release date) | API Lead a647 | `4cfzk.4` metadata fill | `r1-schedule-build` (era stations) |
 | `4cfzk.6.7` R1g | Latest E2E acceptance and docs | New Radio client Lead with integration Lead 81cf | R1a–R1f | `r1-done-when` |
 
 **Proposed first slice: R1c.** It's the riskiest change (gameplay live entry), it can start now on a fixture schedule, and it proves Derrick's translucent-notes join on a real local build before the backend exists. All backend deploys still need bb75's GO.
