@@ -25,7 +25,8 @@ function integrityDetail(error, errorSite) {
 
 // One already-cleared CPU shard, never a generation queue or a serving check.
 export async function runCpuShard({rows, spark, tier, repair = false, stores, provider, converter,
-  prepareStoredFamily, stopped, log, exclude, putAttempts}) {
+  prepareStoredFamily, stopped, log, exclude, putAttempts, stageOnly = false}) {
+  assert(!stageOnly || repair === true);
   assert(['a','b','c','d'].includes(spark) && ['daily','popular','rest'].includes(tier));
   assert(typeof repair === 'boolean' && rows.length > 0);
   const ids = new Set(), keys = new Set();
@@ -66,6 +67,11 @@ export async function runCpuShard({rows, spark, tier, repair = false, stores, pr
     try {
       const out = await prepareStoredFamily({pin, repair, converter, stores:{catalog, blobs, takedowns},
         provider:observed(provider, 'beatsaver', report)});
+      if (stageOnly) {
+        assert(pinned && !endpointFailure && mutations === 0 && out.status === 'staged' && out.mapId === mapId);
+        log({mapId, status:'staged', repaired:out.repaired});
+        continue;
+      }
       if (repair) {
         errorSite = 'readActiveFamily';
         await readActiveFamily(out, catalog, blobs);

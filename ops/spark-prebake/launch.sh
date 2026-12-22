@@ -42,7 +42,7 @@ if [[ ${1:-} == cpu ]]; then
   [[ -s cpu.jsonl && ! -e cpu-results.jsonl ]]
   export CUDA_VISIBLE_DEVICES=''
   if [[ ${2:-} != offline ]]; then
-    [[ ${2:-} == inspect || ${2:-} == repair ]]
+    [[ ${2:-} == inspect || ${2:-} == repair || ${2:-} == stage ]]
     [[ ${4:-} =~ ^[a-f0-9]{32}$ && $4 == "$(<cpu-claim)" && -s window.json ]]
     export CPU_LIVE="xyquq.5-$SPARK-$2"
     [[ ${CHART_BUCKET:-} =~ ^aerobeat-charts-[0-9]{12}$ ]]

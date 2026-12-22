@@ -82,6 +82,28 @@ function setup() {
   return {events,calls,options};
 }
 
+test('stage reports only pinned local readiness, never an active switch',async()=>{
+  for (const kind of ['ok','missing pin','wrong song','wrong status','attempted write']) {
+    const {options,events} = mismatchCase();
+    options.stageOnly = true;
+    options.rows.length = 1;
+    options.stores.catalog.putChart = async()=>{};
+    options.prepareStoredFamily = async ({pin,stores})=>{
+      if (kind !== 'missing pin') await stores.catalog.getChart(pin.chartKey);
+      if (kind === 'attempted write') await stores.catalog.putChart({});
+      return {status:kind === 'wrong status' ? 'switched' : 'staged',
+        mapId:kind === 'wrong song' ? 'b' : pin.mapId, repaired:18};
+    };
+    if (kind === 'ok') {
+      await runCpuShard(options);
+      assert.deepEqual(events,[{mapId:'a',status:'staged',repaired:18}]);
+    } else {
+      await assert.rejects(runCpuShard(options),/reconciliation/);
+      assert.equal(events.at(-1).status,'stop',kind);
+    }
+  }
+});
+
 test('rejects mixed authorization and duplicate keys before processing',async()=>{
   const {calls,options}=setup();
   await assert.rejects(runCpuShard({...options,repair:true}));

@@ -13,7 +13,7 @@ import {converterSourceHash} from '../service/src/pipeline/convert.js';
 
 const [mode, tier] = process.argv.slice(2);
 const env = process.env, spark = env.SPARK;
-assert(['offline','inspect','repair'].includes(mode));
+assert(['offline','inspect','repair','stage'].includes(mode));
 assert(['daily','popular','rest'].includes(tier));
 assert(env.CUDA_VISIBLE_DEVICES === '' && env.AWS_MAX_ATTEMPTS === '1');
 assert(env.AWS_PROFILE === 'aerobeat-spark-worker' && env.AWS_REGION === 'us-east-1');
@@ -22,7 +22,9 @@ assert.equal(source, 'web-content-authoring@0.1.0+src.8f8e1bae60f2');
 const converter = {converterVersion:'web-content-authoring@0.1.0+src.105a65b55f8c', profileHash:'default'};
 execFileSync(env.PYTHON,['-B','-c','from PIL import Image, ImageCms; import shutil; assert shutil.which("ktx")']);
 const rows = readFileSync('cpu.jsonl','utf8').trim().split('\n').map(JSON.parse);
-const repair = mode === 'repair';
+const stageOnly = mode === 'stage';
+const repair = mode === 'repair' || stageOnly;
+const stage = stageOnly ? (await import('./cpu-split.mjs')).stageFamily : undefined;
 if (mode === 'offline') {
   await runCpuShard({rows, spark, tier, repair, stopped:()=>true});
   console.log('Offline CPU assignment validated', spark, tier, rows.length);
@@ -43,12 +45,15 @@ if (mode === 'offline') {
   const provider = createBeatSaverProvider({attempts:1});
   const exclude = repair && env.SPARK_PROTOTYPE_SKIP === 'GO'
     ? (await import('./cpu-exclusions.mjs')).exclusionJournal('..') : undefined;
-  await runCpuShard({rows, spark, tier, repair, stores, provider, converter, exclude, putAttempts:()=>counts.PUT,
+  await runCpuShard({rows, spark, tier, repair, stageOnly, stores, provider, converter, exclude, putAttempts:()=>counts.PUT,
     async prepareStoredFamily(args) {
       mapId = args.pin.mapId;
       counts = {PUT:0, HEAD:0, GET:0};
       activePin = args.pin;
-      try { return await prepareCpuFamily(prepareStoredFamily, args, journal); }
+      try {
+        if (stageOnly) return await stage(prepareStoredFamily, args, 'spool', {maxBytes:4 * 1024 ** 3, maxSongs:256});
+        return await prepareCpuFamily(prepareStoredFamily, args, journal);
+      }
       finally { activePin = undefined; }
     },
     stopped:()=>window.stopped() || Date.now() >= window.cutoff(),
