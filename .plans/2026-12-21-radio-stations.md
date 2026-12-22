@@ -151,7 +151,7 @@ Takedowns already can't play: the package route refuses taken-down songs. R1 kee
 
 - If the athlete's package request for a slot is refused or fails (takedown, BeatSaver outage, bad ZIP), the client shows "This song isn't available — next up in 2:31", runs the countdown and joins the next slot. That's a song of silence after a rare event, and everyone stays aligned.
 - Because each client requests the package for every slot, a mid-day takedown reaches cached schedules too. No replacement songs or schedule rereads are needed.
-- The client reports the failure through the existing activity path. The nightly build drops songs with repeated failures from future schedules.
+- The client reports the failure through the existing activity path: one `song_play` per failed slot with `context: "radio"`, `stationId`, `stationDate`, `slot`, `song`, `durationSec: 0`, `partial: true`, `completed: false`, `loadFailed: true` and `failReason` (`refused`, `fetch`, `decode` or `version`). It earns no credit, minutes or streak. The nightly build drops songs with repeated failures from future schedules; version mismatches don't count as failures. (Agreed with a647, December 22, 3:14 PM ET.)
 
 ---
 
