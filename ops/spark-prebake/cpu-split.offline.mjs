@@ -62,8 +62,8 @@ test('D consumes A inbox only for assigned pin; stops before next song',async t=
   const cwd=process.cwd();
   const root=await mkdtemp(join(tmpdir(),'upload-inbox-'));
   t.after(()=>rm(root,{recursive:true,force:true}));
-  await mkdir(join(root,'inbox/a'),{recursive:true});
-  await rename(dir,join(root,'inbox/a/ac1.ready'));
+  await mkdir(join(root,'inbox'),{recursive:true});
+  await rename(dir,join(root,'inbox/ac1.ready'));
   const events=[], first={spark:'a',mapId:pin.mapId,pin,tier:'popular'};
   const args={rows:[first,{...first,mapId:'b',pin:{...pin,mapId:'b'}}],tier:'popular',stores,
     begin:p=>assert.equal(p.mapId,pin.mapId),log:e=>events.push(e),stopped:()=>events.length>0,

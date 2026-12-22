@@ -15,7 +15,7 @@ export async function exclusiveUpload(ip, lock, work) {
 
 export async function uploadShard({rows,tier,stores,publishFamily,stopped,begin,log}) {
   const ids = new Set();
-  assert(rows.length && ['daily','popular','rest'].includes(tier));
+  assert(rows.length && rows.length <= 256 && ['daily','popular','rest'].includes(tier));
   for (const {spark,mapId,pin,tier:assigned} of rows) {
     assert(['a','c','d'].includes(spark) && assigned === tier && mapId === pin.mapId);
     assert(pin.provider === 'beatsaver' && pin.checkOnly === false);
@@ -26,7 +26,7 @@ export async function uploadShard({rows,tier,stores,publishFamily,stopped,begin,
     if (stopped()) return;
     begin(pin);
     try {
-      log(await uploadReady(`inbox/${spark}/${mapId}.ready`,stores,publishFamily,pin));
+      log(await uploadReady(`inbox/${mapId}.ready`,stores,publishFamily,pin));
     } catch {
       log({mapId,status:'stop',reason:'upload-reconciliation'});
       throw new Error('CPU upload requires reconciliation');

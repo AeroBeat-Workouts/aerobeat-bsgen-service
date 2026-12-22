@@ -48,7 +48,7 @@ async function checkCapacity(root, id, bytes, {maxBytes, maxSongs}) {
   assert(bytes <= maxBytes, 'Spool byte quota exceeded');
 }
 
-async function load(dir, id) {
+export async function verifyTransfer(dir, id) {
   const bytes = await readFile(join(dir, 'manifest'));
   const json = bytes.subarray(65);
   assert(bytes[64] === 10 && sha(json) === bytes.toString('utf8', 0, 64), 'Spool manifest checksum mismatch');
@@ -80,7 +80,7 @@ export async function writeReady(root, {pin, records, previous, objects, covers}
   for (const [i, {body}] of objects.entries()) await sync(join(tmp, `${i}.bin`), body);
   await sync(join(tmp, 'manifest'), manifest);
   await sync(tmp);
-  await load(tmp, id);
+  await verifyTransfer(tmp, id);
   await rename(tmp, ready);
   await sync(root);
   return ready;
@@ -89,5 +89,5 @@ export async function writeReady(root, {pin, records, previous, objects, covers}
 export async function readReady(dir) {
   const name = basename(resolve(dir));
   assert(name.endsWith('.ready'), 'Spool directory is not ready');
-  return load(dir, name.slice(0, -6));
+  return verifyTransfer(dir, name.slice(0, -6));
 }
