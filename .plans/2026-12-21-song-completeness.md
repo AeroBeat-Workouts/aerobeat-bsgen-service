@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 7:27 PM ET
+## Current decision — 7:40 PM ET
+
+A/C/D candidate 966d94c (worker ee60166) passed offline dependency checks and 41/41 cases per host, none skipped, using the launcher’s Python environment. Use `~/aerobeat-prebake/xyquq5-ac7b558/candidate-966d94c`, not the earlier service tree. The dry directory has no launch manifest. D `dry2/ranked/check-only.jsonl` holds the offline public CPU projection from cpu-pins.py: 9,653 distinct rows, none on hold. There are 234 pinned Daily, 9,328 popular and 68 remaining; 23 other Daily slots have no frozen pin. All pins are inspection-only. Next reconcile the missing Daily slots and refresh exact keys after clearance, without a scan. B remains off. No live acceptance or write authorization implied.
+
+## Earlier checks — 7:27 PM ET
 
 Keep writers stopped. Next prepare CPU repair and inspection, then reconcile exact eligible keys before launch. The planner now loads ranked-holds.json automatically: 24 authored hash failures (cc8hv), five missing Mixed anchors (6xt5d) and one lane failure (0hsvs). Spark D passed 5/5 and reproduced the explicit hold run byte for byte. Exactly 30 popular CPU candidates moved to held. The frozen result has 9,328 popular CPU candidates, 145,768 disjoint candidates overall and 232 holds. Daily order and prior ranked offsets are unchanged. This is still an offline plan, not live eligibility.
 
