@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 installed=48e468e261a064d89711af5c8cbda2497c5756ab
-batch=f2f2586e81eca36eacc4ea7a386e9b9be53f2354
+batch=e9b2aee633163e3778df8e059205d29e5b666fd3
 preset=e9af8539b3fdbe251c8f2320a24a3714ae5c710f
 root=$(mktemp -d)
 trap 'rm -rf -- "$root"' EXIT
