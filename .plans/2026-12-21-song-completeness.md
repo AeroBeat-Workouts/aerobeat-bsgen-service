@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 6:15 PM ET
+## Current decision — December 22, 6:34 PM ET
+
+**Player handoff (yhbz9), offline only.** Backend3 pushed fbe913d and bf62bd9 on review/xyquq-player-join. Spark D qa-yhbz9-2 passed 10 queue tests. With the existing ZIP fixture and worker ffprobe path restored, qa-yhbz9-6 passed 3 focused checks. A guest polling during a failed scheduling attempt saw the completed analyzed base. Two selected requests shared one base and one priority-zero family job. Seven requested profiles returned packages while that job remained leased. These were local stores and injected model output, not installed evidence. Next: exclude family jobs from generic generation claims, prevent terminal job reopening, and check ordinary and cached requests plus the dedicated CPU consumer. No deployment before reset clearance and bb75 GO.
+
+### CPU split — December 22, 6:15 PM ET
 
 Second review found that a relocated or missing base could pass and the pilot archive omitted the publisher. Split f4ea597 pins the original base object, hashes its bytes before dispatch and includes the vendor publisher in the actual archive. D qa-iq566-11 passed the packed real-baker fixture (1/1), qa-iq566-12 passed 43 Node checks plus one Python receiver case. Quotas are per directory: one 4 GiB producer spool per host and one 4 GiB inbox on D (8 GiB total on D). Fresh QA `bf8d6c3c-1582-4ba0-a71e-e88fddfbd71e` verified running on corrected base binding, archive and publication path.
 
