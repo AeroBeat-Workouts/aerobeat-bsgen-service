@@ -48,6 +48,22 @@ test("deterministic ties, canonical identities, explicit result shape and no mut
   assert.deepEqual(ids(first), ["a", "b", "c", "d"]);
 });
 
+test("reserve one viable new artist matching a top tag, otherwise keep normal ranking", () => {
+  const familiar = catalog().map(c => ({ ...c, artist: "Björk", tags: ["Pop"] }));
+  familiar[0].tags.push("Rock");
+  const options = { events: [play("a"), play("b")] };
+  const baseline = run(familiar, options);
+  const discovery = song("e", 4, 300, { tags: ["POP"] });
+  const alternatives = [song("f", 4, 300, { tags: ["rock"] }),
+    song("g", 4, 300, { tags: ["rock", "pop"], artist: "BJORK" })];
+  const pool = [...familiar, ...alternatives, discovery];
+  const result = run(pool, options);
+  valid(result);
+  assert.ok(ids(result).includes("e"));
+  assert.deepEqual(result, run(pool.reverse(), options));
+  assert.deepEqual(run([...familiar, ...alternatives, { ...discovery, seconds: 1000 }], options), baseline);
+});
+
 test("realistic short songs require four tracks and fail honestly when too short", () => {
   const short = [song("a", 3, 215), song("b", 4, 235), song("c", 5, 240), song("d", 3, 225)];
   const r = run(short); valid(r);

@@ -115,7 +115,9 @@ export function composeForYouWorkout({ candidates, events = [], library = [], po
   for (const p of list(popular)) if (p?.kind === "song" && identity(p.id) && number(p.athletes))
     popularity.set(identity(p.id), Math.max(popularity.get(identity(p.id)) ?? 0, p.athletes));
   const basis = weight ? "taste" : "popular-fallback";
+  const favoriteWeight = Math.max(0, ...tagCounts.values());
   for (const c of catalog) {
+    c.discovery = !artists.has(c.artistKey) && c.tags.some(tag => tagCounts.get(tag) === favoriteWeight);
     const affinity = weight ? (2 * (artists.get(c.artistKey) ?? 0)
       + (c.tags.reduce((sum, t) => sum + (tagCounts.get(t) ?? 0), 0) / Math.max(1, c.tags.length))) / weight : 0;
     c.preference = [affinity, recent.has(c.id) ? 0 : 1, popularity.get(c.id) ?? 0, c.plays, c.downloads];
@@ -131,6 +133,8 @@ export function composeForYouWorkout({ candidates, events = [], library = [], po
       const values = sequence.map((c) => c.song.nps);
       if (values.filter((n) => n < values[0]).length <= 1 && values.at(-1) < Math.max(...values)) {
         const score = [0, 1, 2, 3, 4].map((i) => sequence.reduce((sum, c) => sum + c.preference[i], 0) / sequence.length);
+        // Reserve one spot only when the whole workout fits. No bonus for more.
+        score.unshift(sequence.some(c => c.discovery) ? 1 : 0);
         score.push(sequence.length);
         const key = sequence.map((c) => c.id).join("|");
         const cmp = bestScore ? tupleCompare(score, bestScore) : 1;
