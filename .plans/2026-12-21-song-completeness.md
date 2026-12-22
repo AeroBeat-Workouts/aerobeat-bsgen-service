@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 10:20 AM ET
+## Current decision — December 22, 10:23 AM ET
+
+C355 (10793) is quarantined. After the first PUT the reconciliation HEAD reset at 10:21:33 AM ET. No definitive absence, no retry, no switch. C resumed at C356 in `popular-d360204f-c356` at 10:22:35 AM ET with 1,977 untouched rows. Its first row switched. A and D continued. Through 10:23 AM ET: 1,010 switched, 17 signed DONE. The two new Mixed knee priority holds had zero PUTs. Slot one reserved for capped HTTP-only batches from 10:25 AM to 12:25 PM ET. GPU supervisor coder `197ba5d1-7e62-499a-9be2-b9eb7b565a9b` verified running: isolate worker failures without weakening the first success, memory or shutdown guards; parent owns guarded Spark D validation. No GPU launched.
+
+## Growth decision — December 22, 10:20 AM ET
 
 **Popular CPU is live on A, C and D.** After the Daily drain, bb75 accepted D199 and authorized growth. In `popular-d360204f-1019` (a12ad94), A launched at 10:19:31 AM ET with 2,025 untouched rows, C at 10:19:32 AM ET with 1,982, D at 10:19:33 AM ET with 2,133. Frozen shard hashes matched D. All three first rows switched. A308 recovered a reset on attempt one with a single conditional retry. The affected key passed HEAD and byte/SHA readback. The family repaired 18 variants with 19 PUTs, 19 HEADs and 23 GETs. Keep all six earlier reset pins excluded until separate clearance. Isolate faults, resolve and continue. Preserve the 48 GiB trip. Drain popular CPU before GPU, then one GPU worker per host until that host proves 18/18 live, maximum four. Signed serving remains separate (17 verified).
 
