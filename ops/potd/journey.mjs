@@ -65,6 +65,43 @@ async function select(page, key) {
   return p.key;
 }
 
+// Mouse browsing ends on reload. The real hosted login returns to input setup,
+// where the athlete can choose and calibrate VR normally.
+export async function signInPro(page, url) {
+  const hosted = 'https://aerobeat-workouts.auth.us-east-1.amazoncognito.com';
+  const email = process.env.AEROBEAT_PRO_TEST_1_EMAIL;
+  const password = process.env.AEROBEAT_PRO_TEST_1_PASSWORD;
+  if (!email || !password) throw Error('Pro slot 1 unavailable');
+  let stage = 'mouse setup';
+  try {
+    await select(page, 'setup-mouse');
+    await select(page, 'mouse-next');
+    await page.waitForFunction(() => window.__integration.round5.route === 'home');
+    stage = 'account';
+    await select(page, 'v2-top-bar');
+    await select(page, 'account-signin');
+    stage = 'hosted login';
+    await page.waitForURL(u => u.origin === hosted);
+    if (new URL(page.url()).origin !== hosted) throw Error();
+    await page.locator('input[name="username"], input[type="email"]').first().fill(email);
+    if (!await page.locator('input[type="password"]').count()) {
+      await page.getByRole('button', { name: /^(next|sign in)$/i }).first().click();
+    }
+    const field = page.locator('input[type="password"]').first();
+    await field.waitFor();
+    if (new URL(page.url()).origin !== hosted) throw Error();
+    await field.fill(password);
+    await page.getByRole('button', { name: /^(sign in|continue)$/i }).first().click();
+    stage = 'paid return';
+    await page.waitForURL(u => u.href === url, { timeout: 60000 });
+    await page.waitForFunction(() => window.__integration?.auth?.signedIn &&
+      window.__integration.state.athleteTier === 'paid', null, { timeout: 60000 });
+  } catch {
+    // Playwright exceptions can include form values and callback URLs.
+    throw Error(`Pro login stopped during ${stage}`);
+  }
+}
+
 export async function onboardIwer(page) {
   await page.waitForFunction(() => window.__integration?.round5?.route === 'setup');
   await select(page, 'setup-vr');

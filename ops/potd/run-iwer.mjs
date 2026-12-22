@@ -1,4 +1,4 @@
-// Run one assigned IWER shard in a fresh guest context. Never submit a conversion.
+// Run one assigned IWER shard in a fresh context. Never submit a conversion.
 // Keep only request timing, public resource class and outcome. No URLs or bodies.
 function observeRequests(page, file) {
   const started = new WeakMap();
@@ -22,7 +22,7 @@ import { chromium } from 'playwright';
 import { hostname } from 'node:os';
 import { readFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
-import { playJourney, onboardIwer } from './journey.mjs';
+import { playJourney, playTrial, signInPro, onboardIwer } from './journey.mjs';
 import { shards } from './shards.mjs';
 const [date, build, slot, count, directory, limit, size = '1280x800'] = process.argv.slice(2);
 if (!['1280x800','1600x900'].includes(size)) throw Error('Expected 1280x800 or 1600x900');
@@ -41,7 +41,12 @@ if (rc && !['0.1.4', '0.1.5', '0.1.7', '0.1.9', '0.1.10'].includes(rc)) throw Er
 const url = rc
   ? `https://www.aerobeat-workouts.com/review/release/${rc}/`
   : 'https://www.aerobeat-workouts.com/review/latest-game/integration.html';
-const browser = await chromium.launch({args:['--disable-gpu','--use-angle=swiftshader','--enable-unsafe-swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+const pro = process.env.POTD_PRO === '1';
+const trial = process.env.POTD_TRIAL_QUERY;
+if (trial !== undefined && (!trial || !pro || limit !== '1')) throw Error('Trial requires Pro and limit 1');
+if (pro && rc) throw Error('Pro runs require Latest');
+const browserEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('AEROBEAT_PRO_')));
+const browser = await chromium.launch({env:browserEnv,args:['--disable-gpu','--use-angle=swiftshader','--enable-unsafe-swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 try {
   for (const journey of journeys.slice(0,Number(limit ?? journeys.length))) {
     const page = await browser.newPage({serviceWorkers:'block',viewport:{width,height}});
@@ -108,19 +113,45 @@ try {
         const prefix = ['aerobeat workout preparation failed:', 'aerobeat skipping unavailable song:'].find(p=>msg.text().startsWith(p));
         if (prefix) diagnostic(prefix,await msg.args()[1]?.jsonValue().catch(()=>null));
       });
-      await page.route('**/*',route=>route.request().method() === 'GET' ? route.continue() : route.abort());
+      let signingIn = pro;
+      await page.route('**/*',route=>{
+        const request = route.request(), dest = new URL(request.url());
+        const login = signingIn && dest.origin === 'https://aerobeat-workouts.auth.us-east-1.amazoncognito.com'
+          && ['POST','OPTIONS'].includes(request.method()) && ['/login','/oauth2/token'].includes(dest.pathname);
+        return request.method() === 'GET' || login ? route.continue() : route.abort();
+      });
       await page.addInitScript({content:`${readFileSync(process.env.AEROBEAT_IWER,'utf8')}\n;(() => {
         const d = new IWER.XRDevice(IWER.metaQuest3);
         d.installRuntime({forceInstall:true}); window.__xrDevice=d;
       })();`});
       await page.goto(url,{waitUntil:'domcontentloaded'});
-      if (!await page.locator('script[src]').evaluateAll((els,b)=>els.some(e=>new URL(e.src).pathname.split('/').pop()===b),build)) throw Error('Unexpected Latest build');
+      const checkBuild = async () => {
+        if (!await page.locator('script[src]').evaluateAll((els,b)=>els.some(e=>new URL(e.src).pathname.split('/').pop()===b),build)) throw Error('Unexpected Latest build');
+      };
+      await checkBuild();
+      if (pro) {
+        await page.waitForFunction(() => window.__integration?.round5?.route === 'setup');
+        await signInPro(page,url);
+        signingIn = false;
+        await checkBuild();
+      }
       await onboardIwer(page);
+      if (trial) {
+        const result = await playTrial({page,url,journey,evidenceDir,query:trial,slot:Number(process.env.POTD_TRIAL_SLOT ?? 1)});
+        appendFileSync(join(evidenceDir,'trial.jsonl'),JSON.stringify({...result,hardware,build,runType:'iwer',timestamp:new Date().toISOString()})+'\n');
+        continue;
+      }
       await page.waitForFunction(id=>[...(window.__integration?.round5?.kit?.items ?? [])].some(p=>p.alive && !p.removing && p.playlist?.id===id),journey[0].playlistId,{timeout:45000});
       const rows = await playJourney({page,url,journey,evidenceDir});
       const timestamp = new Date().toISOString();
       for (const [i,outcome] of rows.entries()) appendFileSync(join(evidenceDir,'results.jsonl'),JSON.stringify({...journey[i],hardware,runType:'iwer',timestamp,...outcome})+'\n');
     } catch (error) {
+      if (pro) {
+        // Never capture account screens, OAuth URLs or form values on failure.
+        const reason = /^Pro login stopped during (mouse setup|account|hosted login|paid return)$/.test(error.message)
+          ? error.message : 'Pro run stopped before verified Results';
+        throw Error(reason);
+      }
       console.error(await page.evaluate(()=>{const x=window.__integration;return {mode:x?.state?.mode,route:x?.round5?.route,difficulty:x?.round5?.difficulty,preview:JSON.stringify(x?.round5?.previewSnapshot),locked:[...(x?.round5?.kit?.items??[])].filter(p=>p.alive&&!p.hidden&&p.locked).map(p=>p.key??p.name),xr:x?.menu?.xr?.active,daily:x?.content?.playlistOfTheDay?.id,keys:[...(x?.round5?.kit?.items??[])].filter(p=>p.alive&&!p.hidden).map(p=>p.key??p.name).slice(0,30)}}));
       const prep = await page.evaluate(()=>{
         const p = window.__integration?.state?.run?.preparation;
