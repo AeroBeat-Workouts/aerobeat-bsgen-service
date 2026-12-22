@@ -233,7 +233,8 @@ function observe() {
       const state = native.session?.state;
       const frame = { ms: performance.now(), events, state, route: x.round5.route, error: r?.preparation?.status === 'error',
         pauseReason: state?.startsWith('paused') ? native.session.pauseReason : undefined,
-        results: !r && x.round5.route === 'results' && [...x.round5.kit.items].some(p => (p.key ?? p.name) === 'results-panel' && p.alive && !p.removing && !p.hidden && p.show > 0) };
+        results: !r && x.round5.route === 'results' && [...x.round5.kit.items].some(p =>
+          ['results-panel', 'results-grade-panel'].includes(p.key ?? p.name) && p.alive && !p.removing && !p.hidden && p.show > 0) };
       if (!r || state !== 'playing' || !clock.playing) return frame;
       const decoded = source?.decodedFacts;
       frame.play = { index: r.position, purpose: r.purpose, playlist: r.playlist.id, map: r.map.mapId,

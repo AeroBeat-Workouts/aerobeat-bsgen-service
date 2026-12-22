@@ -4,6 +4,8 @@
 
 ## December 22 — full-access playback on Sparks (4a82, rdwmv #1602)
 
+**12:01 PM ET — one-song trial passed.** D trial 8 (`trial8/journey-VQKtxG`) reached visible PLAYLIST COMPLETE for Must be Christmas on Latest `integration-Dxq7riQf.js`, emulated Quest 3, Pro, Flow Easy, turns and knees off. Confirmed split Results visually in `results-eye.png`, 726 normal-speed samples to 222.128 of 222.311 seconds, completed song and run, no skip. 5 minutes 17 seconds including sign-in. Existing Spark and subscription, no additional rental; request charges not measured. 12/12 offline tests passed. No daily credit. Coordinator notified. First four-song Dec 22 run `daily22-flow-easy` started on D with a hard cutoff before 12:20 PM ET. Next window 12:45–2:00 PM ET subject to availability and Apex priority; confirm before use.
+
 At 10:55 AM ET the Coordinator relayed Derrick’s approval to test one song with a full-access account before scaling up. This replaces the earlier playback hold, not individual map holds. No playback on Pico. Report elapsed time, cost and whether Latest reached Results. The trial is not a four-song pass.
 
 1. Coordinate CPU-only emulated Quest playback with Backend3. Notify the Coordinator before signing in. Use the assigned test account only. Derrick authorized private transfer to Spark D. Coordinate already approved test access via bb75 without duplicate confirmation.
@@ -24,7 +26,9 @@ At 11:20 AM ET, the Lead verified private slot 1 provisioning on D. Backend3 con
 - Evidence: `journey.mjs` uses 15 seconds for target readiness. UI `preview.js` opens the difficulty modal; only a provider-level selection calls `app.js` setChoice.
 - Failed approaches: Search and focus fixes resolved earlier steps only. Repeating a tap does not choose a level.
 - Corrective action / verification test: observe the actual modal after pressing Difficulty, select the requested AeroBeat level only if open, verify all settings and run through natural Results. Record the field attempted to distinguish other missing controls.
-- Verification: Trial 7 on D passed 12/12 offline. Latest showed the difficulty list after the first press. Choosing AeroBeat level 1 reached the first verified playback sample and slot screenshot. No other Preview field needed changing. Await natural completion and inspect Results before starting the four-song workout (15 minutes 54 seconds of listed audio).
+- Verification: Trial 7 on D passed 12/12 offline. Latest showed the difficulty list after the first press. Choosing AeroBeat level 1 reached the first verified playback sample and slot screenshot. No other Preview field needed changing. The four-song workout has 15 minutes 54 seconds of listed audio.
+
+**Trial 7 debugging record:** Expected visible Results after 262f. Instead `Timed out awaiting natural playback or results` after 8 minutes 14 seconds. `trial7/journey-4JGtK9` has 730 samples through 222.169 of 222.311 seconds, song and run completed, no active slot, route `results`, observer false. Prior fixes covered only Preview. Deployed `integration-Dxq7riQf.js` draws PLAYLIST COMPLETE on `results-grade-panel` in the split layout, while the runner only checks `results-panel`. A rendering failure remains possible; repeating the run with both real panel keys and inspecting the rendered eye distinguishes these. Keep all completion and visibility assertions. No credit for the timed-out run.
 
 Offline diagnosis (`dcd5edd`, Spark D, Node 22.22.2): `coverage.test.mjs` lines 30 and 50 counted 0 instead of 2 and 1. Flattening the kit broke the repo-relative fixture path. `passed()` resolves from two directories above the module and rejects absent evidence. No previous fixes. Restoring `ops/potd` alone gave 12/12 with `node --test ops/potd/*.test.mjs`, ruling out a scoring regression for these cases. Keep that layout. This does not test hosted login or playback.
 
