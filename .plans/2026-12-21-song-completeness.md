@@ -4,11 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 5:22 PM ET
+## Current decision — December 22, 5:43 PM ET
+
+**CPU off overnight.** A verification read reset in minute 31 reached the rolling limit of 16. Intake stopped at 5:43:05 PM ET. The last song f0c4 switched 18/18. Supervisor finished at 5:43:21 PM ET, peak 1,010,468 KiB. Total 47 switches and 3 holds; no terminal PUT. Signed DONE remains 74. Keep all worker launches off. Continue offline iq566 only.
+
+**No ramp tonight (cc8hv).** A had 9 resets in the second ten minutes (2,0,0,1,0,1,3,0,1,1) and 15 in the third (0,0,3,1,2,2,3,1,1,2). Two consecutive windows above seven cancel D and C per bb75. GPU remains off. At 5:42:37 PM ET A was live with 45 switches, no terminal PUT and another zero-PUT GET hold (2516). The monitor stops intake at 16 resets in any rolling ten minutes. No overnight restart after that stop. All three owners notified.
+
+**Offline split:** 884bc12 on the isolated iq566 branch passed 11/11 local-store checks on D. Next test the stage entry, actual baker and single uploader. No rollout approval.
 
 **First ten minutes passed.** Through 5:22:34 PM ET: 0,0,0,0,0,0,0,1,0,0. One GET reset (28bc1, zero PUT), 6aaf ineligible, 14 switched and no terminal PUT. A continues. Reported to bb75, fcb and Center. Signed DONE stays at 74.
 
-**Fresh A-only watch (cc8hv).** Started probe1713-a at 5:12:34 PM ET from offset 807 (31ad0, 1,526 pins). Count this window separately. At most seven resets clears the first watch. Eight to fifteen needs another ten minutes at seven or fewer. Sixteen stops CPU overnight. Stop on terminal PUT. Latest bb75 timing: if clear, add D about 5:42 PM ET, then C twenty minutes after D. GPU remains off.
+**Fresh A-only watch (cc8hv).** Started probe1713-a at 5:12:34 PM ET from offset 807 (31ad0, 1,526 pins). Count this window separately. At most seven resets clears the first watch. Eight to fifteen needs another ten minutes at seven or fewer. Sixteen stops CPU overnight. Stop on terminal PUT. The planned D and C starts were canceled after the third window. GPU remains off.
 
 **Lane rulebook (e0lzl).** One approved pinned read before admission verified the base. Offline reproduction isolates Flow 90 knees off at selected-rulebook-lanes.js:166. No outward/return route fits around protected windows and genuine moments. Keep 1d729 quarantined without replay or lane-rule changes.
 
