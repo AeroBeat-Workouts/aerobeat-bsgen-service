@@ -1,7 +1,7 @@
 # Recommendation and discovery engine — architecture design
 
 **Date:** 2026-12-21
-**Status:** Phase 1 APPROVED (Derrick, 11:09 PM ET December 21: "Recommendation engine plan is also approved"). Build starts after #2092 lands on Latest. Radio Stations design (section 15) is in review.
+**Status:** Phase 1 APPROVED (Derrick, 11:09 PM ET December 21: "Recommendation engine plan is also approved"). Build starts after #2092 lands on Latest. Radio Stations moved to its own Lead (section 15).
 **Last Updated:** 2026-12-21 10:36 PM ET
 **Blocked Reason:** None
 **Bead:** `aerobeat-web-assembly-4cfzk.2`, a child of the For You epic `4cfzk`. The Pro daily mix is `4cfzk.1` (#2092).
@@ -313,110 +313,9 @@ No code changes, deployments, AWS writes or heavy jobs on Pico were made for thi
 
 ---
 
-## 15. Radio Stations — design (not yet approved)
+## 15. Radio Stations — owned by a separate plan
 
-Derrick, December 21, 10:55 PM ET: "I also love the radio idea, that's absolutely killer. Since all of our charts and variants are prebaked, we can easily build a radio player that allows you to workout to stations that fits predecided themes. I think it would be the same songs served to everyone working out to the station. Thoughts?"
-
-Derrick, 11:08 PM ET: "For radio and for multiplayer, I'm okay with the athlete joining mid song and not having to wait, they would see the notes and obstacles and bombs as translucent until the 3.. 2.. 1.. countdown completes and jump into the song along with other athletes. The radio would also be multiplayer lobbies since it's a shared experience. That would be a phase of the radio stations plan we can enable after the radio stations exist"
-
-### 15.1 What it is
-
-A **station** is a themed, never-ending workout, such as "80s Cardio", "Anime Boss Fights" or "Chill Flow". Everyone tuned to a station hears the **same song at the same moment**, like real radio. Opening a station drops you into the song currently playing. You see its notes, obstacles and bombs as see-through shapes during a 3-2-1 countdown, then play live from there. Each athlete plays their own difficulty and modifiers on the same song. A later phase turns each station into a multiplayer lobby: you see who else is tuned in and how they're scoring.
-
-**My view on Derrick's question:** yes, the same songs for everyone is the right call. It is what makes it feel like radio and a shared class, and it's also the cheapest design. One schedule per station per day is built once and cached. Every player computes "what's playing now" from the clock alone, so v1 needs no real-time server.
-
-### 15.2 The schedule: same songs for everyone, per station per day
-
-- **Nightly build.** The same nightly recs job (section 8) writes `recs/stations/<date>.json`. That's one file listing each station's songs for the day, in order, with each song's exact length. A station day runs from the existing Playlist of the Day rollover hour (`daily.releaseHourUtc`, default 5 AM UTC).
-- **A playlist that loops.** Each station gets about 2–3 hours of unique songs, which repeat through the day. Repeats are fine on radio; Release Radar-style rules keep them from feeling stale: no artist twice within 5 songs, and no song repeated within 2 hours.
-- **"What's playing now" is arithmetic.** Position = (now − station day start) mod the loop's total length. That gives the song index and the second within the song. The client corrects its clock using the server's HTTP `Date` header, sampled a few times, so all players agree within about a quarter second. Radio doesn't need tighter than that; multiplayer (Phase R3) does.
-- **Serving.** `GET /v1/stations` lists stations. `GET /v1/stations/:id/today` returns the day's schedule, with `Cache-Control` set until the next rollover. Every athlete gets the same response, so it caches at the edge and costs almost nothing.
-- **Safety.** Every song in a schedule must pass today's eligibility rules and have a generated chart for its current version. Takedowns can't wait for tomorrow. The schedule route rechecks the takedown table on each read (it's small and already read per request) and marks a removed song "skip". Clients jump to the next song, and everyone stays aligned because the skipped slot's time still passes.
-- **Workout shape.** Stations aren't 3–4 song mixes, so the For You difficulty curve doesn't apply. Each station has an intensity band instead, such as "Chill" (NPS 2–4) or "Peak" (NPS 4–6), and the order alternates harder and easier songs so it stays sustainable for an hour.
-
-### 15.3 Joining mid-song with see-through notes
-
-This matches the existing lobby design's mid-song join requirement (`aerobeat-web-assembly-lobby-plan/.plans/2026-12-03-lobby-multiplayer-architecture.md`, "Shared clock, mid-song joins and scoring") and reuses what the game already has:
-
-1. **Tune in.** The client reads the schedule and computes the current song and position.
-2. **Load.** It fetches the chart variant and the song audio. BeatSaver audio comes straight from BeatSaver to the browser, as today; AeroBeat never hosts it. While a song plays, the client prefetches the next song, so later songs start seamlessly.
-3. **Preview, then countdown.** It seeks to a point about 3 seconds ahead plus loading time, then plays audio and shows the notes, obstacles and bombs **translucent**: visible and moving in time, but not interactive. Over that time the 3-2-1 countdown runs. The session coordinator already has a countdown (`aerobeat-web-gameplay/src/session-coordinator.js:147-150`) and seeking (`seekTo`, `:857-910`). Seeking already drops notes before the seek point, so a late join counts no false misses.
-4. **Go live.** At "go" the notes turn solid and the athlete plays the rest of the song. The run is marked partial, and scoring and rating count only the part played, under today's rules.
-5. **If the song is nearly over** (less than about 20 seconds left after loading), the athlete watches it out translucent and joins the next song from the start.
-
-**New client work:** a "translucent, non-interactive" render state for notes, obstacles and bombs. The renderer has opacity today only for the track glass, dimmed equipment and hit remnants. Notes keep their left and right hand colors when translucent, so they stay readable. This is a visible change, so it needs Derrick's review on Latest.
-
-### 15.4 Own difficulty and modifiers, same song
-
-- The station schedule names only **songs and timing**. Each athlete's client requests their own variant of that song through today's package routes, with their own mode (Flow, Boxing or Mixed), turn setting (off, 90 or 360), knees and difficulty. The server already chooses the variant from the requester's recipe and checks access per song (`src/api/handler.js:638-646`), so no new chart work is needed.
-- All variants of one song share the same audio and timeline, so everyone stays in sync whatever their difficulty.
-- **Gap:** a song can enter a station before every variant of it has been generated. The nightly build includes only songs whose default variant is ready, and the station keeps a fallback order: athlete's choice → nearest generated variant → default Flow. The athlete sees which one they got. Generating missing variants for station songs is optional Spark GPU work in the existing nightly window.
-- Station songs count as "served", like Playlist of the Day songs (`isServed`, `handler.js:641`), so they don't use up an athlete's daily pick allowance.
-
-### 15.5 Station themes and curation
-
-- **Hand-picked themes, auto-picked songs.** A human (Derrick or the playlist curator Lead) defines each station once: name, cover, intensity band, genre and style tags to include and exclude, and optional seed artists. The nightly job fills it automatically from the recommendation snapshot (section 8): songs matching the tags, artists similar to the seeds, popularity, intensity band and eligibility. This is Spotify Radio's approach: a seed defines the station and the engine finds the songs.
-- **Playlist of the Day mixed in.** Each station includes that day's Playlist of the Day songs that fit its band, about one per hour. That promotes the daily and gives stations a fresh hook every day. The Playlist of the Day publication gate still applies to the daily itself, not to stations.
-- **Station list v1:** about 6 stations covering the main BeatSaver genre tags and intensity bands, for example Pop Hits (mixed), Electronic Energy (peak), Rock & Metal (peak), Anime & Games (mixed), Chill Flow (chill) and Throwback (mixed). The final names and list are Derrick's call.
-- **Curation checks.** A station config is a small JSON file in the repo, reviewed like code. The nightly build warns when a station has fewer than 2 hours of eligible songs.
-- **Personalized "My Station"** (For You as an endless station) is possible later. It isn't shared radio, so it isn't in the first phases.
-
-### 15.6 Free versus Pro
-
-These follow today's entitlements, which make variants and boxing Pro-only:
-
-| | Free | Pro |
-| --- | --- | --- |
-| Stations | 2–3 featured stations | All stations |
-| How you play | Default Flow at automatic difficulty | Own mode, turns, knees, difficulty |
-| Join mid-song | Yes | Yes |
-| Multiplayer lobby (Phase R3) | See who's tuned in, play alongside | Plus live scores and leaderboard per song |
-| My Station (later) | No | Yes |
-
-Recommendation: keep a real free taste of radio, since it's the best demo of the product. The final split is Derrick's pricing call.
-
-### 15.7 Phases
-
-- **R1 — Solo stations (smallest useful).** Station config files; nightly schedule build; `/v1/stations` routes with takedown recheck; a station player in the existing menu; clock sync; prefetch; mid-song join with translucent countdown; own variant per athlete; Playlist of the Day mixed in; Free and Pro split. No real-time server. It needs the Phase 1 recommendation snapshot (`4cfzk.4`) for song picking. A simpler fallback is tag-only filtering from song details if R1 must ship first. New UI (station list, player, translucent state) goes to Latest for Derrick's review.
-- **R2 — Station polish.** "Tuned in now" counts, from a lightweight heartbeat every 60 seconds to a counter with a 2-minute expiry; a mini-schedule ("up next"); favorites; variant generation for station songs in the Spark window; more stations.
-- **R3 — Multiplayer lobbies per station.** This follows the existing lobby design (`2026-12-03-lobby-multiplayer-architecture.md`). Each station is a shared room; large stations split into rooms of about 20. It adds API Gateway WebSocket presence, tighter clock sync (within 100 ms), and live scores per song sent about once a second. Friends appear first. The lobby design's age-based sharing defaults, privacy notices, mute, block and report, and the UK Online Safety Act review all apply. Voice chat is a separate later decision, not part of R3.
-- **R4 — Later options.** Avatars or ghosts of others in VR, a personalized My Station, live hosted events.
-
-### 15.8 Cost
-
-Prices: [API Gateway WebSocket](https://aws.amazon.com/api-gateway/pricing/) $1.00 per million messages and $0.25 per million connection-minutes; Lambda and DynamoDB as in section 10.
-
-| Item | R1/R2 at 1,000 daily station listeners × 45 min | R3 at the same use |
-| --- | --- | --- |
-| Nightly schedule build | ~seconds inside the recs job, ~$0 | same |
-| Schedule reads (cached, 1 per tune-in) | ~$0.01/month | same |
-| Chart and package reads (existing routes) | same as playing those songs today | same |
-| Audio | $0 to AeroBeat (BeatSaver serves it to the browser) | same |
-| R2 tuned-in heartbeat (1/min) | 1.35M Lambda + DynamoDB requests ≈ $1–2/month | replaced by WebSocket presence |
-| R3 WebSocket: 1.35M connection-minutes | — | ≈ $0.34/month |
-| R3 live scores, 1 message/s each way through a fan-out Lambda | — | ~81M messages in + room broadcasts ≈ $80–150/month, mainly messages and Lambda. Batching scores to once every 2 seconds and sending only rank changes cuts it to about $20–40. |
-| **Total** | **≈ $1–3/month** | **≈ $25–150/month, depending on update rate** |
-
-Engineering: R1 about 2–3 Lead-weeks (backend schedule about 1 week; client player, clock and translucent join about 1–2 weeks). R3 is the big one, about 4–6 Lead-weeks, because real-time presence, sync and safety are new to the stack.
-
-### 15.9 How Radio success is measured
-
-- **Minutes per station session**, and full songs finished per session.
-- **Join-to-live success:** the share of tune-ins that reach "go" within 6 seconds, and the share of partial songs finished after joining.
-- **Sync:** reported clock offset across clients; R1 target within 250 ms.
-- **Return:** listeners who come back within 7 days; Free-to-Pro conversion from station users.
-- **Safety:** zero taken-down songs played after the takedown reaches the table.
-
-### 15.10 Decisions for Derrick
-
-1. Approve R1 (solo stations with mid-song join)? Recommended: yes, after recommendation Phase 1's snapshot exists, or with the tag-only fallback if Radio should come first.
-2. The v1 station list and names.
-3. The Free versus Pro split in 15.6.
-4. R3 multiplayer is a separate approval after R1 ships, and includes the lobby design's safety review.
-
-### 15.11 Review log
-
-_(filled in as reviews complete)_
+Radio Stations (themed shared stations, mid-song join, later multiplayer lobbies) is owned by the Radio Lead `pico/session-da7f7318-3d2d-46da-b616-1703a89aecc1` in its own plan. This plan doesn't design Radio. An earlier draft written here (commit `ee711de`, section 15) was offered to the Radio Lead as input only. Radio may reuse this engine's nightly snapshot (section 8) and scoring (section 5) for picking station songs; ask the For You Lead or this Lead for details.
 
 ---
 
