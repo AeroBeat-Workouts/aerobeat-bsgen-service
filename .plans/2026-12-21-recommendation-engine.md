@@ -1,14 +1,13 @@
 # Recommendation and discovery engine — architecture design
 
 **Date:** 2026-12-21
-**Status:** Phase 1 APPROVED (Derrick, 11:09 PM ET December 21: "Recommendation engine plan is also approved"). Build starts after #2092 lands on Latest. Radio Stations moved to its own Lead (section 15).
-**Last Updated:** 2026-12-21 10:36 PM ET
-**Blocked Reason:** None
+**Status:** Phase 1 APPROVED (Derrick, 11:09 PM ET December 21: "Recommendation engine plan is also approved"). #2092 passed on Latest. Phase 1 is in offline testing. Radio Stations moved to its own Lead (section 15).
+**Last Updated:** December 22, 2026, 12:45 AM ET
+**Replay approval:** AWS replay with athlete signals requires separate approval from Derrick. The API Lead is preparing the proposal. No replay with real histories or v2 deployment yet.
 **Bead:** `aerobeat-web-assembly-4cfzk.2`, a child of the For You epic `4cfzk`. The Pro daily mix is `4cfzk.1` (#2092).
-**Current Decision:** Phase 1 approved. Phase 1 Beads: `aerobeat-web-assembly-4cfzk.4` (nightly catalog job, API Lead a647; deployment needs bb75's GO) and `aerobeat-web-assembly-4cfzk.5` (ranker, For You Lead 992441ca; depends on 4cfzk.4). Both depend on #2092 (`4cfzk.1`) reaching Latest. Phases 2–4 still need their own approval.
-**Next Acceptance Check:** after approval, the Phase 1 owner (1) measures how much of the playable catalog has song details and (2) runs the time-split replay test in section 9. The test must show Phase 1 finds athletes' next new songs better than plain popularity.
-**Owners if approved:** the API Lead owns the nightly job, storage and Lambda settings. The covers/For You Lead owns the ranker and mix builder. Session IDs are at the end of this file. Each phase gets its own Bead.
-**Dependencies:** the #2092 Pro daily mix and its unfamiliar-artist slot. Both are on review branches, not yet on `main`: `review/xyquq-song` in `aerobeat-bsgen-service` and `review/xyquq-song-storage` in `aerobeat-vendor-aws`. Phase 1 starts only after #2092 is on Latest, and extends its discovery flag.
+**Owners:** The API Lead (a647) owns the nightly catalog job, storage and Lambda settings (`4cfzk.4`). The For You Lead owns the ranker and mix builder (`4cfzk.5`, #2158), which use that snapshot. Deployment needs bb75’s go-ahead. Phases 2–4 still need separate approval.
+**Offline results:** Independent review of `topic/4cfzk-ranker` at `206da03` passed after fixes to private discovery attribution and replay inputs. Cookie passed 25 recommendation checks and 27 workout and local HTTP checks using synthetic data. Tracker: `pico/session-992441ca-a9bb-4f92-a9b7-2649d179e59b`, rows `rank-score`, `rank-service`, `rank-replay`.
+**Next Acceptance Check:** Measure playable catalog coverage. If Derrick approves the AWS replay, compare next-new-song predictions with popularity and v1 under section 9. Synthetic results do not establish recommendation quality.
 
 Derrick, December 21, 10:17 PM ET (via bb75): "create a new task lead to design the architecture for a proper recommendation engine based on similar artists, genres, tags, and popularity, let's use YouTube and Spotify as inspirations for our recommendation and discovery engine".
 
@@ -175,7 +174,7 @@ The nightly job **does not** write the song-details cache (the current runbook r
 
 1. Load the snapshot from S3 once per Lambda instance and keep it in memory, rechecking at most hourly.
 2. Read the athlete's 30-day plays and picks, as today.
-3. Score all songs, live-check the top 9 plus top 3 discovery candidates, then run the builder (second wave, then v1, as fallbacks).
+3. Score all songs and live-check the top 9 plus top 3 discovery candidates. If neither wave alone yields a mix, retry once with all verified songs under v2 rules. Return `insufficient_catalog` if that fails or the 16-second probe budget expires. Do not start more checks.
 4. Persist the mix as #2092 does, plus the reason for each song.
 
 **Fallbacks.** No snapshot: run today's `for-you-v1` unchanged. No history: the cold-start popular mix. The algorithm version becomes `for-you-v2`, so old mixes still replay.
@@ -244,7 +243,7 @@ Each phase ships only after the previous one meets its checks. Each gets its own
 **Phase 1 — smallest useful engine (no new screens, no new external data).**
 1. Measure song-detail coverage of the playable catalog. Fill gaps once from the December 19 crawl. That crawl may hold only IDs and versions; if it lacks tags, NPS or length, do a one-off, rate-limited BeatSaver lookup through the normal song-details write path (this affects the time estimate, not the design).
 2. Nightly snapshot: normalized tags, genre and style, artist genres, similar artists from tags plus collaborations, smoothed popularity.
-3. Online: score all playable songs (taste + intensity fit + popularity − recently played), one song per artist, discovery flag extended to similar artists, live checks on the top 9 plus 3 discovery candidates, second wave then v1 as fallbacks.
+3. Online: score all playable songs (taste + intensity fit + popularity − recently played), one song per artist, discovery flag extended to similar artists, live checks on the top 9 plus 3 discovery candidates. Try a second wave, then retry the combined verified songs under v2 rules before returning `insufficient_catalog`. Use v1 only when no snapshot is available.
 4. Mix records gain the reason for each song.
 5. Time-split replay test; online metrics from existing mix data.
 6. Docs: `README.md`, `docs/for-you-workouts.md`, and the `aerobeat-docs` architecture page through the docs gardener.
