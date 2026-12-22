@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 5:43 PM ET
+## Current decision — December 22, 6:15 PM ET
+
+Second review found that a relocated or missing base could pass and the pilot archive omitted the publisher. Split f4ea597 pins the original base object, hashes its bytes before dispatch and includes the vendor publisher in the actual archive. D qa-iq566-11 passed the packed real-baker fixture (1/1), qa-iq566-12 passed 43 Node checks plus one Python receiver case. Quotas are per directory: one 4 GiB producer spool per host and one 4 GiB inbox on D (8 GiB total on D). Fresh QA `bf8d6c3c-1582-4ba0-a71e-e88fddfbd71e` verified running on corrected base binding, archive and publication path.
+
+**Offline only (iq566).** Backend3 retains the A/C/D claims. No live CPU or GPU launch. Next: resolve concrete findings from fresh QA before proposing a bounded trial to bb75. Rollout requires a separate GO. In the stopped popular CPU shards, the last outcome per ID is 2,177 switched, 110 held, 32 stopped and 4,677 untouched (6,996 total). Switches do not count as signed DONE.
+
+Reviewer `6fe0ff4a-b931-4d7a-ba91-4f6b03c8a62d` identified missing upstream withdrawal checks, base source races, ambiguous commits with stale heuristic metadata and an unbounded combined inbox. Split e932a78 and 2c3d227 plus vendor f60aa59 address those findings. On D, qa-iq566-7 passed the real converter, baker and KTX fixture with mocked transaction dispatch (1/1). qa-iq566-9 passed 42 Node checks and one shared inbox test. qa-iq566-10 passed 7/7 vendor tests including GPU compatibility and lost-response source, blob and heuristic drift (bbc0db3). No live service evidence. Fresh reviewer `b9a1e17d-3e7b-4a05-b91a-78ae9a88225c` verified running: inspect corrected stage, transfer and serial publication against the approved requirements, source only.
 
 **CPU off overnight.** A verification read reset in minute 31 reached the rolling limit of 16. Intake stopped at 5:43:05 PM ET. The last song f0c4 switched 18/18. Supervisor finished at 5:43:21 PM ET, peak 1,010,468 KiB. Total 47 switches and 3 holds; no terminal PUT. Signed DONE remains 74. Keep all worker launches off. Continue offline iq566 only.
 
