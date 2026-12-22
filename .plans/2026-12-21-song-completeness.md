@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 9:09 PM ET
+## Current decision — 9:13 PM ET
+
+14e91b25 cleared c81c3d4 offline. Addressed the nonblocking diagnostic: a suppressed fail after uncertain completion no longer overwrites the original endpoint. Clean all-held partitions now hand off serially until first verified readback. Spark D claim4.tap passed 21/21 workers, offline manifest and 20/20 supervisor checks including serial handoff and all-held non-success. Fake transport and accelerated subprocess tests do not prove live heartbeat timing, capacity or fleet drain. Next: final staging after clearance. No AWS or GPU until Coordinator GO. B remains off.
+
+### Correction — 9:11 PM ET
+
+Correction c81c3d4 passed 21/21 on Spark D CPU offline (claim3.tap). Includes installed queue adapter with fake sends, both terminal paths, immediate stop inside pipeline and mutation suppression. Offline manifest passed. Fresh QA 14e91b25-37a9-42dc-a7a1-7c52bed87395 verified running to review that correction and evidence. No AWS or GPU access. Scheduling diagnosis: a four-row shard whose first job is held exits `no-first-ok` with three untouched jobs. runPartition strides by four, and supervise.py:160 requires the marker even after clean exit. Failure or STOP is not necessary to reproduce it. Existing finish tests always mark index zero. Verify with clean all-held and delayed second-partition success cases. Allow serial handoff only after clean exit with no descendants. Keep parallel launch gated by verified readback, and keep all-held distinct from success. Live frequency unknown.
+
+### Diagnosis — 9:09 PM ET
 
 NO-GO on 1b1359c after 5da5930e review. Backend3 owns offline D correction before staging.
 

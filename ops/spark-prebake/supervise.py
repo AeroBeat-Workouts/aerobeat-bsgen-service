@@ -157,7 +157,9 @@ def main():
                 reason = 'worker-failure'
                 break
             index = len(workers)
-            ready = index == 0 or (index < 4 and marker.is_file())
+            # A clean all-held partition passes the single-worker slot onward.
+            # Only a verified first success permits parallel workers.
+            ready = index < 4 and (not alive or marker.is_file())
             now = time.time()
             if not draining:
                 refresh_window(now)

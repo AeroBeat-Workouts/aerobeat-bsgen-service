@@ -10,6 +10,13 @@ DUMMY = '''
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 const i = process.argv[2];
+if (fs.existsSync('held') || fs.existsSync('later')) {
+  if (!fs.existsSync('first-ok') && i !== '0' && !fs.existsSync('exit'+(Number(i)-1))) process.exit(8);
+  fs.appendFileSync('starts',i);
+  if (i === '1' && fs.existsSync('later')) fs.writeFileSync('first-ok','');
+  process.on('exit',()=>fs.writeFileSync('exit'+i,''));
+  setTimeout(()=>process.exit(0),250);
+} else {
 if (i !== '0' && !fs.existsSync('first-ok')) process.exit(8);
 fs.appendFileSync('starts', i);
 if (fs.existsSync('fail')) process.exit(3);
@@ -39,6 +46,7 @@ if (fs.existsSync('finish')) {
   if (i === '0') setTimeout(()=>fs.writeFileSync('first-ok',''),350);
   setTimeout(()=>process.exit(0),12000);
 }
+}
 '''
 RUN = '''
 import supervise as s, time, sys
@@ -52,7 +60,7 @@ t = time.time()
 s.START = t + 5 if mode=='early' else t - 1
 s.INTAKE = t + {'late':-1, 'cutoff':0.3}.get(mode, 4)
 s.TERM, s.KILL = t + 1.8, t + 7.2
-if mode in ('drain','emergency','fatal'):
+if mode in ('drain','emergency','fatal','held','later'):
     s.TERM, s.KILL = t + 5, t + 11
 if mode in ('memory', 'grace'):
     trip = t + (0.35 if mode == 'memory' else 2.1)
@@ -90,6 +98,7 @@ for mode, expected, reason in [('early','','outside'), ('late','','outside'),
                                ('drain-deadline','01','deadline'),
                                ('memory','0','memory'), ('cutoff','0','deadline'),
                                ('grace','0123','deadline'), ('deadline','0123','deadline'),
+                               ('held','0123','no-first-ok'), ('later','0123','complete'),
                                ('finish','0123','complete')]:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -98,7 +107,7 @@ for mode, expected, reason in [('early','','outside'), ('late','','outside'),
         (root/('first-ok' if mode == 'stale' else mode)).touch()
         r = subprocess.run(['nohup', sys.executable, '-B', '-c', RUN, mode], cwd=root,
                            capture_output=True, text=True, timeout=10)
-        assert r.returncode == (0 if mode == 'finish' else 1), r
+        assert r.returncode == (0 if mode in ('finish','later') else 1), r
         if not expected:
             assert reason in (r.stdout if mode.startswith('b-') else r.stderr) and not (root/'starts').exists(), r
         else:

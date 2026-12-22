@@ -136,6 +136,7 @@ for (const operation of ['heartbeat','complete']) {
         else await queue.fail(id,leaseId,'failed').catch(()=>{});
         return {jobId:id,ok:false,code:'generation_failed'};
       }})});
+    assert.equal(result.events.at(-1).endpoint,`dynamodb.queue.${operation}`);
     assert.equal(sends,1);
     assert.deepEqual(result.failures,[]);
     assert.deepEqual(result.claims,['job0']);

@@ -128,7 +128,8 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
         finally { beating = false; }
       },
       async fail(id, lease, message) {
-        assert(id === row.id && leaseId && lease === leaseId && !completing);
+        if (completing) return; // Preserve the original completion error endpoint.
+        assert(id === row.id && leaseId && lease === leaseId);
         // The pipeline's inner and outer catches can both fail the same lease.
         // Share the first outcome, including rejection; never retry an ambiguous write.
         failureWrite ??= Promise.resolve().then(() => stores.queue.fail(id, lease, message));
@@ -167,7 +168,7 @@ export async function runPartition({rows, index, recipe, update, start, cutoff, 
     assert(record.mapId === row.mapId && record.inputDigest === row.inputDigest && record.intermediateKey === row.intermediateKey);
     const identity = {i, mapId: row.mapId, chartKey: record.chartKey, sha256: record.packageSha256};
     log({...identity, status: 'switched', selections: active.selected.length, textures: Object.keys(active.covers).length});
-    if (index === 0) ready();
+    ready();
     if (!verifyServing || stopped() || Date.now() >= deadline()) continue;
     const result = await verifyServing(active);
     if (!result.ok) {
