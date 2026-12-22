@@ -1,4 +1,20 @@
-import {createServingVerifier} from './verify-serving.mjs';
+import {createServingVerifier, readActiveFamily} from './verify-serving.mjs';
+
+// Use pinned public rows only. Serving verification never invokes repair or a provider.
+export function storedFamilyLoader(pins, {prepareStoredFamily, stores, converter}) {
+  const byVersion = new Map();
+  for (const pin of pins) {
+    const key = `${pin.mapId}:${pin.sourceVersionHash}`;
+    if (byVersion.has(key)) throw new Error('duplicate_family_pin');
+    byVersion.set(key, pin);
+  }
+  return async ({mapId, sourceVersionHash}) => {
+    const pin = byVersion.get(`${mapId}:${sourceVersionHash}`);
+    if (!pin) throw new Error('missing_family_pin');
+    const out = await prepareStoredFamily({pin, stores, converter, repair: false});
+    return readActiveFamily(out, stores.catalog, stores.blobs);
+  };
+}
 
 const origin = 'https://api.aerobeat-workouts.com';
 

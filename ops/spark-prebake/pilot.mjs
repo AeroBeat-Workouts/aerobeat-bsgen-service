@@ -36,7 +36,7 @@ const require = createRequire(new URL('../vendor/src/index.js', import.meta.url)
 const {DynamoDBClient} = require('@aws-sdk/client-dynamodb');
 const {DynamoDBDocumentClient,UpdateCommand} = require('@aws-sdk/lib-dynamodb');
 const gate = createAeroBeatGate({vendorRepoPath:env.VENDOR_REPO});
-const provider = createBeatSaverProvider();
+const provider = createBeatSaverProvider({attempts: 1});
 if (offline && !existsSync('eligible.jsonl')) {
   console.log('Offline dependencies passed; manifest not present');
   process.exit(0);

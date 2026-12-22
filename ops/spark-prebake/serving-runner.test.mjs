@@ -1,7 +1,23 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
-import {runServing, servingFetch} from './serving-runner.mjs';
+import {runServing, servingFetch, storedFamilyLoader} from './serving-runner.mjs';
+
+test('serving loader pins the requested version and refuses partial families without repair', async () => {
+  const pin = {...first, checkOnly: false};
+  let calls = 0;
+  const deps = {stores: {}, prepareStoredFamily: async options => {
+    assert.equal(options.repair, false);
+    assert.equal(options.pin, pin);
+    calls++;
+    return {selected: []};
+  }};
+  assert.throws(() => storedFamilyLoader([pin, pin], deps), /duplicate_family_pin/);
+  const load = storedFamilyLoader([pin], deps);
+  await assert.rejects(load(second), /missing_family_pin/);
+  await assert.rejects(load(first), /incomplete_job/);
+  assert.equal(calls, 1);
+});
 
 const env = {AEROBEAT_SERVING_BEARER: 'synthetic-reader'};
 const first = {mapId: '570', sourceVersionHash: 'a'.repeat(40)};
