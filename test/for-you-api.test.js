@@ -148,8 +148,8 @@ test("guest archive, released projection, legacy For You and public Library isol
 for (const snapshot of [false, true]) {
   const version = snapshot ? 'v2' : 'v1';
   for (const [label, rating] of Object.entries({
-    legacy: { nsfw: false }, flagged: { explicit: true, nsfw: true },
-    unconfirmed: { explicit: 'unknown', nsfw: false }, missingFlag: { explicit: false },
+    flagged: { explicit: true, nsfw: true }, legacyFlagged: { nsfw: true },
+    unknownFlagged: { explicit: 'unknown', nsfw: true }, explicitOnly: { explicit: true },
     explicit: { explicit: true, nsfw: false }, conflict: { explicit: false, nsfw: true },
   })) {
     test(`${version} rejects ${label} rating before saving`, async () => {
@@ -175,6 +175,21 @@ for (const snapshot of [false, true]) {
         nextDay();
         valid((await get('paid')).body.workout);
       }, { count: 3, snapshot });
+    });
+  }
+
+  for (const flags of [{}, { nsfw: false }]) {
+    test(`${version} accepts legacy rows with nsfw=${flags.nsfw} for generation and replay`, async () => {
+      await withServer(async ({ get, info }) => {
+        for (const song of info.values()) {
+          delete song.explicit;
+          delete song.nsfw;
+          Object.assign(song, flags);
+        }
+        const { workout } = (await get('paid')).body;
+        valid(workout);
+        assert.equal((await get('paid')).body.workout.id, workout.id);
+      }, { snapshot });
     });
   }
 
