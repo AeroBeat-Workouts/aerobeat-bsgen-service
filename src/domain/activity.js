@@ -40,6 +40,7 @@ const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]
 /**
  * @typedef {{athleteId: string, at: string, id: string, schema: number, kind: string, testAccount?: boolean|string, song?: string, playlist?: string,
  *   durationSec?: number, completed?: boolean, completionId?: string, context?: string, partial?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
+ *   stationId?: string, stationDate?: string, slot?: number, joinedAtSec?: number,
  *   score?: {points?: number, accuracy?: number, combo?: number}, calories?: number}} ActivityEvent
  * @typedef {{add: (e: ActivityEvent) => Promise<void>, recent: (athleteId: string, sinceIso: string) => Promise<ActivityEvent[]>,
  *   since: (sinceIso: string) => Promise<ActivityEvent[]>, putPopularity: (window: string, rows: any[]) => Promise<void>,
@@ -58,7 +59,15 @@ export function normalizeEvent(b, athleteId, now) {
   if (b.input !== undefined && !INPUTS.has(b.input)) bad("unknown input");
   const num = (/** @type {any} */ v, /** @type {number} */ max) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined);
   if (b.completionId !== undefined && (typeof b.completionId !== "string" || !/^[A-Za-z0-9_.:-]{1,128}$/.test(b.completionId))) bad("completionId must be a stable 1–128 character workout ID");
-  if (b.context !== undefined && !["workout", "preview", "test", "replay"].includes(b.context)) bad("unknown activity context");
+  if (b.context !== undefined && !["workout", "preview", "test", "replay", "radio"].includes(b.context)) bad("unknown activity context");
+  if (b.context === 'radio') {
+    if (b.kind !== 'song_play' || !/^beatsaver:[a-f0-9]{1,16}$/i.test(b.song)
+      || typeof b.stationId !== 'string' || !/^[a-z0-9-]{1,40}$/.test(b.stationId)
+      || (b.stationDate !== undefined && (typeof b.stationDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.stationDate)))
+      || !Number.isSafeInteger(b.slot) || b.slot < 0 || !Number.isSafeInteger(b.joinedAtSec) || b.joinedAtSec < 0
+      || !(num(b.durationSec, 6 * 3600) > 0) || typeof b.partial !== 'boolean'
+      || b.completed !== !b.partial || (b.completed && b.joinedAtSec !== 0)) bad('invalid radio play');
+  }
   const at = new Date(now()).toISOString();
   return {
     athleteId, at, id: `${at}#${Math.random().toString(36).slice(2, 8)}`, schema: ACTIVITY_SCHEMA, kind: b.kind,
@@ -68,6 +77,7 @@ export function normalizeEvent(b, athleteId, now) {
     ...(typeof b.completed === "boolean" ? { completed: b.completed } : {}),
     ...(b.completionId ? { completionId: b.completionId } : {}),
     ...(b.context ? { context: b.context } : {}),
+    ...(b.context === 'radio' ? { stationId: b.stationId, stationDate: b.stationDate, slot: b.slot, joinedAtSec: b.joinedAtSec } : {}),
     ...(typeof b.partial === "boolean" ? { partial: b.partial } : {}),
     ...(b.mode ? { mode: b.mode } : {}), ...(b.input ? { input: b.input } : {}),
     // Older clients send the chart's display label, not a fixed-mode selection.

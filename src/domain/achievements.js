@@ -34,30 +34,53 @@ function inWindow(id, at) {
   return at >= w.from && at < w.to;
 }
 
+// Compare calendar dates, not elapsed hours: DST weeks can be 167 or 169 hours.
+/** @param {string} timeZone */
+function dayIn(timeZone) {
+  const calendar = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "numeric", day: "numeric" });
+  return (/** @type {number} */ ms) => {
+    const [month, day, year] = calendar.format(ms).split("/").map(Number);
+    return Date.UTC(year, month - 1, day) / 86400000;
+  };
+}
+
 /** Existing SocialItems plus one conditional insert (same local/Dynamo contract).
  * @param {{social:any, now?:()=>number}} options */
 export function createAchievements({ social, now = Date.now }) {
   return {
     /** Completion remains validated client-reported activity, not physical/anti-cheat proof.
-     * @param {string} athlete @param {any} event */
-    async onActivity(athlete, event) {
-      if (event.kind !== "playlist_play" || event.completed !== true || event.partial !== false || !event.completionId || event.context !== "workout") return { counted: false };
+     * @param {string} athlete @param {any} event @param {string} [timeZone] */
+    async onActivity(athlete, event, timeZone = "UTC") {
+      if (event.completed !== true || event.partial === true) return { counted: false };
+      // Legacy song producers send completed without context or partial.
+      if (event.kind === "song_play" && (!event.context || event.context === "workout" || (event.context === "radio" && event.partial === false && event.joinedAtSec === 0))) {
+        // A song marks the day, but only a playlist can count as a completed workout.
+        // A bad optional zone must not fail an already recorded activity.
+        const at = Date.parse(event.at);
+        let day;
+        try { day = dayIn(timeZone)(at); }
+        catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          day = dayIn("UTC")(at);
+        }
+        await social.putIfAbsent(PK(athlete), `day#${day}`, { at: event.at });
+      }
+      if (event.kind !== "playlist_play" || event.partial !== false || !event.completionId || event.context !== "workout") return { counted: false };
       // The first server timestamp wins even if a retry crosses a holiday boundary.
       const inserted = await social.putIfAbsent(PK(athlete), completionKey(event.completionId), { at: event.at });
       return { counted: inserted };
     },
     /** @param {string} athlete @param {string} timeZone */
     async progress(athlete, timeZone) {
-      // Compare calendar dates, not elapsed hours: DST weeks can be 167 or 169 hours.
-      const calendar = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "numeric", day: "numeric" });
-      const localDay = (ms) => {
-        const [month, day, year] = calendar.format(ms).split("/").map(Number);
-        return Date.UTC(year, month - 1, day) / 86400000;
-      };
+      const localDay = dayIn(timeZone);
       const instant = now(), today = localDay(instant);
       const monday = today - (new Date(today * 86400000).getUTCDay() + 6) % 7;
       const days = Array(7).fill(false);
-      for (const row of await social.query(PK(athlete), "completion#")) {
+      // Preserve days already earned from playlists; a song and its summary share one flag.
+      const [workouts, songs] = await Promise.all([
+        social.query(PK(athlete), "completion#"), social.query(PK(athlete), "day#"),
+      ]);
+      for (const row of [...workouts, ...songs]) {
         const at = Date.parse(row.at);
         if (!Number.isFinite(at) || at > instant || instant - at > 8 * 86400000) continue;
         const index = localDay(at) - monday;

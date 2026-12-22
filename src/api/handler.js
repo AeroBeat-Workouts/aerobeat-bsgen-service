@@ -19,7 +19,7 @@ import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domai
 import { normalizeEvent, popularity, forYou, communityTotals, isTestAccount, isSongWorkout, canonicalSongKey } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
 import { createForYouWorkouts } from "../domain/for-you-service.js";
-import { readRadio } from "../domain/radio-read.js";
+import { readRadio, radioServes, checkRadioPlay } from "../domain/radio-read.js";
 import { summarizeReviewQueue } from "../domain/dmca-review.js";
 import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
 import { randomUUID, createHash } from "node:crypto";
@@ -49,7 +49,7 @@ function lifetimeWorkoutTotals(events) {
   const timed = new Set(), estimated = new Set();
   for (const event of events) {
     // Playlist summaries cover the same songs. Older song producers omit context.
-    if (event.kind !== 'song_play' || (event.context && event.context !== 'workout')) continue;
+    if (event.kind !== 'song_play' || (event.context && event.context !== 'workout' && event.context !== 'radio')) continue;
     const { durationSec, calories: estimate, completionId } = event;
     // A retry may supply a missing metric. Legacy plays without IDs remain separate.
     if (typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec >= 0 && !timed.has(completionId)) {
@@ -196,7 +196,19 @@ function normalizeMapId(r) {
   const forYouWorkouts = catalogMaps && activity && fetchSongInfo
     ? createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular: popularRows, chartReadiness,
       now: forYouNow, today: forYouNow ? undefined : playlists?.today }) : null;
-  const isServed = (/** @type {string} */ song, /** @type {string | null} */ who, /** @type {string} */ via, /** @type {string | undefined} */ tier) => playlists ? playlists.isServed(song, who, via, tier) : Promise.resolve(false);
+  const radioFor = async (/** @type {string | undefined} */ tier) => {
+    if (tier !== 'paid' && tier !== 'admin') throw new ServiceError('forbidden_tier', 'Radio Stations requires Pro');
+    if (!radio) throw new ServiceError('provider_not_found', 'Radio Stations unavailable');
+    const releaseHourUtc = radio.releaseHourUtc ?? Number((await settings?.all())?.['daily.releaseHourUtc'] ?? 5);
+    return { ...radio, releaseHourUtc };
+  };
+  const isServed = async (/** @type {string} */ song, /** @type {string | null} */ who, /** @type {string} */ via, /** @type {string | undefined} */ tier) => {
+    if (via !== 'radio' && await playlists?.isServed(song, who, via, tier)) return true;
+    if (via === 'radio' || (via === 'any' && radio && (tier === 'paid' || tier === 'admin') && song.startsWith('beatsaver:'))) {
+      return radioServes(await radioFor(tier), now(), song);
+    }
+    return false;
+  };
   const inline = options.inline ?? !usage;
   /** Delete every friends record for an athlete (self-service or admin). @param {string} id */
   async function forgetSocial(id, keepAge = false) {
@@ -251,10 +263,7 @@ function normalizeMapId(r) {
       if (timeRequest) return { status: 200, headers: { "cache-control": "no-store" }, body: { serverMs: now() } };
       if (stationRequest) {
         const principal = principalFromClaims(await checkedIdentity(token));
-        if (principal?.tier !== "paid" && principal?.tier !== "admin") throw new ServiceError("forbidden_tier", "Radio Stations requires Pro");
-        if (!radio) throw new ServiceError("provider_not_found", "Radio Stations unavailable");
-        const releaseHourUtc = radio.releaseHourUtc ?? Number((await settings?.all())?.["daily.releaseHourUtc"] ?? 5);
-        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await readRadio({ ...radio, releaseHourUtc }, now(), parts[2]) };
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await readRadio(await radioFor(principal?.tier), now(), parts[2]) };
       }
 
       if (request.method === 'POST' && request.path === '/v1/charts/readiness') {
@@ -329,11 +338,14 @@ function normalizeMapId(r) {
           await checkPublicEligibility(ref);
           // Ordinary Flow has normal priority for every tier, cached or uncached.
           const who = token ? principalFromClaims(await checkedIdentity(token)) : null;
+          if (body.via === 'radio' && !(await isServed(songKey(ref), who?.subject ?? null, 'radio', who?.tier))) {
+            throw new ServiceError('invalid_request', 'Song is not on the current radio schedule');
+          }
           const priority = premium ? (who?.tier === "admin" ? 3 : 2) : 1;
           const submitted = await pipeline.submit(ref, body.recipe ?? {}, { priority });
           // Preserve authenticated Library history, not a song-admission quota.
           // Anonymous selection never reads or writes account picks.
-          if (who && picks) await picks.add(who.subject, songKey(ref), ["daily", "playlist", "recommended"].includes(body.via) ? body.via : "pick");
+          if (who && picks) await picks.add(who.subject, songKey(ref), ["daily", "playlist", "recommended", "radio"].includes(body.via) ? body.via : "pick");
           if (submitted.state === "done") return { status: 200, body: { state: "done", counted: false, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars, ...selectedResult(submitted.record) } };
           if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
           return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted: false, jobId: submitted.jobId, chartKey: submitted.chartKey } };
@@ -759,6 +771,7 @@ function normalizeMapId(r) {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "Sign in to pick songs. The daily playlist works without an account.");
         const song = songKey(ref);
+        if (body.via === 'radio') throw new ServiceError('invalid_request', 'Radio requires a public BeatSaver song');
         const via = ["daily", "playlist", "recommended"].includes(body.via) ? body.via : "pick";
         selectedProfile(body.recipe); // Reject malformed selected DTO before charging a pick.
         const cfg = await settings.all();
@@ -802,7 +815,8 @@ function normalizeMapId(r) {
         const me = /** @type {any} */ (await checkedIdentity(token));
         const principal = principalFromClaims(me);
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
-        let e; try { e = normalizeEvent(request.body, principal.subject, Date.now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+        let e; try { e = normalizeEvent(request.body, principal.subject, now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+        if (e.context === 'radio') await checkRadioPlay(await radioFor(principal.tier), Date.parse(e.at), e);
         if (isTestAccount(me)) e.testAccount = true;
         const fixed = e.difficulty?.mode === "fixed";
         if (fixed && me.tier !== "paid") throw new ServiceError("forbidden_tier", "Fixed difficulty is part of AeroBeat Premium.");
@@ -825,7 +839,7 @@ function normalizeMapId(r) {
         if (leaderboard && request.body?.leaderboard && !(e.kind === 'playlist_play' && isSongWorkout(e.playlist))) {
           await leaderboard.record(e, request.body).catch(() => {});
         }
-        const achievementUpdate = achievements && principal.subject !== "admin-token" ? await achievements.onActivity(principal.subject, e) : null;
+        const achievementUpdate = achievements && principal.subject !== "admin-token" ? await achievements.onActivity(principal.subject, e, request.query?.tz) : null;
         // Friends: fold the play into the athlete's summary (a failure here never loses the play).
         if (friendActivity) await friendActivity.onActivity(e).catch(() => {});
         return { status: 201, body: { id: e.id, ...(rating ? { rating } : {}), ...(achievementUpdate ? { achievements: achievementUpdate } : {}) } };

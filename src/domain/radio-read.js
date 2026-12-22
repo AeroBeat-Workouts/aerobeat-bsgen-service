@@ -10,11 +10,49 @@ function broadcastDay(dayStartMs) {
 }
 
 /**
- * @typedef {{startSec: number, endSec: number}} Slot
+ * @typedef {{i: number, startSec: number, endSec: number, provider: string, mapId: string}} Slot
  * @typedef {{date: string, stations: Record<string, Slot[]>}} Schedule
  * @typedef {{id: string, name: string, cover: string, description: string, minNps: number, maxNps: number | null, tier: string}} Station
  * @typedef {{stations: Station[], readDay: (date: string) => Promise<Schedule | null>, releaseHourUtc?: number}} Radio
  */
+
+/** @param {number} nowMs @param {number} [releaseHourUtc] */
+function currentDay(nowMs, releaseHourUtc = 5) {
+  const offset = releaseHourUtc * HOUR_MS;
+  return broadcastDay(Math.floor((nowMs - offset) / DAY_MS) * DAY_MS + offset);
+}
+
+/** @param {Radio} radio @param {number} nowMs @param {string} song */
+export async function radioServes(radio, nowMs, song) {
+  if (!song.startsWith('beatsaver:')) return false;
+  const today = currentDay(nowMs, radio.releaseHourUtc);
+  const days = [today];
+  if (nowMs >= today.dayStartMs + DAY_MS - HOUR_MS) days.push(broadcastDay(today.dayStartMs + DAY_MS));
+  for (const { date } of days) {
+    const day = await radio.readDay(date);
+    if (day && radio.stations.some(({ id }) => day.stations[id]?.some(s => `${s.provider}:${s.mapId.toLowerCase()}` === song))) return true;
+  }
+  return false;
+}
+
+/** @param {Radio} radio @param {number} nowMs @param {import('./activity.js').ActivityEvent} event */
+export async function checkRadioPlay(radio, nowMs, event) {
+  const today = currentDay(nowMs, radio.releaseHourUtc);
+  const { stationId, stationDate = today.date, slot, joinedAtSec = 0 } = event;
+  // A final slot can be posted or retried across the broadcast boundary.
+  const day = stationDate === today.date ? today : broadcastDay(today.dayStartMs - DAY_MS);
+  if (!stationId || stationDate !== day.date || !radio.stations.some(s => s.id === stationId)) {
+    throw new ServiceError('invalid_request', 'Unknown radio station or day');
+  }
+  const entry = (await radio.readDay(day.date))?.stations[stationId]?.find(s => s.i === slot);
+  if (!entry || `${entry.provider}:${entry.mapId.toLowerCase()}` !== event.song
+    || joinedAtSec >= entry.endSec - entry.startSec || day.dayStartMs + 1000 * (entry.startSec + joinedAtSec) > nowMs) {
+    throw new ServiceError('invalid_request', 'Invalid radio slot');
+  }
+  event.stationDate = day.date;
+  event.durationSec = Math.min(event.durationSec ?? 0, entry.endSec - entry.startSec - joinedAtSec);
+  event.completionId = `radio:${stationId}:${day.date}:${slot}`;
+}
 
 /**
  * Only the server clock selects files. A missing broadcast is off air, never rebuilt on demand.
@@ -26,9 +64,8 @@ export async function readRadio({ stations, readDay, releaseHourUtc = 5 }, nowMs
   if (stationId !== undefined && !stations.some(s => s.id === stationId)) {
     throw new ServiceError("provider_not_found", "No such radio station");
   }
-  const offset = releaseHourUtc * HOUR_MS;
-  const dayStartMs = Math.floor((nowMs - offset) / DAY_MS) * DAY_MS + offset;
-  const today = broadcastDay(dayStartMs);
+  const today = currentDay(nowMs, releaseHourUtc);
+  const { dayStartMs } = today;
   const day = await readDay(today.date);
   if (stationId === undefined) {
     const elapsed = (nowMs - dayStartMs) / 1000;
