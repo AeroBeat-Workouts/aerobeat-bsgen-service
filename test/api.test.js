@@ -246,7 +246,7 @@ test("202 and polls carry queuePosition and an ETA range while queued; done drop
   assert.equal(typeof doneItem?.doneAt, "number", "complete records doneAt");
   const done = /** @type {any} */ ((await api.handle({ method: "GET", path: `/v1/requests/${body.jobId}`, headers: auth })).body);
   assert.equal(done.state, "done");
-  for (const k of ["queuePosition", "etaSeconds", "etaSecondsMin", "etaSecondsMax"]) assert.equal(k in done, false, `${k} absent when done`);
+  for (const k of ["queuePosition", "etaSeconds", "etaSecondsMin", "etaSecondsMax", "etaOverdue"]) assert.equal(k in done, false, `${k} absent when done`);
   assert.equal(/** @type {any} */ (first.body).queuePosition, 1);
 });
 

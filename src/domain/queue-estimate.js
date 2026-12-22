@@ -14,20 +14,22 @@
 // Priority-zero backfill is claimed by Sparks in a different order, never ahead of
 // athletes, so it gets no position.
 //
-// The time range uses the jobs ahead, the number of workers busy now, recent
-// throughput and measured run times. When no worker is busy it adds start-up time.
-// Unknown parts are null: a stale snapshot hides both values, and workers that look
-// offline (or a run past its usual length) hide the time while keeping the position.
+// The time range uses the jobs ahead, the workers busy now and one song's run time.
+// When no worker is active it adds start-up time, less the time this job has waited.
+// Unknown parts are null: a stale snapshot hides both values, workers that look offline
+// hide the time, and so does a running job whose worker did not record its start.
+// `etaOverdue: true` (times null) means the usual time has passed: a run longer than
+// the high run time, or no worker started within the high start-up time.
 //
 // Requests never wait on a refresh once a snapshot exists: the old one is served and
 // the refresh runs in the background. The first request in a process waits at most
 // `firstWaitMs` (3 s: a full-table scan takes longer than a few hundred ms, and Lambda
 // freezes background work between requests, so a short wait leaves every early poll null). Note a projected Scan still reads (and is billed for) whole rows.
 
-/** @typedef {{id: string, state: string, priority?: number, enqueuedAt?: string, leaseExpiresAt?: number, leasedAt?: number, doneAt?: number, provider?: string}} QueueRow */
-/** @typedef {{queuePosition: number | null, etaSeconds: number | null, etaSecondsMin: number | null, etaSecondsMax: number | null}} QueueEstimate */
+/** @typedef {{id: string, state: string, priority?: number, enqueuedAt?: string, leaseExpiresAt?: number, leasedAt?: number, doneAt?: number, provider?: string, attempts?: number, payload?: {purpose?: string} | null}} QueueRow */
+/** @typedef {{queuePosition: number | null, etaSeconds: number | null, etaSecondsMin: number | null, etaSecondsMax: number | null, etaOverdue: boolean}} QueueEstimate */
 
-const UNKNOWN = Object.freeze({ queuePosition: null, etaSeconds: null, etaSecondsMin: null, etaSecondsMax: null });
+const UNKNOWN = Object.freeze({ queuePosition: null, etaSeconds: null, etaSecondsMin: null, etaSecondsMax: null, etaOverdue: false });
 
 /**
  * @param {{
@@ -42,21 +44,25 @@ const UNKNOWN = Object.freeze({ queuePosition: null, etaSeconds: null, etaSecond
  *   runtimeWindowMs?: number,
  *   offlineAfterMs?: number,
  *   firstWaitMs?: number,
+ *   learn?: boolean,
  *   log?: (message: string) => void,
  * }} options
- * runtimeSeconds: one song's full conversion [low, high] until enough measured runs exist.
- *   The default is the measured full family (base, 18 variants, KTX2 textures; one job
- *   per song): p25 88 s and p75 156 s over 13 Spark GPU families (Backend3, Dec 22).
- *   EC2 has no measured family yet, so it uses the same range.
- * startupSeconds: time to start an EC2 worker [low, high] when none ran recently.
+ * runtimeSeconds: one song's full conversion [low, high].
+ *   PROVISIONAL: 88 s is the p25 of 13 Spark GPU families; 300 s rests on a single live
+ *   run (map 10002, about 289 s, Dec 22), probably on EC2.
+ * startupSeconds: time for a worker to start [low, high] when none is active.
+ *   PROVISIONAL: a guess, checked against one start of about 200 s (same run).
+ * learn: use recorded run times and completions for run time and worker count. Off until
+ *   rows record the worker pool: only some workers write timestamps, so fast Spark runs
+ *   would make EC2 estimates far too short.
  */
 export function createQueueEstimator({
   list, get, now = Date.now, refreshMs = 30_000, maxAgeMs = 120_000,
-  runtimeSeconds = [88, 156], startupSeconds = [120, 420],
-  throughputWindowMs = 15 * 60_000, runtimeWindowMs = 2 * 60 * 60_000, offlineAfterMs = 20 * 60_000, firstWaitMs = 3000,
+  runtimeSeconds = [88, 300], startupSeconds = [120, 420],
+  throughputWindowMs = 15 * 60_000, runtimeWindowMs = 2 * 60 * 60_000, offlineAfterMs = 20 * 60_000, firstWaitMs = 3000, learn = false,
   log = () => {},
 }) {
-  /** @typedef {{waiting: QueueRow[], busy: number, completions: number, runtime: [number, number], oldestWaitMs: number}} PoolStats */
+  /** @typedef {{waiting: QueueRow[], busy: number, completions: number, runtime: [number, number]}} PoolStats */
   /** @type {{at: number, pools: Record<string, PoolStats>} | null} */
   let snapshot = null;
   /** @type {Promise<void> | null} */
@@ -83,9 +89,8 @@ export function createQueueEstimator({
       .map((r) => (Number(r.doneAt) - Number(r.leasedAt)) / 1000)
       .sort((a, b) => a - b);
     // Three measured runs give a usable spread; fewer keep the configured range.
-    const runtime = /** @type {[number, number]} */ (runs.length >= 3 ? [quantile(runs, 0.25), quantile(runs, 0.75)] : runtimeSeconds);
-    const oldest = waiting.reduce((min, r) => Math.min(min, Date.parse(String(r.enqueuedAt)) || at), at);
-    return { waiting, busy, completions, runtime, oldestWaitMs: at - oldest };
+    const runtime = /** @type {[number, number]} */ (learn && runs.length >= 3 ? [quantile(runs, 0.25), quantile(runs, 0.75)] : runtimeSeconds);
+    return { waiting, busy, completions, runtime };
   }
 
   /** Refresh when due, in the background. A failed rebuild keeps the previous snapshot until it is too old. */
@@ -121,22 +126,30 @@ export function createQueueEstimator({
         const snap = snapshotNow.pools[kind];
         const at = now();
         const [runLow, runHigh] = snap.runtime;
-        const workers = Math.max(1, snap.busy, Math.round((snap.completions / (throughputWindowMs / 1000)) * ((runLow + runHigh) / 2)));
-        // Start-up applies only to EC2 work when nothing ran recently; polling Sparks start at once.
-        const startup = kind === "other" && snap.busy === 0 && snap.completions === 0 ? startupSeconds : [0, 0];
+        const recent = learn ? Math.round((snap.completions / (throughputWindowMs / 1000)) * ((runLow + runHigh) / 2)) : 0;
+        const workers = Math.max(1, snap.busy, recent);
+        const idle = snap.busy === 0 && snap.completions === 0;
         if (row.state === "leased" && Number(row.leaseExpiresAt ?? 0) > at) {
           // Running now: no place in line; time left is the run time minus elapsed.
-          const elapsed = Number.isFinite(row.leasedAt) ? Math.max(0, (at - Number(row.leasedAt)) / 1000) : 0;
-          if (elapsed > runHigh) return range(null, null, null); // longer than usual: no honest time
+          if (!Number.isFinite(row.leasedAt)) return range(null, null, null); // start not recorded
+          const elapsed = Math.max(0, (at - Number(row.leasedAt)) / 1000);
+          if (elapsed > runHigh) return { ...range(null, null, null), etaOverdue: true };
           return range(null, Math.max(0, runLow - elapsed), Math.max(30, runHigh - elapsed));
         }
         const ahead = snap.waiting.filter((r) => r.id !== row.id && claimOrder(r, row) < 0).length;
         const position = ahead + 1;
-        // Nothing busy, nothing finished recently and work has waited past a worker's
-        // start-up: the workers look offline, so a time would be a guess.
-        if (snap.busy === 0 && snap.completions === 0 && snap.oldestWaitMs > offlineAfterMs) return range(position, null, null);
-        // Depends only on the line (jobs ahead, busy workers, run times), never on the
-        // snapshot's age, so every container gives the same answer for the same line.
+        // A retried job, or backfill an athlete has since asked for, keeps its first
+        // enqueuedAt, so this athlete's wait is unknown: count none.
+        const oldRow = Number(row.attempts ?? 0) > 0 || row.payload?.purpose === "backfill";
+        const enqueued = oldRow ? NaN : Date.parse(String(row.enqueuedAt));
+        const waited = Number.isFinite(enqueued) ? Math.max(0, (at - enqueued) / 1000) : 0;
+        if (idle && waited > startupSeconds[1]) return { ...range(position, null, null), etaOverdue: true };
+        // Other work has waited far past a start-up: workers look offline.
+        const stuck = snap.waiting.some((r) => r.id !== row.id && at - Date.parse(String(r.enqueuedAt)) > offlineAfterMs);
+        if (idle && stuck) return range(position, null, null);
+        const startup = idle ? startupSeconds.map((t) => Math.max(0, t - waited)) : [0, 0];
+        // Depends only on the line and the job's own row, never on the snapshot's age,
+        // so every container gives the same answer for the same line.
         // It falls as jobs ahead finish; a running job counts down from its leasedAt.
         const low = startup[0] + Math.floor(ahead / workers) * runLow + runLow;
         const high = startup[1] + (Math.ceil(ahead / workers) + 1) * runHigh + (snap.busy > 0 ? runHigh : 0);
@@ -174,7 +187,7 @@ function quantile(sorted, q) {
 
 /** @param {number | null} position @param {number | null} low @param {number | null} high @returns {QueueEstimate} */
 function range(position, low, high) {
-  if (low === null || high === null) return { queuePosition: position, etaSeconds: null, etaSecondsMin: null, etaSecondsMax: null };
+  if (low === null || high === null) return { queuePosition: position, etaSeconds: null, etaSecondsMin: null, etaSecondsMax: null, etaOverdue: false };
   const min = Math.round(low), max = Math.max(min, Math.round(high));
-  return { queuePosition: position, etaSeconds: Math.round((min + max) / 2), etaSecondsMin: min, etaSecondsMax: max };
+  return { queuePosition: position, etaSeconds: Math.round((min + max) / 2), etaSecondsMin: min, etaSecondsMax: max, etaOverdue: false };
 }

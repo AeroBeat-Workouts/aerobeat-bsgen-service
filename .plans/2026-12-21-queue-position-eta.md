@@ -57,3 +57,23 @@ Spark-D results:
 | Vendor, main base | 179/180 | The 1 failure is also in the baseline. |
 | Vendor, 9c93t base | 266/281 | The same 15 failures as the 9c93t baseline; 3 new cases pass. |
 | Bundle overlay | 9/9 | Output index.mjs sha256 is bcd4ac0a…e5fe. |
+
+## Honest estimate (Dec 22, built offline, not deployed)
+
+Bead: aerobeat-web-assembly-0h53s.1. bb75 approved the build at 1:12 PM ET; deploy needs a separate GO.
+
+**Why:** live map 10002 was first estimated at 83-151 s and took about 482 s more. It was first seen leased 210 s after the request. An EC2 g5.xlarge launched in the same second as the request, so a cold start is very likely but not proven.
+
+**What changed (estimator only):**
+- Start-up time (2-7 min) applies to all athlete jobs when no worker is active, less the time the job has waited.
+- One conversion is 88-300 s.
+- A running job whose worker recorded no start shows no time.
+- New field `etaOverdue`: true, with null times, when a run passes 300 s or no worker starts within 7 min. Otherwise false.
+- Learning from recorded runs is off until rows record the worker pool. Only some workers write timestamps, so Spark runs would skew EC2 estimates.
+- Retried jobs and backfill later requested by an athlete keep an old `enqueuedAt`, so their earlier wait is not counted.
+
+**Provisional numbers:** 88 s is the p25 of 13 Spark families from the Daily pilot, not athlete jobs. 300 s rests on one live run. 2-7 min is a guess checked against one start.
+
+**Spark-D results:** service 447/465 (same 18 failures as origin/main, rerun today); vendor 179/180 (known failure); bundle 12/12.
+
+**Artifact:** `artifacts/honest-eta-on-a9320e32/index.mjs`, sha256 0cd0203000e3cf09fe8f5517d2360670580752232ff956665d0abdaeb28a7b17. Base and rollback: a9320e32 (ZIP eeb233d4).
