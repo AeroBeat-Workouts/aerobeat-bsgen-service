@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 4:42 PM ET
+## Current decision — December 22, 5:09 PM ET
+
+**All conversions stopped. No ramp or replay.** Backend3 asked bb75 for an untouched A probe from offset 807 and a separate single read of the pinned base for offline diagnosis. A ran 5:00:09–5:05:50 PM ET. Resets per minute: 0, 1, 1, 0, 0, 1 (partial sixth). Three converted PUT checks, no terminal PUT. Seven songs switched through 528c; signed DONE remains 74. Reported to bb75, fcb and Center. The incomplete run cannot clear a ten-minute watch.
+
+**Problem and evidence (cc8hv).** In probe1700-a, 1d729 stopped with RangeError at prepareStoredFamily. One GET, two RAM candidates, no PUT or HEAD. The expected 18-variant preparation did not finish. runCpuShard replaced the underlying stack with “CPU shard requires reconciliation” at cpu-worker.mjs:79:24, called from cpu.mjs:44:3. The monitor hit non-JSON stack text after failure and left STOP in place. Neither a prototype mismatch nor a transport cause is established. The e2ceeb0 observer concerns endpoint errors, not local preparation exceptions. No retry attempted.
+
+**Unknown root cause and verification.** Local variant processing after the second candidate is the leading possibility; a different preparation step remains possible. No failure was recorded by the endpoint observer. Reproduce offline using base SHA 5190486493ed61820526965758096d0c84e72ef9f240a6120317b1599d5e62f5 and the pinned converter, capturing the original stack and selection before proposing a correction. Do not change skip rules.
+
+## Previous decision — December 22, 4:42 PM ET
 
 **No conversion uploads until 5:00 PM ET.** Backend3 owns the A-only CPU probe. All GPUs remain stopped. A stopped intake at 4:01:35 PM ET on reset 16 and saw one more while draining. It exited cleanly at 4:01:49 PM ET after 12 switches through 2252. Hold 84b2 (GET reset, no PUT); no replay.
 
