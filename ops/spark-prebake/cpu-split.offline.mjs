@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createHash} from 'node:crypto';
-import {mkdtemp, rm} from 'node:fs/promises';
+import {mkdtemp, rm, mkdir, rename} from 'node:fs/promises';
+import {exclusiveUpload,uploadShard} from './cpu-upload-worker.mjs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {stageFamily, uploadReady} from './cpu-split.mjs';
@@ -42,6 +43,38 @@ async function fixture(t) {
   assert.equal(staged.status,'staged');assert.equal(puts.length,0);assert.equal(rows.size,1);
   return {dir:staged.dir,pin,rows,remote,stores,puts};
 }
+
+test('D alone owns upload across phases, releasing the lock on failure',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'upload-lock-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const ip='100.106.162.35', lock=join(root,'owner');
+  await assert.rejects(exclusiveUpload('100.100.104.55',lock,assert.fail),/Only Spark D/);
+  await assert.rejects(exclusiveUpload(ip,lock,async()=>{
+    await assert.rejects(exclusiveUpload(ip,lock,assert.fail),e=>e.status===1);
+    throw Error('interrupted');
+  }),/interrupted/);
+  assert.equal(await exclusiveUpload(ip,lock,()=>42),42);
+});
+
+test('D consumes A inbox only for assigned pin; stops before next song',async t=>{
+  const {dir,stores,rows,pin,puts}=await fixture(t);
+  const cwd=process.cwd();
+  const root=await mkdtemp(join(tmpdir(),'upload-inbox-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  await mkdir(join(root,'inbox/a'),{recursive:true});
+  await rename(dir,join(root,'inbox/a/ac1.ready'));
+  const events=[], first={spark:'a',mapId:pin.mapId,pin,tier:'popular'};
+  const args={rows:[first,{...first,mapId:'b',pin:{...pin,mapId:'b'}}],tier:'popular',stores,
+    begin:p=>assert.equal(p.mapId,pin.mapId),log:e=>events.push(e),stopped:()=>events.length>0,
+    publishFamily:async({records})=>{for(const r of records) rows.set(r.chartKey,r);}};
+  process.chdir(root);
+  try {
+    await assert.rejects(uploadShard({...args,rows:[{...first,pin:{...pin,packageSha256:hash('other')}}]}),/reconciliation/);
+    assert.equal(puts.length,0);assert.equal(events.pop().status,'stop');
+    await uploadShard(args);
+    assert.deepEqual(events,[{mapId:pin.mapId,status:'switched'}]);
+  } finally {process.chdir(cwd);}
+});
 
 test('all writes stay local until serial upload, then a single conditional family switch',async t=>{
   const {dir,stores,rows,remote,pin}=await fixture(t);

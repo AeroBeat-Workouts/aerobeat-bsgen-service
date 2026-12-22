@@ -109,7 +109,7 @@ def cleanup(workers, groups, grace, memory_trip):
 def main(cpu_args=(), *, managed=False):
     global TERM, KILL
     verifier = list(cpu_args) == ['verifier']
-    if not verifier and cpu_args and (len(cpu_args) != 2 or cpu_args[0] not in ('inspect', 'repair', 'stage')
+    if not verifier and cpu_args and (len(cpu_args) != 2 or cpu_args[0] not in ('inspect', 'repair', 'stage', 'upload')
                      or cpu_args[1] not in ('daily', 'popular', 'rest')):
         raise SystemExit('invalid CPU arguments')
     stopped = False

@@ -13,7 +13,9 @@ import {converterSourceHash} from '../service/src/pipeline/convert.js';
 
 const [mode, tier] = process.argv.slice(2);
 const env = process.env, spark = env.SPARK;
-assert(['offline','inspect','repair','stage'].includes(mode));
+assert(['offline','inspect','repair','stage','upload'].includes(mode));
+const uploading = mode === 'upload';
+assert(!uploading || spark === 'd');
 assert(['daily','popular','rest'].includes(tier));
 assert(env.CUDA_VISIBLE_DEVICES === '' && env.AWS_MAX_ATTEMPTS === '1');
 assert(env.AWS_PROFILE === 'aerobeat-spark-worker' && env.AWS_REGION === 'us-east-1');
@@ -41,21 +43,41 @@ if (mode === 'offline') {
   }
   const stores = await sparkStores({bucket:env.CHART_BUCKET,ensure:false,
     tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}}, {cpuReadback:true, journal,
-      reconcileCovers:repair && env.SPARK_COVER_RETRY === '1', currentPin:()=>activePin});
-  const provider = createBeatSaverProvider({attempts:1});
-  const exclude = repair && env.SPARK_PROTOTYPE_SKIP === 'GO'
-    ? (await import('./cpu-exclusions.mjs')).exclusionJournal('..') : undefined;
-  await runCpuShard({rows, spark, tier, repair, stageOnly, stores, provider, converter, exclude, putAttempts:()=>counts.PUT,
-    async prepareStoredFamily(args) {
-      mapId = args.pin.mapId;
-      counts = {PUT:0, HEAD:0, GET:0};
-      activePin = args.pin;
-      try {
-        if (stageOnly) return await stage(prepareStoredFamily, args, 'spool', {maxBytes:4 * 1024 ** 3, maxSongs:256});
-        return await prepareCpuFamily(prepareStoredFamily, args, journal);
-      }
-      finally { activePin = undefined; }
-    },
-    stopped:()=>window.stopped() || Date.now() >= window.cutoff(),
-    log:event=>writeSync(fd, JSON.stringify({time:Date.now(),...event,counts})+'\n')});
+      reconcileCovers:uploading || (repair && env.SPARK_COVER_RETRY === '1'), currentPin:()=>activePin});
+  const stopped = ()=>window.stopped() || Date.now() >= window.cutoff();
+  const log = event=>writeSync(fd, JSON.stringify({time:Date.now(),...event,counts})+'\n');
+  function begin(pin) {
+    mapId = pin.mapId;
+    counts = {PUT:0, HEAD:0, GET:0};
+    activePin = pin;
+  }
+  if (uploading) {
+    const {exclusiveUpload,uploadShard} = await import('./cpu-upload-worker.mjs');
+    const ip = execFileSync('tailscale',['ip','-4'],{encoding:'utf8'}).trim();
+    await exclusiveUpload(ip, '/tmp/aerobeat-cpu-upload.lock', async()=>{
+      const {createRequire} = await import('node:module');
+      const vendor = createRequire(new URL('../vendor/src/index.js', import.meta.url));
+      const {DynamoDBClient} = vendor('@aws-sdk/client-dynamodb');
+      const {DynamoDBDocumentClient} = vendor('@aws-sdk/lib-dynamodb');
+      const {createFamilyPublisher} = await import('../vendor/src/family-transaction.js');
+      const doc = DynamoDBDocumentClient.from(new DynamoDBClient({maxAttempts:1}),
+        {marshallOptions:{removeUndefinedValues:true}});
+      const publishFamily = createFamilyPublisher({doc,catalogTable:'aerobeat-catalog',takedownTable:'aerobeat-takedowns'});
+      await uploadShard({rows,tier,stores,publishFamily,begin,log,stopped});
+    });
+  } else {
+    const provider = createBeatSaverProvider({attempts:1});
+    const exclude = repair && env.SPARK_PROTOTYPE_SKIP === 'GO'
+      ? (await import('./cpu-exclusions.mjs')).exclusionJournal('..') : undefined;
+    await runCpuShard({rows, spark, tier, repair, stageOnly, stores, provider, converter, exclude, stopped, log,
+      putAttempts:()=>counts.PUT,
+      async prepareStoredFamily(args) {
+        begin(args.pin);
+        try {
+          if (stageOnly) return await stage(prepareStoredFamily, args, 'spool', {maxBytes:4 * 1024 ** 3, maxSongs:256});
+          return await prepareCpuFamily(prepareStoredFamily, args, journal);
+        }
+        finally { activePin = undefined; }
+      }});
+  }
 }

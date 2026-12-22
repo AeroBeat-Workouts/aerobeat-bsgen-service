@@ -75,8 +75,9 @@ async function preflight(stores, family) {
 
 // Called serially by the one uploader. Never retry a failed mutation here.
 // A matching existing body also reconciles an interrupted earlier upload.
-export async function uploadReady(dir, stores, publishFamily) {
+export async function uploadReady(dir, stores, publishFamily, expectedPin) {
   const family = await readReady(dir);
+  if (expectedPin) assert.deepEqual(family.pin, expectedPin, 'Unexpected staged song');
   const {pin, records, previous, objects, covers} = family;
   await preflight(stores, family);
   const pending = new Map(objects.map(o=>[o.key,o]));
