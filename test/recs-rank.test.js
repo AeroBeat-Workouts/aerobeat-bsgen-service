@@ -1,6 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rankSongs, nextWave } from '../src/domain/recs-rank.js';
+import { recsPersonas } from './fixtures/recs-personas.js';
+
+test('synthetic histories use real ranking signals and expose missing seeds', () => {
+  const snapshot = fixture();
+  assert.equal(recsPersonas(snapshot, nowMs).filter(p => p.gap).length, 5);
+  for (const [i, song] of Object.values(snapshot.songs).entries()) {
+    song.styles = [i < 10 ? 'fitness' : 'accuracy'];
+    song.nps = i < 15 ? 2 : 4;
+    if (i >= 20) song.npsDifficulty = 'Hard';
+    if (i >= 30) song.tags = ['synthwave'];
+  }
+  const players = recsPersonas(snapshot, nowMs);
+  assert.equal(players.length, 6);
+  for (const player of players) {
+    assert.ok(!player.gap);
+    const result = rankSongs({ snapshot, nowMs, ...player });
+    assert.equal(result.basis, player.name === 'cold-start' ? 'popular-fallback' : 'taste');
+    assert.equal(nextWave(result).length, 12);
+  }
+  const favorite = players.find(p => p.name === 'favorite-tag');
+  const seeds = new Set([...favorite.events, ...favorite.picks, ...favorite.saves].map(r => r.song));
+  const target = Object.keys(snapshot.songs).find(k => !seeds.has(k) && snapshot.songs[k].tags.includes('synthwave'));
+  const score = () => rankSongs({ snapshot, nowMs, ...favorite }).ranked.find(r => r.id === target).score;
+  const tagged = score();
+  snapshot.songs[target].tags = [];
+  assert.ok(Math.abs(tagged - score() - 1) < 1e-9);
+});
 import { buildRecsSnapshot } from '../src/domain/recs-snapshot.js';
 
 const date = '2026-12-22', at = date + 'T12:00:00Z', nowMs = Date.parse(at);
