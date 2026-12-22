@@ -9,7 +9,7 @@ import {createS3BlobStore} from '../vendor/src/index.js';
 import {reconciledClient, sparkS3Config} from './put-transport.mjs';
 
 const vendor = createRequire(new URL('../vendor/src/index.js', import.meta.url));
-const {S3Client} = vendor('@aws-sdk/client-s3');
+const {S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand} = vendor('@aws-sdk/client-s3');
 const bucket = 'loopback-only';
 const body = Buffer.alloc(308256, 0x5a);
 const sha = createHash('sha256').update(body).digest('hex');
@@ -17,6 +17,64 @@ const key = `converted/${'a'.repeat(64)}/${sha}.json.gz`;
 const md5 = createHash('md5').update(body).digest();
 const etag = `"${md5.toString('hex')}"`;
 const version = {'x-amz-version-id':'v1'};
+
+// Exercise the actual adapter without opening a socket. A selected variant
+// already uses reconciliation even when flat GPU chart retry is off.
+for (const outcome of ['third succeeds', 'third resets', 'ambiguous absence', 'lost acknowledgment', 'corrupt readback']) {
+  test(`offline GPU selected PUT: ${outcome}`, async () => {
+    assert.equal(sparkS3Config().maxAttempts, 1);
+    const calls = [];
+    let puts = 0, resetPending = false;
+    const client = reconciledClient({async send(command, options) {
+      assert.equal(command.input.Key, key);
+      if (command instanceof PutObjectCommand) {
+        calls.push('PUT');
+        assert.deepEqual(command.input.Body, body);
+        assert.equal(command.input.ContentMD5, md5.toString('base64'));
+        assert.equal(command.input.IfNoneMatch, '*');
+        puts++;
+        if (puts === 3 && outcome === 'third succeeds') return {};
+        resetPending = true;
+        throw Object.assign(new Error('reset'), {code:'ECONNRESET'});
+      }
+      if (command instanceof HeadObjectCommand) {
+        calls.push('HEAD');
+        if (resetPending) {
+          assert.equal(options.freshRead, true);
+          resetPending = false;
+          if (!['lost acknowledgment', 'corrupt readback'].includes(outcome)) {
+            throw Object.assign(new Error('absence'), {name:'NotFound', $metadata:{httpStatusCode:404},
+              $response:{headers:outcome === 'ambiguous absence' ? version : {}}});
+          }
+        }
+        return {ContentLength:body.length, ETag:etag};
+      }
+      assert.ok(command instanceof GetObjectCommand);
+      calls.push('GET');
+      return {Body:{transformToByteArray:async () => outcome === 'corrupt readback' ? Buffer.alloc(body.length) : body}};
+    }});
+    const operation = createS3BlobStore({bucket, client}).put(key, Buffer.from(body));
+    if (outcome === 'third resets') await assert.rejects(operation, /reset/);
+    else if (outcome === 'ambiguous absence') await assert.rejects(operation, /absence/);
+    else if (outcome === 'corrupt readback') await assert.rejects(operation, /GET mismatch/);
+    else await operation;
+    const expected = Array(outcome.startsWith('third') ? 3 : 1).fill(['PUT','HEAD']).flat();
+    if (!['third resets','ambiguous absence'].includes(outcome)) expected.push('GET');
+    assert.deepEqual(calls, expected);
+  });
+}
+for (const status of [{$metadata:{httpStatusCode:412}}, {$response:{statusCode:503}}]) {
+  test(`offline GPU selected PUT: reset with ${Object.keys(status)[0]} status stops`, async () => {
+    const failure = Object.assign(new Error('reset'), {code:'ECONNRESET', ...status});
+    const calls = [];
+    const client = reconciledClient({async send(command) {
+      calls.push(command.constructor.name);
+      throw failure;
+    }});
+    await assert.rejects(client.send(new PutObjectCommand({Bucket:bucket, Key:key, Body:body})), error => error === failure);
+    assert.deepEqual(calls, ['PutObjectCommand']);
+  });
+}
 const reset = ['PUT', 'reset'];
 const absent = ['HEAD', 404];
 const put = ['PUT', 200];

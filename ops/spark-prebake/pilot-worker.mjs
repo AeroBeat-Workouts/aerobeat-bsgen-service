@@ -73,7 +73,9 @@ export function observed(target, service, report, beforeMutation) {
           const reset = error?.code === 'ECONNRESET' || error?.cause?.code === 'ECONNRESET' || error?.message === 'read ECONNRESET';
           const unsafe = service === 'dynamodb.queue' || /^(put|delete|update)/.test(String(key)) ||
             error?.code === 'ERR_ASSERTION';
-          report({endpoint: `${service}.${String(key)}`, error: reset ? 'ECONNRESET' : 'operation_failed', ...trace}, unsafe);
+          const identifier = value => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(value) ? value : null;
+          const detail = reset ? {} : {errorCode:identifier(error?.code ?? error?.cause?.code), errorName:identifier(error?.name)};
+          report({endpoint: `${service}.${String(key)}`, error: reset ? 'ECONNRESET' : 'operation_failed', ...detail, ...trace}, unsafe);
           throw error;
         }
       };

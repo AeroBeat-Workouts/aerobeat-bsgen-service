@@ -55,11 +55,11 @@ export function reconciledClient(s3, {cpuReadback = false, journal, reconcileCov
     if (method) journal?.({event:'request', method});
     return s3.send(command, options);
   }};
-  async function verifyRead(Command, input) {
+  async function verifyRead(Command, input, fresh = false) {
     for (let attempt = 1; ; attempt++) {
       let response;
       try {
-        response = await client.send(new Command(input), {freshRead:attempt > 1 || coverKey.test(input.Key)});
+        response = await client.send(new Command(input), {freshRead:fresh || attempt > 1 || coverKey.test(input.Key)});
         checkStorage(response);
         if (Command === HeadObjectCommand) return response;
         // Include interrupted body streams in the same bounded GET budget.
@@ -114,7 +114,10 @@ export function reconciledClient(s3, {cpuReadback = false, journal, reconcileCov
       try {
         result = await client.send(new PutObjectCommand(input));
       } catch (error) {
-        if (error.code === 'ECONNRESET' && (match || error.$metadata?.httpStatusCode == null)) reset = error;
+        if (error.code === 'ECONNRESET') {
+          if (error.$metadata?.httpStatusCode != null || error.$response?.statusCode != null) throw error;
+          reset = error;
+        }
         else if (error.$metadata?.httpStatusCode !== 412) throw error;
       }
       if (!result) console.info(JSON.stringify({event:cover ? 'cover-put-check' : 'converted-put-check', key:Key, attempt,
@@ -122,7 +125,7 @@ export function reconciledClient(s3, {cpuReadback = false, journal, reconcileCov
       if (result) checkStorage(result);
       let head;
       try {
-        head = await verifyRead(HeadObjectCommand, {Bucket, Key});
+        head = await verifyRead(HeadObjectCommand, {Bucket, Key}, Boolean(reset));
       } catch (error) {
         const headers = error.$response?.headers;
         if (!reset || error.$metadata?.httpStatusCode !== 404 || error.name !== 'NotFound' ||

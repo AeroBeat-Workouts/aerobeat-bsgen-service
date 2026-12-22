@@ -1,6 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {runPartition, intakeWindow, meterQueue} from './pilot-worker.mjs';
+import {runPartition, intakeWindow, meterQueue, observed} from './pilot-worker.mjs';
+
+test('offline terminal PUT preserves error identifiers, not messages or request details', async () => {
+  for (const [fields, code, name] of [
+    [{code:'ENETUNREACH'}, 'ENETUNREACH', 'Error'],
+    [{cause:{code:'EPIPE'}, name:'TimeoutError'}, 'EPIPE', 'TimeoutError'],
+    [{code:'unsafe text', name:'unsafe/url'}, null, null],
+  ]) {
+    const failure = Object.assign(new Error('private message'), fields);
+    const reports = [];
+    const store = observed({async put() {throw failure;}}, 's3', (...args) => reports.push(args));
+    await assert.rejects(store.put('private/key', Buffer.alloc(1)), error => error === failure);
+    assert.equal(reports.length, 1);
+    const [[record, terminal]] = reports;
+    assert.equal(terminal, true);
+    assert.equal(record.error, 'operation_failed');
+    assert.equal(record.errorCode, code);
+    assert.equal(record.errorName, name);
+    assert.doesNotMatch(JSON.stringify(record), /private|unsafe/);
+  }
+});
 import {createRequire} from 'node:module';
 
 test('only a bounded same-host renewal before expiry can extend claims', () => {

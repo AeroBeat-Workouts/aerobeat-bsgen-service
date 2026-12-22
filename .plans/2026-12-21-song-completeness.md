@@ -4,7 +4,21 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 3:32 PM ET
+## Current decision — December 22, 3:54 PM ET
+
+A only, candidate-072fded/suffix1555-a supervisor 100132 monitor 100121 started 3:54:40 PM ET at offset 786. First row 70ef switched 18/18. Previous suffix1551-a ran 3:50:44–3:53:46 PM ET, five switched, 2d1e3 held after GET reset with zero PUT, no replay. Monitor had stopped even on that nonterminal read; now counts that reset toward the rolling limit, retaining all three recent resets. D qa1347/qa1555 passed 8/8 socketless tests: seven selected PUT paths including status-bearing reset rejection and one error-classification test. No deployed changes. Leave running across Pico maintenance. Inspect monitor.log, supervise.log and cpu-results.jsonl on return. Stop on any terminal PUT or >15 resets in ten minutes. Another terminal within 60 minutes of 3:41:29 PM ET holds all until bb75 talks to fcb. D/C never ramped. All GPUs off. No replay, probes or deployment.
+
+### cc8hv diagnostic record
+
+Problem / observed symptom: after six switches ramp1538-a stopped 3:41:29 PM ET on 54fd cover 128, `s3.put operation_failed`, 7609 bytes, 3 ms, one PUT, zero HEAD, five GET. Expected the original error class to survive. Root cause of missing evidence: observed() replaces nonrecognized failures with operation_failed, then runCpuShard throws `CPU shard requires reconciliation`. The monitor tried parsing this stack as JSON and still wrote STOP. Evidence: original journal and fsynced suffix1551-a/exclusion.jsonl. Failed approaches: fresh requests do not prevent all failures. Remaining uncertainty: local connection failure plausible given timing, HTTP failure not excluded; reusedSocket:false does not prove establishment. No underlying code retained. Verification test: pass an SDK-shaped error through observed(), check emitted record and unchanged terminal behavior, including omission of arbitrary messages. Corrective action: preserve bounded code/name fields offline in pilot-worker.mjs. For selected GPU PUT, inject status-bearing reset and verify no retry; a fresh HEAD addresses pooled connection reuse but does not establish the cause of 104e.
+
+## Previous decision — December 22, 3:38 PM ET
+
+A completed eight rows through 1949a, then drained at 3:36:16 PM ET on the original three-reset limit. With GPU idle the rate was 0.72/min vs 0.77/min morning A. Under bb75’s revised limit A restarted at 3:37:59 PM ET on 73d4, ramp1538-a. Stop a host on terminal PUT or more than 15 resets in ten minutes. Stop all if two hosts exceed that together. Add D then C after separate 20-minute stable intervals. Report actual starts and outcomes.
+
+GPU off, 104e excluded. Offline only: existing converted PUT handling checks HEAD after ECONNRESET but the initial HEAD can reuse a pooled socket. Require a fresh HEAD for reconciliation, test the exact three-PUT bound with identical bytes and unambiguous absence, retain conditional headers and digest readback. Do not infer that a stale socket caused 104e: its final failure is opaque. No deployment. For yhbz9 draft and test background family pickup after player service without delaying delivery. Keep knees unchanged per xyquq.5.2. Document both decisions before any rollout.
+
+### Earlier decision — December 22, 3:32 PM ET
 
 A alone restarted at 3:32 PM ET in managed1532-a with a Spark-local rolling monitor (three simulated events tripped the isolated dry check). First 1ee25 switched 18/18. Stop and report on three resets in ten minutes, terminal PUT or sustained above-baseline rate. Check at 3:52 PM ET. Morning 10:20 AM–noon ET, using preceding supervisor time markers for PUT and journal times for read resets: A 75+2, C 129+9, D 115+6 over 100 wall minutes. A 0.77 per wall minute or 77 over 79 minutes containing supervisor markers. No network tests. GPU remains off until new clearance.
 
