@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 8:48 PM ET
+## Current decision — 8:50 PM ET
+
+Coordinator accepted offline readiness and approved implementing missing-job claims offline only on Spark D. Before launch confirm both paid launcher and worker exclude priority-zero and expired backfills. Read-only source QA f006f1dd-1f1f-4557-9fc7-7b5348dc4e5f verified running for that check. Parent owns worker code and tests. No live access.
+
+Create one already-leased priority-zero job per eligible missing song at claim time, not a separate enqueue writer. Check public source, takedown, current base and byKey first. Conditional put on a deterministic ID derived from the intermediate key, then recheck byKey and yield to any other owner before compute. Limit to one new claim per ten seconds per Spark. Measure consumed units; estimated $0.61–1.21 for puts and terminal updates including the index, excluding heartbeats and content. STOP prevents new puts and drains. Skip conflicts; stop on ambiguous writes, no retries. Linked follow-up binpb: simultaneous athlete requests can race the eventually consistent index because the API uses random IDs. Unlikely duplicate work or delay; shared IDs can follow later.
+
+## Earlier checks — 8:48 PM ET
 
 Offline assignments ready; live launch not cleared. Coordinator accepted Daily and approved resolving the three failed paths from exact catalog records at launch, then one HEAD per failed object. Hold new transport errors without retry. Both variant timeouts stay CPU-only; only a confirmed absent base may go to GPU. No AWS until clearance.
 
