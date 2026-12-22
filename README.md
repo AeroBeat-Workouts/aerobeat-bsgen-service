@@ -56,7 +56,7 @@ Open `GET /v1/music/shared/:owner/:id` with the listening athlete’s credential
 
 Released playlist songs and version-matched `POST /v1/charts/readiness` maps can include `coverVariants` with HTTPS links `png` (256), `ktx256` and `ktx512`. A playlist uses its first song’s variants. Keep `cover` and `coverLarge` as existing fallbacks. Use the PNG if KTX2 decoding fails. The cover route checks released playlist membership or exact chart availability and honors takedowns. No image conversion runs on menu reads.
 
-For You checks only the selected songs after composing a workout. A matching chart and song version can add `cover` (PNG) and `coverVariants` to a song. The workout mirrors its first song only. Older cached metadata without a version hash keeps the fallback until it refreshes naturally. A missing cover does not change song order.
+For You v1 checks artwork only for selected songs after composing a workout. With a recommendation snapshot, v2 checks artwork and generated charts during live candidate checks. A matching chart and song version can add `cover` (PNG) and `coverVariants` to a song. The workout mirrors its first song only. Older cached metadata without a version hash keeps the fallback until it refreshes naturally. A missing cover does not change song order.
 
 For new BeatSaver generation, the worker needs Pillow (tested with 10.2.0) in its `PYTHON` interpreter and Khronos KTX 4.4.2 on `PATH`. Keep `src/pipeline/bake-cover.py` beside `song-covers.js`. Use the vendor adapter with conditional image writes (97eec0c or later). The worker verifies the source archive digest, creates missing PNG and KTX2 siblings on CPU, then proceeds to audio extraction and chart generation. Existing complete cover sets skip encoding.
 
