@@ -2,13 +2,13 @@
 
 **Date:** 2026-12-21
 **Status:** Draft — design only, awaiting Derrick's approval of Phase 1
-**Last Updated:** 2026-12-21 10:50 PM ET
+**Last Updated:** 2026-12-21 10:36 PM ET
 **Blocked Reason:** None
 **Bead:** `aerobeat-web-assembly-4cfzk.2`, a child of the For You epic `4cfzk`. The Pro daily mix is `4cfzk.1` (#2092).
 **Current Decision:** Derrick approves, changes or rejects Phase 1. Nothing is built until then.
 **Next Acceptance Check:** after approval, the Phase 1 owner (1) measures how much of the playable catalog has song details and (2) runs the time-split replay test in section 9. The test must show Phase 1 finds athletes' next new songs better than plain popularity.
 **Owners if approved:** the API Lead owns the nightly job, storage and Lambda settings. The covers/For You Lead owns the ranker and mix builder. Session IDs are at the end of this file. Each phase gets its own Bead.
-**Dependencies:** the #2092 Pro daily mix and its unfamiliar-artist slot. Both are on review branches `review/xyquq-song` and `review/xyquq-song-storage`, not yet on `main`. Phase 1 builds on that code and extends its discovery flag.
+**Dependencies:** the #2092 Pro daily mix and its unfamiliar-artist slot. Both are on review branches, not yet on `main`: `review/xyquq-song` in `aerobeat-bsgen-service` and `review/xyquq-song-storage` in `aerobeat-vendor-aws`. Phase 1 starts only after #2092 is on `main`, and extends its discovery flag.
 
 Derrick, December 21, 10:17 PM ET (via bb75): "create a new task lead to design the architecture for a proper recommendation engine based on similar artists, genres, tags, and popularity, let's use YouTube and Spotify as inspirations for our recommendation and discovery engine".
 
@@ -33,7 +33,7 @@ Pick songs each athlete will actually finish, and steadily introduce them to new
 
 ## 1. Summary
 
-- **What it does.** Every night a batch job builds a small snapshot from the playable catalog: tags split into genre and style, a genre for every artist, a list of similar artists, and a smoothed popularity score. When a Pro athlete opens For You, the API reads their own plays and saves. It scores **every** playable song against them instead of today's 24. The existing workout builder then makes the 3–4 song, 15–25 minute mix, with the same difficulty rules. One slot still goes to an artist the athlete hasn't played. That artist is now picked from artists similar to their favorites.
+- **What it does.** Every night a batch job builds a small snapshot from the playable catalog: tags split into genre and style, a genre for every artist, a list of similar artists, and a smoothed popularity score. When a Pro athlete opens For You, the API reads their own plays and saves. It scores every playable song that has song details against them, instead of today's 24. The existing workout builder then makes the 3–4 song, 15–25 minute mix, with the same difficulty rules. One slot still goes to an artist the athlete hasn't played. That artist is now picked from artists similar to their favorites.
 - **Why.** Today For You only ever looks at 24 songs, chosen mostly by recent plays and sorted IDs. Taste can't reach the rest of the catalog. YouTube and Spotify both solve this the same way: a cheap first step narrows the whole catalog, then a careful second step ranks the shortlist.
 - **Honest scale note.** At today's athlete count, most of the gain comes from tags, genres and similar artists. Co-play needs at least 5 different athletes per song pair to protect privacy. That will rarely happen yet, so co-play waits for Phase 2.
 - **For the athlete.** No new screens in Phase 1. The daily mix just gets better.
@@ -62,7 +62,7 @@ Pick songs each athlete will actually finish, and steadily introduce them to new
 | --- | --- | --- |
 | Two stages: a cheap candidate step, then ranking | [YouTube, Covington et al. 2016](https://research.google/pubs/deep-neural-networks-for-youtube-recommendations/) | Score the whole playable catalog cheaply, then hand the top songs to the builder. No neural network; at 9,700 songs, simple scoring in memory is enough. |
 | Optimize for watch time, not clicks; later "valued" watch time measured by surveys | same paper; [YouTube blog, 2021](https://blog.youtube/inside-youtube/on-youtubes-recommendation-system/) | Measure success by *songs finished* and saves, not mixes opened. |
-| "Example age" stops a bias toward old videos | Covington et al. | *Inspired by* this: in Phase 2, judge BeatSaver popularity per day since upload, smoothed so a day-old map with a few plays doesn't spike. |
+| "Example age" stops a bias toward old videos | Covington et al. | *Inspired by* this: in Phase 3, once upload date is captured, judge BeatSaver popularity per day since upload, smoothed so a day-old map with a few plays doesn't spike. |
 | Predict the next event from earlier ones only | Covington et al. | The offline test splits by time (section 9). |
 | Engagement and satisfaction both matter; position biases clicks | [Zhao et al. 2019](https://research.google/pubs/recommending-what-video-to-watch-next-a-multitask-ranking-system/) | Count saves as well as plays. The order in which mix songs are played is already recorded. |
 | Each video gets a chance based on fresh results | [YouTube Help](https://support.google.com/youtube/answer/16533387) | The discovery slot gives unplayed artists exposure. |
@@ -86,10 +86,10 @@ Pick songs each athlete will actually finish, and steadily introduce them to new
 | **Tags** | BeatSaver tags normalized into genre and style through a small alias map ("hiphop" and "hip hop & rap" become one). Unknown tags stay as plain tags. | 1 |
 | **Genres** | A map's genre is its BeatSaver genre tag. Untagged maps inherit their artist's most common genre across all that artist's maps. Artists with no tagged maps can get a genre from Wikidata. | 1 (Wikidata in 3) |
 | **Similar artists** | For each artist, the top 20 by overlap of genre and style profiles, plus collaborations ("A feat. B", "A & B"). Co-play is added in Phase 2. | 1 |
-| **Popularity** | AeroBeat 30-day unique athletes, plus BeatSaver plays and downloads, smoothed so tiny counts don't swing ranks. Per-day-since-upload and upvote ratio come in Phase 2–3, once those fields are captured. | 1 |
+| **Popularity** | AeroBeat 30-day unique athletes, plus BeatSaver plays and downloads, smoothed so tiny counts don't swing ranks. Per-day-since-upload and upvote ratio come in Phase 3, once those fields are captured. | 1 |
 | **Intensity fit** | How close a song's NPS and length are to what this athlete usually finishes. In a workout game this likely predicts "finished" better than tags. | 1 |
 | **Co-play** | Songs finished by the same athlete on the same day, or saved together. Normalized so hits don't pair with everything. A pair counts only with at least 5 distinct non-test athletes. | 2 |
-| **Taste profile** (per athlete, per request) | Artist, genre, style and tag weights from the last 30 days. Today's weights stay: a completed play counts 2, a pick or save 1. A song abandoned before half counts −1 for that song only (Phase 2). | 1 |
+| **Taste profile** (per athlete, per request) | Artist, genre, style and tag weights from the last 30 days. A completed play counts 2 and a pick 1, as today; a save to a playlist is new and counts 1. A song abandoned before half counts −1 for that song only (Phase 2). | 1 |
 
 ---
 
@@ -111,9 +111,9 @@ Weights start hand-tuned and are checked by the replay test (section 9). Each sc
 
 ### Stage 3 — the mix (existing builder, rules unchanged)
 
-The top ~24 ranked songs go to today's builder: 3–4 songs, 15–25 minutes, NPS ≤ 6, a low opener, steps of at most 1.6 NPS, last song below the peak. The #2092 rules stay: persist on first open, exclude the previous mix, keep seven. Phase 1 adds one rule: **at most one song per artist per mix.** Phase 2 may add genre balance ([Steck 2018](https://dl.acm.org/doi/10.1145/3240323.3240372)) if mixes turn out too samey.
+The live-checked songs (below) go to today's builder: 3–4 songs, 15–25 minutes, NPS ≤ 6, a low opener, steps of at most 1.6 NPS, last song below the peak. The #2092 rules stay: persist on first open, exclude the previous mix, keep seven. Phase 1 adds one rule: **at most one song per artist per mix.** Phase 2 may add genre balance ([Steck 2018](https://dl.acm.org/doi/10.1145/3240323.3240372)) if mixes turn out too samey.
 
-**Live checks.** The snapshot can be up to a day old, and takedowns can't wait. So the API checks takedown and availability live for the top ~12 songs, in one parallel wave of about 8 seconds worst case, and builds the mix from those that pass. Each athlete's mix is built once a day, so one slower first open is acceptable. That replaces today's two waves of 24 probes.
+**Live checks.** The snapshot can be up to a day old, and takedowns can't wait. So the API live-checks takedown and availability for **12 songs in one parallel wave** (about 8 seconds worst case): the top 9 by score plus the top 3 discovery candidates, so the discovery slot can always fill. The builder works only from songs that pass. If no valid mix comes from them, a second wave checks the next 12; if that still fails, today's `for-you-v1` runs. Each athlete's mix is built once a day, so a slower first open is acceptable. That replaces today's up-to-24 probes.
 
 ### Exploration and discovery
 
@@ -175,7 +175,7 @@ The nightly job **does not** write the song-details cache (the current runbook r
 
 1. Load the snapshot from S3 once per Lambda instance and keep it in memory, rechecking at most hourly.
 2. Read the athlete's 30-day plays and picks, as today.
-3. Score all songs, take the top ~12, live-check them for takedown and availability, then run the builder.
+3. Score all songs, live-check the top 9 plus top 3 discovery candidates, then run the builder (second wave, then v1, as fallbacks).
 4. Persist the mix as #2092 does, plus the reason for each song.
 
 **Fallbacks.** No snapshot: run today's `for-you-v1` unchanged. No history: the cold-start popular mix. The algorithm version becomes `for-you-v2`, so old mixes still replay.
@@ -225,7 +225,7 @@ Prices are us-east-1 on-demand: DynamoDB reads $0.125 and writes $0.625 per mill
 | Mix records (already written by #2092) | ~0 | ~$0.20 |
 | **Total AWS** | **< $1/month** | **≈ $3–5/month** |
 
-At 10,000 athletes the real limit is **scan time and memory**, not dollars. That's when Phase 4 replaces the scan with running counters.
+The activity `since()` read scans all stored history, not just 30 days, so time grows with history. DynamoDB bills scans per 4 KB read, not per item, so the read figure above is probably high. The real limit is **scan time**, not dollars: when the nightly build passes about 2.5 minutes (half its timeout), replace the scan with running counters or a date-keyed read, whatever the athlete count.
 
 Other costs:
 
@@ -244,7 +244,7 @@ Each phase ships only after the previous one meets its checks. Each gets its own
 **Phase 1 — smallest useful engine (no new screens, no new external data).**
 1. Measure song-detail coverage of the playable catalog. Fill gaps once from the December 19 crawl, through the normal song-details write path.
 2. Nightly snapshot: normalized tags, genre and style, artist genres, similar artists from tags plus collaborations, smoothed popularity.
-3. Online: score all playable songs (taste + intensity fit + popularity − recently played), one song per artist, discovery flag extended to similar artists, live checks on the top 12, fallback to v1.
+3. Online: score all playable songs (taste + intensity fit + popularity − recently played), one song per artist, discovery flag extended to similar artists, live checks on the top 9 plus 3 discovery candidates, second wave then v1 as fallbacks.
 4. Mix records gain the reason for each song.
 5. Time-split replay test; online metrics from existing mix data.
 6. Docs: `README.md`, `docs/for-you-workouts.md`, and the `aerobeat-docs` architecture page through the docs gardener.
@@ -281,7 +281,7 @@ Tune weights by logistic regression on logged mixes (served song → finished?).
 
 1. **Complete — ground and research.** Read the For You plans and source, #2092 status and infrastructure. Two research workers gathered YouTube/Spotify sources and inventoried data and infrastructure. Bead `aerobeat-web-assembly-4cfzk.2` created.
 2. **Complete — write this design** (draft `4dc8eba`).
-3. **Complete — two independent reviews, fixes applied** (section 14). A fresh check of the revision follows.
+3. **Complete — two independent reviews plus a fresh check of the revision; all fixes applied** (section 14).
 4. **Deferred — documentation.** This plan is the design record. Project docs are updated in Phase 1, step 6.
 5. **Pending — commit, push, report** a phone summary to bb75 and update the Bead.
 
@@ -304,6 +304,8 @@ No code changes, deployments, AWS writes or heavy jobs on Pico were made for thi
 - A "20% better" pass needed a sample size → minimum test events and a bootstrap confidence range (§9).
 - Privacy contradictions (exporting data to a dev machine; 7 snapshots versus 24-hour deletion) → test runs inside AWS; two snapshots, 2-day deletion wording (§7).
 - Non-blocking, also applied: co-play deferred to Phase 2 with an honest scale note; weights made consistent; Phase 1 pick-probability logging dropped; Bart corrected to epsilon-greedy; intensity fit added; Phase 1 trimmed; citation wording softened (Covington "inspired by", Johnson nuance, TastePaths removed, Release Radar labeled as adapted); cost total fixed; glossary added; session IDs moved to the end.
+
+**Fresh check of the revision** (reviewer `54d25f00`; read the whole document, verified `discovery` at `review/xyquq-song` `for-you-workout.js:121,138`, re-did the cost arithmetic). Confirmed the section 14 fixes. Two blocking items, both fixed: the live-check pool was 12 in one place and 24 in another, and could starve the discovery slot → 9 top plus 3 discovery candidates, with second-wave and v1 fallbacks (§5, §8). Leftover Phase 2 upload-date wording → Phase 3 (§3, §4). Non-blocking, also applied: scan-time trigger at 2.5 minutes, per-4 KB billing note (§10); review-branch repos named, and Phase 1 waits for #2092 on `main`; "with song details" and the new save weight worded consistently. The replay test's top 25 is deliberately wider than the 12 checked songs; it measures ranking, not mix building.
 
 **Filed follow-up (unlikely):** a co-play pair crossing the 5-athlete floor overnight could hint at one athlete's play. Likelihood low, impact low. Recommendation: safe to leave until co-play ships in Phase 2, then consider adding small random noise to counts.
 
