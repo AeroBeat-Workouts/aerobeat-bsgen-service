@@ -263,7 +263,7 @@ Each station's **theme** is defined once, in a small JSON file in this repo, rev
 
 The nightly build fills it automatically:
 
-1. **Eligible songs:** public on BeatSaver, current version with all 18 variants generated, not taken down, not NSFW, NPS known and inside the band, length known.
+1. **Eligible songs:** public on BeatSaver, current version with all 18 variants generated, not taken down, `explicit === false` (bb75 decision for `4cfzk.4`, December 22: BeatSaver has no NSFW field, so the metadata fill stores `explicit: "unknown"` unless a provider states true or false; unknown is not safe and stays off radio), NPS known and inside the band, length known.
 2. **Score:** tag and genre match, plus artists similar to the seeds, plus smoothed popularity. Until the recommendation snapshot lands (`4cfzk.4`), this uses existing song details (tags and BeatSaver plays). After that it uses the snapshot's genres, similar artists and popularity.
 3. **Pool:** the top songs up to about 4 hours of music, cycled through the day.
 4. **Order rules:** no artist twice within 5 songs, and no song twice within a quarter of the pool's length (about an hour for a 4-hour pool), so the rule always works even for small pools. Harder and easier songs alternate inside the band so an hour stays sustainable.
@@ -466,6 +466,7 @@ All screens use the shared `@aerobeat/web-ui` kit, so flat and VR get the same s
 | R3 cost spikes with heavy use | Low | Bigger AWS bill | Batched boards; 5-second updates; budget alarm before launch |
 
 ---
+- **Few songs may qualify as explicit-safe.** Radio requires `explicit === false`, and BeatSaver doesn't report it, so most songs start as unknown and stay off radio. Stations could be thin or empty at launch. The R1a hours-per-station report shows the real coverage; if stations fall short, it goes to bb75 and Derrick before launch rather than relaxing the rule.
 
 ## 14. Success metrics
 
