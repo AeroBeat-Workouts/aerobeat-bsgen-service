@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 1:00 AM ET
+## Current decision — December 22, 1:27 AM ET
+
+**15 signed DONE. One content-ineligible knees hold.** The GPU Daily batch captured 533 signed responses from 1:04 to 1:20 AM ET. Pro slot 1 was released. D verified 12 more songs against active AWS records, each with 19 lookups, 19 packages and three covers. For 164b0 (provisional December 27), all nine knees-on lookups reported no eligible musical opportunity despite HTTP 200. Keep it separate from conversion failures. No retry or DONE credit pending Derrick’s decision. No gameplay credit.
+
+At 1:21 AM ET there were 612 switched songs, including 421 popular, plus 23 conversion holds. No new ambiguous write. Review A/C/D with Center at 1:33:33 AM ET. Next signed slot: 2:04 AM ET, about 15 minutes, unchecked switched Daily CPU before popular. One login, sequential requests, no retries, release on exit. Track further content-ineligible knees separately.
+
+## Popular progress — December 22, 1:00 AM ET
 
 At 1:00 AM ET, 462 songs switched on A/C/D: 191 Daily and 271 popular (90/93/88). Eighteen held, including four Daily. Popular holds are ten ineligible and four S3 read resets (2c2f4, fd, 32e, 75f1). No new ambiguous write or STOP. Keep the enforced 2:33:33 AM ET cutoff unless Center explicitly extends it at review. B remains excluded.
 
