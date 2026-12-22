@@ -4,9 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 11:02 PM ET
+## Current decision — 11:38 PM ET
 
-No launch or renewal at the 11:00 PM ET review. The Coordinator confirmed no serving handoff. SCORE reached 11801 with 5/5 health before and after the last batch. Scan remains off.
+Daily CPU running on A/C/D after verified all-four handoff, Center clearance and bb75 GO. B reserved. One detached nice 19 worker each in `candidate-966d94c/daily-cpu-043333`, started 11:37:33/34/35 PM ET with 61/59/59 pins. All three local supervisors validated 48 GiB sampled trip and deadlines before processing. D retains 8 GiB for QA. Verify switches, resolve three one-shot refresh records and drain CPU globally before Daily GPU. SCORE 11861, scan off. Do not use Pro slot 1 from midnight until API owner release.
+
+Handoff December 21 11:33:33 PM ET (December 22 04:33:33 UTC). December 22 review 12:33:33 AM ET (05:33:33 UTC), intake closes 1:33:33 AM ET (06:33:33 UTC), TERM 1:48:33 AM ET (06:48:33 UTC), KILL 1:49:33 AM ET (06:49:33 UTC). No automatic renewal.
+
+First live Daily CPU families switched and passed active readback: A 119e9, C 74ec, D 7886, each 18/18. This is neither authenticated serving proof nor permission to grow GPU workers before their own per-host readback.
+
+## Prior clearance decisions
 
 The API owner released the discovery install hold after reporting healthy 7897f587 (revision a9be5a18). Both writer locks were idle during the pause at 11711. Resume guarded SCORE batches only. Conversion still requires the separate Center and Coordinator handoffs below. The signed check below predates this discovery install; do not replay it.
 
