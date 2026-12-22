@@ -64,6 +64,11 @@ const titleKey = (v) => norm(text(v).replace(/\([^)]*\)|\[[^\]]*\]/g, "")
  *   totalSeconds, algorithmVersion}}. No input mutation or private metadata output.
  */
 export function composeForYouWorkout({ candidates, events = [], library = [], popular = [], asOf } = {}) {
+  const { catalog, basis } = rankV1({ candidates, events, library, popular, asOf });
+  return buildWorkout(catalog.slice(0, POOL_SIZE), basis, FOR_YOU_ALGORITHM);
+}
+
+export function rankV1({ candidates, events = [], library = [], popular = [], asOf }) {
   const now = instant(asOf);
   if (!Number.isFinite(now)) throw new TypeError("asOf must be an ISO date/time");
   const eligible = [];
@@ -123,19 +128,40 @@ export function composeForYouWorkout({ candidates, events = [], library = [], po
       + (c.tags.reduce((sum, t) => sum + (tagCounts.get(t) ?? 0), 0) / Math.max(1, c.tags.length))) / weight : 0;
     c.preference = [affinity, recent.has(c.id) ? 0 : 1, popularity.get(c.id) ?? 0, c.plays, c.downloads];
   }
-  const tupleCompare = (a, b) => {
-    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return compare(a[i], b[i]);
-    return 0;
-  };
-  const pool = catalog.sort((a, b) => -tupleCompare(a.preference, b.preference) || compare(a.id, b.id)).slice(0, POOL_SIZE);
+  catalog.sort((a, b) => -tupleCompare(a.preference, b.preference) || compare(a.id, b.id));
+  return { catalog, basis };
+}
+
+function tupleCompare(a, b) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return compare(a[i], b[i]);
+  return 0;
+}
+
+// Input is the checked subset, never the entire ranked snapshot.
+export function composeRankedWorkout({ ranked, basis }) {
+  const pool = ranked.slice(0, POOL_SIZE).map(({ id, song, score, discovery, reason }) => {
+    const { provider, mapId, title, artist, seconds, nps, npsDifficulty, artistKeys, genres } = song;
+    return { id, artistKeys, genres, discovery, preference: [score],
+      song: { provider, mapId, title, artist, seconds, nps, npsDifficulty, reason } };
+  });
+  return buildWorkout(pool, basis, 'for-you-v2');
+}
+
+function buildWorkout(pool, basis, algorithmVersion) {
+  const ranked = algorithmVersion === 'for-you-v2';
   let best = null, bestScore = null, bestKey = "";
   const visit = (sequence, seconds) => {
     if (sequence.length >= 3 && seconds >= 900) {
       const values = sequence.map((c) => c.song.nps);
       if (values.filter((n) => n < values[0]).length <= 1 && values.at(-1) < Math.max(...values)) {
-        const score = [0, 1, 2, 3, 4].map((i) => sequence.reduce((sum, c) => sum + c.preference[i], 0) / sequence.length);
+        const score = sequence[0].preference.map((_, i) => sequence.reduce((sum, c) => sum + c.preference[i], 0) / sequence.length);
         // Reserve one spot only when the whole workout fits. No bonus for more.
-        score.unshift(sequence.some(c => c.discovery) ? 1 : 0);
+        const discoveries = sequence.filter(c => c.discovery);
+        if (ranked && basis === 'popular-fallback') {
+          score.unshift(new Set(sequence.map(c => c.genres?.[0]).filter(Boolean)).size);
+        } else if (ranked) {
+          score.unshift(discoveries.length ? 1 : 0, Math.max(...discoveries.map(c => c.preference[0])), -discoveries.length);
+        } else score.unshift(discoveries.length ? 1 : 0);
         score.push(sequence.length);
         const key = sequence.map((c) => c.id).join("|");
         const cmp = bestScore ? tupleCompare(score, bestScore) : 1;
@@ -146,14 +172,16 @@ export function composeForYouWorkout({ candidates, events = [], library = [], po
     }
     if (sequence.length === 4) return;
     for (const c of pool) {
-      if (seconds + c.song.seconds > 1500 || sequence.some((s) => s.id === c.id || s.duplicate === c.duplicate)) continue;
-      if (sequence.length && c.song.nps - sequence.at(-1).song.nps > 1.6 + 1e-12) continue;
+      if (seconds + c.song.seconds > 1500 || sequence.some(s => s.id === c.id ||
+        (ranked ? s.artistKeys.some(key => c.artistKeys.includes(key)) : s.duplicate === c.duplicate))) continue;
+      const step = c.song.nps - (sequence.at(-1)?.song.nps ?? c.song.nps);
+      if ((ranked ? Math.abs(step) : step) > 1.6 + 1e-12) continue;
       visit([...sequence, c], seconds + c.song.seconds);
     }
   };
   visit([], 0);
   return { state: best ? "ready" : "insufficient_catalog", basis, workout: best ? {
     title: "For You", songs: best.map((c) => ({ ...c.song })),
-    totalSeconds: best.reduce((sum, c) => sum + c.song.seconds, 0), algorithmVersion: FOR_YOU_ALGORITHM,
+    totalSeconds: best.reduce((sum, c) => sum + c.song.seconds, 0), algorithmVersion,
   } : null };
 }
