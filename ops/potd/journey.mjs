@@ -137,6 +137,18 @@ export async function onboardIwer(page) {
   });
   if (await next.jsonValue() === 'continue') await select(page, 'enter-vr');
   await page.waitForFunction(() => window.__integration.round5.route === 'home');
+  // Calibration grips can leave the left ray primary. Take right-hand focus
+  // with a trigger tap pointed away from the menu before aiming at a control.
+  await page.evaluate(() => window.__xrDevice.controllers.right.quaternion.set(0, 1, 0, 0));
+  await page.waitForFunction(() => window.__integration.menu.app.xr.input.inputSources
+    .some(s => s.handedness === 'right' && s.getDirection().z > .99));
+  const presses = await page.evaluate(() => window.__integration.menu.xr.selects);
+  await page.evaluate(() => window.__xrDevice.controllers.right.updateButtonValue('trigger', 1));
+  try {
+    await page.waitForFunction(n => window.__integration.menu.xr.selects > n, presses);
+  } finally {
+    await page.evaluate(() => window.__xrDevice.controllers.right.updateButtonValue('trigger', 0));
+  }
 }
 
 async function configure(page, cell) {
