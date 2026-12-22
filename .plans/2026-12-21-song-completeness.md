@@ -4,7 +4,19 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 10:26 AM ET
+## Live conversion — December 22, 11:17 AM ET
+
+The signed Flow, lanes-off, knees-on check for 164b0 now returns `kneeStrikesAvailable=true` and four strikes in each of three hand plans. Five levels, both HTTP responses 200. The lookup matches the verified stored gzip key and digest; the decoded package matches its HTTP digest. This targeted proof does not add a full signed family. Full signed checks remain 27, including ten popular songs.
+
+After 5ba9 review and bb75 approval, installed the four changed producer files from b8764f3 over isolated copies of the existing worker service, not the public API. Spark D passed both captured songs across all 18 profiles. Focused tests passed 27/27. All 35 broader failures matched ee60166 by test position; the one renamed API case failed for the same missing audio endpoint. Follow-ups 1, 3 and 5 are in xyquq.5.2.1.
+
+CPU worker f28898a (49c5ccac) with heuristic 1.2.10 started D 11:06:59 AM ET, A 11:07:53 AM ET and C 11:09:04 AM ET. Each switched a live 18/18 family. Of seven approved repairs, 164b0, 123a1, 12df4 and a7b8 switched. 725e, 293e3 and 2eaae stayed held. The first two reproduced offline on D even with knees off. Inspect real section and cue bounds before changing the heuristic. Review and bb75 approval required before another rollout.
+
+Current phases under candidate-b8764f3: A popular-a from A395, C popular-c-knees (two repairs then C448) at 11:16:04 AM ET, D popular-d300 (four repairs then D300) at 11:12:41 AM ET. Do not count a repair as another unique assignment. Daily CPU and prior Daily GPU queues drained with holds. No new GPU start. Mirror coverage remains unverified.
+
+Keep 13 transport quarantines: 35766, 292ed, 1c680, 1badc, 4054, 2c14, 10793, 1c8c0, 8aa2, 3da7, 1c685, 25d6 and 8824. The last stopped at 11:11:26 AM ET on a 128 KTX2 cover PUT reset. Exact catalog reads found the frozen base and all 18 active variant pointers matched verified staged keys. Cover unknown. No retry, replay or DONE. Separately, D 11b04 recovered from a verification HEAD reset on the second attempt after 502 ms. Same-key length, ETag and GET byte checks passed without another PUT for that key.
+
+## Earlier decision — December 22, 10:26 AM ET
 
 CPU runs remain on d360204f. The GPU candidate 78f484fe passed 22 supervisor scenarios and 20/20 worker checks on guarded Spark D, with no skips after enabling the real pipeline module. The assigned coder completed supervisor isolation; the parent changed the pilot fault signal from a host-wide STOP to a local exit code. Explicit STOP still drains the host. Each partition starts at most once. A worker failure preserves healthy siblings and produces a nonzero final result. This is offline evidence only. GPU remains off until popular CPU drains. Signed HTTP capture started at 10:25:04 AM ET, separate from active verification.
 
