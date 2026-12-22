@@ -4,13 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 10:29 PM ET
+## Current decision — 11:02 PM ET
+
+No launch or renewal at the 11:00 PM ET review. The Coordinator confirmed no serving handoff. SCORE reached 11801 with 5/5 health before and after the last batch. Scan remains off.
 
 The API owner released the discovery install hold after reporting healthy 7897f587 (revision a9be5a18). Both writer locks were idle during the pause at 11711. Resume guarded SCORE batches only. Conversion still requires the separate Center and Coordinator handoffs below. The signed check below predates this discovery install; do not replay it.
 
 Installed API 2e9129be (revision 03fc8818) passed the authorized signed 119e9 default check. One login and nine sequential read-only GETs on Pico returned HTTP 200 without retries. D matched the default chart key and digest to the frozen analyzed pin. The default package returned analysis 1.0.0. Removing response-only score metadata and recompressing at level 9 matched each lookup digest. Both selected profiles still use 1.2.8. All three packages have five levels, the same source and no fallback. All advertised KTX2 dimensions and files validated. Pro slot 1 released; no token files. This clears the default-route prerequisite, not full 1.2.9 coverage. SCORE released at 11701 and advanced to 11711 with Guest For You now expecting 401. Scan remains off.
 
-Center accepted offline readiness and the watchdog timing, not launch. Await all-four serving handoff, actual claims and bb75 GO. B excluded through a separate pair-free clearance covering intake and drain. Backend3 owns A/C/D expiry, drain, emergency stop and process-clear checks. bb75 coordinates claims and Center restoration. Initial intake expires December 22 at 12:00 AM ET, TERM 12:15 AM ET, KILL 12:16 AM ET. Review December 21 at 11:00 PM ET then hourly. Explicit one-hour renewals only with continuing clearance, healthy hosts and valid claims through drain. Never revive an expired window or launch against a stale bound.
+Center accepted offline readiness and the watchdog timing, not launch. Await all-four serving handoff, actual claims and bb75 GO. B excluded through a separate pair-free clearance covering intake and drain. Backend3 owns A/C/D expiry, drain, emergency stop and process-clear checks. bb75 coordinates claims and Center restoration. Do not use the original midnight cutoff. Asked Center for a fresh bound based on the actual confirmed all-four handoff: intake for two hours, TERM 15 minutes later and KILL 16 minutes after intake closes. Proposed first review one hour after handoff, then hourly. Await confirmation. Explicit one-hour renewals only with continuing clearance, healthy hosts and valid claims through drain. Never revive an expired window or launch against a stale bound.
 
 One GPU worker per host until that host’s first live 18/18 active family readback, not just any successful job. The marker follows fresh catalog checks on all 19 records, unique profiles, five levels and bound covers. This is not the authenticated serving check. All 93 untouched pilot keys are active at ranks 9759–9854 and none are Daily. Keep them in normal popular order. Exclude all seven attempted keys.
 
