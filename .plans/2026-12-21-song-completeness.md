@@ -4,7 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 3:54 PM ET
+## Current decision — December 22, 4:42 PM ET
+
+**No conversion uploads until 5:00 PM ET.** Backend3 owns the A-only CPU probe. All GPUs remain stopped. A stopped intake at 4:01:35 PM ET on reset 16 and saw one more while draining. It exited cleanly at 4:01:49 PM ET after 12 switches through 2252. Hold 84b2 (GET reset, no PUT); no replay.
+
+After Pico restarted, Spark D verified bbf5, 36267, 18459, e618, 27264 and 73ad individually against their signed captures. Each matched 19 active chart pointers and packages and three stored covers with no takedown. Serial reads only, no retry, no new signed requests. **74 signed DONE**. Prior offline capture checks covered 570 difficulty slots, 114 recompressed package hashes and 18 KTX2 files.
+
+A `candidate-072fded/probe1700-a` is staged, not running. The old 2fa75fe CPU path retains its supervisor and disabled skip behavior. Installed e2ceeb0 transport and just its error-reporting change to pilot-worker, avoiding the unrelated GPU staging dependency. GPU retry remains disabled. Offline error-name regression 1/1, 1,534 untouched pins validated from offset 799 (1bca first), synthetic monitor stopped at 16. Spark Center reviewed the source without a blocker. Track a rare read retry after a response-only HTTP status separately in fio88 (from cc8hv); no live trigger seen.
+
+Next: at 5:00 PM ET run `.e5-recovery/start1700.sh` once from the workspace under the Pico 384M scope. Report per-minute resets to bb75, fcb and Spark Center. At 16 in ten minutes stop CPU overnight. At 8–15 keep A running another ten minutes and ramp only if the second window is at most seven. At seven or fewer the probe counts toward the 20-minute A watch. Add D then C at least 20 minutes apart when clear, without changing their code. Terminal PUT still stops the affected host. No GPU or replay authorization. Keep knees unchanged; yhbz9 requested-first Create backfill remains offline only.
+
+## Previous decision — December 22, 3:54 PM ET
 
 A only, candidate-072fded/suffix1555-a supervisor 100132 monitor 100121 started 3:54:40 PM ET at offset 786. First row 70ef switched 18/18. Previous suffix1551-a ran 3:50:44–3:53:46 PM ET, five switched, 2d1e3 held after GET reset with zero PUT, no replay. Monitor had stopped even on that nonterminal read; now counts that reset toward the rolling limit, retaining all three recent resets. D qa1347/qa1555 passed 8/8 socketless tests: seven selected PUT paths including status-bearing reset rejection and one error-classification test. No deployed changes. Leave running across Pico maintenance. Inspect monitor.log, supervise.log and cpu-results.jsonl on return. Stop on any terminal PUT or >15 resets in ten minutes. Another terminal within 60 minutes of 3:41:29 PM ET holds all until bb75 talks to fcb. D/C never ramped. All GPUs off. No replay, probes or deployment.
 
