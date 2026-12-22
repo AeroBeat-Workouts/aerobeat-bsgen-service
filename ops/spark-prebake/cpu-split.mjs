@@ -47,8 +47,9 @@ export async function stageFamily(prepare, args, root, limits) {
     assert.deepEqual(writes.get(row.chartKey) ?? old.get(row.chartKey), row);
     return old.get(row.chartKey);
   });
-  await validateFamily(out.record, {pin, records, covers, objects:[...objects.values()]});
-  const dir = await writeReady(root, {pin, records, previous, covers, objects:[...objects.values()]}, limits);
+  const family = {pin, records, previous, covers, baseBlobKey:out.record.packageBlobKey, objects:[...objects.values()]};
+  await validateFamily(out.record, family);
+  const dir = await writeReady(root, family, limits);
   return {status:'staged', mapId:pin.mapId, dir, repaired:out.repaired};
 }
 
@@ -70,6 +71,7 @@ async function preflight(stores, family) {
   assert(!await stores.takedowns.get('beatsaver',pin.mapId), 'Taken down');
   const base = await stores.catalog.getChart(pin.chartKey);
   await validateFamily(base, family);
+  assert.equal(base.packageBlobKey, family.baseBlobKey, 'Base pointer changed');
   return base;
 }
 
@@ -93,6 +95,8 @@ export async function uploadReady(dir, stores, publishFamily, expectedPin) {
     }
     assert(bytes && sha(bytes) === digest, 'Family object readback mismatch');
   }
+  const baseBytes = await stores.blobs.get(family.baseBlobKey);
+  assert(baseBytes && sha(baseBytes) === pin.packageSha256, 'Base object readback mismatch');
   const detail = await stores.sourceDetail(pin.mapId);
   const current = detail?.versions?.[0];
   assert(detail?.id?.toLowerCase() === pin.mapId && current?.state === 'Published' &&

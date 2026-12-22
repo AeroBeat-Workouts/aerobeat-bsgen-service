@@ -13,7 +13,7 @@ async function fixture(t) {
   t.after(()=>rm(root,{recursive:true,force:true}));
   const pin = {provider:'beatsaver',mapId:'ac1',sourceVersionHash:'a'.repeat(40),chartKey:hash('base'),packageSha256:hash('bytes'),checkOnly:false};
   const base = {...pin,inputDigest:hash('zip'),bsgenVersion:'1',converterVersion:'2',recipe:{musicalAnalysisVersion:'1.0.0'},packageBlobKey:'base',difficulties:['Easy','Normal','Hard','Expert','ExpertPlus']};
-  const rows = new Map([[pin.chartKey,base]]), remote = new Map();
+  const rows = new Map([[pin.chartKey,base]]), remote = new Map([['base',Buffer.from('bytes')]]);
   const puts = [];
   const stores = {sourceDetail:async id=>({id,versions:[{state:'Published',hash:pin.sourceVersionHash}]}),
     catalog:{getChart:key=>rows.get(key)},takedowns:{get:()=>false},blobs:{
@@ -80,19 +80,33 @@ test('D consumes A inbox only for assigned pin; stops before next song',async t=
 test('all writes stay local until serial upload, then a single conditional family switch',async t=>{
   const {dir,stores,rows,remote,pin}=await fixture(t);
   const result=await uploadReady(dir,stores,async ({records,previous,basePin})=>{
-    assert.deepEqual(basePin,{...pin,packageBlobKey:'base'});assert.equal(remote.size,22);assert.equal(rows.size,1);
+    assert.deepEqual(basePin,{...pin,packageBlobKey:'base'});assert.equal(remote.size,23);assert.equal(rows.size,1);
     assert.deepEqual(previous,Array(18).fill(null));for(const r of records)rows.set(r.chartKey,r);
   });
   assert.equal(result.status,'switched');assert.equal(rows.size,19);
 });
 for(const fault of ['source','takedown','readback','condition']) test(`old family stays live on ${fault} failure`,async t=>{
   const {dir,stores,rows,pin,remote}=await fixture(t);
-  if(fault==='source')stores.catalog.getChart=key=>remote.size?{...rows.get(key),sourceVersionHash:'b'.repeat(40)}:rows.get(key);
-  if(fault==='takedown')stores.takedowns.get=()=>remote.size>0;
+  if(fault==='source')stores.catalog.getChart=key=>remote.size>1?{...rows.get(key),sourceVersionHash:'b'.repeat(40)}:rows.get(key);
+  if(fault==='takedown')stores.takedowns.get=()=>remote.size>1;
   if(fault==='readback')stores.blobs.get=key=>remote.has(key)?Buffer.from('wrong'):null;
   let calls=0;
   await assert.rejects(uploadReady(dir,stores,async()=>{calls++;throw Error('condition');}),{source:/Stale base/,takedown:/Taken down/,readback:/readback mismatch/,condition:/condition/}[fault]);
   assert.equal(calls,Number(fault==='condition'));assert.deepEqual([...rows.keys()],[pin.chartKey]);
+});
+
+test('same SHA cannot authorize a relocated, missing or corrupt base',async t=>{
+  const {dir,stores,pin,rows,remote,puts}=await fixture(t);
+  const base=rows.get(pin.chartKey);
+  rows.set(pin.chartKey,{...base,packageBlobKey:'other'});
+  await assert.rejects(uploadReady(dir,stores,assert.fail),/Base pointer changed/);
+  assert.equal(puts.length,0);
+  rows.set(pin.chartKey,base);
+  remote.delete('base');
+  await assert.rejects(uploadReady(dir,stores,assert.fail),/Base object readback mismatch/);
+  remote.set('base',Buffer.from('wrong'));
+  await assert.rejects(uploadReady(dir,stores,assert.fail),/Base object readback mismatch/);
+  assert.equal(rows.size,1);
 });
 
 test('unchanged catalog cannot authorize a changed or withdrawn provider version',async t=>{

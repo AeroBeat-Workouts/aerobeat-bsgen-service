@@ -11,4 +11,5 @@ git -C "$repo" diff 8b6cec0^ 8b6cec0 -- src/index.js | (cd "$stage" && git apply
 # because the pilot's eligibility condition immediately follows it.
 git -C "$stage" apply --unidiff-zero - < "$(dirname "$0")/worker-eta.patch"
 git -C "$repo" archive 8b6cec0 test/blob-put.test.js | tar xf - -C "$stage"
+git -C "$repo" archive f60aa59 src/family-transaction.js | tar xf - -C "$stage"
 tar cf - -C "$stage" package.json src test

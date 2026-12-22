@@ -62,13 +62,13 @@ export async function verifyTransfer(dir, id) {
   return family;
 }
 
-export async function writeReady(root, {pin, records, previous, objects, covers}, limits) {
+export async function writeReady(root, {pin, records, previous, objects, covers, baseBlobKey}, limits) {
   validate({pin, records, previous, objects});
   const metadata = objects.map(({key, body, args}) => {
     assert(Buffer.isBuffer(body), 'Invalid spool body');
     return {key, args, sha256:sha(body)};
   });
-  const json = JSON.stringify({pin, records, previous, covers, objects:metadata});
+  const json = JSON.stringify({pin, records, previous, covers, baseBlobKey, objects:metadata});
   const manifest = Buffer.from(`${sha(json)}\n${json}`);
   const bytes = objects.reduce((total, obj) => total + obj.body.length, manifest.length);
   root = resolve(root);
