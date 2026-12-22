@@ -97,7 +97,7 @@ Pick songs each athlete will actually finish, and steadily introduce them to new
 
 ### Stage 1 — candidates
 
-Phase 1 scores **every** playable song with song details. That's about 9,700 songs, a few milliseconds in memory. A separate candidate step isn't needed yet. Multiple candidate sources (co-play neighbors, fresh uploads) arrive in Phase 2, when the catalog or data grows.
+Phase 1 scores **every** playable song with song details. That's about 9,700 songs, a few milliseconds in memory. A separate candidate step isn't needed yet. Extra candidate sources arrive later: co-play neighbors in Phase 2, fresh uploads in Phase 3 (they need upload date).
 
 Every song must pass today's eligibility rules: public BeatSaver, generated chart for the **current** map version, not removed or taken down, not NSFW, NPS known and ≤ 6, length known.
 
@@ -113,7 +113,7 @@ Weights start hand-tuned and are checked by the replay test (section 9). Each sc
 
 The live-checked songs (below) go to today's builder: 3–4 songs, 15–25 minutes, NPS ≤ 6, a low opener, steps of at most 1.6 NPS, last song below the peak. The #2092 rules stay: persist on first open, exclude the previous mix, keep seven. Phase 1 adds one rule: **at most one song per artist per mix.** Phase 2 may add genre balance ([Steck 2018](https://dl.acm.org/doi/10.1145/3240323.3240372)) if mixes turn out too samey.
 
-**Live checks.** The snapshot can be up to a day old, and takedowns can't wait. So the API live-checks takedown and availability for **12 songs in one parallel wave** (about 8 seconds worst case): the top 9 by score plus the top 3 discovery candidates, so the discovery slot can always fill. The builder works only from songs that pass. If no valid mix comes from them, a second wave checks the next 12; if that still fails, today's `for-you-v1` runs. Each athlete's mix is built once a day, so a slower first open is acceptable. That replaces today's up-to-24 probes.
+**Live checks.** The snapshot can be up to a day old, and takedowns can't wait. So the API live-checks takedown and availability for **12 songs in one parallel wave** (about 8 seconds worst case): the top 9 by score plus the top 3 discovery candidates, so the discovery slot can always fill. The builder works only from songs that pass. Duplicate artists are removed before choosing the 9. If no valid mix comes from them, a second wave checks the next 12. If that still fails, the builder retries once on every song already checked; past about 16 seconds total it returns today's `insufficient_catalog` state instead of starting more checks, staying well inside the 29-second API limit. Each athlete's mix is built once a day, so a slower first open is acceptable. That replaces today's up-to-24 probes.
 
 ### Exploration and discovery
 
@@ -217,13 +217,13 @@ Prices are us-east-1 on-demand: DynamoDB reads $0.125 and writes $0.625 per mill
 
 | Item | Today | 10,000 active athletes |
 | --- | --- | --- |
-| Nightly build: 1 GB × ~2 min × 30 nights = 3,600 GB-s | $0.05 | 1 GB × ~5 min × 30 = 9,000 GB-s ≈ $0.12 |
+| Nightly build: 1 GB × ~2 min × 30 nights = 3,600 GB-s | $0.05 | assumes the scan was replaced by counters (see below): 1 GB × ~2.5 min × 30 = 4,500 GB-s ≈ $0.06 |
 | Nightly reads: ~10k song rows + activity scan | cents | 30 days × 10k athletes × ~2 plays/day ≈ 600k events per scan × 30 nights ≈ 18M reads ≈ $2.25 (eventually consistent reads halve it) |
 | Online scoring: ~0.2 s × 1 GB once per athlete-day | cents | 300k × 0.2 GB-s ≈ $0.80 |
 | Live checks: ~12 per first open (today up to 24) | lower | lower |
 | S3 snapshot | < $0.01 | < $0.10 |
 | Mix records (already written by #2092) | ~0 | ~$0.20 |
-| **Total AWS** | **< $1/month** | **≈ $3–5/month** |
+| **Total AWS** | **< $1/month** | **≈ $3–5/month** (upper bound, before counters) |
 
 The activity `since()` read scans all stored history, not just 30 days, so time grows with history. DynamoDB bills scans per 4 KB read, not per item, so the read figure above is probably high. The real limit is **scan time**, not dollars: when the nightly build passes about 2.5 minutes (half its timeout), replace the scan with running counters or a date-keyed read, whatever the athlete count.
 
@@ -242,7 +242,7 @@ Each phase ships only after the previous one meets its checks. Each gets its own
 **Phase 0 — in flight, not part of this plan.** #2092 Pro daily mix and its unfamiliar-artist slot.
 
 **Phase 1 — smallest useful engine (no new screens, no new external data).**
-1. Measure song-detail coverage of the playable catalog. Fill gaps once from the December 19 crawl, through the normal song-details write path.
+1. Measure song-detail coverage of the playable catalog. Fill gaps once from the December 19 crawl. That crawl may hold only IDs and versions; if it lacks tags, NPS or length, do a one-off, rate-limited BeatSaver lookup through the normal song-details write path (this affects the time estimate, not the design).
 2. Nightly snapshot: normalized tags, genre and style, artist genres, similar artists from tags plus collaborations, smoothed popularity.
 3. Online: score all playable songs (taste + intensity fit + popularity − recently played), one song per artist, discovery flag extended to similar artists, live checks on the top 9 plus 3 discovery candidates, second wave then v1 as fallbacks.
 4. Mix records gain the reason for each song.
@@ -306,6 +306,8 @@ No code changes, deployments, AWS writes or heavy jobs on Pico were made for thi
 - Non-blocking, also applied: co-play deferred to Phase 2 with an honest scale note; weights made consistent; Phase 1 pick-probability logging dropped; Bart corrected to epsilon-greedy; intensity fit added; Phase 1 trimmed; citation wording softened (Covington "inspired by", Johnson nuance, TastePaths removed, Release Radar labeled as adapted); cost total fixed; glossary added; session IDs moved to the end.
 
 **Fresh check of the revision** (reviewer `54d25f00`; read the whole document, verified `discovery` at `review/xyquq-song` `for-you-workout.js:121,138`, re-did the cost arithmetic). Confirmed the section 14 fixes. Two blocking items, both fixed: the live-check pool was 12 in one place and 24 in another, and could starve the discovery slot → 9 top plus 3 discovery candidates, with second-wave and v1 fallbacks (§5, §8). Leftover Phase 2 upload-date wording → Phase 3 (§3, §4). Non-blocking, also applied: scan-time trigger at 2.5 minutes, per-4 KB billing note (§10); review-branch repos named, and Phase 1 waits for #2092 on `main`; "with song details" and the new save weight worded consistently. The replay test's top 25 is deliberately wider than the 12 checked songs; it measures ranking, not mix building.
+
+**Final fresh check** (reviewer `624548ab`; read sections 1–14, confirmed the 29-second timeout, catalog cache and full-table scan in source, and how the docs describe the crawl). No blocking items. Five non-blocking items, all applied: fresh uploads moved to Phase 3 in §5; a 16-second total budget for live checks; the crawl may lack song details, so there's a rate-limited lookup fallback; the 10k cost row assumes the scan was replaced; duplicate artists are removed before choosing the 9 songs to check.
 
 **Filed follow-up (unlikely):** a co-play pair crossing the 5-athlete floor overnight could hint at one athlete's play. Likelihood low, impact low. Recommendation: safe to leave until co-play ships in Phase 2, then consider adding small random noise to counts.
 
