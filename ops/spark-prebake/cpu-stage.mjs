@@ -13,9 +13,28 @@ export function eligibility(error) {
   }
 }
 
-// The installed baker calls putChart only after generating every pending
-// variant. Buffer its provisional blobs until that boundary. Covers use the
-// ordinary store after publication. A failed selection discards the whole map.
+// The baker emits chart records before checking covers. Keep those records
+// private until all cover reads and writes have returned successfully.
+export async function prepareCpuFamily(prepare, args, journal) {
+  if (!args.repair) return prepare(args);
+  const {pin, stores} = args;
+  const staged = stageCpu(stores, pin, journal);
+  const publish = staged.catalog.putChart;
+  const records = [];
+  staged.catalog.putChart = async record => {
+    assert(records.length < 18);
+    records.push(record);
+  };
+  const out = await prepare({...args, stores:staged});
+  assert.equal(records.length, out.repaired);
+  if (records.length) {
+    assert(!await stores.takedowns.get('beatsaver', pin.mapId), 'Taken down');
+    for (const record of records) await publish(record);
+  }
+  return out;
+}
+
+// Buffer provisional blobs until the first real catalog publication.
 export function stageCpu({catalog, blobs, takedowns}, pin, journal) {
   const pending = new Map();
   let published = false;

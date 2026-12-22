@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {openSync, readFileSync, writeSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {stageCpu} from './cpu-stage.mjs';
+import {prepareCpuFamily} from './cpu-stage.mjs';
 import {sparkStores} from './put-transport.mjs';
 import {runCpuShard} from './cpu-worker.mjs';
 import {intakeWindow} from './pilot-worker.mjs';
@@ -32,20 +32,22 @@ if (mode === 'offline') {
   assert(/^aerobeat-charts-[0-9]{12}$/.test(env.CHART_BUCKET));
   const fd = openSync('cpu-results.jsonl','wx',0o600);
   const audit = openSync('cpu-transport.jsonl','wx',0o600);
-  let mapId, counts;
+  let mapId, counts, activePin;
   function journal(event) {
     if (event.method) counts[event.method]++;
     writeSync(audit, JSON.stringify({time:Date.now(),mapId,...event,counts})+'\n');
   }
   const stores = await sparkStores({bucket:env.CHART_BUCKET,ensure:false,
-    tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}}, {cpuReadback:true, journal});
+    tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}}, {cpuReadback:true, journal,
+      reconcileCovers:repair && env.SPARK_COVER_RETRY === '1', currentPin:()=>activePin});
   const provider = createBeatSaverProvider({attempts:1});
   await runCpuShard({rows, spark, tier, repair, stores, provider, converter,
-    prepareStoredFamily(args) {
+    async prepareStoredFamily(args) {
       mapId = args.pin.mapId;
       counts = {PUT:0, HEAD:0, GET:0};
-      if (repair) args.stores = stageCpu(args.stores, args.pin, journal);
-      return prepareStoredFamily(args);
+      activePin = args.pin;
+      try { return await prepareCpuFamily(prepareStoredFamily, args, journal); }
+      finally { activePin = undefined; }
     },
     stopped:()=>window.stopped() || Date.now() >= window.cutoff(),
     log:event=>writeSync(fd, JSON.stringify({time:Date.now(),...event,counts})+'\n')});

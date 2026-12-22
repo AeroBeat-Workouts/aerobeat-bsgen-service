@@ -42,9 +42,11 @@ function checkStorage(response) {
   }
 }
 
-// Keep the adapter's project tags. Covers and all non-package commands retain
-// the existing single-attempt behavior. Only digest-keyed verification reads retry.
-export function reconciledClient(s3, {cpuReadback = false, journal} = {}) {
+const coverKey = /^playlist-covers\/([a-f0-9]{1,16})-([a-f0-9]{40})\.(?:128|256|512)\.ktx2$/;
+
+// The shard shares one client across rows. Resolve the current frozen pin at PUT
+// entry, never from the request itself. Standalone cover reads do not retry.
+export function reconciledClient(s3, {cpuReadback = false, journal, reconcileCovers = false, currentPin} = {}) {
   const client = {send(command, options) {
     const method = command instanceof PutObjectCommand ? 'PUT' : command instanceof HeadObjectCommand ? 'HEAD' : command instanceof GetObjectCommand ? 'GET' : null;
     if (method) journal?.({event:'request', method});
@@ -54,7 +56,7 @@ export function reconciledClient(s3, {cpuReadback = false, journal} = {}) {
     for (let attempt = 1; ; attempt++) {
       let response;
       try {
-        response = await client.send(new Command(input), {freshRead:attempt > 1});
+        response = await client.send(new Command(input), {freshRead:attempt > 1 || coverKey.test(input.Key)});
         checkStorage(response);
         if (Command === HeadObjectCommand) return response;
         // Include interrupted body streams in the same bounded GET budget.
@@ -62,6 +64,10 @@ export function reconciledClient(s3, {cpuReadback = false, journal} = {}) {
         return {...response, Body:{transformToByteArray:async () => bytes}};
       } catch (error) {
         response?.Body?.destroy?.();
+        // Never let the adapter mistake a verification failure for an ifAbsent PUT conflict.
+        if (coverKey.test(input.Key) && (error.$metadata?.httpStatusCode === 412 || error.name === 'PreconditionFailed')) {
+          throw new Error('Cover verification precondition failed', {cause:error});
+        }
         const interrupted = ['ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'ERR_STREAM_PREMATURE_CLOSE'].includes(error.code);
         if (attempt === 3 || !interrupted || error.$metadata?.httpStatusCode != null) throw error;
         const event = {event:'verification-read-retry', key:input.Key,
@@ -74,16 +80,27 @@ export function reconciledClient(s3, {cpuReadback = false, journal} = {}) {
   return {async send(command) {
     const {Key, Bucket, Body} = command.input;
     const match = command instanceof PutObjectCommand && converted.exec(Key);
-    if (!match) {
+    const cover = reconcileCovers === true && command instanceof PutObjectCommand &&
+      typeof Key === 'string' && coverKey.exec(Key);
+    if (cover) {
+      const pin = currentPin?.();
+      if (pin?.mapId !== cover[1] || pin.sourceVersionHash !== cover[2]) {
+        throw new Error('Cover pin mismatch');
+      }
+    }
+    if (!match && !cover) {
       if (cpuReadback && command instanceof GetObjectCommand && converted.test(Key)) {
         return verifyRead(GetObjectCommand, command.input);
       }
       return client.send(command);
     }
-    if (!(Body instanceof Uint8Array) || !Body.byteLength || sha(Body) !== match[1]) {
-      throw new Error('Converted package digest mismatch');
+    if (!(Body instanceof Uint8Array) || !Body.byteLength) {
+      throw new Error(cover ? 'Invalid cover bytes' : 'Converted package digest mismatch');
     }
     const bytes = Buffer.from(Body);
+    // The cover key pins the source archive, not the encoded image digest.
+    const digest = sha(bytes);
+    if (match && digest !== match[1]) throw new Error('Converted package digest mismatch');
     const md5 = createHash('md5').update(bytes).digest();
     const etag = `"${md5.toString('hex')}"`;
     const input = {...command.input, Body:bytes, ContentMD5:md5.toString('base64'), IfNoneMatch:'*'};
@@ -92,10 +109,10 @@ export function reconciledClient(s3, {cpuReadback = false, journal} = {}) {
       try {
         result = await client.send(new PutObjectCommand(input));
       } catch (error) {
-        if (error.code === 'ECONNRESET') reset = error;
+        if (error.code === 'ECONNRESET' && (!cover || error.$metadata?.httpStatusCode == null)) reset = error;
         else if (error.$metadata?.httpStatusCode !== 412) throw error;
       }
-      if (!result) console.info(JSON.stringify({event:'converted-put-check', key:Key, attempt,
+      if (!result) console.info(JSON.stringify({event:cover ? 'cover-put-check' : 'converted-put-check', key:Key, attempt,
         reason:reset ? 'ECONNRESET' : 'precondition'}));
       if (result) checkStorage(result);
       let head;
@@ -111,14 +128,15 @@ export function reconciledClient(s3, {cpuReadback = false, journal} = {}) {
       }
       checkStorage(head);
       const verified = head.ContentLength === bytes.length && head.ETag === etag;
-      journal?.({event:'variant-head', key:Key, verified});
-      if (!verified) throw new Error('Converted HEAD mismatch');
-      // bakeStoredVariants already does its own immediate GET and SHA check
-      // before the CPU switch. The GPU batch requires that check here instead.
-      if (!cpuReadback) {
+      journal?.({event:cover ? 'cover-head' : 'variant-head', key:Key, verified});
+      if (!verified) throw new Error(cover ? 'Cover HEAD mismatch' : 'Converted HEAD mismatch');
+      // Only CPU converted packages delegate GET verification to bakeStoredVariants.
+      if (cover || !cpuReadback) {
         const read = await verifyRead(GetObjectCommand, {Bucket, Key});
         const stored = Buffer.from(await read.Body.transformToByteArray());
-        if (!stored.equals(bytes) || sha(stored) !== match[1]) throw new Error('Converted GET mismatch');
+        if (!stored.equals(bytes) || sha(stored) !== digest) {
+          throw new Error(cover ? 'Cover GET mismatch' : 'Converted GET mismatch');
+        }
       }
       return result ?? head;
     }

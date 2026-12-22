@@ -24,7 +24,8 @@ const exists = ['PUT', 412];
 const head = ['HEAD', 200];
 const get = ['GET', 200];
 
-function scenario(name, steps, {reject = false, objectKey = key, cpuReadback = false} = {}) {
+function scenario(name, steps, {reject = false, objectKey = key, cpuReadback = false,
+  reconcileCovers, currentPin, image = false} = {}) {
   test(name, {timeout:15000}, async t => {
     const requests = [];
     const server = createServer((req, res) => {
@@ -58,9 +59,11 @@ function scenario(name, steps, {reject = false, objectKey = key, cpuReadback = f
       endpoint:`http://127.0.0.1:${server.address().port}`,
       credentials:{accessKeyId:'FAKELOOPBACK', secretAccessKey:'fake-loopback-only'}});
     t.after(() => client.destroy());
-    const blobs = createS3BlobStore({bucket, client:reconciledClient(client, {cpuReadback})});
-    const operation = steps[0]?.[0] === 'GET' ? blobs.get(objectKey) : blobs.put(objectKey, Buffer.from(body));
-    if (reject) await assert.rejects(operation, steps.at(-1) === corrupt ? /Converted GET mismatch/ : undefined);
+    const blobs = createS3BlobStore({bucket, client:reconciledClient(client, {cpuReadback, reconcileCovers, currentPin})});
+    const operation = steps[0]?.[0] === 'GET' ? blobs.get(objectKey) : blobs.put(objectKey, Buffer.from(body),
+      image ? {ifAbsent:true, contentType:'image/ktx2'} : undefined);
+    if (reject) await assert.rejects(operation, reject instanceof RegExp ? reject :
+      steps.at(-1) === corrupt ? /Converted GET mismatch/ : undefined);
     else if (steps[0]?.[0] === 'GET') assert.ok(body.equals(Buffer.from(await operation)));
     else await operation;
     assert.deepEqual(requests.map(r => r.method), steps.map(([method]) => method));
@@ -72,7 +75,8 @@ function scenario(name, steps, {reject = false, objectKey = key, cpuReadback = f
       let retry;
       if (request.method === 'PUT') {
         assert.ok(body.equals(request.body), 'PUT bytes changed');
-        if (objectKey !== key) continue;
+        if (objectKey !== key && !image) continue;
+        if (image) assert.equal(request.headers['content-type'], 'image/ktx2');
         assert.equal(request.headers['content-md5'], md5.toString('base64'));
         assert.equal(request.headers['if-none-match'], '*');
         retry = puts++;
@@ -113,7 +117,40 @@ scenario('absent after reset retries identical bytes', [reset, absent, put, head
 scenario('late commit on retry requires full verification', [reset, absent, exists, head, get]);
 scenario('three absent resets exhaust the budget', [reset, absent, reset, absent, reset, absent], {reject:true});
 scenario('wrong local digest sends nothing', [], {reject:true, objectKey:key.replace(sha, '0'.repeat(64))});
-scenario('cover reset is not reconciled', [reset], {reject:true, objectKey:`playlist-covers/a-${'b'.repeat(40)}.512.ktx2`});
+const pin = {mapId:'8824', sourceVersionHash:'b'.repeat(40)};
+const stem = `playlist-covers/${pin.mapId}-${pin.sourceVersionHash}`;
+const cover = {objectKey:`${stem}.128.ktx2`, image:true, cpuReadback:true,
+  reconcileCovers:true, currentPin:() => pin};
+scenario('cover reset remains terminal by default even with a pin', [reset],
+  {objectKey:cover.objectKey, currentPin:cover.currentPin, reject:true});
+scenario('standalone cover GET stays single attempt when enabled', [getReset], {...cover, reject:true});
+scenario('CPU cover lost acknowledgment requires full readback', [reset, head, get], cover);
+scenario('cover success verifies even with CPU readback', [put, head, get], {...cover, objectKey:`${stem}.256.ktx2`});
+scenario('cover absent then late commit verifies exact bytes', [reset, absent, exists, head, get],
+  {...cover, objectKey:`${stem}.512.ktx2`, cpuReadback:false});
+scenario('cover retries only after definitive absence', [reset, headReset, absent, put, head, interrupted, get], cover);
+for (const [name, steps, reject = true] of [
+  ['third absent reset', [reset, absent, reset, absent, reset, absent]],
+  ['missing after success', [put, absent]],
+  ['missing after conflict', [exists, absent]],
+  ['versioned absence', [reset, ['HEAD', 404, version]]],
+  ['delete marker', [reset, ['HEAD', 404, {'x-amz-delete-marker':'true'}]]],
+  ['denied HEAD', [reset, ['HEAD', 403]]],
+  ['read conflict', [exists, head, ['GET', 412]], /Cover verification precondition failed/],
+  ['wrong length', [reset, ['HEAD', 200, {'Content-Length':1}]], /Cover HEAD mismatch/],
+  ['opaque ETag', [exists, ['HEAD', 200, {ETag:'"opaque"'}]], /Cover HEAD mismatch/],
+  ['different existing bytes', [exists, head, corrupt], /Cover GET mismatch/],
+  ['versioned GET', [put, head, ['GET', 200, version]]],
+  ['conflicting PUT', [['PUT', 409]]],
+]) scenario(`cover stops on ${name}`, steps, {...cover, reject});
+for (const [name, currentPin] of [
+  ['missing pin', undefined], ['wrong map', () => ({...pin, mapId:'a'})],
+  ['wrong version', () => ({...pin, sourceVersionHash:'c'.repeat(40)})],
+]) scenario(`cover sends nothing for ${name}`, [], {...cover, currentPin, reject:/Cover pin mismatch/});
+for (const objectKey of [`${stem}.256.png`, `${stem}.64.ktx2`, `${stem}.128.ktx2.extra`,
+  `playlist-covers/8824-${'b'.repeat(39)}.128.ktx2`, `other/8824-${pin.sourceVersionHash}.128.ktx2`]) {
+  scenario(`no reconciliation for ${objectKey}`, [reset], {...cover, objectKey, image:false, reject:true});
+}
 
 for (const [name, steps] of [
   ['missing after success', [put, absent]],
