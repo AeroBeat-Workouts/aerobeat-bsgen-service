@@ -11,11 +11,12 @@ export function catalogVersions(catalog) {
   const versions = new Map();
   for (const row of catalog) {
     if (row.provider !== 'beatsaver' || !text(row.mapId) || !BEATSAVER_MAP_ID.test(row.mapId)
-      || !validHash(row.sourceVersionHash) || !text(row.packageBlobKey)
+      || !text(row.packageBlobKey)
       || !Array.isArray(row.difficulties) || !row.difficulties.length || row.recipe?.musicalVariants) continue;
     const id = `beatsaver:${row.mapId.toLowerCase()}`;
     if (!versions.has(id)) versions.set(id, new Set());
-    versions.get(id).add(row.sourceVersionHash.toLowerCase());
+    // An empty set means base charts exist but none has a usable version hash.
+    if (validHash(row.sourceVersionHash)) versions.get(id).add(row.sourceVersionHash.toLowerCase());
   }
   return versions;
 }
@@ -44,12 +45,13 @@ function popularity({ athletes, beatSaverPlays, beatSaverDownloads }) {
 }
 
 export function measureRecsCoverage(versions, songInfo) {
-  const coverage = { maps: versions.size, versions: 0, absent: 0, incomplete: 0, mismatched: 0, excluded: 0, matched: 0 };
+  const coverage = { maps: versions.size, versions: 0, unversioned: 0, absent: 0, incomplete: 0, mismatched: 0, excluded: 0, matched: 0 };
   const matched = new Map();
   for (const [id, hashes] of versions) {
     coverage.versions += hashes.size;
     const info = songInfo.get(id);
-    if (!info) coverage.absent++;
+    if (!hashes.size) coverage.unversioned++;
+    else if (!info) coverage.absent++;
     else if (!validHash(info.sourceVersionHash)) coverage.incomplete++;
     else if (!hashes.has(info.sourceVersionHash.toLowerCase())) coverage.mismatched++;
     else if (info.nsfw === true || info.available === false) coverage.excluded++;
@@ -64,6 +66,10 @@ export function measureRecsCoverage(versions, songInfo) {
 
 export function buildRecsSnapshot({ date, builtAt, catalog, songInfo, athleteCounts = new Map() }) {
   const { matched } = measureRecsCoverage(catalogVersions(catalog), songInfo);
+  return snapshotFromMatches({ date, builtAt, matched, athleteCounts });
+}
+
+export function snapshotFromMatches({ date, builtAt, matched, athleteCounts }) {
   const songs = {};
   for (const id of [...matched.keys()].sort()) {
     const info = matched.get(id);
