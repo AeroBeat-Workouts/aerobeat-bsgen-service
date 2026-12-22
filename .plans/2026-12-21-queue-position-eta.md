@@ -62,7 +62,7 @@ Spark-D results:
 
 Bead: aerobeat-web-assembly-0h53s.1. bb75 approved the build at 1:12 PM ET; deploy needs a separate GO.
 
-**Why:** live map 10002 was first estimated at 83-151 s and took about 482 s more. It was first seen leased 210 s after the request. An EC2 g5.xlarge launched in the same second as the request, so a cold start is very likely but not proven.
+**Why:** live map 10002 was first estimated at 83-151 s and took about 482 s more. It was queued at 1:00:47 PM ET, an EC2 g5.xlarge launched at 1:01:02, and it was first seen leased at 1:04:32: about 225 s after queueing. A cold start is very likely but not proven.
 
 **What changed (estimator only):**
 - Start-up time (2-7 min) applies to all athlete jobs when no worker is active, less the time the job has waited.
@@ -77,3 +77,18 @@ Bead: aerobeat-web-assembly-0h53s.1. bb75 approved the build at 1:12 PM ET; depl
 **Spark-D results:** service 447/465 (same 18 failures as origin/main, rerun today); vendor 179/180 (known failure); bundle 12/12.
 
 **Artifact:** `artifacts/honest-eta-on-a9320e32/index.mjs`, sha256 0cd0203000e3cf09fe8f5517d2360670580752232ff956665d0abdaeb28a7b17. Base and rollback: a9320e32 (ZIP eeb233d4).
+
+## Slow POST (Dec 22)
+
+The dd91651 live recheck (map 1000c) was inconclusive: the POST took 20.3 s and the probe stopped at 20 s. a647 restored 591d6857.
+
+| Step (PM ET) | 10002, build 591d6857 | 1000c, build a9320e32 |
+|---|---|---|
+| Lambda start to job queued | 0.4 s | 0.4 s |
+| Job queued to EC2 launch line | 15.3 s | 19.0 s |
+| Launch line to end (estimate, response) | 0.3 s | 0.9 s |
+
+**Cause:** the POST waits for `onQueued` -> `ensureWorker()`: launch lease, full queue scan alongside DescribeInstances, DescribeSubnets, then RunInstances for each type and zone until one has room. Which of these is slow is not measured.
+
+**Done offline:** POSTs no longer scan or wait for the estimate (`wait: false`); polls supply it. This saves under 1 s on the runs above. It does not fix the slow launch step.
+**Artifact without a launch fix:** `artifacts/combined-on-591d6857/index.mjs`, sha256 bc8dd4fc135ec711eda48b2273168f14c9f5f4e5b344cc9bd70c08cd4c384f6d. Not deployed. Service 448/466 (same 18 baseline failures), bundle 16/16.

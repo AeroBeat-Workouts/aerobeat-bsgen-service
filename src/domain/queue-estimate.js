@@ -94,7 +94,9 @@ export function createQueueEstimator({
   }
 
   /** Refresh when due, in the background. A failed rebuild keeps the previous snapshot until it is too old. */
-  async function current() {
+  async function current(wait = true) {
+    // A POST must answer fast: use what this process has, start no scan. Polls refresh.
+    if (!wait) return snapshot && now() - snapshot.at <= maxAgeMs ? snapshot : null;
     if ((!snapshot || now() - snapshot.at >= refreshMs) && now() - lastAttempt >= refreshMs) {
       refreshing ??= rebuild().catch((e) => log(`queue estimate refresh failed: ${e instanceof Error ? e.message : String(e)}`)).finally(() => { refreshing = null; });
     }
@@ -112,15 +114,16 @@ export function createQueueEstimator({
     /**
      * Estimate for one job. `item` is the job's fresh queue row when the caller already
      * read it; otherwise it is read once by id. Never throws.
-     * @param {{jobId: string, state: string, item?: QueueRow | null}} job
+     * `wait: false` never scans or waits; without a usable snapshot the fields are null.
+     * @param {{jobId: string, state: string, item?: QueueRow | null, wait?: boolean}} job
      * @returns {Promise<QueueEstimate | null>} null for finished or failed jobs (no fields)
      */
-    async estimate({ jobId, state, item }) {
+    async estimate({ jobId, state, item, wait }) {
       if (state !== "queued" && state !== "leased") return null;
       try {
         const row = item ?? (get ? await get(jobId) : null);
         if (!row || !foreground(row)) return { ...UNKNOWN };
-        const snapshotNow = await current();
+        const snapshotNow = await current(wait);
         if (!snapshotNow) return { ...UNKNOWN };
         const kind = pool(row);
         const snap = snapshotNow.pools[kind];

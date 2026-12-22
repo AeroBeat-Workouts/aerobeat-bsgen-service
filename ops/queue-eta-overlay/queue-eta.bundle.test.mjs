@@ -35,4 +35,10 @@ rows[0].leasedAt = now - 301_000; const late = await poll("a"); assert.ok(late.e
 delete rows[0].leasedAt; const noStart = await poll("a"); assert.ok(noStart.etaOverdue === false && noStart.etaSeconds === null, "no recorded start shows no time");
 await q.complete("a", c.leaseId); assert.equal(typeof rows[0].doneAt, "number");
 const done = await poll("a"); assert.equal(done.state, "done"); assert.equal("queuePosition" in done, false);
-console.log("bundle queue-eta: 12 checks passed");
+let scans = 0;
+const slow = m.createQueueEstimator({ list: () => { scans++; return new Promise(() => {}); } });
+const item = { id: "p", state: "queued", priority: 1, provider: "beatsaver", enqueuedAt: new Date().toISOString() };
+const postApi = m.createApi({ pipeline: { submit: async () => ({ state: "queued", jobId: "p", chartKey: "k", item }) }, queueEstimate: slow, resolveIdentity: async () => null });
+const t0 = Date.now(), post = await postApi.handle({ method: "POST", path: "/v1/requests", headers: {}, query: {}, body: { provider: "beatsaver", mapId: "1000c" } });
+assert.equal(post.status, 202); assert.ok(Date.now() - t0 < 500, "POST never waits for the scan"); assert.equal(scans, 0); assert.equal(post.body.queuePosition, null);
+console.log("bundle queue-eta: 16 checks passed");

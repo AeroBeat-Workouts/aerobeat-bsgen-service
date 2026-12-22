@@ -292,7 +292,7 @@ function normalizeMapId(r) {
           if (who && picks) await picks.add(who.subject, songKey(ref), ["daily", "playlist", "recommended"].includes(body.via) ? body.via : "pick");
           if (submitted.state === "done") return { status: 200, body: { state: "done", counted: false, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars, ...selectedResult(submitted.record) } };
           if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
-          return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted: false, jobId: submitted.jobId, chartKey: submitted.chartKey, ...(await queueFields(submitted)) } };
+          return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted: false, jobId: submitted.jobId, chartKey: submitted.chartKey, ...(await queueFields({ ...submitted, wait: false })) } };
         }
         if (ref.provider !== "upload") throw new ServiceError("invalid_request", "unsupported public song reference");
       }
@@ -705,7 +705,7 @@ function normalizeMapId(r) {
           return { status: 200, body: { state: "done", counted, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars, ...selectedResult(submitted.record) } };
         }
         if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
-        return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted, jobId: submitted.jobId, chartKey: submitted.chartKey, ...(await queueFields(submitted)) } };
+        return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted, jobId: submitted.jobId, chartKey: submitted.chartKey, ...(await queueFields({ ...submitted, wait: false })) } };
       }
 
       // Account-owned readback only; awards enter through validated workout activity.
@@ -1231,7 +1231,7 @@ function normalizeMapId(r) {
         return {
           status: 202,
           headers: { location: pollLocation(submitted.jobId, body.recipe) },
-          body: { state: submitted.state, jobId: submitted.jobId, chartKey: submitted.chartKey, ...(await queueFields(submitted)) },
+          body: { state: submitted.state, jobId: submitted.jobId, chartKey: submitted.chartKey, ...(await queueFields({ ...submitted, wait: false })) },
         };
       }
 

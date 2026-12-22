@@ -272,3 +272,12 @@ test("a snapshot older than maxAge waits for the refresh instead of answering nu
   assert.equal((await est.estimate({ jobId: "me", state: "queued" }))?.queuePosition, 1);
   assert.equal(scans, 2);
 });
+
+test("wait: false never scans; a poll fills the snapshot and later POSTs use it", async () => {
+  const f = fixture([q("a", 1, 580), q("me", 1, 590)]);
+  assert.equal((await f.est.estimate({ jobId: "me", state: "queued", wait: false }))?.queuePosition, null);
+  assert.equal(f.scans(), 0);
+  assert.equal((await f.est.estimate({ jobId: "me", state: "queued" }))?.queuePosition, 2);
+  assert.equal((await f.est.estimate({ jobId: "me", state: "queued", wait: false }))?.queuePosition, 2);
+  assert.equal(f.scans(), 1);
+});

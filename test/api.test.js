@@ -222,32 +222,35 @@ test("all error responses have code, message and retryable", async () => {
 });
 suite("api: queue position and ETA (0h53s)");
 
-test("202 and polls carry queuePosition and an ETA range while queued; done drops them", async () => {
+test("the first 202 never waits for an estimate; polls carry position and ETA; done drops them", async () => {
   const { api, queue } = await harness({ estimate: true });
   const auth = { authorization: "Bearer t", "content-type": "application/json" };
   const post = (/** @type {string} */ mapId) => api.handle({ method: "POST", path: "/v1/requests", headers: auth, body: { provider: "beatsaver", mapId, recipe: RECIPE } });
   const first = await post("aaa1");
   const second = await post("bbb2");
   assert.equal(second.status, 202);
-  const body = /** @type {any} */ (second.body);
+  const accepted = /** @type {any} */ (second.body);
+  assert.equal(accepted.queuePosition, null, "no snapshot yet: the POST answers without scanning");
+  assert.equal(accepted.etaSeconds, null);
+  const body = /** @type {any} */ ((await api.handle({ method: "GET", path: `/v1/requests/${accepted.jobId}`, headers: auth })).body);
   assert.equal(body.queuePosition, 2, "second request waits behind the first");
   assert.ok(body.etaSecondsMin > 0 && body.etaSecondsMax >= body.etaSecondsMin, "a range is returned");
   assert.equal(body.etaSeconds, Math.round((body.etaSecondsMin + body.etaSecondsMax) / 2));
   const joined = /** @type {any} */ ((await post("bbb2")).body);
-  assert.equal(joined.jobId, body.jobId);
+  assert.equal(joined.jobId, accepted.jobId);
   assert.equal(joined.queuePosition, 2, "joining a queued job reports that job's place");
-  const poll = /** @type {any} */ ((await api.handle({ method: "GET", path: `/v1/requests/${body.jobId}`, headers: auth })).body);
+  const poll = /** @type {any} */ ((await api.handle({ method: "GET", path: `/v1/requests/${accepted.jobId}`, headers: auth })).body);
   assert.equal(poll.state, "queued");
   assert.equal(poll.queuePosition, 2);
   // Finish both jobs through the real queue fence (generation is covered elsewhere).
   for (let i = 0; i < 2; i++) { const c = await queue.claim({ leaseMs: 60_000 }); assert.ok(c); await queue.complete(c.id, /** @type {string} */ (c.leaseId)); }
-  const doneItem = await queue.get(body.jobId);
+  const doneItem = await queue.get(accepted.jobId);
   assert.equal(typeof doneItem?.leasedAt, "number", "claim records leasedAt");
   assert.equal(typeof doneItem?.doneAt, "number", "complete records doneAt");
-  const done = /** @type {any} */ ((await api.handle({ method: "GET", path: `/v1/requests/${body.jobId}`, headers: auth })).body);
+  const done = /** @type {any} */ ((await api.handle({ method: "GET", path: `/v1/requests/${accepted.jobId}`, headers: auth })).body);
   assert.equal(done.state, "done");
   for (const k of ["queuePosition", "etaSeconds", "etaSecondsMin", "etaSecondsMax", "etaOverdue"]) assert.equal(k in done, false, `${k} absent when done`);
-  assert.equal(/** @type {any} */ (first.body).queuePosition, 1);
+  assert.equal(/** @type {any} */ (first.body).queuePosition, null);
 });
 
 test("without a configured estimator the response shape is unchanged", async () => {

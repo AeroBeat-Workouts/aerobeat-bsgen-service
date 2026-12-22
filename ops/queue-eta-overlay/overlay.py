@@ -7,6 +7,12 @@ from pathlib import Path
 src, dst = Path(sys.argv[1]), Path(sys.argv[2])
 svc = Path(__file__).resolve().parents[2]
 b = src.read_text()
+def fast_posts():
+    # POSTs never wait for the estimate; polls supply it.
+    global b
+    old, new = '...await queueFields(submitted)', '...await queueFields({ ...submitted, wait: false })'
+    n, done = b.count(old), b.count(new); assert (n, done) in ((3, 0), (0, 3)), (n, done)
+    b = b.replace(old, new)
 def patch(old, new):
     global b
     n = b.count(old); assert n == 1, (n, old[:90]); b = b.replace(old, new)
@@ -19,6 +25,7 @@ if b.count(head) == 1:
     # Base already carries an earlier overlay: refresh only the estimator module.
     i = b.index(head); j = b.index(tail, i) + len(tail)
     b = b[:i] + iife + b[j:]
+    fast_posts()
     dst.write_text(b)
     subprocess.run(['node', '--check', str(dst)], check=True)
     print('overlay ok (estimator refreshed)', dst)
@@ -72,6 +79,7 @@ patch('body: { state: submitted.state, jobId: submitted.jobId, chartKey: submitt
 patch('attempts: status.attempts,', 'attempts: status.attempts,\n            ...await queueFields(status),')
 patch('  const api = createApi({ leaderboard,',
       '  const queueEstimate = createQueueEstimator({ list: () => stores.queue.listSummary(), get: (id) => stores.queue.get(id), log: (m) => console.log(m) });\n  const api = createApi({ queueEstimate, leaderboard,')
+fast_posts()
 dst.write_text(b)
 subprocess.run(['node', '--check', str(dst)], check=True)
 print('overlay ok', dst)
