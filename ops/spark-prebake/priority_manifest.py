@@ -91,9 +91,12 @@ def main():
     parser.add_argument('--today', required=True, type=date.fromisoformat)
     parser.add_argument('--holds', type=Path)
     args = parser.parse_args()
-    holds = json.loads(args.holds.read_text()) if args.holds else []
-    if not isinstance(holds, list):
-        parser.error('--holds must contain a JSON array')
+    holds = json.loads(Path(__file__).with_name('ranked-holds.json').read_text())
+    if args.holds:
+        extra = json.loads(args.holds.read_text())
+        if not isinstance(extra, list):
+            parser.error('--holds must contain a JSON array')
+        holds.extend(extra)
     uri = args.database.resolve().as_uri() + '?mode=ro'
     with closing(sqlite3.connect(uri, uri=True)) as db:
         json.dump(manifest(db, json.loads(args.daily.read_text()), args.today, holds), sys.stdout)
