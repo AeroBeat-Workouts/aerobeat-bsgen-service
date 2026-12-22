@@ -90,6 +90,30 @@ async function harness(gate = createPermissiveGate()) {
 }
 
 suite("musical generate/export");
+test('guest can poll an ordinary cold request shared with selected work without rewriting pins', async () => {
+  const h = await harness();
+  try {
+    h.pipeline = createPipeline({ ...h.deps, versions: {
+      stable: { version: recipe.bsgenVersion, weightsHash: recipe.weightsHash }, preview: null, legacy: null,
+    } });
+    const api = createApi({ pipeline: h.pipeline, options: { inline: false } });
+    const guest = await api.handle({ method: 'POST', path: '/v1/requests', body: ref });
+    assert.equal(guest.status, 202, JSON.stringify(guest));
+    const selectedJob = await h.pipeline.submit(ref, { musicalVariants: { profile: 'selected-v1', mode: 'flow', lane: '90', knees: false } });
+    assert.equal(selectedJob.jobId, guest.body.jobId);
+    const result = await h.pipeline.processNext();
+    assert.equal(result.ok, true, JSON.stringify(await h.pipeline.jobStatus(guest.body.jobId)));
+    assert.equal(result.record.chartKey, guest.body.chartKey);
+    assert.equal(result.record.recipe.musicalAnalysisVersion, '1.0.0');
+    assert.equal((await h.pipeline.lookup(ref, {})).record.chartKey, guest.body.chartKey);
+    assert.equal((await h.deps.queue.claim({ purpose: 'family' })).payload.pin.chartKey, guest.body.chartKey);
+    assert.deepEqual(h.events, ['analyze-original', 'generate']);
+    for (const [mapId, input] of [['f01', { musicalAnalysisVersion: null }], ['f02', { bsgenVersion: recipe.bsgenVersion }]]) {
+      const request = await h.pipeline.submit({ ...ref, mapId }, input);
+      assert.equal((await h.deps.queue.get(request.jobId)).payload.recipe.musicalAnalysisVersion, null);
+    }
+  } finally { await rm(h.root, { recursive: true, force: true }); }
+});
 test('guest can poll the completed base even if family scheduling fails', async () => {
   const h = await harness();
   try {

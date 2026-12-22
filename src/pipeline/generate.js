@@ -542,7 +542,18 @@ export function createPipeline(deps) {
         return { state: "done", record };
       }
       const before = await findActiveWork(p);
-      const item = await enqueueFor(p, options.priority ?? 1, options.purpose ?? "cold");
+      // Preserve existing cache and join identities. Only a new unpinned
+      // ordinary player job can share the analyzed selected-v1 generation.
+      let work = p;
+      if (!before && p.ref.provider === 'beatsaver' && !p.pinned && !p.recipe.musicalVariants &&
+          recipeInput.musicalAnalysisVersion === undefined && (options.purpose ?? 'cold') === 'cold' &&
+          (options.priority ?? 1) > 0) {
+        const recipe = normalizeRecipe({ ...p.baseRecipe, musicalAnalysisVersion: '1.0.0' });
+        const intermediate = bsIntermediateKey(recipe, p.ref, p.meta.archiveDigest);
+        const key = chartKey(intermediate, p.baseCfp);
+        work = { ...p, recipe, baseRecipe: recipe, intermediate, key, baseKey: key };
+      }
+      const item = await enqueueFor(work, options.priority ?? 1, options.purpose ?? "cold");
       if (item.state === "done") {
         const done = item.record ?? await catalog.getChart(p.key);
         if (done) return { state: "done", record: done };
