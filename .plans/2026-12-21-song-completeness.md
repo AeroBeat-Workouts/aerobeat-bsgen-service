@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 1:39 AM ET
+## Current decision — December 22, 1:54 AM ET
+
+**Continue A/C and only the untouched rows on D.** Both ambiguous S3 PUT connection resets remain held without retry: C Daily `35766` at 12:01:04 AM ET and D popular `292ed` at 1:39:25 AM ET. Read-only checks found the first 15 and six expected variant objects respectively, then a missing object in each case. Neither song switched. A second ambiguous write on either machine stops that machine for the night.
+
+D's original process group cleared. Its 190 attempted songs exactly matched the first 190 frozen rows, including `292ed`. With Coordinator and Center clearance, `popular-suffix-043333` started once at 1:53:08 AM ET on the remaining 2,142 rows. Supervisor 1693750 logged the cutoff and 48 GiB trip before launching group 1693751. Include the original D totals (180 switched, nine held and one ambiguous stop) when counting progress. At 1:53 AM ET all three supervisors were healthy: 804 switched including 191 Daily, 44 conversion holds including both stops. B remains excluded. Next: signed Daily checks at 2:04 AM ET and Center review at 2:33:33 AM ET. Deadlines below remain binding.
+
+## Second renewal — December 22, 1:39 AM ET
 
 **Continue popular CPU on A/C/D only.** Center approved the second one-hour extension at 1:38 AM ET. All three detached supervisors logged the new intake cutoff at readback by 1:39:17 AM ET. Intake ends at 3:33:33 AM ET, termination at 3:48:33 AM ET and forced stop at 3:49:33 AM ET. Keep claims through drain. Next Center review 2:33:33 AM ET; no automatic renewal. Each sampled limit remains 48 GiB. No STOP or new ambiguous write. B remains excluded.
 
