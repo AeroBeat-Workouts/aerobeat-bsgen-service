@@ -27,7 +27,7 @@ const holdable = new Set(['generation_failed', 'provider_payload', 'provider_not
   'compute_unavailable', 'rate_limited', 'taken_down', 'version_unavailable']);
 
 // Record the service and operation, never request arguments, URLs or signed keys.
-function observed(target, service, report) {
+export function observed(target, service, report) {
   return new Proxy(target, {
     get(object, key) {
       const fn = object[key];

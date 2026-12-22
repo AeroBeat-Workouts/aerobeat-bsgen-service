@@ -1,0 +1,42 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {runCpuShard} from './cpu-worker.mjs';
+
+function setup() {
+  const events = [], calls = [];
+  const rows = ['a','b'].map(mapId=>({spark:'d',tier:'daily',mapId,
+    pin:{mapId,provider:'beatsaver',checkOnly:true,chartKey:mapId.repeat(64)}}));
+  const options = {spark:'d',tier:'daily',rows,log:e=>events.push(e),stopped:()=>false,
+    provider:{},stores:{catalog:{},blobs:{},takedowns:{}},
+    async prepareStoredFamily({pin,repair}) {
+      calls.push(pin.mapId); assert.equal(repair,false); return {needed:18,repaired:0};
+    }};
+  return {events,calls,options};
+}
+
+test('rejects mixed authorization and duplicate keys before processing',async()=>{
+  const {calls,options}=setup();
+  await assert.rejects(runCpuShard({...options,repair:true}));
+  options.rows[1].pin.chartKey=options.rows[0].pin.chartKey;
+  await assert.rejects(runCpuShard(options));assert.deepEqual(calls,[]);
+});
+
+test('logs only endpoint, holds a read reset, continues once',async()=>{
+  const {events,calls,options}=setup();const prepare=options.prepareStoredFamily;
+  options.stores.blobs.get=async()=>{throw Object.assign(new Error('private'),{code:'ECONNRESET'})};
+  options.prepareStoredFamily=async args=>args.pin.mapId==='a'?args.stores.blobs.get('private'):prepare(args);
+  await runCpuShard(options);assert.deepEqual(calls,['b']);
+  assert.deepEqual(events.map(e=>e.status),['endpoint-error','held','inspected']);
+  assert.equal(events[0].endpoint,'s3.get');assert(!JSON.stringify(events).includes('private'));
+});
+
+test('ambiguous writes and failed active readback stop the shard',async()=>{
+  for(const write of [true,false]) {
+    const {events,options}=setup();options.repair=true;
+    for(const row of options.rows)row.pin.checkOnly=false;
+    options.stores.catalog.putChart=async()=>{throw new Error('unknown write result')};
+    options.prepareStoredFamily=async({stores})=>write?stores.catalog.putChart({}):{selected:[]};
+    await assert.rejects(runCpuShard(options),/reconciliation/);
+    assert.equal(events.at(-1).status,'stop');assert(events.every(e=>e.mapId==='a'));
+  }
+});

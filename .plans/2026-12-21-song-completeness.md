@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 7:40 PM ET
+## Current decision — 8:03 PM ET
+
+Spark D is reconciling the 257 Daily songs once. Do not restart it. The 17 authorized public map queries found no matching analyzed 1.5.3 base at the frozen source version (8.5 read units, no pagination). This does not establish that older bases are absent. Another six unpinned songs had exact keys in earlier audits. D checks these and the 234 pinned bases, their selections, and three cover sizes for all 257. Read `candidate-966d94c/vendor/daily-results.jsonl` with `daily-counts.py` after job bash-9 finishes. Report counts before generating check-only assignments. No live API, queue, writers or GPU release.
+
+The CPU shard runner passed 19/19 offline checks on D with the installed candidate fixtures, none skipped. It rejects mixed permissions and duplicate keys before processing, holds individual read failures without retries and stops on ambiguous writes or failed active readback. A switch is not serving acceptance. Next wire the CPU entry point and test it against local stores.
+
+## Earlier checks — 7:40 PM ET
 
 A/C/D candidate 966d94c (worker ee60166) passed offline dependency checks and 41/41 cases per host, none skipped, using the launcher’s Python environment. Use `~/aerobeat-prebake/xyquq5-ac7b558/candidate-966d94c`, not the earlier service tree. The dry directory has no launch manifest. D `dry2/ranked/check-only.jsonl` holds the offline public CPU projection from cpu-pins.py: 9,653 distinct rows, none on hold. There are 234 pinned Daily, 9,328 popular and 68 remaining; 23 other Daily slots have no frozen pin. All pins are inspection-only. Next reconcile the missing Daily slots and refresh exact keys after clearance, without a scan. B remains off. No live acceptance or write authorization implied.
 
