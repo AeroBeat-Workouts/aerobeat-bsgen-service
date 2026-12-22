@@ -10,6 +10,8 @@ At 7:13 PM ET A/C/D passed `launch.sh offline` from fresh dry2 directories, with
 
 Partition coder `dd84810d-a8e2-449f-a7c5-2ec426d7d4b3` verified running: implement offline dated priority and disjoint host assignments with tests. Delivered priority_manifest.py and test_priority_manifest.py. Parent ran all four checks successfully on D, including global phase ordering, disjoint shards, holds and private exclusion. Supply dated Daily IDs and extra historic holds, drain every shard in a phase before advancing. Real eligible manifests are pending; dry2 checks dependencies only.
 
+At 7:17 PM ET the offline D assignment dry run used 146,000 public catalog rows only (Dec 20 frozen inventory). Combined Dec 2–21 published POTD with Dec 22–Jan 31 review candidates; per bb75 include both competing playlists on Dec 27–29 and Jan 9 until curation confirms. The first pass missed three of today's four slots because 23 dated ready bases lacked analysis details. Route these to CPU inspection only. After correction 5/5 tests passed and all four current songs were first on their respective shards. D dry2/provisional2.json: 257 Daily CPU candidates (23 check-only), no Daily GPU, 9,358 popular CPU, 13,749 popular GPU candidates, 68 other CPU, 122,366 other GPU candidates and 202 held. All 145,798 candidates disjoint. This is not a runnable queue: apply historical holds, reconcile newer inventory and verify active families before assignment. Writers confirmed stopped for API handoff.
+
 ## Order and reuse
 
 1. Playlist of the Day first, including upcoming dates, nearest dates first. Include already converted songs needing covers, variants or live checks. Deduplicate by song and version at highest priority.

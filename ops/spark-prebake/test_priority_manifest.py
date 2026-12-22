@@ -61,6 +61,14 @@ class PriorityManifestTest(unittest.TestCase):
         self.assertEqual(result['held']['ff'], 'not-in-catalog')
         self.assertFalse(any(ids for p in result['phases'] for ids in p['shards'].values()))
 
+    def test_unresolved_daily_inspection_precedes_later_repairs(self):
+        self.add('a', state='ready', analysis='unresolved')
+        self.add('b', state='ready', analysis='analyzed')
+        result = manifest(self.db, {'2026-12-21': ['a'], '2026-12-22': ['b']}, TODAY)
+        self.assertEqual(result['checkOnly'], ['a'])
+        self.assertEqual(result['phases'][0]['shards']['a'], ['a'])
+        self.assertFalse(any(result['phases'][1]['shards'].values()))
+
     def test_reject_malformed_daily(self):
         for daily in ({'invalid': ['a']}, {'2026-12-21': 'abc'}, {'2026-12-21': ['create:1']}):
             with self.assertRaises(ValueError):

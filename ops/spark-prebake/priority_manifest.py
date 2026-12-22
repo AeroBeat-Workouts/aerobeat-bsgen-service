@@ -39,6 +39,7 @@ def manifest(db, daily, today, holds=()):
     phases = {(tier, kind): [] for tier in ('daily', 'popular', 'rest')
               for kind in ('cpu', 'gpu')}
     held = {}
+    check_only = []
     seen = set()
     (target,), = db.execute('SELECT target_bsgen FROM snapshot')
     for value, priority, rank, state, analysis, bsgen in db.execute('''
@@ -51,7 +52,12 @@ def manifest(db, daily, today, holds=()):
         if song in excluded:
             held[song] = 'pilot' if song in PILOT else 'excluded'
             continue
-        if state == 'ready' and analysis == 'analyzed' and bsgen in (None, target):
+        if state == 'ready' and analysis == 'unresolved' and (song in dates or priority == 'daily'):
+            # The frozen ledger lacks metadata even for some hosted POTD bases.
+            # Inspect in date order; never generate from this row alone.
+            check_only.append(song)
+            kind = 'cpu'
+        elif state == 'ready' and analysis == 'analyzed' and bsgen in (None, target):
             # Completed ledger entries may lack a pending base record. Check
             # those on CPU too; missing metadata never justifies another GPU pass.
             kind = 'cpu'
@@ -75,7 +81,7 @@ def manifest(db, daily, today, holds=()):
         ids = [song for _, song in sorted(rows)]
         shards = {key: ids[index::4] for index, key in enumerate('abcd')}
         result.append(dict(tier=tier, kind=kind, shards=shards))
-    return dict(today=today.isoformat(), phases=result, held=dict(sorted(held.items())))
+    return dict(today=today.isoformat(), phases=result, checkOnly=sorted(check_only), held=dict(sorted(held.items())))
 
 
 def main():
