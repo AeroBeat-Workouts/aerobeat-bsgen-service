@@ -15,7 +15,8 @@ async function fixture(t) {
   const base = {...pin,inputDigest:hash('zip'),bsgenVersion:'1',converterVersion:'2',recipe:{musicalAnalysisVersion:'1.0.0'},packageBlobKey:'base',difficulties:['Easy','Normal','Hard','Expert','ExpertPlus']};
   const rows = new Map([[pin.chartKey,base]]), remote = new Map();
   const puts = [];
-  const stores = {catalog:{getChart:key=>rows.get(key)},takedowns:{get:()=>false},blobs:{
+  const stores = {sourceDetail:async id=>({id,versions:[{state:'Published',hash:pin.sourceVersionHash}]}),
+    catalog:{getChart:key=>rows.get(key)},takedowns:{get:()=>false},blobs:{
     get:key=>remote.get(key)??null,
     async put(key,body,...args){assert(!remote.has(key));puts.push(key);remote.set(key,body);if(key.startsWith('playlist-'))assert(args[0].ifAbsent);},
   }};
@@ -79,7 +80,7 @@ test('D consumes A inbox only for assigned pin; stops before next song',async t=
 test('all writes stay local until serial upload, then a single conditional family switch',async t=>{
   const {dir,stores,rows,remote,pin}=await fixture(t);
   const result=await uploadReady(dir,stores,async ({records,previous,basePin})=>{
-    assert.deepEqual(basePin,pin);assert.equal(remote.size,22);assert.equal(rows.size,1);
+    assert.deepEqual(basePin,{...pin,packageBlobKey:'base'});assert.equal(remote.size,22);assert.equal(rows.size,1);
     assert.deepEqual(previous,Array(18).fill(null));for(const r of records)rows.set(r.chartKey,r);
   });
   assert.equal(result.status,'switched');assert.equal(rows.size,19);
@@ -92,6 +93,22 @@ for(const fault of ['source','takedown','readback','condition']) test(`old famil
   let calls=0;
   await assert.rejects(uploadReady(dir,stores,async()=>{calls++;throw Error('condition');}),{source:/Stale base/,takedown:/Taken down/,readback:/readback mismatch/,condition:/condition/}[fault]);
   assert.equal(calls,Number(fault==='condition'));assert.deepEqual([...rows.keys()],[pin.chartKey]);
+});
+
+test('unchanged catalog cannot authorize a changed or withdrawn provider version',async t=>{
+  const {dir,stores,pin,rows}=await fixture(t);
+  for (const version of [{state:'Published',hash:'b'.repeat(40)},{state:'Unpublished',hash:pin.sourceVersionHash}]) {
+    stores.sourceDetail=async id=>({id,versions:[version]});
+    await assert.rejects(uploadReady(dir,stores,assert.fail),/changed or withdrawn/);
+    assert.equal(rows.size,1);
+  }
+});
+
+test('matching object paths alone cannot confirm the requested heuristic',async t=>{
+  const {dir,stores,rows}=await fixture(t);
+  await assert.rejects(uploadReady(dir,stores,async({records})=>{
+    for(const r of records) rows.set(r.chartKey,{...r,variantHeuristicVersion:'1.2.8'});
+  }),/inactive_pointer/);
 });
 
 test('lost PUT response stops immediately; next reconciliation verifies rather than rewrites',async t=>{

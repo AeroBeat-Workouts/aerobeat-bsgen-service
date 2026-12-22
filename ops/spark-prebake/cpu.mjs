@@ -63,6 +63,13 @@ if (mode === 'offline') {
       const doc = DynamoDBDocumentClient.from(new DynamoDBClient({maxAttempts:1}),
         {marshallOptions:{removeUndefinedValues:true}});
       const publishFamily = createFamilyPublisher({doc,catalogTable:'aerobeat-catalog',takedownTable:'aerobeat-takedowns'});
+      stores.sourceDetail = async id=>{
+        journal({event:'source-check'});
+        const response = await fetch(`https://api.beatsaver.com/maps/id/${encodeURIComponent(id)}`,
+          {redirect:'error',signal:AbortSignal.timeout(15000)});
+        assert.equal(response.status,200);
+        return response.json();
+      };
       await uploadShard({rows,tier,stores,publishFamily,begin,log,stopped});
     });
   } else {

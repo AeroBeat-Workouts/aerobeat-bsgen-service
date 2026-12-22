@@ -93,8 +93,12 @@ export async function uploadReady(dir, stores, publishFamily, expectedPin) {
     }
     assert(bytes && sha(bytes) === digest, 'Family object readback mismatch');
   }
+  const detail = await stores.sourceDetail(pin.mapId);
+  const current = detail?.versions?.[0];
+  assert(detail?.id?.toLowerCase() === pin.mapId && current?.state === 'Published' &&
+    current.hash?.toLowerCase() === pin.sourceVersionHash, 'Source changed or withdrawn');
   const base = await preflight(stores, family);
-  await publishFamily({records, previous, basePin:pin});
+  await publishFamily({records, previous, basePin:{...pin,packageBlobKey:base.packageBlobKey}});
   await readActiveFamily({record:base, selected:records, covers}, stores.catalog, stores.blobs);
   return {status:'switched', mapId:pin.mapId};
 }

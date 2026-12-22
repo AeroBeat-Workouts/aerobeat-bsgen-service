@@ -46,7 +46,8 @@ export async function readActiveFamily(out, catalog, blobs) {
   for (const expected of [out.record, ...out.selected]) {
     const active = await catalog.getChart(expected.chartKey);
     check(active?.chartKey === expected.chartKey && active.packageSha256 === expected.packageSha256 &&
-      active.packageBlobKey === expected.packageBlobKey && same(active.difficulties?.slice().sort(), levels) &&
+      active.packageBlobKey === expected.packageBlobKey && active.variantHeuristicVersion === expected.variantHeuristicVersion &&
+      same(active.difficulties?.slice().sort(), levels) &&
       active.recipe?.musicalAnalysisVersion === '1.0.0', 'inactive_pointer');
     records.push(active);
   }
