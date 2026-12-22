@@ -4,7 +4,16 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 9:03 PM ET
+## Current decision — 9:09 PM ET
+
+NO-GO on 1b1359c after 5da5930e review. Backend3 owns offline D correction before staging.
+
+- Problem / observed symptom: source inspection shows `assert(command instanceof UpdateCommand)` rejects every terminal read. An uncertain heartbeat can leave intake open. No live incident.
+- Expected / execution path: complete and fail must read then conditionally update. Any uncertain write must stop intake before the pipeline catches it, including background heartbeats.
+- Root cause / evidence: vendor e63b8b1 index.js:277,383,400 sends GetCommand through pilot.mjs:69. pilot-worker.mjs:60 defers STOP until processNext returns, but generate.js:90 suppresses heartbeat errors and :222–233 attempts fail after complete rejects.
+- Alternatives / failed approaches: network errors cannot explain the pre-send assertion. claim2 stubbed terminal methods; offline launcher exits before wiring. Neither tested these paths.
+- Minimal reproduction / verification test: use the installed adapter with fake transport for both terminal operations. Reject a heartbeat and a completion inside a still-running pipeline. Check immediate STOP, no repeated heartbeat or second terminal write.
+- Corrective action: pass reads through, meter updates, stop on fatal observation and guard heartbeat and terminal calls. Remaining uncertainty: live capacity and draining still require clearance.
 
 No AWS or GPU access until Coordinator GO. Spark D CPU-only claim2 passed 18/18 with the staged pipeline, fake sends, late takedown, single source resolution, existing base skip and ambiguous put STOP. Offline launcher accepted one synthetic missing row. Puts and queue updates request indexed consumed capacity. No live measurements yet. Next: final worker staging after clearance, deployment confirmation and all-four Center handoff. B remains off pending Apex release and claim.
 
@@ -13,6 +22,8 @@ Paid isolation checked by f006f1dd and parent. In AWS 921eb9a/8b6cec0, src/lambd
 Deploy owner a647 confirmed at 9:02 PM ET: Lambda ZIP 10069b4adc1c matches retained bundle with shared count. EC2 launch template lt-026dcb5187015f94e latest v65 uses worker src-xuupc-f1c41912 with MIN_PRIORITY=1. Lambda’s compatibility value 0 is not the EC2 floor. Neither artifact is a clean Git build. This is configuration and bundle evidence, not a runtime test. Candidate e4436afd preserves isolation. No separate isolation deployment indicated.
 
 Create one already-leased priority-zero job per eligible missing song at claim time, not a separate enqueue writer. Check public source, takedown, current base and byKey first. Conditional put on a deterministic ID derived from the intermediate key, then recheck byKey and yield to any other owner before compute. Limit to one new claim per ten seconds per Spark. Measure consumed units; estimated $0.61–1.21 for puts and terminal updates including the index, excluding heartbeats and content. STOP prevents new puts and drains. Skip conflicts; stop on ambiguous writes, no retries. Linked follow-up binpb: simultaneous athlete requests can race the eventually consistent index because the API uses random IDs. Unlikely duplicate work or delay; shared IDs can follow later.
+
+9:04 PM ET: Independent QA 5da5930e-0c30-4762-843d-9c0d1d56c77f verified running. Review 1b1359c worker and claim2 evidence against the claim, STOP, metering and no-retry requirements. No live activity.
 
 ## Earlier checks — 8:48 PM ET
 
