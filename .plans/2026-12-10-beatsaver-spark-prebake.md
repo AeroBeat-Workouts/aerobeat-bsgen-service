@@ -4,6 +4,10 @@
 
 ## December 22 — full-access playback on Sparks (4a82, rdwmv #1602)
 
+**12:05 PM ET — first daily attempt stopped before playback.** `daily22-flow-easy/journey-s5TgBP` on D stopped after 43 seconds: `Game requested /v1/picks; conversion forbidden`. Expected four cached songs. Slot 1 decoded and reached countdown. GET 117f9 and a blocked POST began in the same millisecond. The runner stopped before the GET returned. Single-song success does not exercise lookahead. `prepareNextSong` starts background preparation; `api-content.js` can issue an ordinary signed-in pick alongside a lookup even on a hit, or request a selected recipe. Neither the target nor a cache miss is proved by timing alone.
+
+Next: Backend3 asked to verify 117f9 Flow Easy off/off. At 12:45 PM ET recheck D and Pro slot 1. Keep aborting every pick. Record only the matching queue slot and whether a recipe was requested, never the body. If a package is missing, record the coverage failure and prioritize through Backend3. If client-side, file and route to 5ba9. No browser or slot in use.
+
 **12:01 PM ET — one-song trial passed.** D trial 8 (`trial8/journey-VQKtxG`) reached visible PLAYLIST COMPLETE for Must be Christmas on Latest `integration-Dxq7riQf.js`, emulated Quest 3, Pro, Flow Easy, turns and knees off. Confirmed split Results visually in `results-eye.png`, 726 normal-speed samples to 222.128 of 222.311 seconds, completed song and run, no skip. 5 minutes 17 seconds including sign-in. Existing Spark and subscription, no additional rental; request charges not measured. 12/12 offline tests passed. No daily credit. Coordinator notified. First four-song Dec 22 run `daily22-flow-easy` started on D with a hard cutoff before 12:20 PM ET. Next window 12:45–2:00 PM ET subject to availability and Apex priority; confirm before use.
 
 At 10:55 AM ET the Coordinator relayed Derrick’s approval to test one song with a full-access account before scaling up. This replaces the earlier playback hold, not individual map holds. No playback on Pico. Report elapsed time, cost and whether Latest reached Results. The trial is not a four-song pass.

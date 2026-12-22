@@ -344,6 +344,12 @@ async function playQueue({ page, url, journey, evidenceDir }) {
   const denyPick = route => {
     if (route.request().method() !== 'POST') return route.fallback();
     blocked = true;
+    // Simultaneous lookups need not be for the same song. Never retain the request body.
+    try {
+      const body = route.request().postDataJSON();
+      const cell = journey.find(c => body?.provider === 'beatsaver' && typeof body.mapId === 'string' && lower(c.mapId) === lower(body.mapId));
+      evidence.blockedPick ??= { slot: cell?.slot ?? null, selected: Boolean(body?.recipe?.musicalVariants) };
+    } catch { /* Unrecognized requests must still be blocked. */ }
     return route.abort('blockedbyclient');
   };
   await page.route(guard, denyPick);
