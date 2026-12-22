@@ -16,6 +16,7 @@ import { alignMusicalAnalysis } from "./musical-analysis.js";
 import { annotateMusicalVariants } from "./musical-variants.js";
 import { selectedMetadata, tagVariant } from './variant-metadata.js';
 import { createBeatSaverSourceDelivery } from "./source-audio-delivery.js";
+import { queueFamilyBackfill } from './family-backfill.js';
 import { compatibleCandidates, isProducerPinned, recipeForStoredGeneration } from "../domain/ready-chart.js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { trimPastAudio } from "../domain/chart-sanity.js";
@@ -563,6 +564,12 @@ export function createPipeline(deps) {
         const cfp = converterFingerprint(converter);
         const key = chartKey(intermediate, cfp);
         const result = await runClaimed(claimed, { recipe, ref, meta, intermediate, key, cfp, provider, leaseMs });
+        // runClaimed has completed the player lease. Do not make a family
+        // scheduling failure retroactively fail a playable song.
+        if (claimed.priority > 0 && payload.purpose === 'cold' && claimed.provider === 'beatsaver') {
+          try { await queueFamilyBackfill(queue, result.record); }
+          catch { console.warn('family_backfill_not_confirmed', claimed.id, result.record.chartKey); }
+        }
         return { jobId: claimed.id, ok: true, record: result.record };
       } catch (error) {
         await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), error instanceof Error ? error.message : String(error)).catch(() => {});

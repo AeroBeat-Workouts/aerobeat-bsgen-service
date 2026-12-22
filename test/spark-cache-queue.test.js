@@ -23,7 +23,35 @@ async function stores(fn) {
   const root = await mkdtemp(join(tmpdir(), "spark-stores-"));
   try { await fn(root); } finally { await rm(root, { recursive: true, force: true }); }
 }
+import { queueFamilyBackfill } from '../src/pipeline/family-backfill.js';
 suite("Spark ready and queue semantics");
+
+test('player completion stays visible while its pinned family waits behind players', () => stores(async root => {
+  const q = createLocalQueueStore({root});
+  const base = record(old, {...ref, mapId:'10002', chartKey:'1'.repeat(64), packageSha256:'2'.repeat(64), sourceVersionHash:'3'.repeat(40)});
+  const player = await q.enqueue({intermediateKey:base.intermediateKey, provider:base.provider, mapId:base.mapId,
+    inputDigest:digest, priority:1, payload:{purpose:'cold', chartKey:base.chartKey}});
+  const lease = await q.claim({minPriority:1});
+  await q.complete(player.id,lease.leaseId);
+  const family = await queueFamilyBackfill(q,base);
+  assert.notEqual(family.id,player.id);
+  assert.equal((await q.get(player.id)).state,'done');
+  assert.equal(await q.claim({minPriority:1}),null);
+  assert.equal(await q.claim({purpose:'backfill'}),null);
+  const job = await q.claim({provider:'beatsaver',purpose:'family',minPriority:0,maxPriority:0});
+  assert.equal(job.id,family.id);
+  assert.equal(job.payload.pin.packageSha256,base.packageSha256);
+  assert.equal(job.payload.pin.sourceVersionHash,base.sourceVersionHash);
+  assert.equal((await queueFamilyBackfill(q,base)).leaseId,job.leaseId);
+  await q.fail(job.id,job.leaseId,'held');
+  assert.equal((await queueFamilyBackfill(q,base)).state,'failed');
+  assert.equal((await q.get(player.id)).state,'done');
+  for (const other of [{provider:'upload'}, {provider:'youtube'}, {recipe:wanted}, {recipe:{...old,musicalVariants:{profile:'selected-v1'}}}]) {
+    assert.equal(await queueFamilyBackfill(q,{...base,...other}),null);
+  }
+  await assert.rejects(queueFamilyBackfill(q,{...base,sourceVersionHash:null}),/pin/);
+  assert.equal((await q.list()).length,2);
+}));
 
 test("default ordinary accepts enriched analysis and old producer without relabeling accepted keys", () => {
   const source = record(), hits = compatibleCandidates([source], request, converter);
@@ -85,7 +113,10 @@ test("queued work promotes atomically across local factories; leased work joins 
   assert.equal(first.id, promoted.id); assert.equal((await a.list()).length, 1); assert.equal(promoted.priority, 2);
   assert.equal(await a.claim({ provider: "beatsaver", purpose: "backfill", minPriority: 0, maxPriority: 0 }), null);
   const lease = await b.claim({ minPriority: 1, leaseMs: 60000 }); assert.equal(lease.id, first.id);
-  const joined = await a.enqueue({ ...spec, priority: 3 }); assert.equal(joined.id, lease.id); assert.equal(joined.leaseId, lease.leaseId); assert.equal(joined.priority, 2);
+  const joined = await a.enqueue({ ...spec, priority: 3 });
+  assert.equal(joined.id, lease.id); assert.equal(joined.leaseId, lease.leaseId);
+  assert.equal(joined.leaseExpiresAt, lease.leaseExpiresAt); assert.deepEqual(joined.payload, lease.payload);
+  assert.equal(joined.priority, 3); assert.equal(await b.claim({ minPriority: 1 }), null);
 }));
 test("Spark claims only BeatSaver unattended priority zero, excluding private/normal and promoted work", () => stores(async root => {
   const q = createLocalQueueStore({ root });
