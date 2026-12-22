@@ -4,7 +4,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 9:49 PM ET
+## Current decision — 9:55 PM ET
+
+Launcher a2751b6 now applies the same sampled 48 GiB stop, intake cutoff and hard expiry to one CPU runner as to GPU workers. A/C/D use taskset 0–19 and nice 19. B needs an explicit pair-free confirmation matching its claim. D passed all 21 supervisor checks including single CPU dispatch. A/C/D phase7 passed offline dependency checks and validated 61/59/59 Daily CPU rows. These are check-only pins; after GO use fresh repair directories, not phase7. No conversion launch or live flags. Score cursor 11661.
 
 Backend3: hold conversion until Center clearance, larger claims and explicit GO. Queue poll deferred to a real job. API e4436afd deployed, revision c90ff8cf. Score reached 11641 after three guarded batches from 11611. At 9:51 PM ET Coordinator reconfirmed score only from 11641 and accepted A/C/D with B reserved. Enforce taskset and nice 19 for all, sampled memory stop and hard expiry. DynamoDB scan remains off.
 
