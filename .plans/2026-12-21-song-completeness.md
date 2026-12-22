@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 1:54 AM ET
+## Current decision — December 22, 2:00 AM ET
+
+**D is stopped for the night. Only A and C continue.** D's second ambiguous S3 PUT (`1c680`, ECONNRESET) ended the worker at 1:54:55 AM ET. Exit 1, supervisor and worker group gone. The absence of a STOP file does not indicate health. Do not restart, retry, verify on D or move its remaining work. Both owners notified. B remains excluded. C must stop entirely on another ambiguous write.
+
+At 2:00 AM ET, 839 songs switched (191 Daily, A 229, C 235, D 184) and 47 conversion holds including three ambiguous writes. D's final popular counts are 184 switched and 12 held; 2,136 untouched. Signed DONE remains 15. Capture the reserved 2:04 AM ET Daily reads on Pico and release the slot. Center and Coordinator allow CPU-only verification on A only under combined 48 GiB trip and local deadline enforcement, existing AWS worker profile for rate-limited exact reads only. Otherwise defer. D at 2:01:34 AM ET: no conversion or GPU compute processes, 119486772 KiB available. Coordinator holds claim through drain. After the window investigate all three S3 resets read-only (endpoint, size, timing, connection reuse). Propose a fix offline before another night on C or D. Review only A/C with Center at 2:33:33 AM ET. No automatic extension.
+
+## First D interruption — December 22, 1:54 AM ET
 
 **Continue A/C and only the untouched rows on D.** Both ambiguous S3 PUT connection resets remain held without retry: C Daily `35766` at 12:01:04 AM ET and D popular `292ed` at 1:39:25 AM ET. Read-only checks found the first 15 and six expected variant objects respectively, then a missing object in each case. Neither song switched. A second ambiguous write on either machine stops that machine for the night.
 
