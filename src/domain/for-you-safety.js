@@ -1,6 +1,5 @@
-// Only a deliberately recorded unknown is eligible for a future policy change.
-// Missing legacy ratings and contradictory flags are not provider confirmation.
-const ALLOW_UNKNOWN = false;
+// Only a deliberately recorded unknown qualifies; never override an explicit flag.
+const ALLOW_UNKNOWN = true;
 
 export function allowsForYouRating(info) {
   if (info?.explicit === 'unknown') return ALLOW_UNKNOWN && info.nsfw === undefined;
