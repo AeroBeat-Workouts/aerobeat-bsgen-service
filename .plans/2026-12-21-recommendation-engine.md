@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-21
 **Status:** Phase 1 APPROVED (Derrick, 11:09 PM ET December 21: "Recommendation engine plan is also approved"). #2092 passed on Latest. Phase 1 is in offline testing. Radio Stations moved to its own Lead (section 15).
-**Last Updated:** December 22, 2026, 11:05 AM ET
+**Last Updated:** December 22, 2026, 11:18 AM ET
 **Decision: keep v1.** The API Lead sampled 400 of 9,636 frozen chart versions (`4cfzk.4`). Of those, 399 had no cached song details and one had incomplete details. None could be ranked. Switching chart pointers does not populate this on-demand cache. Do not publish v2.
 **Approvals:** Derrick approved filling missing details. He replaced the AWS replay and seven-day comparison with synthetic players after fill and read-only checks of his own admin recommendations (`4cfzk.7`, API Lead). No other athlete histories.
 **Rating decision, December 22, 10:55 AM ET (Derrick via bb75, #2158):** "For unknown songs on radio and for you, lets allow them, we can continue researching ways to fill the explicit details for our database as an ongoing task, but we shouldn't block the features from having access to the large BeatSaver song database."
@@ -15,6 +15,8 @@ Allow recorded unknowns and legacy records missing `explicit`, including `nsfw: 
 **Current verification:** QA `33cf9b8d-4536-454c-8560-b6e217af8f8b` (verified running) passed 66 checks on `0bd613a` and flagged legacy rows and snapshot integration. `55fefaa` now allows legacy unknowns. `165685e` covers them in both versions. `1e24e37` includes the API Lead’s snapshot change `feac6fd`. Cookie passed 45 HTTP/composer and 26 recommendation checks offline.
 
 **V1 only:** Sent `d912cd9` with the identical shared rule (`19b3347`) to the API Lead. Cookie passed 31 checks, including generation and reopening with both legacy shapes and recorded unknowns. Either true flag hides a saved mix without deleting it. Fresh v1 QA `9241b0cb-9502-41f7-8125-f27eb8183c08` was verified running and independently passed 17 local HTTP and 14 composer checks. The shared switch is intentional. Sent the result to the API Lead for the approved v1 install.
+
+**Synthetic inputs (`4cfzk.5` supporting `.7`):** Sent `0bd57e7` to the API Lead. `test/fixtures/recs-personas.js` builds six histories from a supplied snapshot. Boxing uses fitness tags, lanes uses accuracy tags, slow Flow uses low notes per second, and Hard uses tracks measured on Hard. These are proxies, not mode or difficulty controls. Cold start has no history. The favorite-tag case reserves an unseen match. Missing seeds are gaps, not cold starts. The first tag test measured zero because a hard-coded ID had a different tag after sorting. Selecting an actual unseen match confirmed a one-point effect. Cookie passed 27/27 recommendation checks with synthetic data. The post-fill evaluation is still pending.
 
 **Next Acceptance Check:** Confirm the API Lead’s v1 installation readback. Reassess playable coverage after fill. Test the scenarios in section 9; they cannot measure real-world lift.
 
