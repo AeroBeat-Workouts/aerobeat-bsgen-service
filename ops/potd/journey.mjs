@@ -127,8 +127,15 @@ export async function onboardIwer(page) {
   } finally {
     await page.evaluate(() => { for (const hand of ['left','right']) window.__xrDevice.controllers[hand].updateButtonValue('squeeze',0); });
   }
-  await page.waitForTimeout(1200);
-  if (await page.evaluate(() => window.__integration.round5.route === 'setup-vr')) await select(page, 'enter-vr');
+  // Signed-in setup checks the account asynchronously before returning Home.
+  // Do not wait for a Continue button that disappears during that transition.
+  const next = await page.waitForFunction(() => {
+    const { route, kit } = window.__integration.round5;
+    if (route !== 'setup-vr') return route;
+    return [...kit.items].some(p => (p.key ?? p.name) === 'enter-vr' && p.alive && !p.removing &&
+      !p.hidden && !p.disabled && !p.locked && p.show >= .99 && p.want === 1 && p.target?.live) && 'continue';
+  });
+  if (await next.jsonValue() === 'continue') await select(page, 'enter-vr');
   await page.waitForFunction(() => window.__integration.round5.route === 'home');
 }
 

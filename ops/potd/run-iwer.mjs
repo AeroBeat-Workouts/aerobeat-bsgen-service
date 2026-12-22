@@ -132,6 +132,7 @@ try {
       if (pro) {
         await page.waitForFunction(() => window.__integration?.round5?.route === 'setup');
         await signInPro(page,url);
+        console.log('Pro sign-in verified');
         signingIn = false;
         await checkBuild();
       }
@@ -150,7 +151,8 @@ try {
         // Never capture account screens, OAuth URLs or form values on failure.
         const reason = /^Pro login stopped during (mouse setup|account|hosted login|paid return)$/.test(error.message)
           ? error.message : 'Pro run stopped before verified Results';
-        throw Error(reason);
+        const frames = error.stack?.match(/(?:journey|run-iwer)\.mjs:\d+:\d+/g) ?? [];
+        throw Error([reason, ...frames].join(' '));
       }
       console.error(await page.evaluate(()=>{const x=window.__integration;return {mode:x?.state?.mode,route:x?.round5?.route,difficulty:x?.round5?.difficulty,preview:JSON.stringify(x?.round5?.previewSnapshot),locked:[...(x?.round5?.kit?.items??[])].filter(p=>p.alive&&!p.hidden&&p.locked).map(p=>p.key??p.name),xr:x?.menu?.xr?.active,daily:x?.content?.playlistOfTheDay?.id,keys:[...(x?.round5?.kit?.items??[])].filter(p=>p.alive&&!p.hidden).map(p=>p.key??p.name).slice(0,30)}}));
       const prep = await page.evaluate(()=>{
