@@ -161,7 +161,11 @@ test('v2 checks live versions, persists private reasons and excludes the previou
     assert.equal(workout.basis, 'taste');
     assert.equal(workout.cover, workout.songs[0].coverVariants.png);
     assert.ok(workout.songs.every(s => !['1','2','3'].includes(s.mapId) && !('reason' in s)));
-    assert.ok((await activity.getMixes('paid'))[0].songs.every(s => s.reason));
+    const saved = (await activity.getMixes('paid'))[0];
+    assert.ok(saved.songs.every(s => s.reason));
+    assert.deepEqual(saved.songs.filter(s => s.discovery).map(s => s.mapId), ['4']);
+    assert.ok(first.body.mixes.flatMap(m => m.songs).every(s => !('discovery' in s)));
+    assert.ok(workout.songs.every(s => !('discovery' in s)));
     assert.deepEqual((await get('paid')).body, first.body);
     assert.equal(calls.length, 12);
     nextDay();

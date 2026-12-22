@@ -34,6 +34,10 @@ test('test-only plays and later playlist changes cannot enter the training profi
   const cold = replay(events);
   assert.equal(cold.v2.newHits, 0);
   assert.deepEqual(replay(events, { picks: [row], saves: [row] }), cold);
+  const pick = { athleteId: 'private-id', song: row.song, via: 'pick', addedAt: iso(8) };
+  assert.equal(replay(events, { picks: [pick] }).v2.newHits, 1);
+  assert.deepEqual(replay(events, { picks: [{ ...pick, addedAt: iso(6) }] }), cold);
+  assert.throws(() => replay(events, { saves: [{ song: row.song, at: iso(8) }] }), /owner/);
   for (const field of ['picks', 'saves']) {
     assert.equal(replay(events, { [field]: [{ ...row, at: iso(8) }] }).v2.newHits, 1);
   }

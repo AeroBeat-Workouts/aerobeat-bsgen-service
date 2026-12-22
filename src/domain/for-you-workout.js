@@ -189,8 +189,12 @@ function buildWorkout(pool, basis, algorithmVersion, firstOnly = false) {
     }
   };
   visit([], 0);
+  // Only the best eligible song occupies the discovery slot. Other matches
+  // can still be necessary to complete the workout curve.
+  const discovery = ranked && !firstOnly && best?.filter(c => c.discovery)
+    .sort((a, b) => b.preference[0] - a.preference[0] || compare(a.id, b.id))[0];
   return { state: best ? "ready" : "insufficient_catalog", basis, workout: best ? {
-    title: "For You", songs: best.map((c) => ({ ...c.song })),
+    title: "For You", songs: best.map(c => ({ ...c.song, ...(c === discovery ? { discovery: true } : {}) })),
     totalSeconds: best.reduce((sum, c) => sum + c.song.seconds, 0), algorithmVersion,
   } : null };
 }

@@ -62,7 +62,7 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, music, read
   }
 
   async function replay(mix) {
-    const songs = await Promise.all(mix.songs.map(async ({ cover, coverVariants, reason, ...song }) => {
+    const songs = await Promise.all(mix.songs.map(async ({ cover, coverVariants, reason, discovery, ...song }) => {
       if (await pipeline.isTakenDown(song)) return null;
       const info = await activity.getSongInfo(key(song));
       if (info?.available === false || info?.nsfw === true) return null;

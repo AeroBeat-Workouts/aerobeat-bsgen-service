@@ -36,8 +36,12 @@ export function replayRecommendations({ catalog, songInfo, events, picks = [], s
   }
   for (const [rows, field] of [[picks, 'library'], [saves, 'saves']]) {
     for (const row of rows) {
-      const ms = Date.parse(row.at);
-      if (ms >= start && ms < split) histories.get(row.athlete)?.[field].push(row);
+      // The adapter attaches the partition owner when flattening per-user lists.
+      const owner = row.athlete ?? row.athleteId;
+      if (!owner) throw new TypeError('Replay library signals require an owner');
+      const timestamp = row.addedAt ?? row.at;
+      const ms = Date.parse(timestamp);
+      if (ms >= start && ms < split) histories.get(owner)?.[field].push({ ...row, at: timestamp });
     }
   }
   const snapshot = buildRecsSnapshot({ catalog, songInfo, date: asOf.slice(0, 10), builtAt: asOf,
