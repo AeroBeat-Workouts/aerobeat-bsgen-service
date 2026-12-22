@@ -213,7 +213,7 @@ Within one client, notes already follow the audio clock, so hit timing is unchan
 ### 6.2 Scoring a partial song
 
 - Each slot is its own run under today's per-song scoring. Only the live part counts: notes before go aren't scored and aren't misses.
-- The client posts one `song_play` per slot with `context: "radio"`, `partial: true|false`, `joinedAtSec`, `stationId` and `slot`. `durationSec` is the **live** time only. The activity validator must accept the new context and keep the new fields; today it rejects unknown contexts and drops unknown fields (`activity.js:45`).
+- The client posts one `song_play` per slot with `context: "radio"`, `partial: true|false`, `joinedAtSec` (song position in whole seconds at join, 0 for a whole song), `stationId`, `slot` (the numeric `slot.i`) and `stationDate` (the schedule's `YYYY-MM-DD`, so a song crossing midnight is credited to its own day; the server defaults to the current broadcast date). `durationSec` is the **live** time only. The activity validator must accept the new context and keep the new fields; today it rejects unknown contexts and drops unknown fields (`activity.js:45`).
 - **Accuracy is the fair comparison.** Raw points depend on how much of the song you played and on your variant. Results and any later board show accuracy and live minutes, not raw points across athletes.
 - Adaptive difficulty ratings count only the sections actually played, under today's rules.
 
