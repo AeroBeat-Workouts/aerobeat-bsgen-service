@@ -6,7 +6,7 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 ## Current decision — 9:15 PM ET
 
-Coordinator approved active rows offline on D only. Resolve once, check current base, then query byKey with limit two. Require one exact untouched priority-zero queued backfill. Fence the keyed update. Hold changed, ambiguous or absent matches; never create for active. Next: D regression checks and fresh independent review. No AWS until GO. Shared deterministic ID follow-up binpb mirrored as #2149.
+Coordinator approved active rows offline on D only. Resolve once, check current base, then query byKey with limit two. Require one exact untouched priority-zero queued backfill. Fence the keyed update. Hold changed, ambiguous or absent matches; never create for active. 6086c58 passed 22/22 on D CPU offline with the staged processNext and fake transport, plus mixed active/missing offline manifest. QA db11a734-d5df-48af-b8c7-fc1bc0ce712a cleared 6086c58 offline at 9:22 PM ET: exact active eligibility, single resolve and no creation. The successful claim fixture ends at late takedown; no live proof of index freshness, conditional writes or completed generation. Retain the shared dependency name to avoid cosmetic churn. Next: check offline manifest projection, then await API deployment, B release and claim, Center clearance and launch authorization. No AWS until GO. Shared deterministic ID follow-up binpb mirrored as #2149.
 
 ### Worker readiness — 9:13 PM ET
 
