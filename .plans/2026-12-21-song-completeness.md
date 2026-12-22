@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 12:24 AM ET
+## Current decision — December 22, 12:40 AM ET
+
+Center explicitly approved one more hour at 12:39 AM ET. A/C/D detached supervisors logged the new intake epoch 1797924813. At 12:40:09–11 AM ET each local supervisor configuration confirmed intake 2:33:33 AM ET, TERM 2:48:33 AM ET, KILL 2:49:33 AM ET and the unchanged 48 GiB sampled trip. No STOP. Review again at 1:33:33 AM ET; do not renew automatically. B remains excluded.
+
+Popular CPU switched 119 (40/40/39) with eight holds: S3 GET resets fd and 32e; ineligible 75a8, cb19, 4adb, 689b, 74d5 and 180dc. No new ambiguous write. Daily GPU growth qualification came from the first active 18/18 on each host (117f9, 2d4f1, 4d1e9), not signed serving. Signed DONE remains three Daily CPU songs. Next batch staged offline for 1:04 AM ET. SCORE 11901 held before sends on the memory check. Scan off.
+
+## Popular start — December 22, 12:24 AM ET
 
 Popular CPU is live on A/C/D only. Each `popular-cpu-043333` has 2,332 frozen assignments. Only `pin.checkOnly` changed after offline validation. Supervisors 3021640, 1215252 and 1578511 started at 12:23:06–08 AM ET, detached at nice 19 with one CPU worker each. All three switched songs. Initial holds: 32e and fd (S3 GET reset), 4adb (ineligible). No replay. Review with Center at 12:33:33 AM ET before any extension. The existing intake cutoff remains 1:33:33 AM ET; TERM and KILL remain 1:48:33 and 1:49:33 AM ET. The Coordinator retains claims through drain. Check all three 48 GiB trips and actual deadlines. Finish popular CPU before popular GPU.
 
