@@ -145,11 +145,11 @@ The live-checked songs (below) go to today's builder: 3–4 songs, 15–25 minut
 ## 7. Data and privacy
 
 - **Plays stay private.** An athlete's history is used only for their own recommendations, as today. Nothing shows another athlete's activity.
-- **Phase 1 shared data is catalog-only, plus today's popularity counts.** The snapshot holds tags, genres, artist links and the same per-song athlete counts already in `pop#30d`. It has no athlete IDs.
+- **Phase 1 shared data is catalog-only, plus today's popularity counts.** The snapshot holds tags, genres, artist links and per-song counts of distinct non-test athletes with a **completed** `song_play` in 30 days. That is narrower than `pop#30d`, which counts any non-test event naming a song. It has no athlete IDs.
 - **Co-play (Phase 2) has a floor.** A song pair counts only when at least 5 distinct non-test athletes contributed. A pair rising from 5 to 6 overnight could in theory hint at one person's play; that is filed as an unlikely follow-up, not a blocker.
 - **The taste profile is never stored.** It is recomputed per request from the athlete's own partition, which export and deletion already cover.
 - **New stored data is tiny.** Each daily mix records which reason picked each song, and the pick probability once Phase 2 exists. It lives in the existing `!for-you` item, so export and deletion cover it.
-- **Deletion.** Snapshots are rebuilt nightly. Only today's and yesterday's are kept, for fallback. A deleted athlete's contribution is gone from shared counts within 2 days.
+- **Deletion.** Snapshots are rebuilt nightly. Each successful publish prunes older files, keeping only today's and yesterday's for fallback. A missed job or a failed prune can leave older files behind until the next successful publish and prune. So a deleted athlete's contribution is normally gone from shared counts within 2 days, but not guaranteed until then.
 - **The replay test runs inside AWS.** It is a read-only Lambda invocation (or the same nightly code in dry-run mode) that outputs only aggregate scores. No athlete history leaves AWS, and nothing runs on Pico. Wikidata matching uses artist names only.
 
 ---
