@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 8:03 PM ET
+## Current decision — 8:12 PM ET
+
+Finish bash-9 before any corrective reads. Historical records confirm `751f` and `567` use a dotted digest path missing from the original inspection allowlist. The CPU reader now accepts that exact layout as well as nested and plain paths. New writes are unchanged. D passed 4/4 offline checks. Coordinator approved a single corrective GetItem per path-mismatch base only, followed by previously untouched objects and selections. Use D candidate `vendor/daily-dotted.mjs correct-dotted` once with the worker profile after 257 rows, then `python3 -B combined-counts.py`. Report corrected bases separately. No retries, cover rereads or additional index queries. Only after the report use `combined-counts.py assign` for inspection pins.
+
+## Earlier checks — 8:03 PM ET
 
 Spark D is reconciling the 257 Daily songs once. Do not restart it. The 17 authorized public map queries found no matching analyzed 1.5.3 base at the frozen source version (8.5 read units, no pagination). This does not establish that older bases are absent. Another six unpinned songs had exact keys in earlier audits. D checks these and the 234 pinned bases, their selections, and three cover sizes for all 257. Read `candidate-966d94c/vendor/daily-results.jsonl` with `daily-counts.py` after job bash-9 finishes. Report counts before generating check-only assignments. No live API, queue, writers or GPU release.
 

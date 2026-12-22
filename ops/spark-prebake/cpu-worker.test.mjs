@@ -30,6 +30,18 @@ test('logs only endpoint, holds a read reset, continues once',async()=>{
   assert.equal(events[0].endpoint,'s3.get');assert(!JSON.stringify(events).includes('private'));
 });
 
+test('reads historical dotted, plain and nested objects but refuses another digest',async()=>{
+  const digest='f'.repeat(64);
+  for (const suffix of ['', `.${digest}`, `/${digest}`, `.${'e'.repeat(64)}`]) {
+    const {options}=setup();
+    options.stores.catalog.getChart=async chartKey=>({chartKey,packageSha256:digest,
+      packageBlobKey:`converted/${chartKey}${suffix}.json.gz`});
+    options.prepareStoredFamily=async({pin,stores})=>stores.catalog.getChart(pin.chartKey);
+    if (suffix.startsWith('.e')) await assert.rejects(runCpuShard(options), /reconciliation/);
+    else await runCpuShard(options);
+  }
+});
+
 test('ambiguous writes and failed active readback stop the shard',async()=>{
   for(const write of [true,false]) {
     const {events,options}=setup();options.repair=true;

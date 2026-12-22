@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {observed} from './pilot-worker.mjs';
+import {matchesCatalogObject} from './catalog-object.mjs';
 import {readActiveFamily} from './verify-serving.mjs';
 
 // One already-cleared CPU shard, never a generation queue or a serving check.
@@ -24,7 +25,15 @@ export async function runCpuShard({rows, spark, tier, repair = false, stores, pr
       endpointFailure = true;
       log({mapId, status:'endpoint-error', ...failure});
     };
-    const catalog = observed(stores.catalog, 'dynamodb.catalog', report);
+    const db = observed(stores.catalog, 'dynamodb.catalog', report);
+    const catalog = {
+      async getChart(key) {
+        const record = await db.getChart(key);
+        if (record) assert(matchesCatalogObject(record, key), 'Unexpected catalog object');
+        return record;
+      },
+      putChart:record=>db.putChart(record),
+    };
     const blobs = observed(stores.blobs, 's3', report);
     const takedowns = observed(stores.takedowns, 'dynamodb.takedowns', report);
     let event;
