@@ -301,7 +301,7 @@ export async function playJourney(options) {
 }
 
 // Search creates its own playlist. Never return daily coverage rows for a trial.
-export async function playTrial({ page, url, journey, evidenceDir, query, slot = 1 }) {
+export async function playTrial({ page, url, journey, packages, evidenceDir, query, slot = 1 }) {
   validate(journey);
   const cell = journey[slot - 1];
   assert(cell && /^[a-f0-9]+$/i.test(cell.mapId) && /^[a-z0-9 ]{1,50}$/.test(query ?? ''), 'Invalid trial selection');
@@ -328,11 +328,23 @@ export async function playTrial({ page, url, journey, evidenceDir, query, slot =
   await page.waitForFunction(() => window.__integration.round5.route === 'preview');
   const playlistId = await page.evaluate(() => window.__integration.round5.playlistId);
   assert.match(playlistId, new RegExp(`^beatsaver:${cell.mapId}@[a-f0-9]+$`, 'i'));
-  const [result] = await playQueue({ page, url, evidenceDir, journey: [{ ...cell, playlistId, slot: 1 }] });
-  return { trial: true, mapId: cell.mapId, evidencePath: result.evidencePath };
+  const [result] = await playQueue({ page, url, packages, evidenceDir, journey: [{ ...cell, playlistId, slot: 1 }] });
+  return { trial: true, mapId: cell.mapId, evidencePath: result.evidencePath, note: result.note };
 }
 
-async function playQueue({ page, url, journey, evidenceDir }) {
+export function cached(outcomes = []) {
+  const count = value => outcomes.filter(item => item === value).length;
+  const n = count('start');
+  return n > 0 && outcomes.length === 3*n && count(200) === n && count('finished') === n;
+}
+
+export function deferredActivity(body, cell, outcomes) {
+  return Boolean(cell && body?.provider === 'beatsaver' && typeof body.mapId === 'string'
+    && lower(body.mapId) === lower(cell.mapId) && !('recipe' in body) && !('musicalVariants' in body)
+    && cached(outcomes));
+}
+
+async function playQueue({ page, url, journey, packages, evidenceDir }) {
   const root = resolve(evidenceDir);
   await mkdir(root, { recursive: true });
   const dir = await mkdtemp(join(root, 'journey-'));
@@ -341,15 +353,23 @@ async function playQueue({ page, url, journey, evidenceDir }) {
   const evidence = { journey, tracks, viewport:page.viewportSize(), started: new Date().toISOString() };
   const guard = /\/v1\/picks\/?(?:\?|$)/;
   let observer, blocked = false;
-  const denyPick = route => {
+  const denyPick = async route => {
     if (route.request().method() !== 'POST') return route.fallback();
-    blocked = true;
-    // Simultaneous lookups need not be for the same song. Never retain the request body.
+    let activity = false;
     try {
       const body = route.request().postDataJSON();
       const cell = journey.find(c => body?.provider === 'beatsaver' && typeof body.mapId === 'string' && lower(c.mapId) === lower(body.mapId));
-      evidence.blockedPick ??= { slot: cell?.slot ?? null, selected: Boolean(body?.recipe?.musicalVariants) };
+      // Check settled delivery before awaiting anything. A concurrent GET is not a hit.
+      if (observer && cell && deferredActivity(body, cell, packages.get(lower(cell.mapId)))) {
+        const index = await observer.evaluate(o => o.read().events.length);
+        if (journey[index] === cell && !tracks[index].samples.length && !tracks[index].note) {
+          tracks[index].note = 'activity pick POST blocked';
+          activity = true;
+        }
+      }
+      if (!activity) evidence.blockedPick ??= { slot: cell?.slot ?? null, selected: Boolean(body?.recipe?.musicalVariants) };
     } catch { /* Unrecognized requests must still be blocked. */ }
+    if (!activity) blocked = true;
     return route.abort('blockedbyclient');
   };
   await page.route(guard, denyPick);
@@ -411,8 +431,9 @@ async function playQueue({ page, url, journey, evidenceDir }) {
       }).catch(error => ({ errors: [error.message] }));
     }
     assert(!blocked, 'Game requested /v1/picks; conversion forbidden');
+    for (const cell of journey) assert(cached(packages.get(lower(cell.mapId))), `Missing cached package for slot ${cell.slot}`);
     evidence.finished = new Date().toISOString();
-    return tracks.map(() => ({ result: 'pass', complete: true, evidencePath }));
+    return tracks.map(({ note }) => ({ result: 'pass', complete: true, evidencePath, note }));
   } catch (error) {
     evidence.error = error.message;
     throw new Error(`${error.message} (${evidencePath})`, { cause: error });

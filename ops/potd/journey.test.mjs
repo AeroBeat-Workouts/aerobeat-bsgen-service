@@ -1,7 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { shards } from './shards.mjs';
-import { playJourney, verifyFrame } from './journey.mjs';
+import { cached, deferredActivity, playJourney, verifyFrame } from './journey.mjs';
+
+test('only a current ordinary pick after all package GETs finished is activity', () => {
+  const hit = ['start', 200, 'finished'];
+  const pick = { provider: 'beatsaver', mapId: 'bb', via: 'playlist' };
+  assert.equal(deferredActivity(pick, journey[1], hit), true);
+  assert.equal(deferredActivity(pick, journey[0], hit), false);
+  assert.equal(deferredActivity({ ...pick, recipe: { musicalVariants: {} } }, journey[1], hit), false);
+  assert.equal(cached([...hit, ...hit]), true);
+  for (const outcomes of [[], ['start'], ['start', 200], [...hit, 'start'], ['start', 404, 'finished', ...hit], ['start', 202, 'finished']]) {
+    assert.equal(deferredActivity(pick, journey[1], outcomes), false);
+  }
+});
 
 const mapIds = ['aa','bb','cc','dd'];
 const playlistId = 'daily-2026-12-10';

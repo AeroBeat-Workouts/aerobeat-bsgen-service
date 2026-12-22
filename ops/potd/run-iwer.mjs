@@ -1,6 +1,6 @@
 // Run one assigned IWER shard in a fresh context. Never submit a conversion.
 // Keep only request timing, public resource class and outcome. No URLs or bodies.
-function observeRequests(page, file) {
+function observeRequests(page, file, packages) {
   const started = new WeakMap();
   function record(request, outcome) {
     const url = new URL(request.url());
@@ -8,6 +8,11 @@ function observeRequests(page, file) {
     const kind = url.pathname.endsWith('.zip') ? 'archive' :
       url.pathname.match(/^\/v1\/(maps|picks|jobs|playlists|packages)(?:\/|$)/)?.[1] ?? request.resourceType();
     const mapId = url.pathname.match(/^\/v1\/maps\/beatsaver\/([a-f0-9]{1,8})\/package$/i)?.[1];
+    if (mapId && request.method() === 'GET') {
+      const key = mapId.toLowerCase();
+      if (!packages.has(key)) packages.set(key, []);
+      packages.get(key).push(outcome);
+    }
     const now = Date.now();
     appendFileSync(file, JSON.stringify({time:new Date(now).toISOString(), kind, method:request.method(),
       host:url.hostname.endsWith('.beatsaver.com') ? 'beatsaver' : 'other',
@@ -51,7 +56,8 @@ try {
   for (const journey of journeys.slice(0,Number(limit ?? journeys.length))) {
     const page = await browser.newPage({serviceWorkers:'block',viewport:{width,height}});
     try {
-      observeRequests(page,join(evidenceDir,'requests.jsonl'));
+      const packages = new Map();
+      observeRequests(page,join(evidenceDir,'requests.jsonl'),packages);
       if (process.env.POTD_AUDIO_TIMING === '1') {
         // Native players can be detached from the DOM. Observe, never control them.
         await page.addInitScript(() => {
@@ -138,12 +144,12 @@ try {
       }
       await onboardIwer(page);
       if (trial) {
-        const result = await playTrial({page,url,journey,evidenceDir,query:trial,slot:Number(process.env.POTD_TRIAL_SLOT ?? 1)});
+        const result = await playTrial({page,url,journey,packages,evidenceDir,query:trial,slot:Number(process.env.POTD_TRIAL_SLOT ?? 1)});
         appendFileSync(join(evidenceDir,'trial.jsonl'),JSON.stringify({...result,hardware,build,runType:'iwer',timestamp:new Date().toISOString()})+'\n');
         continue;
       }
       await page.waitForFunction(id=>[...(window.__integration?.round5?.kit?.items ?? [])].some(p=>p.alive && !p.removing && p.playlist?.id===id),journey[0].playlistId,{timeout:45000});
-      const rows = await playJourney({page,url,journey,evidenceDir});
+      const rows = await playJourney({page,url,journey,packages,evidenceDir});
       const timestamp = new Date().toISOString();
       for (const [i,outcome] of rows.entries()) appendFileSync(join(evidenceDir,'results.jsonl'),JSON.stringify({...journey[i],hardware,runType:'iwer',timestamp,...outcome})+'\n');
     } catch (error) {
