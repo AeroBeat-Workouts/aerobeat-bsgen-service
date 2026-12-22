@@ -39,7 +39,7 @@ Derrick, December 21 (via bb75):
 - **My answer to Derrick's question:** yes, the same songs for everyone is right. It makes stations feel like a shared live class, and it's the cheapest design. Every player works out "what's playing now" from the schedule and the clock. Solo radio (R1) needs no real-time server at all.
 - **Audio.** The browser gets the song straight from BeatSaver; AeroBeat never hosts it. To be precise, it isn't streamed: the game downloads the whole song file (a few MB) before playing, as it does today, because BeatSaver's song files don't support partial downloads. The game can already start a song at any second. The next song downloads while the current one plays.
 - **Phases.** R1 solo stations; R2 polish ("listening now" count, up next, station board); R3 multiplayer lobbies per station; R4 later options.
-- **Cost.** R1 and R2 cost about $1–4 a month in AWS, even at 1,000 daily listeners. R3 live scores cost about $0.007 per athlete-hour: about $8 a month at today's likely use, or about $150 a month at 1,000 daily listeners (section 10).
+- **Cost.** R1 and R2 together cost about $1 a month today and about $5–6 a month at 1,000 daily listeners. R3 live scores cost about $0.007 per athlete-hour: about $8 a month at today's likely use, or about $150 a month at 1,000 daily listeners (section 10).
 - **Recommendation.** Approve R1 with 4–6 stations, free to everyone, with the existing Pro perks (own mode, modifiers, difficulty) working inside every station. Decide R3 after R1 has run for a few weeks.
 
 ---
@@ -59,10 +59,10 @@ Derrick, December 21 (via bb75):
 | The song clock is the audio clock: offset + (AudioContext time − start) × rate. Gameplay uses it as the only timeline. | `aerobeat-web-audio/src/playback-clock.js:38-96`; `aerobeat-web-gameplay/src/session-coordinator.js:93-94` |
 | Starting mid-song already works: audio `seek()`, gameplay `seekTo(ms)` and `seekAndPlay`. Notes before the seek point are dropped, with no false misses. `seekAndPlay` needs calibration and the camera before play. | `audio-service.js:829-860`; `session-coordinator.js:843-895` |
 | Every 3-2-1 countdown (first start, resume, and recovery after tracking loss) requires paused audio, or the session aborts with `countdown_audio_not_frozen`. | `session-coordinator.js:1496-1525` |
-| Judging runs only for purpose `play` (or an active `visual_test`). In the `calibrating` and `ready` states the notes already follow a moving clock without judging. | `session-coordinator.js:788,1200-1202` |
+| Judging runs only for purpose `play` (or an active `visual_test`). In non-judging states such as `calibrating`, the notes already follow a moving clock. | `session-coordinator.js:788,1200-1202` |
 | No translucent notes. Note alpha is fixed at 1 except the hit fade, but the renderer already maps per-object alpha to opacity. | `aerobeat-web-renderer/src/gameplay-scene-model.js:426`; `renderer-facade.js:1265-1269` |
 | Activity accepts contexts `workout`, `preview`, `test`, `replay`; anything else is a 400. Unknown fields are dropped. | `src/domain/activity.js:34-74` (context check at `:45`) |
-| Lifetime minutes add up `song_play.durationSec` with no context or `context:'workout'`. Weekly goal days need a complete, non-partial `playlist_play` with a `completionId`; it also counts toward achievements. | `handler.js:32-42`; `achievements.js:37,43-59` |
+| Lifetime minutes add up `song_play.durationSec` with no context or `context:'workout'`. Weekly goal days need a complete, non-partial `playlist_play` with `context:'workout'` and a `completionId`; it also counts toward achievements. | `handler.js:32-42`; `achievements.js:37,43-59` |
 | Leaderboards are per playlist only, need a full, non-partial playlist run within 80–120% of its length, and are adults-only and opt-in. | `leaderboard.js:16-36,44,57-73` |
 | No server time endpoint, clock sync, WebSocket or other real-time code. No audio latency calibration. | searched all web and service repos |
 | Menus: nav is Home, Search, Library, Lobby, Create, Recordings, Settings. Library tabs are Recent, Bookmarks, Daily, Popular, For You, Your Workouts. Lobby is "Coming soon". Flat shows four items plus More; VR shows all. | `aerobeat-web-ui/src/menu-kit/bars.js:198-225`; `screens/menu/library.js:4-5`; `coming-soon.js:26` |
@@ -100,6 +100,7 @@ Game-side citations come from the `library-game` checkout of aerobeat-web-assemb
 
 - **Built ahead, once.** Each night the `aerobeat-recs` job builds the schedule for the day **after tomorrow** for every station, and rebuilds tomorrow's only if it's missing. Building ahead leaves more than a day to notice a failure. There's no on-demand fallback: if a file is missing at rollover, the station shows "Off air today" and the build alarm fires.
 - **Stored once.** One JSON file per day, `stations/<date>.json`, in the private S3 bucket beside the recs snapshot. About 60 KB per station.
+- **Version pinning.** Each slot names the BeatSaver version hash. If BeatSaver publishes a new version mid-day, the package for the scheduled version is still requested; if it's gone, the slot shows "next up" (§4.4).
 - **Deterministic.** Songs are shuffled with a seed made from the station ID and date, so a rerun gives the same order.
 - **Shape of a slot:** `{ i, startSec, endSec, provider, mapId, versionHash, title, artist, cover, source: "pool" | "potd" }`. Times count from the station day start.
 - **Slot length uses the real chart length.** BeatSaver `seconds` can differ from the game's timeline (lead-in silence, decoded audio, a short scoring tail). The build only schedules songs whose packages already exist, so it uses the package's own duration. Each slot is that duration plus a 10-second gap. The gap holds a quick song result and the next song's countdown.
@@ -150,7 +151,7 @@ Within one client, notes already follow the audio clock, so hit timing is unchan
 1. **Map clocks.** Use `getOutputTimestamp()` to map the audio clock to `performance.now()`, and therefore to station time.
 2. **Start, then measure.** The `<audio>` path can't start at an exact moment (seek → `seeked` → `play()`). So the client starts the audio near the live position and, once it's `playing`, measures the actual gap between the audio position and the station position.
 3. **Correct once, inside the ghost preview.** If the gap is over 50 ms, re-seek once while notes are still translucent. Judging hasn't started, so the athlete never sees a jump during live play.
-4. **Speaker delay.** Where the browser reports `outputLatency` and `baseLatency`, the client adds them, so sound reaches the ear on time. Otherwise it uses 0. Quest Bluetooth delay (up to ~500 ms) may be under-reported; that only shifts *when* this athlete hears the song compared to others, never their hit timing.
+4. **Speaker delay.** Where the browser reports `outputLatency` and `baseLatency`, the client adds them, so sound reaches the ear on time. Otherwise it uses 0. The R1 sync log records audio position minus station position *before* this speaker adjustment, so the 250 ms target measures sync, not speakers. Quest Bluetooth delay (up to ~500 ms) may be under-reported; that only shifts *when* this athlete hears the song compared to others, never their hit timing.
 5. **No mid-song correction during live play.** Drift over 150 ms is corrected at the next song start, in the gap.
 6. **No new calibration setting in R1.** Add a manual offset only if R3 measurements show it's needed.
 
@@ -172,7 +173,7 @@ Within one client, notes already follow the audio clock, so hit timing is unchan
 
 **What's new in the client:**
 
-- **`goLive`** and the live re-entry path in the gameplay session coordinator. It must not reuse `seekTo` at go, because a forward timeline jump trips the `audio_clock_rollback` check. The gameplay owner reviews it.
+- **`goLive`** and the live re-entry path in the gameplay session coordinator. It must not reuse `seekTo` at go: `seekTo` clears the run's state and turns a countdown into a manual pause (`explicit_seek`). The gameplay owner reviews it.
 - A **ghost preview render state** for notes, obstacles and bombs. The renderer already supports per-object opacity. Notes keep their left and right hand colors so they stay readable. This is visible, so it goes to Latest for Derrick's review in flat and VR.
 - **Clock sync**, the one-time correction and the countdown overlay.
 
@@ -185,7 +186,7 @@ Within one client, notes already follow the audio clock, so hit timing is unchan
 - The schedule names only songs and timing. Each client requests its own variant through today's package route, with the athlete's own mode, lane setting, knees and difficulty. Server access rules apply unchanged: Free gets Flow, lanes off, knees off, Auto difficulty; Pro gets everything (`handler.js:45-52,262-267`).
 - All variants of a song share its audio and timeline, so everyone stays in sync at any difficulty.
 - The nightly build only schedules songs whose 18 variants are all generated for the current version.
-- Station songs count as **served**, like POTD songs, so they don't use up a free account's song picks. `isServed` must accept the station's slots for today, and the picks route's `via` list gains `"radio"`.
+- Station songs count as **served**, like POTD songs, so they don't use up a free account's song picks. `isServed` must accept the station's slots for today, and the picks and package routes' `via` lists gain `"radio"` (`handler.js:289`).
 - **One exception: song speed.** A speed modifier changes how fast the music plays, which would take that athlete off the shared clock. R1 plays station songs at normal speed. Note speed and every visual setting still apply. This is a Derrick decision (section 15).
 
 ### 6.2 Scoring a partial song
@@ -198,7 +199,7 @@ Within one client, notes already follow the audio clock, so hit timing is unchan
 ### 6.3 Workouts and goals
 
 - **Minutes:** `context: "radio"` is added to lifetime minutes. Community minutes already count every `song_play`. Partial songs count for the minutes actually played.
-- **Weekly goal days:** today a goal day needs a complete playlist. Radio has no end, so the client posts **one radio completion** (`kind: playlist_play`, `context: "radio"`, `completed: true`, its own `completionId`) when the session crosses **15 live minutes**. The server stores it with the existing write-once completion row, with the same client-reported trust as playlist completions today, so no new time-zone logic is needed. 15 minutes matches the shortest For You workout.
+- **Weekly goal days:** today a goal day needs a complete playlist. Radio has no end, so the client posts **one radio completion** (`kind: playlist_play`, `context: "radio"`, `completed: true`, `partial: false`, its own `completionId`) when the session crosses **15 live minutes**. The server stores it with the existing write-once completion row, with the same client-reported trust as playlist completions today, so no new time-zone logic is needed. Server change needed: the goal-day check (`achievements.js:37`) counts only `context: "workout"` today and must also accept `"radio"`. 15 minutes matches the shortest For You workout.
 - **Side effect to know about:** that completion also counts toward the existing First Steps and Aero achievements, like any workout. The threshold and this side effect are a Derrick decision (section 15).
 - **Leaving:** a "Session summary" shows songs played, live minutes, average accuracy and calories.
 
@@ -332,13 +333,13 @@ Prices are us-east-1 on demand: Lambda Arm $0.20 per million requests and $0.000
 | Song packages | same as playing those songs today | same |
 | Audio | $0 (BeatSaver serves the browser) | $0 |
 | **R1 total** | **< $1/month** | **≈ $1–2/month** |
-| R2 "listening now" heartbeat once a minute (API Gateway request + 1 GB Lambda + DynamoDB write) | ≈ $0.20 | ≈ $3.40 |
-| **R2 total** | **< $1/month** | **≈ $3–4/month** |
+| R2 adds: "listening now" heartbeat once a minute (API Gateway request + 1 GB Lambda + DynamoDB write) | ≈ $0.20 | ≈ $4 |
+| **R1 + R2 total** | **< $1/month** | **≈ $5–6/month** |
 | R3 messages: 3,600 per athlete-hour (1,800 in, 1,800 out) | ≈ $4.05 | ≈ $81 |
 | R3 Lambda per score message (~50 ms at 256 MB) | ≈ $0.75 | ≈ $15 |
 | R3 DynamoDB: score write plus broadcast-claim attempt (billed even when it fails), 3,600 writes per athlete-hour, plus room reads | ≈ $2.60 | ≈ $52 |
 | R3 connection-minutes | ≈ $0.02 | ≈ $0.34 |
-| **R3 total (≈ $0.0067 per athlete-hour)** | **≈ $7.50/month** | **≈ $150/month** |
+| **R3 adds (≈ $0.0066 per athlete-hour)** | **≈ $7.50/month** | **≈ $150/month** |
 
 Ways to cut R3: send scores every 5 seconds instead of 2 (about 60% less); only check the broadcast claim when the room's broadcast timestamp in the score write's reply is stale (about halves DynamoDB). The upper bound at huge scale: 1,000 athletes in lobbies around the clock is about 720,000 athlete-hours, roughly $4,800 a month. That would mean revenue far above it.
 
@@ -441,7 +442,7 @@ All screens use the shared `@aerobeat/web-ui` kit, so flat and VR get the same s
 
 1. **Complete — research.** Two workers inventoried the source (POTD, activity, variants, audio, clock, rendering, menus) and outside products, sync methods and AWS prices. The recommendation Lead's draft Radio section (bsgen `ee711de`) was reused; that plan now links here.
 2. **Complete — write this plan** (draft `6e4acfa`).
-3. **Complete — two independent reviews; all blocking items fixed** (section 17).
+3. **Complete — two independent reviews plus a fresh check; all blocking items fixed** (section 17).
 4. **Pending — commit, push, update the Bead, send bb75 a phone summary.**
 5. **Deferred — documentation.** This plan is the design record. Project docs are updated in R1, step 7.
 
@@ -468,6 +469,8 @@ No code changes, deployments, AWS writes or heavy jobs on Pico were made for thi
 - POTD timing and future-answer leak → schedules use only released POTDs; the route serves today, plus tomorrow near rollover, never later (§4.3, §7.2).
 - Citations: Just Dance quote attributed to the wiki; HN figure corrected to about 2 s; Moon Rider reframed as an old, fixed issue that motivates a real-Quest check; Peloton Encore cited to its own blog post. Cost total corrected (the rows now add up to the total).
 - Non-blocking, also applied: cross-references fixed; repeat rule versus thin-station warning reconciled; "Song mix" name for the recommendation plan's seed feature; plain statement that audio is downloaded whole, not streamed; one acceptance check. **Not applied:** the reviewer thought the lobby plan isn't on assembly `main`; it is (`git ls-tree origin/main` shows it), so the path stays.
+
+**Fresh check of the revision** (reviewer `3a1a022e`; read the whole plan, spot-checked `session-coordinator.js` 788, 1200-1202, 1496-1525, `activity.js:45`, `handler.js:32-42,232-234,684`, `prepareNextSource`; re-added §10). Confirmed all earlier fixes and section consistency. Two blocking items, both fixed: R1+R2 growth cost understated in §1 (rows now labeled "adds", R1+R2 ≈ $5–6) and the 15-minute completion missing `partial: false` and the `achievements.js:37` context change (§6.3, §2). Non-blocking, also applied: correct reason not to use `seekTo` at go; package route `via` list; sync log excludes the speaker adjustment; version pinning per slot; `ready` state wording.
 
 **Filed follow-ups (unlikely, non-blocking):** none yet. If Derrick wants one: a client could post a fake 15-minute radio completion. Likelihood low (same trust as playlist completions today), impact low (only the athlete's own goal days). Recommendation: safe to leave.
 
