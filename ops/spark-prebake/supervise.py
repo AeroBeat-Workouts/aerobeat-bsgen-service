@@ -149,7 +149,8 @@ def main(cpu_args=()):
         return delta >= TRIP_KB
 
     reason = 'error'
-    draining = False
+    draining = failed = False
+    index = 0
     try:
         while True:
             if memory_trip():
@@ -157,13 +158,13 @@ def main(cpu_args=()):
                 break
             alive = reap(workers)
             signal_groups(groups, 0)
-            if any(p.returncode not in (None, 0) for p in workers.values()):
+            failed = failed or any(p.returncode not in (None, 0) for p in workers.values())
+            proven = not cpu_args and marker.is_file()
+            if failed and cpu_args:
                 reason = 'worker-failure'
                 break
-            index = len(workers)
-            # A clean all-held partition passes the single-worker slot onward.
-            # Only a verified first success permits parallel workers.
-            ready = index == 0 if cpu_args else index < 4 and (not alive or marker.is_file())
+            # Before first-ok only a clean all-held exit can pass the slot onward.
+            ready = index == 0 if cpu_args else index < 4 and (proven or (not alive and not failed))
             now = time.time()
             if not draining:
                 refresh_window(now)
@@ -182,9 +183,12 @@ def main(cpu_args=()):
                 workers[p.pid] = p
                 groups.add(p.pid)
                 log('launch', index=index, pgid=p.pid)
+                index += 1  # Never reuse a partition, even after failure or PID reuse.
             elif not alive or all(p.returncode is not None for p in workers.values()):
-                reason = 'complete' if cpu_args or marker.is_file() else 'no-first-ok'
-                if draining:
+                reason = 'complete' if cpu_args or proven else 'no-first-ok'
+                if failed:
+                    reason = 'worker-failure'
+                elif draining:
                     reason = 'intake-stop'
                 break
             time.sleep(0.2)

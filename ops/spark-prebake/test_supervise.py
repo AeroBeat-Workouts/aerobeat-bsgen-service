@@ -20,7 +20,17 @@ if (fs.existsSync('held') || fs.existsSync('later')) {
 if (i !== '0' && !fs.existsSync('first-ok')) process.exit(8);
 fs.appendFileSync('starts', i);
 if (fs.existsSync('fail')) process.exit(3);
-if (fs.existsSync('finish')) {
+if (fs.existsSync('isolated')) {
+  if (i === '0') {
+    fs.writeFileSync('first-ok', '');
+    const waiting = setInterval(() => {
+      if (!fs.existsSync('exit3')) return;
+      clearInterval(waiting);
+      fs.writeFileSync('finished', i);
+    }, 20);
+  } else if (i === '1') process.exit(3);
+  else fs.writeFileSync('exit'+i, '');
+} else if (fs.existsSync('finish')) {
   if (i === '0') fs.writeFileSync('first-ok', '');
 } else if (['drain','emergency','fatal','drain-deadline'].some(name => fs.existsSync(name))) {
   if (i === '0') {
@@ -32,7 +42,7 @@ if (fs.existsSync('finish')) {
         const supervisor = process.ppid;
         setTimeout(() => process.kill(supervisor, 'SIGTERM'), 500);
       }
-      setTimeout(() => fs.writeFileSync('finished', i), fs.existsSync('drain') ? 700 : 6000);
+      setTimeout(() => fs.writeFileSync('finished', i), fs.existsSync('drain') || fs.existsSync('fatal') ? 700 : 6000);
     }, 20);
   } else {
     fs.writeFileSync('STOP', 'stop intake');
@@ -60,7 +70,7 @@ t = time.time()
 s.START = t + 5 if mode=='early' else t - 1
 s.INTAKE = t + {'late':-1, 'cutoff':0.3}.get(mode, 4)
 s.TERM, s.KILL = t + 1.8, t + 7.2
-if mode in ('drain','emergency','fatal','held','later'):
+if mode in ('drain','emergency','fatal','held','later','isolated'):
     s.TERM, s.KILL = t + 5, t + 11
 if mode in ('memory', 'grace'):
     trip = t + (0.35 if mode == 'memory' else 2.1)
@@ -109,6 +119,7 @@ for mode, expected, reason in [('early','','outside'), ('late','','outside'),
                                ('b-precheck','','intake-stop'), ('b-low','','intake-stop'), ('b-kill','','memory'),
                                ('stale','','stale'), ('supervise.pid','','FileExistsError'),
                                ('fail','0','worker-failure'), ('fatal','01','worker-failure'),
+                               ('isolated','0123','worker-failure'),
                                ('drain','01','intake-stop'), ('emergency','01','stop'),
                                ('drain-deadline','01','deadline'),
                                ('memory','0','memory'), ('cutoff','0','deadline'),
@@ -130,12 +141,13 @@ for mode, expected, reason in [('early','','outside'), ('late','','outside'),
             events = [json.loads(line) for line in r.stdout.splitlines()]
             done = events[-1]
             assert done['reason'] == reason, r
-            if mode in ('drain', 'emergency', 'drain-deadline'):
+            if mode in ('drain', 'fatal', 'emergency', 'drain-deadline'):
                 assert any(e['event'] == 'intake-stop' for e in events), r
-            if mode == 'drain':
+            if mode in ('drain', 'fatal', 'isolated'):
                 assert (root/'finished').read_text() == '0', r
-                assert [e['code'] for e in events if e['event'] == 'exit'] == [0, 0], r
-            elif mode in ('emergency', 'fatal', 'drain-deadline'):
+                codes = sorted(e['code'] for e in events if e['event'] == 'exit')
+                assert codes == {'drain': [0, 0], 'fatal': [0, 1], 'isolated': [0, 0, 0, 3]}[mode], r
+            elif mode in ('emergency', 'drain-deadline'):
                 assert not (root/'finished').exists(), r
                 assert any(e['event'] == 'exit' and e['code'] == -15 for e in events), r
             if mode in ('memory','grace'):

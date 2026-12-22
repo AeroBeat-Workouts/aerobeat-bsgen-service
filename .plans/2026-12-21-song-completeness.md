@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 10:23 AM ET
+## Current decision — December 22, 10:26 AM ET
+
+CPU runs remain on d360204f. The GPU candidate 78f484fe passed 22 supervisor scenarios and 20/20 worker checks on guarded Spark D, with no skips after enabling the real pipeline module. The assigned coder completed supervisor isolation; the parent changed the pilot fault signal from a host-wide STOP to a local exit code. Explicit STOP still drains the host. Each partition starts at most once. A worker failure preserves healthy siblings and produces a nonzero final result. This is offline evidence only. GPU remains off until popular CPU drains. Signed HTTP capture started at 10:25:04 AM ET, separate from active verification.
+
+## CPU recovery — December 22, 10:23 AM ET
 
 C355 (10793) is quarantined. After the first PUT the reconciliation HEAD reset at 10:21:33 AM ET. No definitive absence, no retry, no switch. C resumed at C356 in `popular-d360204f-c356` at 10:22:35 AM ET with 1,977 untouched rows. Its first row switched. A and D continued. Through 10:23 AM ET: 1,010 switched, 17 signed DONE. The two new Mixed knee priority holds had zero PUTs. Slot one reserved for capped HTTP-only batches from 10:25 AM to 12:25 PM ET. GPU supervisor coder `197ba5d1-7e62-499a-9be2-b9eb7b565a9b` verified running: isolate worker failures without weakening the first success, memory or shutdown guards; parent owns guarded Spark D validation. No GPU launched.
 

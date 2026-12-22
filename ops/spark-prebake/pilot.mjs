@@ -73,6 +73,8 @@ await runPartition({rows,index,recipe,update:cmd=>metered.send(new UpdateCommand
     query:cmd=>doc.send(new QueryCommand(cmd)),put:cmd=>doc.send(new PutCommand(cmd))},
   deps:{compute,gate,workDir:`${process.cwd()}/scratch-${index}`,converter,
     versions:{stable:{version:'1.5.3',weightsHash:weights},preview:null,legacy:null}},
-  stop:()=>{writeFileSync('STOP','failure');process.exitCode=1},
+  // A partition fault closes this worker only. STOP remains a host-wide drain.
+  stopped:()=>process.exitCode===1 || window.stopped(),
+  stop:()=>{process.exitCode=1},
   ready:()=>{if(!existsSync('first-ok'))writeFileSync('first-ok',String(Date.now()),{flag:'wx'})},
 });
