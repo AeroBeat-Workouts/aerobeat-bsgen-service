@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 6:34 PM ET
+## Current decision — December 22, 6:53 PM ET
+
+**Offline player handoff, yhbz9.** Backend3 pushed service 51aed86, vendor dd8b05d and CPU consumer 195f30d. D qa-yhbz9-11 passed 4/4 focused player tests, including a new default guest job shared with a selected request and cached handoff recovery. Explicit producer pins remain unchanged. Legacy unanalyzed hits still serve without a CPU handoff. D qa-yhbz9-7 passed 10/10 mocked queue checks for isolated claims, conditional creation and leased joins. D qa-yhbz9-13 passed the real baker against a local five-level fixture with 0/18 catalog selections and missing covers. The local queue stayed leased through simulated publication and completed after readback. A stale base pointer was quarantined. No AWS, installed or signed evidence. The one-song D function is not wired to a live supervisor. Do not enable production scheduling before compatible workers, reset clearance and bb75 GO. Fresh QA f4855478-c800-4332-95c7-fbcc222d53f6 verified running, reviewing player delivery, pins, claims and the CPU consumer. Next: resolve review findings and check candidate integration offline.
+
+### Player worker tests — December 22, 6:34 PM ET
 
 **Player handoff (yhbz9), offline only.** Backend3 pushed fbe913d and bf62bd9 on review/xyquq-player-join. Spark D qa-yhbz9-2 passed 10 queue tests. With the existing ZIP fixture and worker ffprobe path restored, qa-yhbz9-6 passed 3 focused checks. A guest polling during a failed scheduling attempt saw the completed analyzed base. Two selected requests shared one base and one priority-zero family job. Seven requested profiles returned packages while that job remained leased. These were local stores and injected model output, not installed evidence. Next: exclude family jobs from generic generation claims, prevent terminal job reopening, and check ordinary and cached requests plus the dedicated CPU consumer. No deployment before reset clearance and bb75 GO.
 
