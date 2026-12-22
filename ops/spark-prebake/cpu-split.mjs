@@ -39,6 +39,7 @@ export async function stageFamily(prepare, args, root, limits) {
     },
   };
   const out = await prepare({...args, stores:{catalog, blobs, takedowns:{get:(...a)=>stores.takedowns.get(...a)}}});
+  if (pin.packageBlobKey) assert.equal(out.record.packageBlobKey, pin.packageBlobKey, 'Queued base pointer changed');
   const {selected:records, covers} = out;
   assert.equal(writes.size, out.repaired);
   assert.equal(old.size, 18);
