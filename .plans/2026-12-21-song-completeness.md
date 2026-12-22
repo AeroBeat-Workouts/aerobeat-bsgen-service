@@ -4,9 +4,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — 10:28 PM ET
+## Current decision — 10:29 PM ET
 
-SCORE paused again at 11711 for the discovery API install. Both writer locks confirmed idle. Hold SCORE and conversions until the API owner explicitly releases them. Conversion also requires the separate Center and Coordinator handoffs below.
+The API owner released the discovery install hold after reporting healthy 7897f587 (revision a9be5a18). Both writer locks were idle during the pause at 11711. Resume guarded SCORE batches only. Conversion still requires the separate Center and Coordinator handoffs below. The signed check below predates this discovery install; do not replay it.
 
 Installed API 2e9129be (revision 03fc8818) passed the authorized signed 119e9 default check. One login and nine sequential read-only GETs on Pico returned HTTP 200 without retries. D matched the default chart key and digest to the frozen analyzed pin. The default package returned analysis 1.0.0. Removing response-only score metadata and recompressing at level 9 matched each lookup digest. Both selected profiles still use 1.2.8. All three packages have five levels, the same source and no fallback. All advertised KTX2 dimensions and files validated. Pro slot 1 released; no token files. This clears the default-route prerequisite, not full 1.2.9 coverage. SCORE released at 11701 and advanced to 11711 with Guest For You now expecting 401. Scan remains off.
 
