@@ -4,7 +4,18 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 2:23 AM ET
+## Current decision — December 22, 2:25 AM ET
+
+**A and D held through tonight. C only to the existing cutoff, stopping on a second ambiguous write.** Coordinator requests immediate read-only diagnosis on D. Await Center clearance before accessing D; continue source diagnosis meanwhile. Before any future night, review and test the proposed fix offline. Keep interrupted and unverified captures untouched for later verification from stored responses only.
+
+### Upload diagnosis — preliminary source evidence
+
+- **Observed vs expected:** four `s3.put ECONNRESET` stops across three hosts, not four proven failed writes. Expected one acknowledged write and a digest-checked read per staged variant. The first two read-only inspections found 15 and six staged objects before the first missing key. No delete or replay. Object presence alone does not establish which request lost its acknowledgment.
+- **Path:** `cpu.mjs` opens one store for a shard. `repairStoredFamily` alternates serial level-9 gzip variant PUTs and GETs before switching catalog records. `createS3BlobStore` sends single `PutObjectCommand` requests (no multipart); covers use the same operation with different conditions. `observed` reports only service, operation and normalized error, not key, size or socket. `launch.sh` sets us-east-1 and one attempt. Resuming untouched rows did not change transport.
+- **Hypotheses:** pooled socket reuse after a peer close is plausible, as is a reset on a fresh connection along the shared network path. Local Smithy defaults to keep-alive with 50 sockets, except the default handler uses a fresh agent for Expect: 100-continue (local S3 middleware threshold 2 MiB). A configured timeout or multipart failure is less consistent with this path. Actual installed defaults, endpoint, object sizes, gap and socket reuse remain to be checked. No reliable reproduction yet.
+- **Verification before change:** use a local offline server to compare the same alternating request sequence on reused versus fresh sockets, including a forced close before response. Observe reuse and prove exactly one attempt, no catalog switch and no subsequent row on ambiguity. If supported, test a Spark-only fresh-connection S3 configuration and compare time and connection overhead. Avoid global SDK changes. No change to live workers.
+
+## A interruption — December 22, 2:23 AM ET
 
 **Only C is running.** A stopped at 2:22:42 AM ET on `1badc`, the fourth ambiguous S3 PUT connection reset across the fleet. Hold A for direction from both owners. D remains held and B excluded. Never replay an attempted row. A's supervisor exited with worker failure; both the CPU and verifier process groups are gone. At 2:22:55 AM ET, 949 switched (191 Daily, A 284, C 290, D 184), 53 conversion holds including the four resets. Include A in the post-window diagnosis.
 
