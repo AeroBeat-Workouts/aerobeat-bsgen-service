@@ -79,7 +79,8 @@ export function rankV1({ candidates, events = [], library = [], popular = [], as
     const artist = norm(c.artist), title = titleKey(c.title);
     const standard = list(c.charts).filter((d) => d?.characteristic === "Standard");
     const expert = standard.filter((d) => d.difficulty === "Expert");
-    const chosen = expert.length ? expert : standard.filter((d) => d.difficulty === "Hard");
+    const hard = standard.filter((d) => d.difficulty === "Hard");
+    const chosen = expert.length ? expert : hard.length ? hard : standard.filter((d) => d.difficulty === "ExpertPlus");
     // Ambiguous duplicate difficulty metadata fails closed, rather than picking a row.
     if (!id || !artist || !title || !number(c.seconds) || c.seconds <= 0 || c.seconds > 1500
       || chosen.length !== 1 || !number(chosen[0].nps) || chosen[0].nps > 6) continue;

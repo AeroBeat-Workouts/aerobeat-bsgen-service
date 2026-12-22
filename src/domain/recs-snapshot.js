@@ -59,7 +59,7 @@ export function measureRecsCoverage(versions, songInfo) {
     else if (info.available !== true || !text(info.artist) || !text(info.title)
       || !Array.isArray(info.tags) || !info.tags.every(text)
       || !Number.isFinite(info.seconds) || info.seconds <= 0 || !Number.isFinite(info.nps) || info.nps < 0
-      || !['Hard', 'Expert'].includes(info.npsDifficulty)) coverage.incomplete++;
+      || !['Hard', 'Expert', 'ExpertPlus'].includes(info.npsDifficulty)) coverage.incomplete++;
     else { matched.set(id, info); coverage.matched++; }
   }
   return { coverage, matched };
