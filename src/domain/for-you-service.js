@@ -2,6 +2,9 @@
 // Song-level recommendations over the existing chart catalog. No audio or playlist writes.
 import { randomUUID } from "node:crypto";
 import { composeForYouWorkout } from "./for-you-workout.js";
+import { createRecsCache } from './recs-cache.js';
+import { rankSongs } from './recs-rank.js';
+import { liveWorkout } from './recs-live.js';
 
 const DAY = 86_400_000;
 const MAX_CANDIDATES = 24;
@@ -11,10 +14,11 @@ const key = (ref) => `${ref.provider}:${String(ref.mapId).toLowerCase()}`;
  * Catalog membership means a chart passed intake, not permission to bypass normal
  * package/playback checks. Removal eligibility is rechecked on every request.
  * @param {{catalogMaps: Function, activity: any, picks?: any, pipeline: any,
- * fetchSongInfo: Function, popular: Function, chartReadiness: Function, today?: Function, now?: () => number}} deps
+ * music?: any, readRecsSnapshot?: Function, fetchSongInfo: Function, popular: Function, chartReadiness: Function, today?: Function, now?: () => number}} deps
  */
-export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular, chartReadiness, today, now = Date.now }) {
+export function createForYouWorkouts({ catalogMaps, activity, picks, music, readRecsSnapshot, pipeline, fetchSongInfo, popular, chartReadiness, today, now = Date.now }) {
   const opening = new Map();
+  const getSnapshot = createRecsCache(readRecsSnapshot);
   async function daily(athleteId, date, at) {
     const history = await activity.getMixes(athleteId);
     const previous = history[0];
@@ -37,7 +41,7 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, f
   }
 
   async function replay(mix) {
-    const songs = await Promise.all(mix.songs.map(async ({ cover, coverVariants, ...song }) => {
+    const songs = await Promise.all(mix.songs.map(async ({ cover, coverVariants, reason, ...song }) => {
       if (await pipeline.isTakenDown(song)) return null;
       const info = await activity.getSongInfo(key(song));
       if (info?.available === false || info?.nsfw === true) return null;
@@ -50,6 +54,17 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, f
   }
 
   async function generate(athleteId, at, excluded) {
+      const snapshot = await getSnapshot(at);
+      if (snapshot) {
+        const [events, library, saves] = await Promise.all([
+          activity.recent(athleteId, new Date(at - 30 * DAY).toISOString()),
+          picks?.list(athleteId) ?? [], music?.playlistSaves?.(athleteId) ?? [],
+        ]);
+        const selected = library.filter(row => !row.via || row.via === 'pick')
+          .map(row => ({ song: row.song, at: row.addedAt ?? row.at }));
+        const ranking = rankSongs({ snapshot, events, picks: selected, saves, nowMs: at, excluded });
+        return liveWorkout(ranking, { pipeline, fetchSongInfo, chartReadiness, activity, at });
+      }
       const [catalog, events, library, popularity] = await Promise.all([
         catalogMaps(),
         athleteId ? activity.recent(athleteId, new Date(at - 30 * DAY).toISOString()) : [],

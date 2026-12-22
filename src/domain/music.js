@@ -329,6 +329,12 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
   return {
     limitsFor, uploadAccess,
 
+    // Owned lists only. Existing records date the playlist, not individual entries.
+    async playlistSaves(/** @type {string} */ a) {
+      return (await playlists(a)).flatMap(p => p.songs.filter(s => s.provider === 'beatsaver')
+        .map(s => ({ song: songKeyOf(s), at: p.updatedAt ?? p.createdAt })));
+    },
+
     /** PUT /v1/me/rights. @param {string} a */
     async acceptRights(a) { const at = iso(); await social.put(P(a), "rights", { at }); return { rightsAcceptedAt: at }; },
     /** @param {string} a */

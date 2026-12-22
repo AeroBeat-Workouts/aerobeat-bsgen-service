@@ -14,7 +14,7 @@ import { createLocalActivityStore, createLocalPickStore, createLocalSettingsStor
 
 suite("For You real local HTTP");
 
-async function withServer(run, { blocked = new Set(), invalid = new Set(), count = 8 } = {}) {
+async function withServer(run, { blocked = new Set(), invalid = new Set(), count = 8, snapshot = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), "for-you-http-"));
   const activity = createLocalActivityStore({ root });
   const picks = createLocalPickStore({ root });
@@ -67,7 +67,14 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
     takedowns: { get: async (_provider, id) => blocked.has(id) ? { removed: true } : null },
     isKnownPublicSong,
   });
+  const songs = {};
+  if (snapshot) for (const [id, row] of info) {
+    row.sourceVersionHash = 'a'.repeat(40);
+    songs[id] = { ...row, provider: 'beatsaver', mapId: id.slice(10), artistKeys: [row.artist],
+      genres: row.tags, styles: [], popularity: 1 / parseInt(id.slice(10), 16) };
+  }
   const api = createApi({
+    readRecsSnapshot: snapshot ? async date => ({ schemaVersion: 1, date, builtAt: new Date(now).toISOString(), songs, artists: {}, genres: {} }) : undefined,
     pipeline, activity, picks, settings, music, playlists, isKnownPublicSong, forYouNow: () => now,
     catalogMaps: async () => [...catalog, { provider: "upload", mapId: "private" }, { provider: "youtube", mapId: "private" }],
     fetchSongInfo: async (song) => { calls.push(song); return invalid.has(song.slice(10)) ? { ...info.get(song), nps: null } : info.get(song); },
@@ -136,6 +143,33 @@ test("guest archive, released projection, legacy For You and public Library isol
     assert.deepEqual((await call("GET", "/v1/library", "paid")).body.songs.map(s => s.song), ["upload:private"]);
     assert.equal((await call("GET", "/v1/library", "terminated")).status, 403);
   });
+});
+
+test('v2 checks live versions, persists private reasons and excludes the previous mix', async () => {
+  await withServer(async ({ get, activity, info, calls, nextDay, picks }) => {
+    assert.equal((await get('free')).status, 403);
+    assert.equal(calls.length, 0);
+    picks.list = async () => [{ song: 'beatsaver:4', addedAt: '2026-12-05T12:00:00Z', via: 'pick' }];
+    info.get('beatsaver:1').sourceVersionHash = 'b'.repeat(40);
+    info.get('beatsaver:2').nsfw = true;
+    info.get('beatsaver:3').available = false;
+    const first = await get('paid');
+    assert.equal(first.status, 200);
+    const { workout } = first.body;
+    valid(workout);
+    assert.equal(workout.algorithmVersion, 'for-you-v2');
+    assert.equal(workout.basis, 'taste');
+    assert.equal(workout.cover, workout.songs[0].coverVariants.png);
+    assert.ok(workout.songs.every(s => !['1','2','3'].includes(s.mapId) && !('reason' in s)));
+    assert.ok((await activity.getMixes('paid'))[0].songs.every(s => s.reason));
+    assert.deepEqual((await get('paid')).body, first.body);
+    assert.equal(calls.length, 12);
+    nextDay();
+    const second = (await get('paid')).body;
+    valid(second.workout);
+    assert.equal(second.mixes.length, 2);
+    assert.ok(second.workout.songs.every(s => !workout.songs.some(t => s.mapId === t.mapId)));
+  }, { count: 20, snapshot: true });
 });
 
 test('For You mirrors only exact opener covers and preserves ordering on a version miss', async () => {
