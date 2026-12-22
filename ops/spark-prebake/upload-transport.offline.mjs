@@ -1,6 +1,6 @@
 // Run beside cpu-worker.mjs in the isolated candidate, not against a live bucket.
 import assert from 'node:assert/strict';
-import {createHash, randomInt} from 'node:crypto';
+import {createHash} from 'node:crypto';
 import {once} from 'node:events';
 import {Agent, createServer} from 'node:http';
 import {createRequire} from 'node:module';
@@ -41,7 +41,7 @@ for (const fresh of [false, true]) {
         });
       });
       server.setTimeout(5000, socket => socket.destroy());
-      server.listen(randomInt(49152, 65536), '127.0.0.1');
+      server.listen(0, '127.0.0.1');
       await once(server, 'listening');
       t.after(() => {
         server.close();
