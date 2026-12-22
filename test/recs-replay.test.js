@@ -8,7 +8,7 @@ const hash = 'a'.repeat(40);
 const catalog = Array.from({ length: 30 }, (_, i) => ({ provider: 'beatsaver', mapId: (i + 1).toString(16).padStart(2, '0'),
   sourceVersionHash: hash, packageBlobKey: 'chart', difficulties: ['Expert'] }));
 const songInfo = new Map(catalog.map(({ mapId }, i) => [`beatsaver:${mapId}`, {
-  title: `Track ${i}`, artist: i >= 28 ? 'rare artist' : `artist ${i}`, tags: [], available: true, nsfw: false,
+  title: `Track ${i}`, artist: i >= 28 ? 'rare artist' : `artist ${i}`, tags: [], available: true, explicit: false, nsfw: false,
   seconds: 310, nps: 2 + i % 2, npsDifficulty: 'Expert', sourceVersionHash: hash, beatSaverDownloads: 30 - i,
 }]));
 const play = (song, days, extra) => ({ athleteId: 'private-id', at: iso(days), kind: 'song_play', song: `beatsaver:${song}`, completed: true, ...extra });

@@ -183,11 +183,15 @@ for (const snapshot of [false, true]) {
       const { workout } = (await get('paid')).body;
       valid(workout);
       const id = `beatsaver:${workout.songs[0].mapId}`;
-      const row = await activity.getSongInfo(id);
-      await activity.putSongInfo(id, { ...row, explicit: 'unknown' });
-      const reopened = (await get('paid')).body;
-      assert.equal(reopened.workout, null);
-      assert.deepEqual(reopened.mixes, []);
+      const { nsfw, ...row } = await activity.getSongInfo(id);
+      for (const flags of [{}, { nsfw }]) {
+        await activity.putSongInfo(id, { ...row, explicit: 'unknown', ...flags });
+        const reopened = (await get('paid')).body;
+        assert.equal(reopened.workout, null);
+        assert.deepEqual(reopened.mixes, []);
+      }
+      await activity.putSongInfo(id, { ...row, nsfw });
+      assert.equal((await get('paid')).body.workout.id, workout.id);
     }, { snapshot });
   });
 }
