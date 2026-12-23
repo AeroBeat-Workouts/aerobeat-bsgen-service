@@ -241,7 +241,7 @@ function normalizeMapId(r) {
    */
   async function handle(request) {
     const timeRequest = request.method === "GET" && request.path === "/v1/time";
-    const stationRequest = request.method === "GET" && /^\/v1\/stations(?:\/[^/]+\/schedule)?$/.test(request.path);
+    const stationRequest = request.method === "GET" && /^\/v1\/stations(?:\/[^/]+\/(?:schedule|stats))?$/.test(request.path);
     try {
       const parts = request.path.split("/").filter(Boolean);
       const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
@@ -263,7 +263,17 @@ function normalizeMapId(r) {
       if (timeRequest) return { status: 200, headers: { "cache-control": "no-store" }, body: { serverMs: now() } };
       if (stationRequest) {
         const principal = principalFromClaims(await checkedIdentity(token));
-        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await readRadio(await radioFor(principal?.tier), now(), parts[2]) };
+        const config = await radioFor(principal?.tier);
+        const headers = { 'cache-control': 'private, no-store' };
+        if (parts[3] === 'stats') {
+          if (!principal || principal.subject === 'admin-token') throw new ServiceError('unauthenticated', 'Athlete sign-in required');
+          if (!leaderboard || !config.stations.some(s => s.id === parts[2])) throw new ServiceError('provider_not_found', 'Station stats unavailable');
+          const tz = request.query?.tz ?? 'UTC';
+          try { new Intl.DateTimeFormat('en', { timeZone: tz }); }
+          catch { throw new ServiceError('invalid_request', 'Invalid time zone'); }
+          return { status: 200, headers, body: await leaderboard.station(parts[2], principal.subject, tz) };
+        }
+        return { status: 200, headers, body: await readRadio(config, now(), parts[2]) };
       }
 
       if (request.method === 'POST' && request.path === '/v1/charts/readiness') {
@@ -859,7 +869,9 @@ function normalizeMapId(r) {
         if (e.loadFailed) return { status: 201, body: { id: e.id } };
         // Leaderboards are optional; malformed runs or storage failures cannot undo private activity.
         // Standalone summaries count for goals, but only the native song has a rankable score.
-        if (leaderboard && request.body?.leaderboard && !(e.kind === 'playlist_play' && isSongWorkout(e.playlist))) {
+        if (leaderboard && e.context === 'radio') {
+          await leaderboard.recordStation(e).catch(() => {});
+        } else if (leaderboard && request.body?.leaderboard && !(e.kind === 'playlist_play' && isSongWorkout(e.playlist))) {
           await leaderboard.record(e, request.body).catch(() => {});
         }
         const achievementUpdate = achievements && principal.subject !== "admin-token" ? await achievements.onActivity(principal.subject, e, request.query?.tz) : null;

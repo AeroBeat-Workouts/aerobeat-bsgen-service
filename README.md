@@ -8,6 +8,14 @@ A stored admin role includes Pro features, including premium profile icons and s
 
 For a new `playlist_play` with `completed: true` and `partial: false`, `POST /v1/activity` accepts optional `score.grade` (`E`, `D`, `C`, `B`, `A`, `A+`, `S`), `score.accuracy` (0–100 percent) and `score.feverKept` (boolean). Invalid details are ignored. `GET /v1/leaderboards/playlists/:id?audience=personal` returns these fields directly on `mine` only when supplied on the winning finish. Highest points still wins, with the earliest finish breaking ties. Older bests and `last` keep only `points` and `achievedAt`.
 
+## Radio station stats
+
+Signed-in Pro athletes and admins can request `GET /v1/stations/:id/stats?tz=America%2FNew_York`. Pass the viewer’s IANA time zone (default UTC). The response is private and not cached. Hide stats on a failed read.
+
+`points` and `weeklyPoints` include partial joins. The week starts Monday at midnight in the viewer’s zone. The first positive-duration play per athlete, station, broadcast date and slot counts once. Failed loads do not count. Only full songs contribute to `accuracy` (mean of valid score percentages), `grade` and `feverKept`. These fields are null before the first full song. Send `feverSec` on Radio activity; omitted seconds count as zero. Fever requires at least half the full-song time and is required for S alongside at least 97% accuracy.
+
+`leaderboards.friends` and `leaderboards.global` each contain `weekly` and `allTime` arrays of `{rank, name, points, isSelf}`. Positive totals rank highest first, with shared ranks for ties. Each list includes the top ten plus the eligible viewer if outside the ten. Friends requires reciprocal sharing of bests by the listed friend. Global counts only plays from the current adult opt-in period. Blocks apply in both directions.
+
 ## Radio load failures
 
 If a scheduled song cannot load, post one `song_play` to `/v1/activity` with `context: "radio"`, `song`, `stationId`, `stationDate`, `slot`, `joinedAtSec: 0`, `durationSec: 0`, `partial: true`, `completed: false`, `loadFailed: true` and `failReason` (`refused`, `fetch`, `decode` or `version`). The service checks the station and song before recording the reason. A failure earns no workout credit or listening time.

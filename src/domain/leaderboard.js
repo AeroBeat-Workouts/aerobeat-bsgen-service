@@ -4,6 +4,7 @@ import { checkHandleName, currentBand } from "./friends.js";
 import { getFriendsModeration } from "./friends-moderation.js";
 import { ServiceError } from "./errors.js";
 import { publicAppearance } from "./profile-appearance.js";
+import { stationTotals, stationRows } from './radio-stats.js';
 
 // Uniform selections have one canonical spelling, even when sent once per song.
 function selection(value, allowed, count) {
@@ -74,6 +75,51 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
   }
 
   return {
+    async recordStation(event) {
+      const { athleteId, stationId, completionId, at, durationSec, completed, feverSec, score } = event;
+      if (athleteId === 'admin-token' || !completionId || !(durationSec > 0)) return;
+      const { profile, enabled } = await current(athleteId);
+      // checkRadioPlay supplies the canonical station/date/slot ID, even on retries.
+      await social.putIfAbsent(`station#${stationId}`, `play#${athleteId}#${completionId}`, {
+        athleteId, at, durationSec, completed, points: score?.points ?? 0,
+        ...(score?.accuracy !== undefined ? { accuracy: score.accuracy } : {}),
+        ...(feverSec !== undefined ? { feverSec } : {}),
+        ...(enabled && !isTestAccount(event) ? { epoch: profile.globalEpoch } : {}),
+      });
+    },
+
+    async station(id, viewer, tz) {
+      const time = now(), plays = new Map();
+      for (const play of await social.query(`station#${id}`, 'play#')) {
+        if (!plays.has(play.athleteId)) plays.set(play.athleteId, []);
+        plays.get(play.athleteId).push(play);
+      }
+      const mine = stationTotals(plays.get(viewer) ?? [], time, tz);
+      const friends = [], global = [];
+      const edges = await activeFriend(viewer) ? await social.query(`ath#${viewer}`, 'friend#') : null;
+      const contacts = new Set(edges?.map(edge => edge.sk.slice(7)));
+      for (const [athleteId, records] of plays) {
+        if (edges && athleteId === viewer) friends.push({ athleteId, name: 'You', ...mine });
+        const shared = records.some(play => play.epoch);
+        if (!shared && !contacts.has(athleteId)) continue;
+        if (athleteId !== viewer && (await social.get(`ath#${viewer}`, `block#${athleteId}`) ||
+            await social.get(`ath#${athleteId}`, `block#${viewer}`))) continue;
+        if (contacts.has(athleteId)) {
+          const p = await activeFriend(athleteId);
+          if (p?.share?.bests && p.handle && p.number && await social.get(`ath#${athleteId}`, `friend#${viewer}`)) {
+            friends.push({ athleteId, name: `${p.handle}#${p.number}`, ...stationTotals(records, time, tz) });
+          }
+        }
+        if (shared) {
+          const { profile, enabled } = await current(athleteId);
+          if (!enabled) continue;
+          const visible = records.filter(play => play.epoch === profile.globalEpoch);
+          if (visible.length) global.push({ athleteId, name: `${profile.handle}#${profile.number}`, ...stationTotals(visible, time, tz) });
+        }
+      }
+      return { ...mine, leaderboards: { friends: stationRows(friends, viewer), global: stationRows(global, viewer) } };
+    },
+
     async song(id, audience, viewer) {
       if (!validSong(id)) throw new ServiceError("invalid_request", "invalid song ID");
       if (!await access(id, viewer ?? null))

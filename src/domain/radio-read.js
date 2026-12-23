@@ -51,6 +51,7 @@ export async function checkRadioPlay(radio, nowMs, event) {
   }
   event.stationDate = day.date;
   event.durationSec = Math.min(event.durationSec ?? 0, entry.endSec - entry.startSec - joinedAtSec);
+  if (event.feverSec !== undefined) event.feverSec = Math.min(event.feverSec, event.durationSec);
   event.completionId = `radio:${stationId}:${day.date}:${slot}`;
 }
 

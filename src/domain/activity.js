@@ -39,7 +39,7 @@ const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]
 
 /**
  * @typedef {{athleteId: string, at: string, id: string, schema: number, kind: string, testAccount?: boolean|string, song?: string, playlist?: string,
- *   durationSec?: number, completed?: boolean, completionId?: string, context?: string, partial?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
+ *   durationSec?: number, feverSec?: number, completed?: boolean, completionId?: string, context?: string, partial?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
  *   stationId?: string, stationDate?: string, slot?: number, joinedAtSec?: number, loadFailed?: boolean, failReason?: string,
  *   score?: {points?: number, accuracy?: number, combo?: number, grade?: string, feverKept?: boolean}, finishAccuracy?: boolean, calories?: number}} ActivityEvent
  * @typedef {{add: (e: ActivityEvent) => Promise<void>, recent: (athleteId: string, sinceIso: string) => Promise<ActivityEvent[]>,
@@ -79,13 +79,15 @@ export function normalizeEvent(b, athleteId, now) {
     if (!(num(b.durationSec, 6 * 3600) > 0) || b.failReason !== undefined) bad('invalid radio play');
   }
   const finish = b.kind === 'playlist_play' && b.completed === true && b.partial === false;
-  const accuracy = num(b.score?.accuracy, finish ? 100 : 1e9);
+  const accuracy = num(b.score?.accuracy, finish || b.context === 'radio' ? 100 : 1e9);
+  const feverSec = b.context === 'radio' ? num(b.feverSec, b.durationSec) : undefined;
   const at = new Date(now()).toISOString();
   return {
     athleteId, at, id: `${at}#${Math.random().toString(36).slice(2, 8)}`, schema: ACTIVITY_SCHEMA, kind: b.kind,
     ...(b.song ? { song: canonicalSongKey(String(b.song).slice(0, 80)) } : {}),
     ...(b.playlist ? { playlist: canonicalSongKey(String(b.playlist).slice(0, 80)) } : {}),
     ...(num(b.durationSec, 6 * 3600) !== undefined ? { durationSec: num(b.durationSec, 6 * 3600) } : {}),
+    ...(feverSec !== undefined ? { feverSec } : {}),
     ...(typeof b.completed === "boolean" ? { completed: b.completed } : {}),
     ...(b.completionId ? { completionId: b.completionId } : {}),
     ...(b.context ? { context: b.context } : {}),
