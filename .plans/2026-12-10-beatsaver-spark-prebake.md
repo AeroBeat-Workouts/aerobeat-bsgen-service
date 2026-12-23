@@ -2,9 +2,19 @@
 
 **Date:** 2026-12-10
 
-## December 23 — paired run assigned for 1:00–2:00 PM ET (4a82, rdwmv #1602)
+## December 23 — paired run passed on 682f3348 (4a82, rdwmv #1602)
 
-bb75 confirmed Spark D browser slot 2 (5174), production Latest game `b6cf62dc` / UI `4b3ee983`, and the same approved Pro test login and lock as this morning. Slot 2 is a time window, not another account. Do not log in before 1:00 PM ET. Finish by 2:00 PM ET and notify Radio (da7f) on release. Notify bb75 before and after. Run `11cfe` through Results, then December 23 Flow Easy with turns and knees off. Only after a completed daily, make the single #2197 Personal GET. Stop on mismatch or first 429/503. Verify app and hosted logout. No conversion or extra attempts. Search follow-up `0ej38` is now #2232 with 9d8e.
+**Next:** bb75 to assign another window for current Latest and latest-ui. No further login under this assignment. The December 23 Ghost of Christmas daily completed in order on Spark D IWER: `11cfe → 1744 → 1f25d → 76a8`, Flow Easy, turns and knees off, normal speed. Results showed all four songs and 15:39. Slots 2–4 each recorded `activity pick POST blocked` at cached playback start. No skip or fatal pick occurred. Evidence: `daily23-flow-easy/journey-q6wftM` under `/media/derrick/gambit-sdxc/aerobeat-4a82`. Coverage for this build: 1/5,490 workouts, 4/21,960 songs. Keep the prior RC pin separate.
+
+The single #2197 Personal GET returned HTTP 200 and count 1 for `11cfe`. Writes were blocked, so this cannot establish score persistence or #2234. App and hosted logout passed. Browser exited successfully at 1:27 PM ET. Pro lock released, private test staging removed and Radio notified.
+
+### Assignment and launch history
+
+At window opening, bb75 changed the target to production Latest game `682f3348` / UI `4b3ee983`. Spark D served `integration-CZrTh2pB.js`. Offline checks passed 14/14. At 1:03 PM ET the slot launcher exited 75 after waiting 60 seconds for another browser job. No browser or login started. The Pro lock released. 5ba9 released the slot and bb75 authorized launch with an extended 2:15 PM ET deadline. The launcher retained the earlier 2:00 PM ET cutoff.
+
+**1:10 PM ET: single-song trial passed; daily in progress.** The Pro session started at 1:04 PM ET. The served script matched `integration-CZrTh2pB.js` before and after login and on the daily reload. The artist search selected `11cfe` and verified Preview and package before Play. Spark D IWER recorded 757 samples at normal speed, 234.083 of 234.105 seconds, then natural track and run completion. Results showed Carol of the Bells, one song, 3:54. Evidence: `trial10/journey-01xmoc` on D. This does not credit the daily or the newer `cb027843` build.
+
+bb75 confirmed Spark D browser slot 2 (5174) and the same approved Pro test login and lock as this morning. Slot 2 is a time window, not another account. Do not log in before 1:00 PM ET. Finish by 2:00 PM ET and notify Radio (da7f) on release. Notify bb75 before and after. Run `11cfe` through Results, then December 23 Flow Easy with turns and knees off. Only after a completed daily, make the single #2197 Personal GET. Stop on mismatch or first 429/503. Verify app and hosted logout. No conversion or extra attempts. Search follow-up `0ej38` is now #2232 with 9d8e.
 
 ### Morning cleanup and runner preparation
 
