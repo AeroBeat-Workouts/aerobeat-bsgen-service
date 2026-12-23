@@ -334,10 +334,18 @@ export function createPipeline(deps) {
       const live = known ?? await findActiveWork(p);
       // Never re-enqueue a row that completed while we joined it. A promoted
       // lease stays with its owner until expiry, then public workers can claim it.
-      const item = live ? await queue.joinLive(live, priority) : await queue.enqueue({
+      const selection = p.ref.provider === 'beatsaver' && purpose === 'cold' && priority > 0 && isSelected(p.recipe)
+        ? p.recipe.musicalVariants : null;
+      let item = live ? await queue.joinLive(live, priority) : await queue.enqueue({
         intermediateKey: p.intermediate, provider: p.ref.provider, mapId: p.ref.mapId, inputDigest: p.meta.archiveDigest, priority,
-        payload: { recipe: p.baseRecipe, chartKey: isSelected(p.recipe) ? p.baseKey : p.key, purpose },
+        payload: { recipe: p.baseRecipe, chartKey: isSelected(p.recipe) ? p.baseKey : p.key, purpose,
+          ...(selection ? { [`requested_${p.key}`]: selection } : {}) },
       });
+      const joinedExisting = Boolean(live || item?.joinedExisting);
+      if (selection && item?.payload?.purpose === 'cold' && ['queued','leased'].includes(item.state)) {
+        const key = chartKey(item.intermediateKey, p.cfp);
+        if (!item.payload[`requested_${key}`]) item = await queue.requestSelection(item.id, key, selection);
+      }
       if (!item) throw new ServiceError("compute_unavailable", "work disappeared during join");
       if (item.state === "failed") throw new ServiceError("generation_failed", "generation failed during join");
       if (item.state === "done") {
@@ -349,7 +357,7 @@ export function createPipeline(deps) {
           : base;
         return { state: "done", record: await sourceAudio.ensure(record), joinedExisting: true };
       }
-      return { ...item, joinedExisting: Boolean(live || item.joinedExisting) };
+      return { ...item, joinedExisting };
     };
     if (!isSelected(p.recipe)) return enqueue(observed);
     const pending = selectedEnqueueTail.then(async () => {
@@ -596,7 +604,22 @@ export function createPipeline(deps) {
         // runClaimed has completed the player lease. Do not make a family
         // scheduling failure retroactively fail a playable song.
         if (claimed.priority > 0 && payload.purpose === 'cold' && claimed.provider === 'beatsaver') {
-          try { await queueFamilyBackfill(queue, result.record); }
+          try {
+            // Completion fences selection registration. Include requests that
+            // joined during generation; polls can already use the ready base.
+            const completed = await queue.get(claimed.id);
+            if (completed?.state !== 'done') throw new Error('Player completion changed');
+            for (const [field, profile] of Object.entries(completed.payload)) {
+              if (!field.startsWith('requested_')) continue;
+              const requested = normalizeRecipe({ ...recipe, musicalVariants: profile });
+              const selectedCfp = recipeConverterFingerprint(converter, requested);
+              const selectedKey = chartKey(intermediate, selectedCfp);
+              if (field !== `requested_${selectedKey}`) throw new Error('Selected chart identity changed');
+              await assertNotTakenDown(result.record);
+              await deriveSelected(result.record, selectedKey, selectedCfp, requested);
+            }
+            await queueFamilyBackfill(queue, result.record);
+          }
           catch { console.warn('family_backfill_not_confirmed', claimed.id, result.record.chartKey); }
         }
         return { jobId: claimed.id, ok: true, record: result.record };

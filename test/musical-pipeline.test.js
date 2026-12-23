@@ -90,6 +90,19 @@ async function harness(gate = createPermissiveGate()) {
 }
 
 suite("musical generate/export");
+test('guest can poll the base when a requested turn cannot fit the fixture', async () => {
+  const h = await harness();
+  try {
+    const musicalVariants = { profile: 'selected-v1', mode: 'flow', lane: '90', knees: false };
+    const job = await h.pipeline.submit(ref, { ...recipe, musicalVariants });
+    const result = await h.pipeline.processNext();
+    assert.equal(result.ok, true);
+    assert.equal((await h.pipeline.jobStatus(job.jobId)).record.chartKey, result.record.chartKey);
+    await assert.rejects(h.pipeline.jobStatus(job.jobId, { musicalVariants }), /Lane rulebook cannot fit/);
+    assert.equal(await h.deps.queue.claim({ purpose: 'family' }), null);
+  } finally { await rm(h.root, { recursive: true, force: true }); }
+});
+
 test('guest can poll an ordinary cold request shared with selected work without rewriting pins', async () => {
   const h = await harness();
   try {
@@ -99,7 +112,7 @@ test('guest can poll an ordinary cold request shared with selected work without 
     const api = createApi({ pipeline: h.pipeline, options: { inline: false } });
     const guest = await api.handle({ method: 'POST', path: '/v1/requests', body: ref });
     assert.equal(guest.status, 202, JSON.stringify(guest));
-    const selectedJob = await h.pipeline.submit(ref, { musicalVariants: { profile: 'selected-v1', mode: 'flow', lane: '90', knees: false } });
+    const selectedJob = await h.pipeline.submit(ref, { musicalVariants: { profile: 'selected-v1', mode: 'flow', lane: 'off', knees: false } });
     assert.equal(selectedJob.jobId, guest.body.jobId);
     const result = await h.pipeline.processNext();
     assert.equal(result.ok, true, JSON.stringify(await h.pipeline.jobStatus(guest.body.jobId)));
@@ -494,7 +507,18 @@ test('actual selected handler/pipeline uses REAL baker for90/360 and laneoff flo
     assert.equal(queued.status, 202, JSON.stringify(queued)); assert.equal(joined.status, 202, JSON.stringify(joined));
     assert.equal(queued.body.jobId, joined.body.jobId, 'all requested profiles join ONE analyzed base job');
     assert.notEqual(queued.body.chartKey, joined.body.chartKey, 'requesting profiles retain own final identities');
+    const enqueue = h.deps.queue.enqueue;
+    let atHandoff;
+    h.deps.queue.enqueue = async spec => {
+      if (spec.payload?.purpose === 'family') {
+        atHandoff = await Promise.all([queued,joined].map(reply => h.deps.catalog.getChart(reply.body.chartKey)));
+      }
+      return enqueue.call(h.deps.queue, spec);
+    };
     const baseResult = await h.pipeline.processNext(); assert.equal(baseResult.ok, true, JSON.stringify(await h.pipeline.jobStatus(queued.body.jobId)));
+    h.deps.queue.enqueue = enqueue;
+    assert.deepEqual(atHandoff?.map(row => row?.chartKey), [queued.body.chartKey, joined.body.chartKey]);
+    assert.equal((await h.deps.catalog.listByIntermediate(baseResult.record.intermediateKey)).length, 3, 'only base and requested selections before backfill');
     const family = await h.deps.queue.claim({ purpose: 'family', maxPriority: 0 });
     assert.equal(family?.payload.pin.chartKey, baseResult.record.chartKey);
     assert.equal(family.payload.pin.packageBlobKey, baseResult.record.packageBlobKey);

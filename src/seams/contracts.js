@@ -86,7 +86,8 @@
  * @property {number} leaseExpiresAt     Epoch milliseconds.
  * @property {string} enqueuedAt         ISO 8601
  * @property {string | null} lastError
- * @property {Record<string, unknown>} [payload]  What the worker needs: recipe, chartKey, purpose.
+ * @property {boolean} [joinedExisting] Transient enqueue result, not persisted.
+ * @property {Record<string, unknown>} [payload]  Recipe, chartKey, purpose and requested selections.
  */
 
 /**
@@ -97,6 +98,7 @@
  * @property {(existing: WorkItem, priority: number) => Promise<WorkItem | null>} joinLive Raise priority only; never replace a lease or requeue a terminal row.
  * @property {(item: {intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number}) => Promise<WorkItem>} enqueue
  * @property {(options: {leaseMs?: number, now?: number, minPriority?: number, maxPriority?: number, provider?: string, purpose?: string}) => Promise<WorkItem | null>} claim
+ * @property {(id: string, key: string, profile: object) => Promise<WorkItem | null>} requestSelection
  * @property {(id: string, leaseId: string) => Promise<void>} complete
  * @property {(id: string, leaseId: string, error: string) => Promise<void>} fail
  * @property {(id: string, leaseMs: number, now?: number) => Promise<WorkItem | null>} heartbeat

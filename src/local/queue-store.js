@@ -137,6 +137,17 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       return winner;
     },
 
+    /** @param {string} id @param {string} key @param {object} profile */
+    async requestSelection(id, key, profile) {
+      const data = await load();
+      const item = data[id];
+      if (item && ['queued', 'leased'].includes(item.state)) {
+        item.payload[`requested_${key}`] = profile;
+        await save(data);
+      }
+      return item ?? null;
+    },
+
     /** @param {string} id @param {string} leaseId */
     async complete(id, leaseId) {
       const data = await load();
@@ -203,7 +214,7 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       return Object.values(data);
     },
   };
-  for (const method of ["enqueue", "joinLive", "claim", "complete", "fail", "heartbeat"]) {
+  for (const method of ["enqueue", "joinLive", "requestSelection", "claim", "complete", "fail", "heartbeat"]) {
     const action = store[method];
     store[method] = (...args) => mutateStore(file, () => action(...args));
   }
