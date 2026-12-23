@@ -28,7 +28,10 @@ class SparkS3Handler extends NodeHttpHandler {
 }
 
 export function sparkS3Config() {
-  return {maxAttempts:1, requestHandler:new SparkS3Handler()};
+  const pool = {keepAlive:true, maxSockets:4, keepAliveMsecs:30000};
+  return {maxAttempts:1, requestHandler:new SparkS3Handler({
+    httpAgent:new HttpAgent(pool), httpsAgent:new HttpsAgent(pool),
+  })};
 }
 
 const {S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand} = vendor('@aws-sdk/client-s3');
@@ -80,7 +83,7 @@ export function reconciledClient(s3, {cpuReadback = false, journal, reconcileCov
       }
     }
   }
-  return {async send(command) {
+  return {async send(command, {freshRead=false} = {}) {
     const {Key, Bucket, Body} = command.input;
     const match = command instanceof PutObjectCommand && converted.exec(Key);
     const cover = reconcileCovers === true && command instanceof PutObjectCommand &&
@@ -95,9 +98,9 @@ export function reconciledClient(s3, {cpuReadback = false, journal, reconcileCov
       typeof Key === 'string' && gpuChartKey.test(Key);
     if (!match && !cover && !gpuChart) {
       if (cpuReadback && command instanceof GetObjectCommand && converted.test(Key)) {
-        return verifyRead(GetObjectCommand, command.input);
+        return verifyRead(GetObjectCommand, command.input, freshRead);
       }
-      return client.send(command);
+      return client.send(command, freshRead ? {freshRead:true} : undefined);
     }
     if (!(Body instanceof Uint8Array) || !Body.byteLength) {
       throw new Error(cover ? 'Invalid cover bytes' : 'Converted package digest mismatch');
@@ -151,9 +154,14 @@ export function reconciledClient(s3, {cpuReadback = false, journal, reconcileCov
   }};
 }
 
+export function sparkBlobs(bucket, s3, verification) {
+  const client = reconciledClient(s3, verification);
+  const fresh = createS3BlobStore({bucket, client:{send:command=>client.send(command,{freshRead:true})}});
+  return {...createS3BlobStore({bucket,client}), getFresh:key=>fresh.get(key)};
+}
+
 export async function sparkStores(options, verification) {
   const stores = await createAwsStores(options);
-  const client = reconciledClient(new S3Client(sparkS3Config()), verification);
-  stores.blobs = createS3BlobStore({bucket:options.bucket, client});
+  stores.blobs = sparkBlobs(options.bucket, new S3Client(sparkS3Config()), verification);
   return stores;
 }

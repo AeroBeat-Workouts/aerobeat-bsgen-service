@@ -92,18 +92,21 @@ export async function verifyObject(blobs, {key, digest, object, mapId, base}, lo
   }
   for (let attempt = 1; attempt <= limit; attempt++) {
     let bytes;
-    try { bytes = await blobs.get(key); }
+    const read = fresh => fresh && blobs.getFresh ? blobs.getFresh(key) : blobs.get(key);
+    try { bytes = await read(attempt > 1); }
     catch (error) {
       failure(attempt, 'get', error, attempt === limit);
       continue;
     }
     if (bytes === null && object) {
+      let uncertain = false;
       try { await blobs.put(key, object.body, ...object.args); }
       catch (error) {
         // A lost response can mean success, even on the last attempt.
+        uncertain = true;
         failure(attempt, 'put', error);
       }
-      try { bytes = await blobs.get(key); }
+      try { bytes = await read(uncertain || attempt > 1); }
       catch (error) {
         failure(attempt, 'readback', error, attempt === limit);
         continue;
