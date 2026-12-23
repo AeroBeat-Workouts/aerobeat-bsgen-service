@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 12:26 PM ET
+## Current decision — December 23, 12:54 PM ET
+
+**4,138 DB verified; 74 signed DONE.** Backend3 continues A p8, C/D p4, D sole uploader. Next reconcile the 12:55 PM ET cycle. 304 publishable popular CPU rows remain before that cycle. Batch1798046703 verified and paired archived 145 (A49 C47 D49) including 40000 after a GET connection reset. D also verified and archived 21080, 338a9 and 737a. Cumulative 4,121 CPU + two pilots + 15 GPU. The hour ending 12:50:14 PM ET staged A38 C45 D51 measured by manifest modification times.
+
+A p7 stopped at 12:43:36 PM ET after 17 successes. Hold 2ca25: same opaque stageEligible:88 assertion as 1cc79, cause unknown, no ready output or D publication. Synced journal and reconciled exact prefix before admitting only 3,309 untouched rows from 19b32 at 12:46:15 PM ET. A p8 guard 4080770, supervisor 1970036, worker 1970037 cores 0–19, unchanged hybrid below. Nine staged by 12:54 PM ET. No replay.
+
+## Previous decision — December 23, 12:26 PM ET
 
 **All three converters live on the hybrid below.** Backend3 continues popular intake on A p7, C p4 and D p4. Next verify D batch1798046703, already active. Keep the sole uploader running. No replay, B or held rows. The hybrid offline check preserved 105 previously passing serialized annotated bundles, including Flow and Boxing, and passed all six Mixed selections for 6e83. This compares content, not version-tagged gzip files. First regular outputs 160a6, 393e8 and 37e90 each had 19 records with 18 tags at 1.2.12.
 
