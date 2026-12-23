@@ -4,7 +4,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 7:53 PM ET
+## Current decision — December 22, 8:02 PM ET
+
+**Offline API and worker handoff passed. Next: exercise the actual guest handler, polling and ETA with local dependencies.** 4497341 player-preview.mjs used e65ea239 + D -31 aligned source + b2d19de to produce D -40 module 029d9b22. Syntax passed. D -41 exposed mismatches in 13 mock dispatches because the bundled SDK adds digits to class names. D -42 normalized only the test dispatcher suffix. All 14 vendor mocks passed. The fifteenth test used test-only exports from the same module for submit (including result.item), -31 for processNext, real CPU family conversion, fixture model and local stores. Cold and joined selection through family publication and cached submit passed in 14.62 s. No Lambda invocation, AWS, actual DynamoDB lease or installed evidence. Keep launch held.
 
 **Use the deployed Preview module as the API parent.** D -38 linked b2d19de worker.js with -31 service and the read-only YouTube sibling (index d2ccefc9) via native esbuild. Without that sibling youtube-relay.js:19 failed. The 2.3 MB link check cb67708c did not run the worker. The same worker-only layout cannot build Lambda: queue-estimate.js, Cognito, Stripe and SDK dependencies including Batch and SESv2 were unresolved. Offline archive inspection confirmed ZIP 68db39ac contains index e65ea239, not intermediate ca30ae5d. The latter lacks worker_lost, failure classification, restart cleanup and failed-job code/retryable fields (37 insertions, four deletions). Next: compose only the affected queue and player changes against e65ea239 and test the resulting API offline. No rollout.
 
