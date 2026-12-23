@@ -1,11 +1,13 @@
 // Offline Preview bundle with test-only exports. No Lambda initialization or cloud stores.
 import test from 'node:test';
+import {createHash} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {createApi, createQueueEstimator} from './preview.mjs';
 import {harness, ref, recipe, requested} from './fixture.mjs';
 
 async function setup(t) {
-  const {pipeline, queue, calls} = await harness(t);
+  const {pipeline, queue, calls, catalog, blobs} = await harness(t);
   const counters = {charges:0, lists:0, wakes:0};
   const {handle} = createApi({pipeline,
     resolveIdentity:async tier => tier ? {subject:'fixture', tier} : null,
@@ -21,11 +23,11 @@ async function setup(t) {
   }
   const post = (input,tier) => request('POST','/v1/requests',tier,{...ref,recipe:input});
   const poll = (response,tier) => request('GET',response.headers.location,tier);
-  return {pipeline,queue,calls,counters,post,poll};
+  return {pipeline,queue,calls,counters,post,poll,request,catalog,blobs};
 }
 
 test('public guest base, paid selection join, ETA and cached result', async t => {
-  const {pipeline,queue,calls,counters,post,poll} = await setup(t);
+  const {pipeline,queue,calls,counters,post,poll,request,catalog,blobs} = await setup(t);
   const {musicalAnalysisVersion} = recipe;
   const ordinary = {stars:recipe.stars};
   const selection = {...recipe,musicalVariants:requested};
@@ -56,6 +58,26 @@ test('public guest base, paid selection join, ETA and cached result', async t =>
     assert.equal(done.body.chartKey,response.body.chartKey);
     assert.equal('etaSeconds' in done.body,false);
     if (tier) assert.deepEqual(done.body.selectedMusicalProfile,requested);
+    const path = `/v1/maps/beatsaver/${ref.mapId}`;
+    const query = new URLSearchParams({readOnly:'1',stars:recipe.stars.join(',')});
+    if (tier) query.set('musicalVariants',JSON.stringify(requested));
+    const get = (suffix,identity) => request('GET',`${path}${suffix}?${query}`,identity);
+    if (tier) {
+      for (const suffix of ['', '/package']) assert.equal((await get(suffix,'guest')).body.code,'forbidden_tier');
+    }
+    const lookup = await get('','paid');
+    assert.equal(lookup.status,200,JSON.stringify(lookup.body));
+    assert.equal(lookup.body.chartKey,done.body.chartKey);
+    assert.equal(lookup.body.packageSha256,done.body.packageSha256);
+    assert.deepEqual(lookup.body.selectedMusicalProfile,done.body.selectedMusicalProfile);
+    const pkg = await get('/package','paid');
+    assert.equal(pkg.status,200,pkg.body?.message);
+    const record = await catalog.getChart(done.body.chartKey);
+    const stored = await blobs.get(record.packageBlobKey);
+    const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+    assert.equal(sha(stored),lookup.body.packageSha256);
+    assert.equal(sha(pkg.body),pkg.headers['x-aerobeat-sha256']);
+    assert.deepEqual(Buffer.from(pkg.body),gunzipSync(stored));
   }
   const cached = await post(selection,'paid');
   assert.equal(cached.status,200,JSON.stringify(cached.body));
