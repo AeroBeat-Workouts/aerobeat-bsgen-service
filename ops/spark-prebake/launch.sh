@@ -47,7 +47,11 @@ if [[ ${1:-} == cpu ]]; then
     [[ ${4:-} =~ ^[a-f0-9]{32}$ && $4 == "$(<cpu-claim)" && -s window.json ]]
     export CPU_LIVE="xyquq.5-$SPARK-$2"
     [[ ${CHART_BUCKET:-} =~ ^aerobeat-charts-[0-9]{12}$ ]]
-    start_supervisor "$4" cpu "$2" "$3"
+    if [[ $2 == upload ]]; then
+      start_supervisor "$4" verifier "$2" "$3"
+    else
+      start_supervisor "$4" cpu "$2" "$3"
+    fi
     exit
   fi
   exec "${prefix[@]}" node --max-old-space-size=1024 cpu.mjs "$2" "$3"

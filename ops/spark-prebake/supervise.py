@@ -134,7 +134,7 @@ def main(cpu_args=(), *, managed=False):
     host = None
     if managed:
         from host_supervisor import register
-        kind = 'verifier' if verifier else 'cpu' if cpu_args else 'gpu'
+        kind = 'verifier' if verifier or cpu_args[:1] == ['upload'] else 'cpu' if cpu_args else 'gpu'
         host, baseline = register(SPARK, kind)
     else:
         baseline = available()  # imported offline runner only
