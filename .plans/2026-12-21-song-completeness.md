@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 5:29 PM ET
+## Current decision — December 23, 5:43 PM ET
+
+Keep D 37/45. Batch gpu1798065059 has 28 database verifications so far, not yet paired. The 13 earlier A/C/D Daily assignments drained with holds, not 13 verified switches. C p15 stopped after two on 7f2e (Easy boxing 250.9s vs 187.2s); D p13 stopped after 14 on 3e32c (231.2s vs 217.4s). Neither produced a family. Both match the known timing failure. Hold 33 producer cases plus 262f separately. After checking the partitions and guards, resumed untouched C p16 (3,088, supervisor 3783527) at 5:41:13 PM ET and D p15 (3,065, 2456693) at 5:41:18 PM ET. Both staged at least two. No converter changes or retries.
+
+xki2r: Staging uses a local empty object map, so regenerates covers from archive pixels before encountering the historical key at publication. The staged 128 passes KTX validation, 8 levels, KTX 4.4.2 q200 one thread. A/C/D current and prior scripts match (46016cca, c2edcdb5). Matching 256 PNG does not prove identical 128 resize or encoding. No historic copy found in inspected Spark cover ledgers. bb75, fcb and Center approved one exact 128 GET on D only during a confirmed drained gap. Next: compare digest, metadata and decoded image in disposable scratch, remove scratch and report. No repeat GET, replay, overwrite, lease or live changes. Require byte-exact historical reproduction before considering repair.
+
+## December 23, 5:29 PM ET
 
 **Three Daily songs published, one quarantined.** D gpu1798064608 verified and paired 11d4d, 8872 and 76a8 (4,690 + 3 = 4,693 database families, 74 signed DONE). Daily QA notified on 11d4d. D stopped on 262f. bb75, Center and fcb concur on excluding only 262f and resuming unchanged D 37/45 after reconciliation and fresh guards. No retry, overwrite or lease change. C held 1ddd1 after two staged on the known Mixed zero-anchor failure and resumed p15 on 3,091 untouched rows at 5:26:30 PM ET, supervisor 3774527.
 
