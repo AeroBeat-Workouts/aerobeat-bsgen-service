@@ -1,7 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { shards } from './shards.mjs';
-import { cached, deferredActivity, playJourney, verifyFrame } from './journey.mjs';
+import { cached, deferredActivity, playJourney, trialMetadata, verifyFrame } from './journey.mjs';
+
+test('trial selects the exact response ID, never the first matching title or an ambiguous tile', () => {
+  const record = (id, mapper) => ({ id, metadata: {
+    songName: 'Bells', songAuthorName: 'Artist', levelAuthorName: mapper
+  } });
+  const docs = [record('56372', 'Other'), record('11cfe', 'Wanted')];
+  assert.deepEqual(trialMetadata(docs, '11cfe'), {
+    id: '11cfe', song: 'Bells', artist: 'Artist', mapper: 'Wanted'
+  });
+  assert.throws(() => trialMetadata(docs, 'abcd'), /Missing trial map/);
+  assert.throws(() => trialMetadata([...docs, record('abcd', 'Wanted')], '11cfe'), /Ambiguous trial tile/);
+});
 
 test('only a current ordinary pick after all package GETs finished is activity', () => {
   const hit = ['start', 200, 'finished'];

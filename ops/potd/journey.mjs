@@ -28,6 +28,10 @@ async function select(page, key) {
     const ready = p => p && !p.hidden && !p.disabled && !p.locked && p.show >= .99 && p.want === 1 && p.target?.live;
     if (m.moving) return false;
     let p = parts.find(p => p.key === key);
+    if (!ready(p) && key === 'account-sign-out' && p?.accountItemId === 'sign-out' &&
+        p.scrollViewports?.some(v => p.y + p.h / 2 > v.y + v.h + .01)) {
+      p = parts.find(q => q.key === 'account-list-down');
+    }
     if (!ready(p) && p && key.startsWith('preview-mod-')) {
       const up = p.scrollViewports?.some(v => p.y - p.h / 2 < v.y - .01);
       p = parts.find(q => q.key === `preview-modifiers-${up ? 'up' : 'down'}`);
@@ -114,7 +118,15 @@ export async function signOutPro(page, url) {
     page.waitForResponse(r => r.url() === hosted + '/oauth2/revoke' && r.request().method() === 'POST' && r.ok()),
     page.waitForResponse(r => r.url().startsWith(hosted + '/logout?') && [302,303].includes(r.status())),
     page.waitForURL(new URL('/', url).href),
-    select(page, 'account-sign-out')
+    (async () => {
+      for (let i = 0; i < 7; i++) {
+        const clicked = await select(page, 'account-sign-out');
+        if (clicked === 'account-sign-out') return;
+        assert.equal(clicked, 'account-list-down');
+        console.log('Scrolled Account toward Sign out');
+      }
+      throw Error('Sign out remained clipped');
+    })()
   ]);
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(async () => {
@@ -324,10 +336,20 @@ export async function playJourney(options) {
 }
 
 // Search creates its own playlist. Never return daily coverage rows for a trial.
+export function trialMetadata(docs, id) {
+  const records = docs.map(({ id, metadata: m }) => ({ id, song: m.songName?.trim(),
+    artist: m.songAuthorName?.trim(), mapper: m.levelAuthorName?.trim() }));
+  const wanted = records.find(r => r.id === id);
+  assert(wanted?.song && wanted.artist && wanted.mapper, 'Missing trial map or visible metadata');
+  assert.equal(records.filter(r => r.song === wanted.song && r.artist === wanted.artist &&
+    r.mapper === wanted.mapper).length, 1, 'Ambiguous trial tile');
+  return wanted;
+}
+
 export async function playTrial({ page, url, journey, packages, evidenceDir, query, slot = 1 }) {
   validate(journey);
   const cell = journey[slot - 1];
-  assert(cell && /^[a-f0-9]+$/i.test(cell.mapId) && /^[a-z0-9 ]{1,50}$/.test(query ?? ''), 'Invalid trial selection');
+  assert(cell && /^[a-f0-9]+$/i.test(cell.mapId) && /^[a-z ]{1,50}$/.test(query ?? ''), 'Invalid trial selection');
   await select(page, 'v2-nav-search');
   await select(page, 'search-field');
   const text = () => page.evaluate(() => [...window.__integration.round5.kit.items]
@@ -337,20 +359,44 @@ export async function playTrial({ page, url, journey, packages, evidenceDir, que
   for (const _ of initial) await select(page, 'key-back');
   for (const c of query) await select(page, c === ' ' ? 'key-space' : `key-${c}`);
   assert.equal(await text(), query);
-  await select(page, 'key-enter');
-  // Search tiles expose the title, not the map ID. Verify the exact map in
-  // Preview below before allowing Play, even if another chart has this title.
-  const target = await page.waitForFunction(title => {
-    const tile = [...window.__integration.round5.kit.items].find(p =>
-      /^search-result-\d+$/.test(p.key ?? p.name) && p.alive && !p.removing && !p.hidden &&
-      p.readPlaylist?.()?.name?.toLowerCase() === title);
-    return tile?.key ?? tile?.name;
-  }, query);
-  await select(page, await target.jsonValue());
+  const [response] = await Promise.all([
+    page.waitForResponse(r => {
+      const u = new URL(r.url());
+      return u.origin === 'https://api.beatsaver.com' && u.pathname === '/search/text/0' &&
+        u.searchParams.get('q') === query && r.request().method() === 'GET';
+    }),
+    select(page, 'key-enter')
+  ]);
+  assert.equal(response.status(), 200);
+  const { docs } = await response.json();
+  const wanted = trialMetadata(docs, cell.mapId);
+  // The grid can prepend playlists. Match the exact record's visible fields,
+  // not its server index, and require a unique tile before selecting it.
+  const target = await page.waitForFunction(({ song, artist, mapper }) => {
+    const matches = [...window.__integration.round5.kit.items].filter(p => {
+      if (!/^search-result-\d+$/.test(p.key ?? p.name) || !p.alive || p.removing) return false;
+      const item = p.readPlaylist?.();
+      return item?.name === song && item.hover?.summary?.includes('BeatSaver') &&
+        item.hover.songs?.[0]?.title === artist && item.hover.songs?.[1]?.title === `Chart by ${mapper}`;
+    });
+    if (matches.length === 1 && !matches[0].hidden) return matches[0].key ?? matches[0].name;
+    return false;
+  }, wanted);
+  const key = await target.jsonValue();
   await target.dispose();
+  const [lookup] = await Promise.all([
+    page.waitForResponse(r => r.request().method() === 'GET' &&
+      /^\/v1\/maps\/beatsaver\/[a-f0-9]+\/package$/i.test(new URL(r.url()).pathname)),
+    select(page, key)
+  ]);
+  assert.equal(new URL(lookup.url()).pathname, `/v1/maps/beatsaver/${cell.mapId}/package`);
+  assert.equal(lookup.status(), 200);
+  await lookup.finished();
+  assert(cached(packages.get(lower(cell.mapId))), 'Incomplete trial package GET');
   await page.waitForFunction(() => window.__integration.round5.route === 'preview');
   const playlistId = await page.evaluate(() => window.__integration.round5.playlistId);
   assert.match(playlistId, new RegExp(`^beatsaver:${cell.mapId}@[a-f0-9]+$`, 'i'));
+  console.log(`Verified trial Preview and package GET for ${cell.mapId}`);
   const [result] = await playQueue({ page, url, packages, evidenceDir, journey: [{ ...cell, playlistId, slot: 1 }] });
   return { trial: true, mapId: cell.mapId, evidencePath: result.evidencePath, note: result.note };
 }

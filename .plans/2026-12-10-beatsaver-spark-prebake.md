@@ -2,6 +2,16 @@
 
 **Date:** 2026-12-10
 
+## December 23 — wait for a new paired window (4a82, rdwmv #1602)
+
+**No further morning login.** At 10:29 AM ET bb75 deferred both runs to a new afternoon assignment. Reconfirm build, slot and deadline before launch. The morning cleanup ran from 10:17 to 10:18 AM ET on Spark D. Two Account scrolls revealed Sign out. Revoke, hosted logout and guest return passed for that fresh login only. The lock released. No trial retry, daily playback or #2197 read took place.
+
+bb75 approved an artist-only query (`mannheim steamroller`). Require the live response ID `11cfe`, a unique matching song, artist and chart author, the completed package GET with HTTP 200 and the matching Preview before Play. All 14 offline tests passed on D, including same-title, missing-ID and ambiguous-record cases. Installed selection and playback remain unverified. Search follow-up `0ej38`: BeatSaver returns a redirect, not a document list, for `key:11cfe`. The vendor normalizer reads only documents. This affects exact-key searches but does not block the artist route. Route separately to Search.
+
+### December 23 — superseded morning retry clearance (4a82, rdwmv #1602)
+
+At 10:08 AM ET bb75 authorized one retry. First verify a fresh hosted sign-in and app and hosted sign-out. This cannot prove revocation of the lost session. Pinned UI 4b3ee983 places Sign out inside a scrolling group; use the visible Account arrow only when that row is clipped. Notify bb75 before and after. No title query: require exact map ID or direct Preview, then confirm the `11cfe` package before Play. Only after single-song Results may December 23 Flow Easy proceed. One #2197 Personal read follows a completed daily only. Stop on any mismatch or first 429/503.
+
 ## December 23 — Spark D slot 2 cleared for a bounded trial (4a82, rdwmv #1602)
 
 bb75 assigned 9:45–11:00 AM ET, ending earlier on verified sign-out. The trial is the signed check for Latest b6cf62dc, which contains 7aed311e (wky7j). Spark D served integration-CapjQkHa.js. The staged runner stops on the first HTTP 429 or 503. All 13 offline tests and the runner syntax check passed on D. Pro slot 2 is a time window for the existing test login. Notify bb75 before each login. Try `carol of the bells` and require map `11cfe` in Preview. Only if that single song passes through Results, run December 23 Flow Easy, turns and knees off, normal speed. The scheduled order is `11cfe`, `1744`, `1f25d`, `76a8`. No other runs in this window. Neither the reservation nor the schedule proves publication or playback.
