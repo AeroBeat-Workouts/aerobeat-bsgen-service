@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 4:23 PM ET
+## Current decision — December 23, 4:30 PM ET
+
+**No converter swap or retry.** Center declined c0b55e1; fcb defers to Center. The live converters still use a74b30b. A/C/D inactive copies match composite 12e4038303771ecabbca09a2a900e4e61f3b0f7e00aa4c66f179d24ff236ac19. D isolated 6644dfc (7/7 chart sanity checks and offline manifest 2) is superseded and must not run live. Keep 7533, 1e8b7 and 1a1b2 held. bb75 has the counts for Derrick's decision. Next: preserve normal staging and verify the 37 paired archives. Detached sole D 1557123 resumed at 4:23:27 PM ET with 110,429,316 KiB available and Pico heap 2,206.6 MB. gpu1798061007 admitted 37; both unused rows from the last batch passed DB19 first in normal order.
+
+The proposed 10-second trim deletes real chart entries rather than extending playback. Offline c0b55e1 on captured bases: 7533 (audio 133.005692s + 0.2 lead) loses 92 Flow notes, 3 arcs and 189 Boxing actions, versus zero at 5s. 1e8b7 (319.420068s) loses 2 Flow notes, 43 obstacles and 9 Boxing weaves, versus 15 total at 5s; the extra 39 are obstacles. 1a1b2 loses none. These are counts across difficulties and repeated Boxing charts, not unique source notes. Both 5s attempts fail sanity. Captures do not include the audio or original map charts to settle timing origin. No padding-only claim.
+
+## Admission recovery — December 23, 4:23 PM ET
 
 Resume only the sole D baseline (37 songs, 45 seconds budgeted per song). At 4:17:31 PM ET the 100 GiB admission check stopped gpu1798059206 before #54. Automatic rollback verified 816a1454 + 1eaff961. All 55 manifests and pins matched. The 53 started had switched and independently verified 19 records each. Paired archives under locks at 4:21 PM ET bring the distinct total to 4,616 (4,427 CPU including pilots + 189 GPU), not signed completion. 113e1 and 11bac have no journal; leave in normal order. 67 resets / 5,422 requests. D peak implied 104,349,740 KiB available during staging 231da alongside browser slot 2, not enough evidence to assign the dip to one process. No increase without fresh concurrence.
 
