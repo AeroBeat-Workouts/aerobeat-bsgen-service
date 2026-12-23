@@ -2,7 +2,23 @@
 
 **Date:** 2026-12-10
 
-## December 23 — 3:00–4:00 PM ET assigned (4a82, rdwmv #1602)
+## December 23 — 3:10 PM ET: Boxing and Mixed untested (4a82, rdwmv #1602)
+
+No further login today unless bb75 assigns it. Next check requires an assigned build and session where selected tracks can load without a conversion request. Keep the write guard. No daily coverage change. Do not treat this test interruption as an athlete failure or as evidence that `wky7j` is fixed.
+
+Spark D slot 2, IWER, 3:03–3:10 PM ET. Runner `d26bfdd` passed 15/15 offline. Publisher confirmed Latest `integration-DDtoUlSy.js` = Game `50e15cd6`, UI `412e74d1`. Artist Search → exact `11cfe` Preview and package GET 200 → Flow Easy off/off at normal speed → natural Results. Inspected Carol of the Bells, one song, 3:54; 756 samples through 234.041 of 234.105 seconds. Trial only. App and hosted logout verified, lock released, launcher removed. No Personal read, 429 or 503. Coordinator notified.
+
+- Problem: Boxing Easy off/off should play four songs through Results. After selecting Boxing and starting the daily, the first song decoded but no playback samples or end events were recorded.
+- Observed symptom: `Game requested /v1/picks; conversion forbidden`. Last game state was countdown, `error=false`. Mixed never started.
+- Root cause of interruption: the runner aborted a selected slot 2 (`1744`) pick and stopped as required. `ERR_BLOCKED_BY_CLIENT` is not a server rejection. Neither a skip nor a player error was observed.
+- Evidence: `/media/derrick/gambit-sdxc/aerobeat-4a82/` under `trial11/journey-egUQX1/{journey.json,results-eye.png}`, `trial11/requests.jsonl` and `daily23-boxing-easy/journey-Dn8Rcd/journey.json`.
+- Failed approaches: the ordinary cached activity exception does not apply to selected picks. No retry.
+- Corrective action: record both workouts as untested. No product fix inferred.
+- Verification test: on the next authorized run, repeat the daily selection and confirm cached loads, four ordered completions and visible Results without selected POSTs.
+- Related components: `ops/potd/journey.mjs` pick guard and `run-iwer.mjs` workout sequence.
+- Remaining uncertainty: the real service response and subsequent player behavior are unknown. The request was intercepted before either could be observed.
+
+## December 23 — original 3:00–4:00 PM ET assignment (4a82, rdwmv #1602)
 
 Radio confirmed release at 1:43 PM ET. The runner and shard test are prepared, not yet validated. At 3:00 PM ET check the live build, run the offline checks on Spark D, then use browser slot 2 and one approved Pro login on production Latest. Run the exact `11cfe` trial, then Boxing Easy and Mixed Easy, both turns and knees off. No Personal read. Drop Mixed if time is short. Preserve logout time and the 4:00 PM ET hard end. Record each tested build and only completed workouts. Other variants remain in ahead-of-time testing per bb75; no inferred playback credit.
 
