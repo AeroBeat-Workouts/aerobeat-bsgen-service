@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Live checkpoint — December 22, 9:39 PM ET
+## Live checkpoint — December 22, 9:54 PM ET
+
+Derrick via bb75: conversion must not wait for upload. Producer c1350a1 supersedes 3a47a02. A/C/D each have 50 GB of actual staging files, no song count or waiting. D offline 22/22 including a 257th directory; both modules compared on all running producers. D transfer inbox remains separate at 4 GiB/256 songs. At rollout A `stage1797994307-a`, C `stage1797994274-c`, D `stage1797994321-d` are watched by bash-173/159/174. Thirteen exact hash quarantines include new `e4c`, `341b4`, `635f`, `74c0`; one read each, no writes, no replay.
+
+The previous recovery instruction for batch1797992151 is superseded. Serial intake drained after 77/202 switched, 18.36 seconds per song. At 9:53 PM ET started four-object 2459fea for the exact 125 remaining in `batch1797994357` using the same inbox and window. No overlapping writer. Three initial switches averaged 8.98 seconds between results. Next: bash-175 `.e5-recovery/join4.sh` waits for complete, validates the two segments against the original assignment, then builds a combined read-only results view `batch179799435700` for database verification and verified-only archiving. After a restart inspect active phase and existing jobs first. Do not use the normal single-phase follow script on these segments. Report actual rate and checks after all 202. Signed DONE remains 74.
+
+## Previous checkpoint — December 22, 9:39 PM ET
 
 Backend3 owns iq566. Batch `batch1797992151` has 31 result rows of 202 at 9:38 PM ET. Leave it running. The next batch uses 2459fea: at most four simultaneous object operations within one family on D, still one transaction at a time. D offline tests passed 16/16. Compare the first real batch with the initial 18.78 seconds per song excluding transfer. The 3a47a02 staging change waits for verified archive space at quota; D offline tests passed 22/22. It applies at the next suffix start, not to running processes. A/C/D have 142/160/109 ready folders including the current batch. Nine hash quarantines now include D `23f3` (Flow index 3, one read, no writes). Resumed at `333b5`.
 
