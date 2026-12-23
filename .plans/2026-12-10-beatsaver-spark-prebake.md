@@ -2,6 +2,10 @@
 
 **Date:** 2026-12-10
 
+## December 23 — scheduled catalog refresh recovered (4a82, qoawv #1530)
+
+The automatic run finished at 4:38 AM ET, including reconciliation and transfer to Spark B. No manual retry. The 4:37:57 AM ET ledger counts 146,107 entries minus one takedown: 146,106 eligible = 9,761 ready + 136,190 remaining (121,119 missing and 15,071 queued or running) + 155 failed. Variant regeneration at 1.2.8 still needs 9,182 analyzed bases and 50 unresolved bases. This restores the daily count, not playback or worker ordering proof. The next playback check still requires confirmation of wky7j on Latest and a new Coordinator window.
+
 ## December 22 — full-access playback on Sparks (4a82, rdwmv #1602)
 
 **1:01 PM ET — upcoming playlists (rdwmv / ghj01).** Wait for the wky7j fix on Latest and a new Coordinator slot. Test today, the next upcoming date, existing backfill, then remaining upcoming dates. For unreleased dates use the game’s review link with the assigned **admin test account only**, never a personal account. The Pro transfer approval does not provision admin credentials. Label results `admin preview, unreleased date`. This counts as full-access playback only after the same four-song checks; it does not prove publication. If review access fails, record `not-checked` and the reason, keep the date required, and move on rather than waiting for release.
