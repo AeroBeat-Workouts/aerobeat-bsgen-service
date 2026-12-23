@@ -512,6 +512,16 @@ All screens use the shared `@aerobeat/web-ui` kit, so flat and VR get the same s
 
 **Decided by Derrick, December 23, 9:49 AM ET:** the draft rules above are agreed. The week resets at midnight between Sunday and Monday, local time. The station grade shows the same Fever ring as playlists when Fever stayed on for at least half of the full-song time (radio `song_play` now sends `feverSec`; the stats route returns `feverKept`). Before the first full song, accuracy and grade show only "—" with no extra sentence. Stats route (a647 draft): `GET /v1/stations/:id/stats?tz=`, top 10 plus your own row; Friends arrays are empty when sharing is off.
 
+**Decided by Derrick, December 23, 10:28 AM ET:** the left-column cover picks are used for all four regenerated covers. The dangling headphone wires on the Eras 2000s MP3 player are removed.
+
+**Decided December 23, 11:35 AM ET (bb75):** empty Friends and Global boards are blank, with no "No results yet" text.
+
+**Derrick feedback, December 23, 12:18 PM ET:**
+
+- The Library Radio Stations page uses the approved album-style end of results. The scroll fade moves down toward the up and down buttons so part of a third row shows.
+- The station Personal panel follows the playlist Preview Personal design. It starts with a large grade circle, with the Fever ring at 50% or more and the letter centered. ACCURACY (whole numbers) and POINTS sit side by side below it. The missing handle at the top is being investigated.
+- Friends and Global board rows show the athlete icon to the left of the handle.
+
 **Still open:**
 
 1. **Radio achievement tiers and names (section 6.4).** Decided 10:00 AM ET: approved as proposed, badges only.
