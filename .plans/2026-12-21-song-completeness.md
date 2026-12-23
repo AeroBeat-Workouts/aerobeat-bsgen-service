@@ -4,7 +4,25 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 5:21 PM ET
+## Current decision — December 23, 5:29 PM ET
+
+**Three Daily songs published, one quarantined.** D gpu1798064608 verified and paired 11d4d, 8872 and 76a8 (4,690 + 3 = 4,693 database families, 74 signed DONE). Daily QA notified on 11d4d. D stopped on 262f. bb75, Center and fcb concur on excluding only 262f and resuming unchanged D 37/45 after reconciliation and fresh guards. No retry, overwrite or lease change. C held 1ddd1 after two staged on the known Mixed zero-anchor failure and resumed p15 on 3,091 untouched rows at 5:26:30 PM ET, supervisor 3774527.
+
+After verification of all 37 manifest pairs, both D locks, old owner exit and fresh guard checks, resumed only D at 5:30:59 PM ET. PID 1692275, log `standing55/restart1730.log`, selector c81a6865 excludes only the exact 262f job/manifest. Batch gpu1798065059 admitted all 33 untouched inbox rows and four new rows, no 262f. Baseline 37/45 unchanged. Next check publication and pairing by 6:00:34 PM ET. Frozen B CPU 58/58 already had 18 present at snapshot; not fresh proof.
+
+### xki2r debugging record — 262f
+
+- Problem: the existing immutable Daily cover must match the staged family before publishing.
+- Observed symptom: `Family object readback mismatch` at cpu-split.mjs:116, escalated to `OBJECT_UNRESOLVED` at line 90 via gpu-split.mjs:143. Queue claimed, PNG matched, second GET failed SHA comparison. No PUT, switch or completion for 262f.
+- Root cause: existing bytes differ from staged output under the same map/version/size key. Why they differ is unknown. A different historical encoder or source image is possible; the matching PNG weighs against a different image. No evidence of a chart converter regression.
+- Evidence: `playlist-covers/262f-7a64bfaf71060de2dbbaa3770a0ede4871f32917.128.ktx2`, staged 5,998 bytes SHA256 `63fb8e886a6d5866c166ed75cbc2fb3bfbd09fb44daafc26d79e1cae06aa0f75`. Existing digest and length were not logged. All 37 producer and D manifests matched. Three archives, one uncertain, 33 inbox-only without journals. No other manifest in this batch references this key.
+- Failed approaches: none. The checksum guard correctly stopped publication. No replay.
+- Corrective action: isolate this one job in selection. Preserve its spool, inbox, journal and lease. Do not relax digest verification.
+- Verification test: compare the retained staged KTX2 metadata and bytes with any existing offline copy and repeat the encoder offline on identical input if available. Distinguish changed encoder output from corruption before proposing a repair.
+- Related components: song-covers.js uses map ID and source version, not encoder identity. verifyObject checks every object before publishing any chart pointer.
+- Remaining uncertainty: historical object bytes and encoder identity. Report diagnosis before any retry.
+
+## Previous decision — December 23, 5:21 PM ET
 
 **Daily first (iq566, aijim).** Derrick prioritized eligible Daily gaps before popular then remaining songs. Upcoming dates first, then today and older. Skip Mapping Extensions and 11cfe. Center 4ab61d0 and fcb agreed to move the frozen B list at a drained boundary without touching B or Cookie. bb75 approved exactly four priority-zero backfills and four exact input ranks. Backend3 checked frozen list overlap, spools, publication records and current keys. The installed submit path with explicit producer and analysis 1.0.0, archive reuse disabled, created four fresh jobs in order. Each verified queued, zero attempts and no lease. The four historical unselected bases were unchanged. No converter, publisher, guard or cadence change.
 
