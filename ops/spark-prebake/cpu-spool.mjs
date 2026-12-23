@@ -35,17 +35,25 @@ async function checkCapacity(root, id, bytes, {maxBytes, maxSongs}) {
     Number.isSafeInteger(maxSongs) && maxSongs > 0, 'Invalid spool quota');
   const entries = await readdir(root, {withFileTypes:true});
   assert(!entries.some(e => e.name === `${id}.ready` || e.name === `${id}.tmp`), 'Duplicate spool song');
-  assert(entries.length < maxSongs, 'Spool song quota exceeded');
+  assert(bytes <= maxBytes, 'Single family exceeds spool byte quota');
+  if (entries.length >= maxSongs) return 'Spool song quota exceeded';
   for (const entry of entries) {
     assert(entry.isDirectory(), 'Unexpected spool entry');
     const dir = join(root, entry.name);
-    for (const name of await readdir(dir)) {
-      const stat = await lstat(join(dir, name));
-      assert(stat.isFile(), 'Unexpected spool file');
-      bytes += stat.size;
+    try {
+      for (const name of await readdir(dir)) {
+        const stat = await lstat(join(dir, name));
+        assert(stat.isFile(), 'Unexpected spool file');
+        bytes += stat.size;
+      }
+    } catch (error) {
+      // The reconciler moves entire ready directories, never individual files.
+      if (error.code !== 'ENOENT' || !entry.name.endsWith('.ready')) throw error;
+      if (await lstat(dir).catch(e=>{if (e.code !== 'ENOENT') throw e;})) throw error;
+      return 'Spool archive in progress';
     }
   }
-  assert(bytes <= maxBytes, 'Spool byte quota exceeded');
+  if (bytes > maxBytes) return 'Spool byte quota exceeded';
 }
 
 export async function verifyTransfer(dir, id) {
@@ -75,7 +83,12 @@ export async function writeReady(root, {pin, records, previous, objects, covers,
   const id = pin.mapId;
   const tmp = join(root, `${id}.tmp`), ready = join(root, `${id}.ready`);
   await mkdir(root, {recursive:true, mode:0o700});
-  await checkCapacity(root, id, bytes, limits);
+  for (;;) {
+    const reason = await checkCapacity(root, id, bytes, limits);
+    if (!reason) break;
+    assert(limits.waitForSpace, reason);
+    await limits.waitForSpace(reason);
+  }
   await mkdir(tmp, {mode:0o700});
   for (const [i, {body}] of objects.entries()) await sync(join(tmp, `${i}.bin`), body);
   await sync(join(tmp, 'manifest'), manifest);

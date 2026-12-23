@@ -76,6 +76,23 @@ test('ready and abandoned files count toward exact byte and song limits', async 
   await writeReady(root, song('ab3'), exact);
 });
 
+test('producer holds one prepared family until verified archive frees space', async t => {
+  const root = await spool(t), archive = await spool(t);
+  const {rename} = await import('node:fs/promises');
+  const first = await writeReady(root, song(), limits);
+  let waits = 0;
+  const second = await writeReady(root, song('ab2'), {...limits,maxSongs:1,async waitForSpace(reason) {
+    assert.match(reason,/song quota/);
+    assert.deepEqual(await readdir(root),['ab1.ready']);
+    waits++;
+    await rename(first,join(archive,'ab1.ready'));
+  }});
+  assert.equal(waits,1);
+  assert.equal((await readReady(second)).pin.mapId,'ab2');
+  await assert.rejects(writeReady(root,song('ab3'),{...limits,maxSongs:1,waitForSpace(){throw Error('STOP');}}),/STOP/);
+  assert.deepEqual(await readdir(root),['ab2.ready']);
+});
+
 test('invalid limits and misaligned previous records leave no reservation', async t => {
   const root = await spool(t);
   await assert.rejects(writeReady(root, song(), {...limits, maxBytes:NaN}), /Invalid spool quota/);

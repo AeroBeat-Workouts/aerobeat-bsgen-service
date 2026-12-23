@@ -91,7 +91,15 @@ if (mode === 'offline') {
       async prepareStoredFamily(args) {
         begin(args.pin);
         try {
-          if (stageOnly) return await stage(prepareStoredFamily, args, 'spool', {maxBytes:4 * 1024 ** 3, maxSongs:256});
+          if (stageOnly) return await stage(prepareStoredFamily, args, 'spool', {
+            maxBytes:4 * 1024 ** 3, maxSongs:256,
+            async waitForSpace(reason) {
+              journal({event:'waiting-for-space',reason});
+              assert(!stopped(), 'Staging window closed');
+              await new Promise(resolve=>setTimeout(resolve,10000));
+              assert(!stopped(), 'Staging window closed');
+            }
+          });
           return await prepareCpuFamily(prepareStoredFamily, args, journal);
         }
         finally { activePin = undefined; }
