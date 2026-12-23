@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 12:10 PM ET
+## Current decision — December 23, 12:13 PM ET
+
+**C and D live; A next after D first record.** C drained 9, swapped 12:11:07 PM ET, admitted 12:11:16 PM ET worker3421391 cores0–19, p4 3348. First 160a6 verified 19 records with 18 tags 1.2.12. D drained 10, swapped 12:13:18 PM ET, admitted 12:13:27 PM ET worker1525689 cores4–19, p4 3301. Both measured composite a57b21cbcbf5f29c20c54fc86f70ced2e67ffe106fe111a3b3df2450879de0cf. Original service directory intact; revert continuous-64/service link at idle boundary only. Frozen analysis/model unchanged. Each host uses the following exact SHA-256 transitions:
+
+- `src/pipeline/selected-musical-baker.js` 157571c4d4dc9dd31d7b2ee71070dc2df31cce94b99b48c838733a25f062a798 → 8fd197ccaeb059cf1b7f7ad6210df8671f2b781cc270cae88c01ca2ec619030a
+- `src/pipeline/selected-rulebook-body.js` a24e85aac000919d78e8305e3c8c09521ebc9d0394628debd47b59d32342bc33 → a74af8b2c06a5a048ae94d7de4f0ff4227682b896b5f6ad38b8d1b2384143d4f
+- `src/pipeline/variant-metadata.js` e6302304347401f9f55a151b25c43bc18c917b858076d27b6b0ce34794398f02 → e7e63894c683c11ceaabe102bc7f9e65148d1752332e9162ace8638916cb1afd
+
+## Previous decision — December 23, 12:10 PM ET
 
 **Serial hybrid rollout approved by bb75 with Center and fcb.** Change only the three runtime modules in 943d583 (1.2.12). Retain the prior worker tree, including its eight intentional differences, as the rollback target. No analysis, model, envelope, publisher or guard changes. Drain each host, check idle and fresh admission. Roll back on a new first-batch failure class or changed previously passing content. C drain requested 12:09:56 PM ET, then D and A. No live swap yet. Only 6e83 gets one targeted attempt after matched deployment; 560f has no legal section even without knees. Keep 7533, 4a9ef, 2afd2 and 429a9 held, no retries.
 
