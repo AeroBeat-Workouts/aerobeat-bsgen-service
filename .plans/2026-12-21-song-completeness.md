@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 12:03 PM ET
+## Current decision — December 23, 12:10 PM ET
+
+**Serial hybrid rollout approved by bb75 with Center and fcb.** Change only the three runtime modules in 943d583 (1.2.12). Retain the prior worker tree, including its eight intentional differences, as the rollback target. No analysis, model, envelope, publisher or guard changes. Drain each host, check idle and fresh admission. Roll back on a new first-batch failure class or changed previously passing content. C drain requested 12:09:56 PM ET, then D and A. No live swap yet. Only 6e83 gets one targeted attempt after matched deployment; 560f has no legal section even without knees. Keep 7533, 4a9ef, 2afd2 and 429a9 held, no retries.
+
+**Offline hybrid passed.** D compared serialized annotated bundles from the actual existing and candidate workers. All six 6e83 Mixed passed; three previously failing knees-on selections fixed. All 105 previous passes byte-identical including Flow and Boxing (15 on 6e83 plus all 18 on each of the five exceptions). Not versioned gzip parity. Staged A/C/D composite a57b21cbcbf5f29c20c54fc86f70ced2e67ffe106fe111a3b3df2450879de0cf includes compute harness, wrapper and service src/*/*.js. QA child e6148ade-2ea3-4150-9b3a-4a83b9085ab4 confirmed running then finished source-only publication review: use singleton numbered A phase, validate 18 version tags, preserve D locks and journal checks.
+
+## Previous decision — December 23, 12:03 PM ET
 
 **Keep production running.** D batch1798043103 archived 145 CPU (A48 C47 D50) and GPU 98a3, 1187b and 1357d after independent verification. Total 3,831 CPU + two pilots + nine GPU = 3,842 database-verified. Signed count unchanged at 74. Next: check batch1798044903 independent readback and paired archives. The five 6xt5d exceptions staged once on A (072fded / 1.2.11, ten modules matched ee401f52, 92 objects verified) and switched first in that 145-song batch. Do not resubmit. Report each result to bb75 and Center.
 
