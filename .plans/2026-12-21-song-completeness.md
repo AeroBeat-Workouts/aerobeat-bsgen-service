@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 3:31 PM ET
+## Current decision — December 23, 3:54 PM ET
+
+**D uploads resumed at 3:53:26 PM ET.** Center and fcb relayed 6b73’s KEEP (HTTP 200). Pico 1460857 had no restarts or OOM; heap 1,907.1 MB immediately before continuation. The single stopped owner 1431485 retained its lock and separate session and process group. No Spark publisher, active transfer or occupied D writer locks. Matched 34 CPU batches (4,425 archived) and every GPU assignment to 136 complete database journals and archive pairs by SHA (A47 C51 D38). Reported before continuing the existing owner. Its children remained separate from Pico. D admitted 55 for gpu1798059206, cutoff 4:23:01 PM ET. Next check: database and paired archives, reset rate, memory before rollover. No A writer. From 2:50 to 3:50 PM ET A/C/D staged 57/54/51; D verified 55. At read 682 awaited publication.
+
+C p10 stopped at 3:51:01 PM ET after 33 staged. fe17 Easy/boxing ends at 283.0s versus 208.8s audio. Known sanity rejection, no local output or D journal, inbox or archive. Hold 22, no retry. C p11 started at 3:52:29 PM ET detached 3613870, worker 3613871, 3,150 untouched from 2f2bb, assignment digest 5e668039a78e216b2bcc4b8ae4e4f18c7b2ee31ecfc70ebc9966b147a77f7405. Separate 1a1b2 diagnostic checkout passed offline manifest and 2 tests (fbd5ead6); wait for natural D gap for both captures.
+
+## Prior hold — December 23, 3:31 PM ET
 
 **Hold uploader intake.** Pico heap reached 3,309.7 MB at 3:31:05 PM ET. At 3:31:20 PM ET verified the detached uploader had only a sleep child, then stopped the parent 1431485 between completed cycles (TNs, owner.lock on fd 7). No active publication. Pico PID 3892650, NRestarts 0, no OOM. bb75 dispatched 6b73 for restart at or after 3:36 PM ET. Wait for 6b73 to report PID, NRestarts and HTTP. Reconcile the process, lock, last paired result, remote state and fresh heap below 3,300 MB before continuation. Never duplicate the uploader. Spark production is independent.
 
