@@ -4,7 +4,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 8:02 PM ET
+## Current decision — December 22, 8:13 PM ET
+
+**Guest and paid polling passed offline. Next: check authenticated lookup and package retrieval from the composed Preview module.** ceeeea1 against 029d9b22: D -43 accidentally pinned the producer by keeping the fixture version and weights. It correctly left analysis null. D -44 set the service stable version instead and sent stars alone. Both tests passed (4.13 s). The public route returned 202 without a charge or scan. It refused the premium selection for a guest, joined a paid request to the same job, promoted it, returned position and wait range on poll, then served both results and a cached selection after one fixture model call. Explicit null stayed null. The failed poll retained worker_lost and retryable using a test-only error code on the local queue. These tests call createApi.handle, not Lambda or production identity. No change to 74 signed DONE or overnight holds.
 
 **Offline API and worker handoff passed. Next: exercise the actual guest handler, polling and ETA with local dependencies.** 4497341 player-preview.mjs used e65ea239 + D -31 aligned source + b2d19de to produce D -40 module 029d9b22. Syntax passed. D -41 exposed mismatches in 13 mock dispatches because the bundled SDK adds digits to class names. D -42 normalized only the test dispatcher suffix. All 14 vendor mocks passed. The fifteenth test used test-only exports from the same module for submit (including result.item), -31 for processNext, real CPU family conversion, fixture model and local stores. Cold and joined selection through family publication and cached submit passed in 14.62 s. No Lambda invocation, AWS, actual DynamoDB lease or installed evidence. Keep launch held.
 
