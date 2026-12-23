@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-10
 
-## December 23 — wait for a new paired window (4a82, rdwmv #1602)
+## December 23 — paired run assigned for 1:00–2:00 PM ET (4a82, rdwmv #1602)
+
+bb75 confirmed Spark D browser slot 2 (5174), production Latest game `b6cf62dc` / UI `4b3ee983`, and the same approved Pro test login and lock as this morning. Slot 2 is a time window, not another account. Do not log in before 1:00 PM ET. Finish by 2:00 PM ET and notify Radio (da7f) on release. Notify bb75 before and after. Run `11cfe` through Results, then December 23 Flow Easy with turns and knees off. Only after a completed daily, make the single #2197 Personal GET. Stop on mismatch or first 429/503. Verify app and hosted logout. No conversion or extra attempts. Search follow-up `0ej38` is now #2232 with 9d8e.
+
+### Morning cleanup and runner preparation
 
 **No further morning login.** At 10:29 AM ET bb75 deferred both runs to a new afternoon assignment. Reconfirm build, slot and deadline before launch. The morning cleanup ran from 10:17 to 10:18 AM ET on Spark D. Two Account scrolls revealed Sign out. Revoke, hosted logout and guest return passed for that fresh login only. The lock released. No trial retry, daily playback or #2197 read took place.
 
