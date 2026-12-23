@@ -1,15 +1,10 @@
 // Run in the completed D phase. Read back only the assigned, switched families.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createRequire} from 'node:module';
 import {readReady} from './cpu-spool.mjs';
 import {readActiveFamily} from './verify-serving.mjs';
-import {createDynamoCatalogStore} from '../vendor/src/index.js';
-const vendor = createRequire(new URL('../vendor/src/index.js', import.meta.url));
-const {DynamoDBClient} = vendor('@aws-sdk/client-dynamodb');
-const {DynamoDBDocumentClient} = vendor('@aws-sdk/lib-dynamodb');
-const doc = DynamoDBDocumentClient.from(new DynamoDBClient({maxAttempts:1}));
-const catalog = createDynamoCatalogStore({table:'aerobeat-catalog',doc});
+import {checkCatalog} from './check-catalog.mjs';
+const catalog = checkCatalog();
 const lines = path => readFileSync(path,'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
 const rows = new Map(lines('cpu.jsonl').map(r=>[r.mapId,r]));
 const checked = new Set();
