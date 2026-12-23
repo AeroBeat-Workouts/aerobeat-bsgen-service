@@ -2,6 +2,14 @@
 
 **Date:** 2026-12-10
 
+## December 23 — 3:14 PM ET: local advance checks (4a82, ghj01 #1603)
+
+The 130 historical four-song records all match scheduled order, but all are Flow with turns and knees off. None cover December 24 onward. No separate advance results are known. bb75 assigned 21 local workouts (84 songs): Boxing Easy off/off, Mixed Easy off/off and Mixed Easy 90° with knees on. Run December 24 first, report each result, then December 25–30. Scheduled audio alone is 5 hours 27 minutes 45 seconds serial. Estimate 6–7 hours after setup.
+
+Use the real Latest build locally with scheduled inputs, stub writes, no login and no live writes. Keep local results separate from publication and installed coverage. Reuse the current journey checks for all four natural completions through Results; document setup and outcomes. At 3:18 PM ET bb75 moved this work off Spark D to Chip under claim 8e0d86b101bb4abeab94ef5da4d5aa7b. Use one headless browser outside live slots, no GPU, four cores maximum, nice 19, MemoryMax 4G. Leave other work untouched. SSH and Chromium cache confirmed; next stage exact build and selected inputs. Acceptance rows `advance-24` and `advance-25-30` belong to pico/session-4a820ce6-2f8f-4cd2-b591-ecd1def69656.
+
+Source-only research children verified running: `7d8690f1-bee3-4c54-bea0-efcc17efe627` (locate selected packages and replay contract) and `de1a5dd7-bd82-4d32-b002-463bd529ff4d` (locate existing local game fixture entry). Parent owns integration and hardware.
+
 ## December 23 — 3:10 PM ET: Boxing and Mixed untested (4a82, rdwmv #1602)
 
 No further login today unless bb75 assigns it. Next check requires an assigned build and session where selected tracks can load without a conversion request. Keep the write guard. No daily coverage change. Do not treat this test interruption as an athlete failure or as evidence that `wky7j` is fixed.
