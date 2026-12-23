@@ -77,6 +77,29 @@ test('D consumes A inbox only for assigned pin; stops before next song',async t=
   } finally {process.chdir(cwd);}
 });
 
+for (const fail of [false,true]) test(`scheduled D drains up to four objects before ${fail?'deferral':'publication'}`,async t=>{
+  const {dir,stores,rows,pin,puts}=await fixture(t);
+  const get=stores.blobs.get;
+  let active=0, peak=0, calls=0, published=0;
+  stores.blobs.get=async key=>{
+    const first=++calls===1;
+    peak=Math.max(peak,++active);
+    try {
+      if (fail && first) return Buffer.from('corrupt');
+      await new Promise(resolve=>setImmediate(resolve));
+      return get(key);
+    } finally {active--;}
+  };
+  const run=uploadReady(dir,stores,async ({records})=>{
+    assert.equal(active,0);assert.equal(puts.length,22);published++;
+    for(const r of records) rows.set(r.chartKey,r);
+  },pin,()=>{});
+  if(fail) await assert.rejects(run,{code:'OBJECT_UNRESOLVED'});
+  else assert.equal((await run).status,'switched');
+  assert.equal(active,0);assert.equal(published,fail?0:1);
+  assert.equal(puts.length,fail?3:22);assert.equal(peak,fail?3:4);
+});
+
 test('all writes stay local until serial upload, then a single conditional family switch',async t=>{
   const {dir,stores,rows,remote,pin}=await fixture(t);
   const result=await uploadReady(dir,stores,async ({records,previous,basePin})=>{

@@ -122,11 +122,19 @@ export async function uploadReady(dir, stores, publishFamily, expectedPin, log) 
   const {pin, records, previous, objects, covers} = family;
   await preflight(stores, family);
   const pending = new Map(objects.map(o=>[o.key,o]));
-  for (const {key, digest} of [
+  const targets = [
     ...records.map(r=>({key:r.packageBlobKey,digest:r.packageSha256})),
     ...covers.map(c=>({key:c.key,digest:c.sha256})),
-  ]) {
-    await verifyObject(stores.blobs, {key, digest, object:pending.get(key), mapId:pin.mapId}, log);
+  ];
+  // Only the scheduled D upload supplies a journal. Drain every in-flight
+  // operation before changing the active pin, including on a deferred song.
+  const width = log ? 4 : 1;
+  for (let i = 0; i < targets.length; i += width) {
+    const results = await Promise.allSettled(targets.slice(i,i+width).map(({key,digest}) =>
+      verifyObject(stores.blobs, {key, digest, object:pending.get(key), mapId:pin.mapId}, log)));
+    const failures = results.filter(r=>r.status==='rejected');
+    const hard = failures.find(r=>r.reason?.code !== 'OBJECT_UNRESOLVED');
+    if (failures.length) throw (hard ?? failures[0]).reason;
   }
   await verifyObject(stores.blobs, {key:family.baseBlobKey, digest:pin.packageSha256, mapId:pin.mapId, base:true}, log);
   const detail = await stores.sourceDetail(pin.mapId);
