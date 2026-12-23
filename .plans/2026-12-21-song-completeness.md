@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 7:05 PM ET
+## Current decision — December 22, 7:12 PM ET
+
+**Player-first handoff yhbz9 is ready for offline integration, not deployment.** Review 5246eec5 found duplicate usage attribution and requested charts not ready at family handoff. Service 8568d87 and vendor 89f9691 distinguish the creator from a concurrent join. Service 195d355 and vendor fb04b16 retain joined selections. Coder 3e0b88e1-bba4-4877-91c1-6acd415d97c1 (verified running, finished) handled the conditional vendor update. The base becomes pollable before requested charts are prepared; only then does the worker enqueue background work. Cached POSTs still await the queue handoff, not the full bake.
+
+D -21 passed 12/12 mocked queue tests. D -22 passed 5/5 player tests, including both requested charts present and no other selections at family enqueue. The simple Flow 90 fixture failed at the lane rule in -19/-20; retained as a negative control. An impossible route leaves the base playable, suppresses worker handoff and does not count as complete. No rule changes. Fresh foreground source QA found no remaining actionable issues in these corrections. Next: coordinator integration review, compatible API/worker baseline and supervisor before installed checks. CPU off overnight. GPU held. No live rollout without reset clearance and bb75 GO.
+
+### Prior review — December 22, 7:05 PM ET
 
 **yhbz9 remains offline.** The first review found three issues: explicit opt-outs could reuse analyzed work, concurrent requests could duplicate generation, and finished songs filled the staging area. Coder fed713a6-f607-4340-b473-f17cfd961364 (verified running, now finished) repaired analysis opt-outs. Backend3 integrated first-hit joins in service 5e54725, conditional new BeatSaver jobs in vendor 784fe38, and confirmed-only slot release in CPU 48228b4. D qa-yhbz9-15 passed 4/4 focused player tests, -16 passed 11/11 mocked queue tests and -14 passed 1/1 local baker integration including repeat use of one slot and a lost completion response. Stop the caller on errors: the lock releases on throw. Fresh QA 5246eec5-b11c-4a96-a054-f53a674032eb verified running, checking these fixes. Next: resolve actionable findings and check compatibility before any proposal to deploy. No installed proof. Live CPU stays off overnight and GPU held; both need reset clearance and fresh bb75 GO.
 
