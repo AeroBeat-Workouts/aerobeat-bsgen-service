@@ -10,7 +10,7 @@ Combined view `batch179799435700` passed the online check for all 202 songs (A 7
 
 Backend3 iq566: 125/125 remaining songs switched on D by 10:08:35 PM ET. Four concurrent object operations within a single song averaged 7.452 seconds between switches (median 7.287, 483.1/hour). The serial first batch averaged 18.783 seconds. These rates exclude transfer and the separate database check. The next batch takes up to 160 songs in rank order to fit transfer, verification and archive into half an hour. This does not limit CPU staging.
 
-Fifteen cumulative read-only hash exclusions. C `300cd` and A `1b6d6` were both prototype index 0, one GET and no writes. Each was journaled and skipped without replay. C resumed at `20f6` in `stage1797994467-c`, A at `534f` in `stage1797995259-a`. Radio declined A and uses its own B claim. No GPU conversion.
+Fifteen cumulative read-only hash exclusions. C `300cd` and A `1b6d6` were both prototype index 0, one GET and no writes. Each was journaled and skipped without replay. C resumed at `20f6` in `stage1797994467-c`, A at `534f` in `stage1797995259-a`. Correction at 10:14 PM ET: Radio released B at 10:12 PM ET and is preparing to use A for covers only until 11:08 PM ET. It must unload immediately on CPU stage exit, before reaching 70 GiB available, or for Apex. The suffix helper allows up to 60 seconds for A to unload, still requiring an empty GPU and at least 100 GiB available. No GPU conversion.
 
 ## Earlier checkpoint — December 22, 9:54 PM ET
 
