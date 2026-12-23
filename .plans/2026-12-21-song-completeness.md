@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Live checkpoint — December 22, 9:18 PM ET
+## Live checkpoint — December 22, 9:39 PM ET
+
+Backend3 owns iq566. Batch `batch1797992151` has 31 result rows of 202 at 9:38 PM ET. Leave it running. The next batch uses 2459fea: at most four simultaneous object operations within one family on D, still one transaction at a time. D offline tests passed 16/16. Compare the first real batch with the initial 18.78 seconds per song excluding transfer. The 3a47a02 staging change waits for verified archive space at quota; D offline tests passed 22/22. It applies at the next suffix start, not to running processes. A/C/D have 142/160/109 ready folders including the current batch. Nine hash quarantines now include D `23f3` (Flow index 3, one read, no writes). Resumed at `333b5`.
+
+After a Pico restart, check existing jobs before replacing any watcher. Remote processes are independent. Under the 384 MiB Pico scope, use `.e5-recovery/watch-stage.sh` with the host letter and latest stage by results file time (currently `stage2114-a`, `stage2057-c`, `stage1797992755-d`). Check the active D phase and supervisor before `follow-upload.sh batch1797992151`; never start a duplicate check or upload. Check database and archive progress first if the supervisor finished. Sample Pico every ten minutes. Immediately alert bb75 for heap 3.3 GB, RSS 4.5 GB, anonymous memory 5 GB or degraded health. Only bb75 coordinates a restart.
+
+## Previous checkpoint — December 22, 9:18 PM ET
 
 First batch `batch1797989716` finished uploading at 8:56:15 PM ET. All 54 families switched (A 17, C 21, D 16), none deferred. The separate online check matched 19 chart records per family. Both local copies were archived after manifest comparison; signed DONE remains 74. Reported to bb75, fcb and Center. CPU staging 621f9ca started A 8:29:08, C 8:28:39 and D 8:28:40 PM ET. D uses its verifier slot for upload f17ce7a with transaction f60aa59 and readback eb60062, concurrent with CPU but not GPU or other verifiers. The second transfer `batch1797992151` began at 9:15:51 PM ET after a session delay. Reconcile this active batch before launching another. Preserve deferred bytes for the next run.
 
