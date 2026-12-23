@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 1:32 PM ET
+## Current decision — December 23, 2:07 PM ET
+
+**4,453 DB verified, 74 signed DONE.** Backend3 iq566: 4,425 CPU through batch1798052103 (final 14 popular), two pilots and 26 GPU. 560f switched once 1:51:19 PM ET, DB19 1:51:20 PM ET, C/D archived SHA `33ba9e0a2c22b6b09ebbcfa3f99c6d8435e5a81b5672344dde6bbb5d107c18a1`. No replay. Radio a647 received 500 DB-only rows (27.41 hours before filtering), not signed DONE.
+
+D remains sole uploader. Center and fcb via bb75 approved ONE GPU-only trial at next drained boundary: cap 37→55, admission estimate 45→30s. Preserve 115s reserve, deadlines, serial object path, locks, DB19 and paired archives. Eight previous GPU batches: 43 ECONNRESET signals (27 PUT checks, 11 read retries, five outer failures) / 2,676 requests (1,391 GET, 654 PUT, 631 HEAD) = 16.06876 per 1,000. Mean 25.4s active + 2.8s transfer and checks. Prior cycle SHA `816a14546b50ce82e2712b899f58a178e70ac8257769813ece40ffcb7fa9958d`, gap `1eaff96192a2b34cb60781be190c86baca185d09bb38a92b689d473a527b6607`. One-shot `cdd214e3c450ea92156918390330578f680494b9a089d6232da7eb499873f7e0`, gap `242b25ef09f3094b41e31e03f759882f0cb5353eed10e2ab629ea6b10a0366aa`, labeled zero-context diff SHA `082a6fb7fc911fca224e052b26aebce9255a10cc27c758086eccc3157cb91249`. Restore previous config before invoking trial, exit after it. Report actuals before continuing. Stop on any 429/503, timeout, higher reset rate, deadline miss or DB mismatch. Never restart a healthy writer.
+
+Untouched generation only: D p8, A p12, C p8. Excluded zero-write 7626 Flow hash, d893 and 1bd03 prototype hash, 2e826 and 1e8b7 audio overrun. With 7533, three confirmed audio cases. Cached diagnosis only. No patch or retry. Offline writer helper coder `117d237b-9a1f-419b-ac7a-83e0061fb514` and independent QA `2d500c83-529a-4e10-b0c8-4b3ba798780b` both verified running then settled. D 27/27 and archived 2+3 passed. QA requires verified manifest binding and explicit clean STOP evidence, never inferred from failure. Next cover C as well as A offline. Separate Center concurrence before each canary; D independently checks each DB19 before expansion. B excluded.
+
+## Earlier decision — December 23, 1:32 PM ET
 
 **4,286 distinct DB verified; 74 signed DONE.** Backend3 iq566 keeps D as sole writer. Local recount: 32 finished CPU batches with DB19 IDs equal to archive IDs (4,266: A1340 C1429 D1497), two pilots, 18 disjoint GPU DB19 journals and archives. Includes five repairs and 6e83 exactly once. Batch1798048503 added 145 CPU and 4761, 15f08, 10345. Next check batch1798050303. A p8 153a2, D p4 31b43, C p4 2c02d, A p9 2337b and D p5 39d37 stopped at the old opaque assertion without spool or publication. Excluded before continuing. No other releases.
 
