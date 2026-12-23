@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 3:03 PM ET
+## Current decision — December 23, 3:14 PM ET
+
+D alone continues publication. At 3:13 PM ET 19/55 verified in the current batch, not yet archived. Center accepted offline preparation only for a future single replacement cycle: top 57 eligible popular, first two A-origin to A and remaining 55 to D. Abort if fewer than two A. Recheck full disjoint lists, all locks, independent D DB19 verification and paired archives before expansion. No C writer. No live trial until fresh concurrence. Offline A host-only patch `71f2605` built from D 1933b98 with matching transaction vendor `d0165025` in a STOP-held isolated fixture. A generation vendor lacks the transaction helper; never use that vendor for publication. Offline checked 10345 and 11559, zero journals. Independent delta review pending. Per-family lease expires 900 seconds from claim, bounded by earlier batch cutoff, no renewal or replay.
+
+D x8hms diagnostic copy `8653ccd6` uses capture-juep5, not p8. Offline manifest 3 and tests 2/2 passed. No live capture yet. Wait for free D slot. C p9 stopped at 3:10:54 PM ET after 24 staged. 531c0 Easy/boxing ended at 219.6 seconds versus 205.3 seconds audio, beyond even the proposed ten-second trim. No local staged result or D journal, inbox or archive. Now 20 GPU holds. Excluded the failed row and preserved the 24 staged; detached C p10 started 3:14:08 PM ET with 3,184 untouched rows, first 1f378, assignment SHA `853836d29901e439a9b1dcf53bb0ad5687c09f35e03ceed124121709dd5ffe00`, supervisor 3607466, worker 3607467. A p12 and D p9 still running.
+
+## Standing launch — December 23, 3:03 PM ET
 
 Backend3 iq566: D alone now uploads up to 55 GPU families each half-hour. Center and fcb concurred via bb75. Trial gpu1798053904 completed 55/55 in 1,495 seconds, 305 seconds spare, 63 resets in 5,614 requests, no warnings. The distinct count is 4,508 (4,425 CPU, two pilots, 81 GPU), not 4,508 plus the last hour. Only 74 signed DONE. From 1:50 to 2:50 PM ET, 145 staged and 222 passed 19-chart database readback with paired archives. The 578 ready at that point still grow by 35/hour at this rate. Prepare an A-only canary proposal. No second writer without fresh concurrence.
 
