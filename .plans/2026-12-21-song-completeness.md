@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 10:03 AM ET
+## Current decision — December 23, 10:11 AM ET
+
+**A, C and D are converting continuously.** Radio unloaded at 10:07:23 AM ET. A passed fresh admission with an idle GPU and 117,864,468 KiB available. It started at 10:10:11 AM ET with one worker on cores 0–19. First check: A 1, C 8, D 8 staged; these are not database or serving passes.
+
+Backend3 (iq566) independently matched 25 CPU archives to 3,246 distinct database results (A 1,001, C 1,088, D 1,157), separate from the two pilots. D remains the sole uploader. From the next cycle, reserve up to five of the 150 slots (110 after an overrun) for staged GPU songs. Use the time left after CPU verification and archive. The D publisher (1933b98) passed offline checks with real staged song 324b2, rejected changed pin, manifest, duplicate and prior journal, and inherited both test locks. An isolated archive fixture passed twice. Next: observe the first live mixed cycle, reconcile individual journals against the 19-chart database checks and both archives. The 74 authenticated results are unchanged.
+
+## Earlier decision — December 23, 10:03 AM ET
 
 **Continuous conversion started on C and D. D remains the only uploader.** Derrick’s 9:49 AM ET direction supersedes the one-song limit. Center and fcb cleared the revised staged path. Backend3 (iq566) will admit A only after Radio’s 10:05–10:10 AM ET window, actual unload and fresh guard checks. Finish popular before the long tail. Retain all claims, exclude B and prior attempts, pause on a 429/503 storm. Diagnose new failures and retry after reconciling state, never replay uncertain writes. Report hourly to bb75 and fcb.
 
