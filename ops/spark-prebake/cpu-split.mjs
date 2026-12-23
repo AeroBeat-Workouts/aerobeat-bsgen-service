@@ -76,9 +76,47 @@ async function preflight(stores, family) {
   return base;
 }
 
-// Called serially by the one uploader. Never retry a failed mutation here.
-// A matching existing body also reconciles an interrupted earlier upload.
-export async function uploadReady(dir, stores, publishFamily, expectedPin) {
+// Scheduled uploads supply a failure journal. Other callers remain fail-fast.
+// The Spark transport enforces create-only writes for converted packages;
+// covers carry their own ifAbsent option. Only a fresh null permits a PUT.
+export async function verifyObject(blobs, {key, digest, object, mapId, base}, log) {
+  const limit = log ? 3 : 1;
+  function failure(attempt, operation, error, terminal = false) {
+    if (!log) throw error;
+    log({mapId, key, status:'object-failure', attempt, operation,
+      reason:error?.code ?? error?.name ?? 'unknown', httpStatus:error?.$metadata?.httpStatusCode});
+    // Preserve hard transport checks even if a later GET would return matching bytes.
+    if (terminal || /^(Cover |Converted |Unsupported converted )/i.test(error?.message)) {
+      throw Object.assign(new Error('Family object unresolved', {cause:error}), {code:'OBJECT_UNRESOLVED'});
+    }
+  }
+  for (let attempt = 1; attempt <= limit; attempt++) {
+    let bytes;
+    try { bytes = await blobs.get(key); }
+    catch (error) {
+      failure(attempt, 'get', error, attempt === limit);
+      continue;
+    }
+    if (bytes === null && object) {
+      try { await blobs.put(key, object.body, ...object.args); }
+      catch (error) {
+        // A lost response can mean success, even on the last attempt.
+        failure(attempt, 'put', error);
+      }
+      try { bytes = await blobs.get(key); }
+      catch (error) {
+        failure(attempt, 'readback', error, attempt === limit);
+        continue;
+      }
+    }
+    if (bytes && sha(bytes) === digest) return;
+    failure(attempt, bytes === null ? 'missing' : 'checksum', new Error(`${base ? 'Base' : 'Family'} object readback mismatch`),
+      bytes !== null || !object || attempt === limit);
+  }
+}
+
+// The catalog transaction and active-family check are never retried here.
+export async function uploadReady(dir, stores, publishFamily, expectedPin, log) {
   const family = await readReady(dir);
   if (expectedPin) assert.deepEqual(family.pin, expectedPin, 'Unexpected staged song');
   const {pin, records, previous, objects, covers} = family;
@@ -88,16 +126,9 @@ export async function uploadReady(dir, stores, publishFamily, expectedPin) {
     ...records.map(r=>({key:r.packageBlobKey,digest:r.packageSha256})),
     ...covers.map(c=>({key:c.key,digest:c.sha256})),
   ]) {
-    const object = pending.get(key);
-    let bytes = await stores.blobs.get(key);
-    if (bytes === null && object) {
-      await stores.blobs.put(key, object.body, ...object.args);
-      bytes = await stores.blobs.get(key);
-    }
-    assert(bytes && sha(bytes) === digest, 'Family object readback mismatch');
+    await verifyObject(stores.blobs, {key, digest, object:pending.get(key), mapId:pin.mapId}, log);
   }
-  const baseBytes = await stores.blobs.get(family.baseBlobKey);
-  assert(baseBytes && sha(baseBytes) === pin.packageSha256, 'Base object readback mismatch');
+  await verifyObject(stores.blobs, {key:family.baseBlobKey, digest:pin.packageSha256, mapId:pin.mapId, base:true}, log);
   const detail = await stores.sourceDetail(pin.mapId);
   const current = detail?.versions?.[0];
   assert(detail?.id?.toLowerCase() === pin.mapId && current?.state === 'Published' &&
