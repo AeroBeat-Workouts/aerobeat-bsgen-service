@@ -37,6 +37,11 @@ if [[ -e stage-batch || -v IQ566_STAGE_BATCH ]]; then
   [[ $SPARK != b && ${IQ566_STAGE_BATCH:-} == "$SPARK" && -s stage-batch && $(<stage-batch) == "$SPARK" ]]
   [[ ! -e stage-one && ! -v IQ566_STAGE_ONE && ! -e pilot-0.jsonl && ! -e spool ]]
   [[ -z ${GPU_FAMILY_TRANSACTION:-}${GPU_CHART_PUT_RETRY:-}${GPU_PUBLISH_LIVE:-} ]]
+  if [[ $SPARK == d ]]; then
+    # Leave cores 0-3 to the existing D workload, including during preflight.
+    taskset -pc 4-19 "$$" >/dev/null
+    prefix=(taskset -c 4-19 nice -n 19)
+  fi
 fi
 if [[ ${1:-} == verifier ]]; then
   [[ ${2:-} =~ ^[a-f0-9]{32}$ && $2 == "$(<verifier-claim)" && -s window.json && -s verifier.mjs ]]
