@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 12:22 AM ET
+## Current decision — December 23, 1:14 AM ET
+
+Next automatic intake at 1:25 AM ET. Check its database readback and archive before increasing the count. Batch1798005301 verified and archived all 110 in 1,129 seconds. One object read reset recovered; no deferrals or database retries. Eight archive sets matched 1,016 distinct database checks (A264 C340 D412), with no duplicates. This is not signed package proof.
+
+Backend3: keep A/C/D converting and D publishing every half hour with 2459fea and database checker 3ee5980. Never start a second uploader. Batch1798003501 verified and archived 110/110 in 1,202 seconds. Seven archive sets matched 906 distinct database checks. Signed DONE remains 74.
+
+At 1:13 AM ET, all 34 journaled exclusions had zero writes and were absent from their active assignments: 32 hash mismatches (19 Flow, 13 prototype) and two RangeErrors. A 2deb4 resumed at 3278, D 2c8a4 at 5325 and A b00b at 34cac. No replay. The RangeError site was prepareStoredFamily; the underlying cause is unconfirmed.
+
+## Previous decision — December 23, 12:22 AM ET
 
 Keep the same A/C/D workers and single automatic uploader. Check next intake at 12:25 AM ET. Batch1798001701 verified and archived 110/110 (A37 C35 D38) in 1,113 seconds with no deferrals or database retries. All six completed archive sets match the database check IDs exactly: 796 distinct songs (A190 C268 D338), no duplicates. Signed DONE remains 74. Hash quarantine 26: A 2c9e7 prototype0 continued at 9579. RangeError count remains one. Three-hour report sent to bb75.
 
