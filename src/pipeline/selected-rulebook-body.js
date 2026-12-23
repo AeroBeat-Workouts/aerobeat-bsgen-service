@@ -111,6 +111,22 @@ export function bakeRulebookKnees({ moments, durationMs, durations, bundle = und
   return { kneePlans, windows, unavailable: accepted.length === 0 };
 }
 
+/** Remove whole knee cues by source; later cues keep their timing and re-alternate sides. */
+export function withoutKnees(knee, sourceIds) {
+  if (!sourceIds?.length) return knee;
+  const drop = new Set(sourceIds);
+  const kneePlans = knee.kneePlans.map(plan => {
+    const cues = plan.cues.filter(cue => !drop.has(cue.sourceCandidateId)).map((cue, index) => {
+      const endpointSide = index % 2 === 0 ? 'left' : 'right';
+      return { ...cue, endpointSide, actionType: endpointSide === 'left' ? 'knee_drop_left' : 'knee_drop_right',
+        placement: { kind: 'calibrated_upper_reach', side: endpointSide } };
+    });
+    const kept = new Set(cues.map(cue => cue.eventId));
+    return { ...plan, cues, reservations: plan.reservations.filter(r => kept.has(r.eventId)) };
+  });
+  return { ...knee, kneePlans, windows: knee.windows.filter(window => !drop.has(window.sourceCandidateId)) };
+}
+
 // Only when the legal interval contains no section, use the strongest
 // measured change between adjacent energy bins on the authored grid.
 function energyCut(bundle, firstCutMs, cutoffMs, blockedWindows, policy) {
@@ -152,24 +168,42 @@ export function bakeRulebookMixed({ moments, durationMs, blockedWindows, policy,
   const firstCutMs = Math.max(mixedDwellMs, policy.cueLeadMs);
   const cutoffMs = durationMs - transitionTailMs;
   const tooShort = firstCutMs >= cutoffMs || durationMs < firstCutMs + policy.recoveryMs;
-  const transitions = [], windows = [];
-  let previousCutMs = 0;
-  if (!tooShort) {
+  function pick(blocked) {
+    const candidates = [...sections], transitions = [], windows = [];
+    let previousCutMs = 0;
     if (!sections.some(s => s.timeMs >= firstCutMs && s.timeMs < cutoffMs)) {
-      const fallback = energyCut(bundle, firstCutMs, cutoffMs, blockedWindows, policy);
-      if (fallback) sections.push(fallback);
+      const fallback = energyCut(bundle, firstCutMs, cutoffMs, blocked, policy);
+      if (fallback) candidates.push(fallback);
     }
-    for (const moment of sections) {
+    for (const moment of candidates) {
       const cutTimeMs = moment.timeMs, cueTimeMs = cutTimeMs - policy.cueLeadMs, endMs = cutTimeMs + policy.recoveryMs;
       if (cutTimeMs >= cutoffMs || cutTimeMs - previousCutMs < mixedDwellMs || cueTimeMs < 0 || endMs > durationMs ||
           (windows.length && cueTimeMs <= windows.at(-1).endMs) ||
-          blockedWindows.some(window => window.startMs <= endMs && cueTimeMs <= window.endMs)) continue;
+          blocked.some(window => window.startMs <= endMs && cueTimeMs <= window.endMs)) continue;
       transitions.push({ id: `mixed:${moment.kind}:${moment.id}`, sourceCandidateId: moment.id, sourceCandidateKind: moment.kind,
         cueTimeMs, cutTimeMs, authoredBeat: moment.authoredBeat, state: { mode: transitions.length % 2 === 0 ? 'boxing' : 'flow' } });
       windows.push({ startMs: cueTimeMs, endMs, kind: 'mixed', sourceCandidateId: moment.id });
       previousCutMs = cutTimeMs;
     }
+    return { transitions, windows };
+  }
+  let transitions = [], windows = [], droppedKneeIds = [];
+  if (!tooShort) {
+    ({ transitions, windows } = pick(blockedWindows));
+    if (!transitions.length) {
+      // Knees took every legal switch. Make the first one anyway and give up
+      // only the knee(s) touching its cue-to-recovery span, never every knee.
+      const knees = blockedWindows.filter(window => window.kind === 'knee');
+      const retry = pick(blockedWindows.filter(window => window.kind !== 'knee'));
+      const cut = retry.windows[0];
+      const dropped = cut ? knees.filter(window => window.startMs <= cut.endMs && cut.startMs <= window.endMs) : [];
+      if (dropped.length && dropped.length < knees.length) {
+        transitions = retry.transitions.slice(0, 1);
+        windows = retry.windows.slice(0, 1);
+        droppedKneeIds = dropped.map(window => window.sourceCandidateId);
+      }
+    }
     if (transitions.length < 1) throw new RangeError(`Rulebook Mixed needs 1 eligible real section anchor after knee priority; found ${transitions.length}`);
   }
-  return { plan: { variant: 'mixed', initialState: { mode: 'flow' }, transitions, cueDurationMs: policy.cueLeadMs }, windows, unavailable: tooShort };
+  return { plan: { variant: 'mixed', initialState: { mode: 'flow' }, transitions, cueDurationMs: policy.cueLeadMs }, windows, droppedKneeIds, unavailable: tooShort };
 }

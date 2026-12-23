@@ -6,7 +6,7 @@ import { musicalTransitionCueDurationsMs } from '../domain/musical-variants.js';
 import { applySelectedMusicalEdits } from './selected-musical-edits.js';
 import { selectedPresentationSpan } from './selected-musical-windows.js';
 import { readRulebookMoments } from './selected-rulebook-moments.js';
-import { bakeRulebookKnees, bakeRulebookMixed } from './selected-rulebook-body.js';
+import { bakeRulebookKnees, bakeRulebookMixed, withoutKnees } from './selected-rulebook-body.js';
 import { phraseStances, sharedLastTargetMs, transitionTailMs } from './stance-actions.js';
 import { bakeRulebookLanes } from './selected-rulebook-lanes.js';
 
@@ -29,22 +29,35 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
   if (!selection.knees && selection.mode === 'flow' && selection.lane === 'off') return undefined;
   const { durationMs } = reservations;
   const moments = readRulebookMoments(bundle, durationMs);
-  const knee = selection.knees
+  const plannedKnee = selection.knees
     ? bakeRulebookKnees({ bundle, moments, durationMs, durations: configuration.knees.durations,
       mixedPolicy: selection.mode === 'mixed' ? configuration.policy : undefined })
     : { kneePlans: undefined, windows: [], unavailable: false };
-  if (selection.knees && !knee.unavailable && (!knee.kneePlans?.length || knee.kneePlans.some(plan => plan.cues.length < 1))) throw new TypeError('Rulebook requires at least one real knee strike');
-  const mixed = selection.mode === 'mixed'
-    ? bakeRulebookMixed({ bundle, moments, durationMs, blockedWindows: knee.windows, policy: configuration.policy })
+  if (selection.knees && !plannedKnee.unavailable && (!plannedKnee.kneePlans?.length || plannedKnee.kneePlans.some(plan => plan.cues.length < 1))) throw new TypeError('Rulebook requires at least one real knee strike');
+  const bakeMixed = sections => bakeRulebookMixed({ bundle, moments: { ...moments, sections }, durationMs, blockedWindows: plannedKnee.windows, policy: configuration.policy });
+  let mixed = selection.mode === 'mixed'
+    ? bakeMixed(moments.sections)
     : { plan: undefined, windows: [], unavailable: false };
   if (selection.mode === 'mixed' && !mixed.unavailable && (mixed.plan?.transitions.length ?? 0) < 1) throw new TypeError('Rulebook requires at least one mode switch');
+  let knee = withoutKnees(plannedKnee, mixed.droppedKneeIds);
   // Removing a cut changes the active stream and lane preparation. Retry from
   // originals with a strictly shorter prefix, never regenerating rejected cuts.
-  let result = await editForModes(bundle, selection, configuration, moments, durationMs, knee, mixed);
+  let result = await editForModes(bundle, selection, configuration, moments, durationMs, knee, mixed), retried = false;
   while (mixed.plan?.transitions.length && mixed.plan.transitions.at(-1).cutTimeMs >= result.cutoffMs) {
-    if (mixed.plan.transitions.length === 1) throw new RangeError('Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0');
-    mixed.plan.transitions.pop();
-    mixed.windows.pop();
+    const tail = new RangeError('Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0');
+    if (mixed.plan.transitions.length === 1) {
+      // The audio cutoff admitted a section the playable-target cutoff rejects.
+      // Pick again from sections before that cutoff, so an earlier legal section
+      // or, failing one, the measured energy change can apply under the same rules.
+      const { cutoffMs } = result, sections = moments.sections.filter(s => s.timeMs < cutoffMs);
+      if (retried || mixed.plan.transitions[0].sourceCandidateKind !== 'section') throw tail;
+      retried = true;
+      try { mixed = bakeMixed(sections); } catch { throw tail; }
+      knee = withoutKnees(plannedKnee, mixed.droppedKneeIds);
+    } else {
+      mixed.plan.transitions.pop();
+      mixed.windows.pop();
+    }
     result = await editForModes(bundle, selection, configuration, moments, durationMs, knee, mixed);
   }
   return bindAnnotation(bundle, selection, configuration, reservations, knee, result);

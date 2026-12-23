@@ -1,10 +1,10 @@
 # aerobeat-bsgen-service
 
-## Selected choreography 1.2.11 (review source, not installed)
+## Selected choreography 1.2.12 (review source, not installed)
 
-When no section starts in the legal Mixed interval, use one measured energy change. Pick the strongest absolute change between adjacent energy bins that fits after snapping to the authored beat grid. Keep the knee windows and at least 30 seconds at the beginning. Leave more than 30 seconds at the end of both audio and playable Boxing targets. The annotation identifies the authored cut as `energy-fallback`, not a detected section.
+When no section starts in the legal Mixed interval, use one measured energy change. Pick the strongest absolute change between adjacent energy bins that fits after snapping to the authored beat grid. Keep the knee windows and at least 30 seconds at the beginning. Leave more than 30 seconds at the end of both audio and playable Boxing targets. The annotation identifies the authored cut as `energy-fallback`, not a detected section. A section counts only if it is also more than 30 seconds before the last playable target. If the only chosen section fails that check after edits, the producer picks once more from earlier sections or the energy change under the same rules.
 
-Knees use qualifying drops first, then section starts, an energy peak or a central beat. The producer keeps the 3.6-second lead, 0.8-second recovery, 20-second spacing and six-strike limit. If knees block every legal Mixed section change, it reserves one change and picks knees again.
+Knees use qualifying drops first, then section starts, an energy peak or a central beat. The producer keeps the 3.6-second lead, 0.8-second recovery, 20-second spacing and six-strike limit. If knees block every legal Mixed section change, it reserves one change and picks knees again. If knees still block every Mixed change, including the energy fallback, Mixed takes the first legal change anyway and removes only the knee strike(s) that overlap it. It never removes the last knee; that song still fails with the typed Mixed error.
 
 Boxing stance warnings start no earlier than 30 seconds and finish before the last 30 seconds of both the audio and the playable targets. If no section fits a Boxing span, the producer looks for an unblocked beat using the measured energy. The rule applies with lanes off and knees on too.
 

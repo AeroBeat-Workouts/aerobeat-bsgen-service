@@ -115,8 +115,8 @@ async function harness(t, failBake = false) {
           assert.deepEqual(bundle.packages.map(p => p.difficulty), base.difficulties);
           assert.equal(record.baseChartKey, base.chartKey);
           assert.equal(record.basePackageSha256, base.packageSha256);
-          assert.equal(bundle.variantHeuristicVersion, '1.2.11');
-          assert.ok(bundle.packages.every(p => p.variantHeuristicVersion === '1.2.11'));
+          assert.equal(bundle.variantHeuristicVersion, '1.2.12');
+          assert.ok(bundle.packages.every(p => p.variantHeuristicVersion === '1.2.12'));
         }
       }
     }

@@ -269,6 +269,36 @@ test('Mixed rejects a sole anchor exactly thirty seconds before the last target 
   await assert.rejects(() => annotateMusicalVariants(b, selection('off', 'mixed')), /1 eligible real section anchor before the final 30 seconds/);
   assert.deepEqual(b.packages, before);
 });
+test('a section after the playable Boxing cutoff does not suppress the one legal energy change', async () => {
+  // Targets end at 70 s, so a first Boxing cut must be before 40 s even though audio runs to 130 s.
+  const b = await bundle(120, {}, 71);
+  b.audioManifest.sourceDurationSeconds = 130;
+  b.audioManifest.musicalAnalysis = analysis(130);
+  b.audioManifest.musicalAnalysis.sections = b.audioManifest.musicalAnalysis.sections.filter(s => s.start.chartSeconds < 30 || s.start.chartSeconds >= 50);
+  for (const knees of [false, true]) {
+    const copy = structuredClone(b);
+    await annotateMusicalVariants(copy, selection('off', 'mixed', knees));
+    const [cut, ...rest] = copy.musicalVariants.plans[0].transitions;
+    assert.deepEqual(rest, []);
+    assert.equal(cut.sourceCandidateKind, 'authored');
+    assert.match(cut.sourceCandidateId, /^energy-fallback:/);
+    assert.ok(cut.cutTimeMs >= 30000 && cut.cutTimeMs < 40000, String(cut.cutTimeMs));
+  }
+});
+test('the tail retry keeps an earlier legal section and gives up only its overlapping knee', async () => {
+  // Targets end at 70 s. The 35 s section is legal but knee-blocked; later sections are past the playable cutoff.
+  const b = await bundle(120, {}, 71);
+  b.audioManifest.sourceDurationSeconds = 130;
+  const a = analysis(130);
+  a.sections = a.sections.filter(s => s.start.chartSeconds < 30 || s.start.chartSeconds >= 50);
+  a.sections.push({ id: 'early', start: point(35), end: point(36), strength: 1, confidence: 1, reasons: ['sustained_rms_increase'] });
+  a.drops = [{ id: 'd-early', ...point(36), strength: 1, confidence: 1, reasons: ['sustained_energy_release'] },
+    ...[60, 85].map((seconds, index) => ({ id: `d-late${index}`, ...point(seconds), strength: 1, confidence: 1, reasons: ['sustained_energy_release'] }))];
+  b.audioManifest.musicalAnalysis = a;
+  await annotateMusicalVariants(b, selection('off', 'mixed', true));
+  assert.deepEqual(b.musicalVariants.plans[0].transitions.map(c => [c.sourceCandidateKind, c.sourceCandidateId, c.cutTimeMs]), [['section', 'early', 35000]]);
+  for (const plan of b.musicalVariants.kneePlans) assert.deepEqual(plan.cues.map(c => c.sourceCandidateId), ['d-late0', 'd-late1']);
+});
 test('a knee removing the final targets can invalidate an otherwise legal Mixed cut', async () => {
   const b = await bundle(120, {}, 66);
   b.audioManifest.sourceDurationSeconds = 80;
