@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 3:54 PM ET
+## Current decision — December 23, 4:07 PM ET
+
+D p10 stopped at 3:59:36 PM ET after 27 staged. A p12 stopped at 4:05:03 PM ET after 114 staged. Both were known Easy/boxing sanity failures: 6af5 +16.0s and a5da +12.2s. Neither had local output, a D inbox, journal, archive or assignment in the ongoing D upload. Hold both (24 total). A p13 resumed 3,138 untouched at 4:06:17 PM ET, supervisor 2289688, worker 2289689, digest 648ab771f550f2c1b58c06fc99bf6223a10f651fb6bea6b824554413783aac5f. First 256e2 verified 19 records, 18 tags. D natural gap: isolated pretrim capture launched 4:05:48 PM ET supervisor 2108056 worker 2108057. Three captures completed at 4:08:36 PM ET. Isolated 1a1b2 supervisor 2123198 completed at 4:09:20 PM ET. All four SHA checks passed, mode 0600, analysis 1.0.0, no spool. Sent to 5824: 7533 975a73bb, 2e826 0511dbc6, 1e8b7 e5bb2017, 1a1b2 524f418a. On 6644dfc, 5824 reports 7533 and 1e8b7 refused at 5s and passing at 10s with all 18 selections. 2e826 Expert/flow exceeds audio by 10.3s, so stays held. Asked bb75 about preparation for two keys only. No live change. D p11 resumed at 4:09:48 PM ET, supervisor 2129861 worker 2129862, 3,135 untouched from 3d3c7, digest c465f7a89997a91af0ce8ef2d75377398deee3ad67eed61c1921de816de1b6e6. Keep sole D publication independent.
+
+## Restart reconciliation — December 23, 3:54 PM ET
 
 **D uploads resumed at 3:53:26 PM ET.** Center and fcb relayed 6b73’s KEEP (HTTP 200). Pico 1460857 had no restarts or OOM; heap 1,907.1 MB immediately before continuation. The single stopped owner 1431485 retained its lock and separate session and process group. No Spark publisher, active transfer or occupied D writer locks. Matched 34 CPU batches (4,425 archived) and every GPU assignment to 136 complete database journals and archive pairs by SHA (A47 C51 D38). Reported before continuing the existing owner. Its children remained separate from Pico. D admitted 55 for gpu1798059206, cutoff 4:23:01 PM ET. Next check: database and paired archives, reset rate, memory before rollover. No A writer. From 2:50 to 3:50 PM ET A/C/D staged 57/54/51; D verified 55. At read 682 awaited publication.
 
