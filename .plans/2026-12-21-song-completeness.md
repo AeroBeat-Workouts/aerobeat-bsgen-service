@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 10:27 AM ET
+## Current decision — December 23, 10:45 AM ET
+
+**Keep converting. Hold 560f without publishing.** C stopped after 25 staged songs at 10:29:58 AM ET. The original assertion hid the generator error. Diagnostic a19d41a preserves the failure code and sanitized reason; D and C each passed 4/4 offline tests including the rejected queue path. C’s isolated retry at 10:35:40–10:36:07 AM ET reproduced `Rulebook Mixed needs 1 eligible real section anchor after knee priority; found 0`. No spool or upload. This matches the CPU `mixed_knee_priority` exclusion, not a transient upload failure. The knee owner identified existing hold 6xt5d. Review the exact input with authoring before any semantic fix. C staged 11c21 after resuming. Do not relax rules or retry unchanged. Retry affinity was not captured before exit.
+
+Both retry PIDs exited. Fresh C admission at 10:44:18 AM ET: 116,135,020 KiB available, guard 1992558 idle, supervisor 3301570 and worker 3301571 on verified cores 0–19. Original compute 92933e13, untouched 3,407 in p2, intake through December 24 at 9:44:18 AM ET. D 7533 is separate: isolated assignment passed offline; use the next free guarded D slot and capture affinity immediately. Next check: verify mixed batch database reads and both archives before expanding GPU slots. Still 3,398 database verified and 74 signed.
+
+## December 23, 10:27 AM ET
 
 **All three producers are running.** Radio saved six images and unloaded at 10:25:06 AM ET. After a fresh idle check (117,815,412 KiB), A resumed on cores 0–19 at 10:25:43 AM ET. D stopped on 7533 after 22 stages at 10:24:40 AM ET. It resumed only the untouched 3,399 after a fresh idle check (118,195,400 KiB) at 10:26:21 AM ET on cores 4–19. First new stages A 19164 and D 1e3ab passed. Keep both p1 archives and select from p1 and p2. D mixed cycle `batch1798039503` started at 10:25:03 AM ET.
 
