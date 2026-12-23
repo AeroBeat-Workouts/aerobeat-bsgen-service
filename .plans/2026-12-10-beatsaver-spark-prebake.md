@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-10
 
+## December 23 — 5:34 PM ET: first offline pass (4a82, ghj01 #1603)
+
+December 24 Mixed Easy 90° with knees passed on the mirrored Latest game `integration-DDtoUlSy.js`. Chip `dec24-g/journey-lw0Ll0` recorded 946, 924, 905 and 959 samples, four successful selected downloads, ordered completions and visible Results (Night Before Christmas, four songs, 15:54). This is local evidence only. The offline observer now buffers actual page samples every 250 ms. Boxing and Mixed off/off still hit sampling gaps. Boxing missed 4.94 seconds on slot two while audio advanced 4.95 seconds. Keep the three-second limit.
+
+Backend3 repaired December 25 slot four `11d4d`. All three selected 1.2.13 packages and source archive verified. December 25 run `dec25-a` started with four spread CPU threads (0,2,4,6) instead of two physical cores with sibling threads. Collect that run before another browser. December 26 inputs are staged. Retry December 24 off/off, check December 26–30 and remove staged inputs on both hosts.
+
 ## December 23 — 5:02 PM ET: local playback diagnostics (4a82, ghj01 #1603)
 
 Chip ran the mirrored Latest game `integration-DDtoUlSy.js` with the December 24 schedule and no login or live writes. The local fixture now returns the selected package identity, scrolls the workout settings to Knee Strikes, and checks Boxing's package-bound stance. The focused journey and shard tests passed 12/12. The live pick guard remains mandatory.

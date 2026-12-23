@@ -256,8 +256,19 @@ function observe() {
   const end = ({ detail: d }) => events.push({ playlist: d.playlist, end: d.end, songs: d.songs.map(({ map, end }) => ({ map, end })) });
   addEventListener('aerobeat-integration-song-end', song);
   addEventListener('aerobeat-integration-run-end', end);
+  const pending = [];
+  let interval;
   return {
+    buffer() {
+      // Retain real observations while the software renderer delays driver calls.
+      interval = setInterval(() => {
+        const frame = this.read();
+        pending.push({ ...frame, events: events.slice() });
+      }, 250);
+    },
+    drain() { return pending.splice(0); },
     stop() {
+      clearInterval(interval);
       removeEventListener('aerobeat-integration-song-end', song);
       removeEventListener('aerobeat-integration-run-end', end);
       clearInterval(timer);
@@ -456,12 +467,18 @@ async function playQueue({ page, url, journey, packages, evidenceDir, offlineFix
     evidence.preview = await configure(page, journey[0]);
     offlineFixture?.beginWorkout();
     observer = await page.evaluateHandle(observe);
+    if (offlineFixture) await observer.evaluate(o => o.buffer());
     await select(page, 'preview-workout-cta');
+    const buffered = [];
     let deadline = performance.now() + 180000, count = 0;
     while (true) {
       assert(!blocked, 'Game requested /v1/picks; conversion forbidden');
       assert(performance.now() < deadline, 'Timed out awaiting natural playback or results');
-      const frame = evidence.last = await observer.evaluate(o => o.read());
+      if (offlineFixture && !buffered.length) {
+        buffered.push(...await observer.evaluate(o => o.drain()));
+        if (!buffered.length) { await page.waitForTimeout(250); continue; }
+      }
+      const frame = evidence.last = offlineFixture ? buffered.shift() : await observer.evaluate(o => o.read());
       verifyFrame(journey, tracks, frame);
       if (frame.events.length !== count) {
         count = frame.events.length;
@@ -472,7 +489,7 @@ async function playQueue({ page, url, journey, packages, evidenceDir, offlineFix
         await page.screenshot({ path: join(dir, `slot-${count+1}.png`) });
       }
       if (frame.results) break;
-      await page.waitForTimeout(250);
+      if (!buffered.length) await page.waitForTimeout(250);
     }
     // The Results panel can be live before the compositor presents it.
     // Optional assembly observer: rendered eye, not headset presentation.
