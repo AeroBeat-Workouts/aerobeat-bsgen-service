@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
 import {stageNewFamily} from './gpu-stage.mjs';
 import {readReady,writeReady} from './cpu-spool.mjs';
 import {verifyObject} from './cpu-split.mjs';
@@ -41,9 +42,27 @@ export async function stageEligible({row,recipe,options,provider,deps,createPipe
       await stage.commit();
     },
   };
+  // The paired service asks for covers after variants. Bake them on the verified
+  // archive before returning audio to compute, then reuse that exact result.
+  const {ensureSongCovers} = await import('../service/src/pipeline/song-covers.js');
+  let covers;
+  async function audio(...args) {
+    const handle = await provider.audio(...args);
+    try {
+      const archive = await readFile(handle.path);
+      assert.equal(createHash('sha256').update(archive).digest('hex'),row.inputDigest);
+      covers = await ensureSongCovers(blobs,row.mapId,row.sourceVersionHash,archive);
+      assert.equal(covers.length,4);
+      return handle;
+    } catch (error) {
+      await handle.dispose();
+      throw error;
+    }
+  }
   const pipeline = createPipeline({...deps,queue,blobs,catalog:stage.catalog,
+    ensureSongCovers:async()=>covers,
     takedowns:{get:(...args)=>takedowns.get(...args)},
-    providers:{beatsaver:{resolve:async()=>meta,audio:(...args)=>provider.audio(...args)}}});
+    providers:{beatsaver:{resolve:async()=>meta,audio}}});
   const out = await pipeline.processNext(options);
   assert(out?.ok && out.jobId===row.id && family);
   const staged = {...family,pin:row,covers:out.covers,objects:[...objects.values()],baseBlobKey:family.records[0].packageBlobKey};

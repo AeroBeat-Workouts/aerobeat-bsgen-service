@@ -24,6 +24,7 @@ test('new BeatSaver job stages all objects without a real lease or publication',
   assert.deepEqual(family.previous,Array(19).fill(null));
   assert.equal(family.objects.length,24);
   assert.equal(family.covers.length,4);
+  assert.deepEqual(new Set(family.objects.slice(0,4).map(o=>o.key)),new Set(family.covers.map(c=>c.key)));
   assert.equal((await readdir(root)).includes('blobs'),false);
 
   const {row,blobs}=input;
