@@ -49,7 +49,16 @@ export async function stageEligible({row,recipe,options,provider,deps,createPipe
     },
   };
   let family, failure, claimed = false;
-  const stage = stageNewFamily({async getChart(){return null;}}, async value=>{family=value;});
+  let captured;
+  const checkpoint = limits.captureBase && (async ([base])=>{
+    assert(!root && !captured);
+    for (const key of ['mapId','inputDigest','intermediateKey','sourceVersionHash']) assert.equal(base[key],row[key]);
+    const object = objects.get(base.packageBlobKey);
+    assert.equal(object.sha256,base.packageSha256);
+    captured = {base,body:object.body};
+    throw Error('diagnostic base captured');
+  });
+  const stage = stageNewFamily({async getChart(){return null;}}, async value=>{family=value;},checkpoint);
   const queue = {
     async claim(filters) {
       assert.deepEqual(filters,{provider:'beatsaver',purpose:'backfill',minPriority:0,maxPriority:0,leaseMs:900000});
@@ -89,6 +98,10 @@ export async function stageEligible({row,recipe,options,provider,deps,createPipe
     takedowns:{get:(...args)=>takedowns.get(...args)},
     providers:{beatsaver:{resolve:async()=>meta,audio}}});
   const out = await pipeline.processNext(options);
+  if (captured) {
+    assert(out?.ok === false && failure === 'diagnostic base captured' && !family);
+    return limits.captureBase(captured);
+  }
   if (out?.ok === false) throw Error(`Stage ${row.mapId}: ${out.code ?? 'generation_failed'}: ${failure || 'no failure detail'}`);
   assert(out?.ok && out.jobId===row.id && family);
   const staged = {...family,pin:row,covers:out.covers,objects:[...objects.values()],baseBlobKey:family.records[0].packageBlobKey};

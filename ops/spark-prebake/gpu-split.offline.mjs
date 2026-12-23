@@ -7,6 +7,26 @@ import {join} from 'node:path';
 import {fixture} from './gpu-fixture.offline.mjs';
 import {stageActive,stageEligible,publishEligible} from './gpu-split.mjs';
 import {readReady} from './cpu-spool.mjs';
+import {saveBase} from './capture-base.mjs';
+
+test('diagnostic capture stops before variants and never creates an uploadable family',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'base-only-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const input=await fixture(root,'560f');
+  const queued={...input.row,provider:'beatsaver',state:'queued',priority:0,attempts:0,leaseId:null,
+    leaseExpiresAt:0,payload:{purpose:'backfill',recipe:input.recipe}};
+  let data;
+  const result=await stageActive({...input,row:{status:'active',mapId:'560f'},converter:input.deps.converter,
+    closed:()=>false,catalog:{getChart:async()=>null},query:async()=>({Items:[queued]})},null,{
+      captureBase:value=>{data=value; return saveBase(root,value);},
+    });
+  assert.equal(result.status,'captured');
+  assert.equal(result.inputDigest,input.row.inputDigest);
+  assert.deepEqual(await readdir(join(root,'560f',result.packageSha256)),['base.json.gz']);
+  assert.equal((await readdir(root)).includes('spool'),false);
+  await assert.rejects(saveBase(root,data),{code:'EEXIST'});
+  await assert.rejects(saveBase(root,{...data,base:{...data.base,mapId:'7533'}}),assert.AssertionError);
+});
 
 test('new BeatSaver job stages all objects without a real lease or publication',async t=>{
   const root=await mkdtemp(join(tmpdir(),'new-family-'));

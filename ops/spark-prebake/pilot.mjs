@@ -72,6 +72,11 @@ if (stageBatch) {
   assert(rows.length === 1 && rows[0].status === 'active' && readFileSync('stage-one','utf8').trim() === rows[0].mapId);
   assert(!env.GPU_FAMILY_TRANSACTION && !env.GPU_CHART_PUT_RETRY && !env.GPU_PUBLISH_LIVE);
 }
+const capture = existsSync('capture-juep5');
+if (capture) {
+  assert(stageBatch && spark === 'd');
+  assert.deepEqual(ids.mapIds,['560f','6e83']);
+}
 if (offline) { console.log('Offline manifest passed', rows.length); process.exit(0); }
 assert(env.PILOT_LIVE === `xyquq.5-${spark}` && env.CUDA_VISIBLE_DEVICES === '0');
 const window = intakeWindow(spark);
@@ -86,11 +91,16 @@ if (stageOne || stageBatch) {
   const closed = ()=>window.stopped() || Date.now()>=window.cutoff();
   const stage = row=>stageActive({row,recipe,options,provider,deps,createPipeline,converter,
     catalog:stores.catalog,query:cmd=>doc.send(new QueryCommand(cmd)),closed,
-    takedowns:stores.takedowns},'spool',{maxBytes:50_000_000_000,maxSongs:rows.length});
+    takedowns:stores.takedowns},capture ? null : 'spool',capture ? {
+      captureBase:async data=>{
+        const {saveBase} = await import('./capture-base.mjs');
+        return saveBase(`${env.HOME}/aerobeat-prebake/juep5/inputs`,data);
+      },
+    } : {maxBytes:50_000_000_000,maxSongs:rows.length});
   let first = true;
   const record = result=>{
     writeFileSync('pilot-0.jsonl',JSON.stringify(result)+'\n',{flag:first?'wx':'a',flush:true,mode:0o600});
-    if (first && result.status === 'staged') writeFileSync('first-ok',String(Date.now()),{flag:'wx'});
+    if (first && result.status === (capture ? 'captured' : 'staged')) writeFileSync('first-ok',String(Date.now()),{flag:'wx'});
     first = false;
   };
   if (stageBatch) {

@@ -52,8 +52,8 @@ async function run({outDir}) {
   return {packagePath, log:'', elapsedMs:1, bsgenVersion:'1.5.3'};
 }
 
-export async function fixture(root) {
-  const ref = {provider:'beatsaver', mapId:'a014'};
+export async function fixture(root, mapId='a014') {
+  const ref = {provider:'beatsaver', mapId};
   const sourceVersionHash = 'a'.repeat(40);
   const recipe = normalizeRecipe({bsgenVersion:'1.5.3', weightsHash:'a'.repeat(64), musicalAnalysisVersion:'1.0.0'});
   const archive = sourceArchive();
