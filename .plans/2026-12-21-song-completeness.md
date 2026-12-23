@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 6:28 AM ET
+## Current decision — December 23, 6:51 AM ET
+
+**7232 passed D publication and independent database verification. Do not replay.** After scheduled batch1798025101 archived, D used both locks at `upload-f17ce7a/one-7232` between 6:50:49 and 6:51:14 AM ET. The manifest matched A (21d3038d). D verified all 24 objects, switched the family, read back all 19 charts with five difficulties each, completed the job and passed a second consistent catalog check. Journal: 53 GET, 25 PUT attempts, 24 HEAD, one converted PUT check, no terminal errors. Locks released, paired spools preserved. The 19 CPU archives contain 2,346 unique verified songs (A 704, C 782, D 860), plus 7232 separately = 2,347. Authenticated DONE remains 74. Keep the scheduled D loop running. Center and bb75 notified. Next: separate Center review before any new GPU window; no second writer.
+
+### Completed one-family stage — December 23, 6:28 AM ET
 
 **A staged 7232 successfully. Do not launch again.** Spark Center authorized one family at 6:21 AM ET and confirmed fixed 60-second intake, then TERM after 900 seconds and KILL after 960 seconds, with immediate emergency override. Existing A claim confirmed at 6:22 AM ET. Matching build, encoder and flags, idle GPU and guard checked. Guard admitted index 0 at 6:26:12 AM ET with 117844900 KiB available. Intake closed at 6:27:12 AM ET. Worker exited 0 and guard released at 6:27:47 AM ET, peak delta 9281312 KiB. GPU idle and lock free. Local spool 7232.ready contains 19 records, 4 covers and 24 objects, no online writes or real lease on A. Next: D alone under both locks after batch1798025101 finishes, verify immutable bytes and read back all 19 active charts. Report to Center and bb75 before any separate growth decision. B belongs to Apex.
 
