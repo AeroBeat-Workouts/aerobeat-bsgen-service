@@ -8,6 +8,8 @@ A stored admin role includes Pro features, including premium profile icons and s
 
 For a new `playlist_play` with `completed: true` and `partial: false`, `POST /v1/activity` accepts optional `score.grade` (`E`, `D`, `C`, `B`, `A`, `A+`, `S`), `score.accuracy` (0–100 percent) and `score.feverKept` (boolean). Invalid details are ignored. `GET /v1/leaderboards/playlists/:id?audience=personal` returns these fields directly on `mine` only when supplied on the winning finish. Highest points still wins, with the earliest finish breaking ties. Older bests and `last` keep only `points` and `achievedAt`.
 
+Full, nonpartial BeatSaver and AeroBeat workout `song_play` events accept the same optional details from the song’s own score. `GET /v1/leaderboards/songs/:id?audience=personal&provider=beatsaver` (or `provider=aerobeat`) returns them directly on the `Best` row in `rows`. Only a higher score replaces that row. Zero accuracy and `feverKept: false` are valid. Older rows have no details; show a check instead of a missing grade. `Latest`, Friends, Global and `completionCount` are unchanged.
+
 ## Radio station stats
 
 Signed-in Pro athletes and admins can request `GET /v1/stations/:id/stats?tz=America%2FNew_York`. Pass the viewer’s IANA time zone (default UTC). The response is private and not cached. Hide stats on a failed read.

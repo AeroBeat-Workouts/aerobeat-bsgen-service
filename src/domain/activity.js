@@ -78,7 +78,8 @@ export function normalizeEvent(b, athleteId, now) {
     }
     if (!(num(b.durationSec, 6 * 3600) > 0) || b.failReason !== undefined) bad('invalid radio play');
   }
-  const finish = b.kind === 'playlist_play' && b.completed === true && b.partial === false;
+  const songFinish = b.kind === 'song_play' && (!b.context || b.context === 'workout') && /^(beatsaver|aerobeat):/.test(b.song);
+  const finish = (b.kind === 'playlist_play' || songFinish) && b.completed === true && b.partial === false;
   const accuracy = num(b.score?.accuracy, finish || b.context === 'radio' ? 100 : 1e9);
   const feverSec = b.context === 'radio' ? num(b.feverSec, b.durationSec) : undefined;
   const at = new Date(now()).toISOString();

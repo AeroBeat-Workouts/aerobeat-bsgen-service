@@ -58,14 +58,14 @@ test('Personal reports only the earliest winning finish details, never on last o
   assert.deepEqual((await get()).mine, { points: 501, achievedAt: events[2].at });
 }));
 
-test('finish details are optional, typed and limited to full playlist runs', () => fixture(async ({ call, post, events }) => {
+test('finish details are optional, typed and limited to full runs', () => fixture(async ({ call, post, events }) => {
   const get = async () => (await call('GET', 'leaderboards/playlists/daily', 'a', null, { audience: 'personal' })).body;
   await post('a', { ...run('invalid', 1), accuracy: 88, score: { points: 1, grade: 'SS', accuracy: 101, feverKept: 'false' } });
   assert.deepEqual(events[0].score, { points: 1 });
   assert.deepEqual((await get()).mine, { points: 1, achievedAt: events[0].at });
   await post('a', { ...run('zero', 2), score: { points: 2, accuracy: 0 } });
   assert.deepEqual((await get()).mine, { points: 2, achievedAt: events[1].at, accuracy: 0 });
-  for (const change of [{ completed: false }, { partial: true }, { kind: 'song_play', song: 'beatsaver:abc' }]) {
+  for (const change of [{ completed: false }, { partial: true }, { kind: 'song_play', song: 'beatsaver:abc', partial: true }]) {
     await post('a', { ...run('ignored', 3), ...change, score: { points: 3, grade: 'S', feverKept: true } });
     assert.deepEqual(events.at(-1).score, { points: 3 });
   }
@@ -270,6 +270,39 @@ test('Personal persists best and latest across chart edits, playlist changes, qu
   assert.deepEqual(await rows('personal', 'a', '571'), []);
   assert.deepEqual(await rows('global'), []);
 }));
+
+for (const [provider, id] of [['beatsaver', '570'], ['aerobeat', 'native-song']]) {
+  test(`${provider} keeps finish details only on the winning Personal song row`, () => fixture(async ({ add, social, opt, post, call, rows, events }) => {
+    await add('a');
+    await social.putProfile('a', { ...await social.getProfile('a'), enabled: true });
+    await opt('a', true);
+    const finish = (completionId, points, details) => post('a', song(completionId, points, {
+      song: `${provider}:${id}`, leaderboard: { id }, context: 'workout', score: { points, ...details },
+    }));
+    const personal = async () => (await call('GET', `leaderboards/songs/${id}`, 'a', null, { audience: 'personal', provider })).body;
+    const first = { grade: 'E', accuracy: 0, feverKept: false };
+    const improved = { grade: 'A+', accuracy: 96.25, feverKept: true };
+    await finish('first', 100, first);
+    await finish('tie', 100, improved);
+    await finish('lower', 80, improved);
+    await finish('first', 999, improved);
+    assert.deepEqual(await personal(), { completionCount: 3, rows: [
+      { rank: 1, handle: 'Best', points: 100, achievedAt: events[0].at, ...first },
+      { rank: 2, handle: 'Latest', points: 80, achievedAt: events[2].at },
+    ] });
+
+    await finish('higher', 200, improved);
+    const winner = { rank: 1, points: 200, achievedAt: events.at(-1).at };
+    assert.deepEqual(await personal(), { completionCount: 4, rows: [
+      { ...winner, handle: 'Best', ...improved }, { ...winner, handle: 'Latest' },
+    ] });
+    assert.deepEqual(await rows('global', null, id), [{ ...winner, handle: 'Sky_a#1234' }]);
+    assert.deepEqual(await rows('friends', 'a', id), [{ ...winner, handle: 'You' }]);
+
+    await finish('invalid', 300, { grade: 'SS', accuracy: 101, feverKept: 'false' });
+    assert.deepEqual((await personal()).rows[0], { rank: 1, handle: 'Best', points: 300, achievedAt: events.at(-1).at });
+  }));
+}
 
 test('only authenticated completed scored songs qualify; private reads require an athlete', () => fixture(async ({ call, getSong, post, rows }) => {
   for (const audience of ['friends', 'personal']) {

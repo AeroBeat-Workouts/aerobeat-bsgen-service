@@ -213,7 +213,7 @@ export function createLocalSocialStore({ root }) {
     async release(k) { const d = await f.load(); delete d.keys?.[k]; await f.save(d); },
     /** @param {string} k */
     async owner(k) { return (await f.load()).keys?.[k] ?? null; },
-    async recordSong(board, athleteId, completionId, points, achievedAt, epoch) {
+    async recordSong(board, athleteId, completionId, points, achievedAt, epoch, details = {}) {
       const x = await f.load();
       const items = x.items ??= {};
       const finishes = items[`song-finish#${athleteId}`] ??= {};
@@ -222,7 +222,7 @@ export function createLocalSocialStore({ root }) {
       finishes[finish] = {};
       const scores = items[board] ??= {};
       const best = `best#${athleteId}`, latest = `latest#${athleteId}`, global = `global#${athleteId}`;
-      const row = sk => ({ d: { athleteId, points, achievedAt, epoch, sk } });
+      const row = sk => ({ d: { athleteId, points, achievedAt, epoch, sk, ...(sk === best ? details : {}) } });
       if (!scores[best] || points > scores[best].d.points) scores[best] = row(best);
       if (!scores[latest] || achievedAt >= scores[latest].d.achievedAt) scores[latest] = row(latest);
       if (epoch && (scores[global]?.d.epoch !== epoch || points > scores[global].d.points)) scores[global] = row(global);

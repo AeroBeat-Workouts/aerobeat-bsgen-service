@@ -17,6 +17,14 @@ function selection(value, allowed, count) {
 const validSong = id => typeof id === "string" && /^[A-Za-z0-9_:-][A-Za-z0-9_.:-]{0,127}$/.test(id);
 const byPoints = (a, b) => b.points - a.points || a.sk.localeCompare(b.sk);
 
+function songDetails({ grade, accuracy, feverKept }) {
+  return {
+    ...(grade !== undefined ? { grade } : {}),
+    ...(accuracy !== undefined ? { accuracy } : {}),
+    ...(feverKept !== undefined ? { feverKept } : {}),
+  };
+}
+
 function addRow(rows, handle, { points, achievedAt }, athlete) {
   const previous = rows.at(-1);
   const rank = previous?.points === points ? previous.rank : rows.length + 1;
@@ -137,7 +145,10 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
       const rows = [];
       if (audience === "personal") {
         const [best, latest] = await Promise.all([score(viewer, 'best'), score(viewer, 'latest')]);
-        if (best) addRow(rows, "Best", best);
+        if (best) {
+          addRow(rows, "Best", best);
+          Object.assign(rows[0], songDetails(best));
+        }
         if (latest) addRow(rows, "Latest", latest);
         return { rows };
       }
@@ -183,7 +194,8 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
         const scope = await access(id, event.athleteId);
         if (!scope || (scope === "catalog" && /^upload:/i.test(event.song))) return false;
         const { profile, enabled } = await current(event.athleteId);
-        return social.recordSong(`song#${id}`, event.athleteId, event.completionId, points, event.at, enabled ? profile.globalEpoch : null);
+        const details = /^(beatsaver|aerobeat):/.test(event.song) ? songDetails(event.score) : {};
+        return social.recordSong(`song#${id}`, event.athleteId, event.completionId, points, event.at, enabled ? profile.globalEpoch : null, details);
       }
       if (event.kind !== "playlist_play" || event.playlist !== body.playlist) return false;
       const { profile, enabled } = await current(event.athleteId);
