@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 11:26 PM ET
+## Current decision — December 22, 11:44 PM ET
+
+Keep A/C/D converting and bash-191 as sole uploader. Next check: automatic intake at 11:55 PM ET. D rollback 2459fea batch1797999901 published, verified and archived all 110 (A38 C35 D37) in 1,145 seconds. First live DB checker 3ee5980 run needed no retries. Total 686 DB verified, 74 signed DONE. PUT reset checks 52 first and 2 second among 2,081 requests; two GET and one HEAD verification retries, no deferrals. Quarantine 22: C b67a Flow4, one GET zero writes, journaled and continued at 3aad3 in stage1798000417-c.
+
+## Previous decision — December 22, 11:26 PM ET
 
 Recovered all 160 DB checks without re-publishing (A24 C71 D65) and archived, 576 DB verified and 74 signed DONE. D trial took 1,811 seconds including recovery. bb75 confirmed rollback and automatic bounded read retries. Batch1797999901 started under bash-191 at 11:25 PM ET. Keep that one serial loop running: after a verified archive it waits only until 30 minutes from intake, then starts the next batch. Do not launch a second uploader on reminders. DB checker 3ee5980 selected for this next check: D offline -58 intercepted actual SDK dispatch and confirmed three distinct agents, 500/1000 ms backoff, no retry for non-reset errors. Verify first live check next. Quarantines 21: A 5f2d Flow0 and 11f5f Flow2 one GET zero writes each, continued at 23f8a then 30712. Reported comparison to bb75, fcb and Center.
 
