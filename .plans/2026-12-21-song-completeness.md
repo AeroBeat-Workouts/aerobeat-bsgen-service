@@ -4,7 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 5:50 AM ET
+## Current decision — December 23, 6:20 AM ET
+
+**Wait for Spark Center’s explicit GO/window for one A GPU worker and one family.** Backend3 sent the offline technical GO to Center (48c5ea7e) and bb75. No live GPU, second writer or additional family authorized. D continues scheduled uploads independently. A/C/D claims confirmed at 6:15 AM ET. B belongs to Apex.
+
+Use the tested one-shot path only. A `candidate-072fded/qa-one-63/run` has 6a9e189 launcher, 2459fea transport, `stage-one` pinned to popular A 7232 (rank 9765, untouched index 1), no live window. Set `IQ566_STAGE_ONE=a` and no publication flags. Recheck idle GPU, guard, claim, window and admission before launch. Frozen popular rows are active map references, not pre-resolved jobs. Resolve only this map after clearance. Require no takedown, absent base and a single matching zero-attempt queued backfill. On failure stop; no substitution. A stages locally without taking the real lease. D alone receives and publishes under both locks between scheduled uploads. First verified family is review evidence only; further work needs separate GO.
+
+Offline evidence: 70069ad matched A/D but baked covers last. 756eebc verifies ZIP and bakes four covers before compute. 6a9e189 adds read-only resolution and single start. Final ten-file digest 92933e13 matched A/D and both CPU fixtures passed (real conversion and cover encoding, simulated model and network). A passed 25 supervisor checks and offline launcher with one manifest row, weights 9616d0e0, bsgen 1.5.3, analysis 1.0.0, converter source 8f8e1bae60f2 configured 105a65b55f8c. Both tools 4.4.2; actual ktx create uses sRGB mipmaps, one thread, basis-lz q200 at 128/256, UASTC quality 2 zstd 9 at 512. A guard PID4080770, baseline 118182348 KiB, available 117862076 KiB at 6:19 AM ET, 47.69 GiB to the 48 GiB delta trip, no compute processes. Not live GPU or installed evidence.
+
+D `batch1798023301` finished all 150 switches and DB checks; one transient cover GET reset recovered. At 6:20 AM ET verified 18 archives against DB reports, 2,196 distinct maps (A655 C734 D807), 74 signed DONE unchanged. Keep the existing D loop; next regular intake 6:25 AM ET.
+
+## Previous decision — December 23, 5:50 AM ET
 
 **GPU and second uploader on HOLD.** At 5:48 AM ET bb75 withdrew the earlier GO after Spark Center requested clearance. Neither launched. Prepare offline only pending Center, fcb and Derrick. D remains sole writer. A read-only admission snapshot: no GPU processes, 117,899,240 KiB available, guard socket present, STOP absent, toktx 4.4.2. Recheck before any future launch. Coder `24bebe7c-9732-4e2e-b3d8-263a92631d4c` verified running, then returned source-only publication adapter for one received family. Parent verified e1241d0 imports against the installed vendor and 2459fea transport on D (`qa-iq566-60`); no-GO calls rejected on all four host labels. No live publication tested. Paired checker 9661f42 (`qa-iq566-61`) reconciled 260 rows from two real D archives and rejected duplicate map IDs, overlapping object keys and a missing DB report. This tests the comparison, not two running writers. Neither adapter is enabled.
 
