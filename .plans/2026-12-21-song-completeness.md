@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Live checkpoint — December 22, 9:54 PM ET
+## Live checkpoint — December 22, 10:13 PM ET
+
+Combined view `batch179799435700` passed the online check for all 202 songs (A 74, C 89, D 39), 19 chart pointers each. Zero deferred. Verified both copies before archiving. Total 256 database-verified; signed DONE remains 74. Do not rerun join4. Third batch `batch1797995575` started at 10:12:55 PM ET via bash-179, chaining transfer, upload, online check, archive and rate calculation. Check the active phase and job before another start. Next compare end-to-end throughput including transfer and verification. Watchers bash-173/159/174 continue A/C/D. GPU staging remains offline only: the current 15-minute lease is shorter than a half-hour upload cycle. Do not mark a queue job complete on local staging.
+
+Backend3 iq566: 125/125 remaining songs switched on D by 10:08:35 PM ET. Four concurrent object operations within a single song averaged 7.452 seconds between switches (median 7.287, 483.1/hour). The serial first batch averaged 18.783 seconds. These rates exclude transfer and the separate database check. The next batch takes up to 160 songs in rank order to fit transfer, verification and archive into half an hour. This does not limit CPU staging.
+
+Fifteen cumulative read-only hash exclusions. C `300cd` and A `1b6d6` were both prototype index 0, one GET and no writes. Each was journaled and skipped without replay. C resumed at `20f6` in `stage1797994467-c`, A at `534f` in `stage1797995259-a`. Radio declined A and uses its own B claim. No GPU conversion.
+
+## Earlier checkpoint — December 22, 9:54 PM ET
 
 Derrick via bb75: conversion must not wait for upload. Producer c1350a1 supersedes 3a47a02. A/C/D each have 50 GB of actual staging files, no song count or waiting. D offline 22/22 including a 257th directory; both modules compared on all running producers. D transfer inbox remains separate at 4 GiB/256 songs. At rollout A `stage1797994307-a`, C `stage1797994274-c`, D `stage1797994321-d` are watched by bash-173/159/174. Thirteen exact hash quarantines include new `e4c`, `341b4`, `635f`, `74c0`; one read each, no writes, no replay.
 
