@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 2:24 PM ET
+## Current decision — December 23, 3:03 PM ET
+
+Backend3 iq566: D alone now uploads up to 55 GPU families each half-hour. Center and fcb concurred via bb75. Trial gpu1798053904 completed 55/55 in 1,495 seconds, 305 seconds spare, 63 resets in 5,614 requests, no warnings. The distinct count is 4,508 (4,425 CPU, two pilots, 81 GPU), not 4,508 plus the last hour. Only 74 signed DONE. From 1:50 to 2:50 PM ET, 145 staged and 222 passed 19-chart database readback with paired archives. The 578 ready at that point still grow by 35/hour at this rate. Prepare an A-only canary proposal. No second writer without fresh concurrence.
+
+Standing cycle `f5c49b8c` calls the unchanged trial gap `242b25ef` on empty CPU intake only. D writer `9f9d1f23`. Per-batch checks restore `816a1454` + `1eaff961` and stop for reconciliation on a 429/503, timeout, missed deadline, DB mismatch, incomplete pairing or more than 16.069 resets per thousand. The archived trial passed the checker. Keep the 115-second reserve and serial writer. Before launch verified stopped PID, session and process group 1431485, independent of DSH 3892650 with detached descriptors and 384 MiB scope. Pico heap 3,131.4 MB; no new launch at 3,300 MB or above. Released once at 3:03:13 PM ET. Next: check gpu1798056193 (55 assigned, A18 C19 D18) and standing55/launch.log. Never duplicate a running uploader.
+
+A p12, C p9 and D p9 continue generation. C first manifest 2be82 passed 19 records and all 18 version tags. Known failures 539c4 (10.8 seconds past audio) and 1a1b2 (Mixed final 30 seconds) excluded without writes; 19 GPU holds. Capture the three x8hms bases only at a free slot as below.
+
+## Earlier decision — December 23, 2:24 PM ET
 
 x8hms supersedes cached-only diagnosis below. Coordinator cleared isolated base-only capture on D at a free slot outside the trial. Passing controls 2b0ee, f575 and 7ffe copied with verified package hashes, five levels and analysis 1.0.0. Sent paths and exact failures to juep5. Pending: capture 7533, 2e826 and 1e8b7 before the sanity check in a diagnostic copy only. No publication. Keep all three held until the 10-second trim with beat-alignment guard has a proven offline pin and Center and fcb concur on one retry each.
 
