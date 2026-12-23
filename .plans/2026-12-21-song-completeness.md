@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 6:53 PM ET
+## Current decision — December 22, 7:05 PM ET
+
+**yhbz9 remains offline.** The first review found three issues: explicit opt-outs could reuse analyzed work, concurrent requests could duplicate generation, and finished songs filled the staging area. Coder fed713a6-f607-4340-b473-f17cfd961364 (verified running, now finished) repaired analysis opt-outs. Backend3 integrated first-hit joins in service 5e54725, conditional new BeatSaver jobs in vendor 784fe38, and confirmed-only slot release in CPU 48228b4. D qa-yhbz9-15 passed 4/4 focused player tests, -16 passed 11/11 mocked queue tests and -14 passed 1/1 local baker integration including repeat use of one slot and a lost completion response. Stop the caller on errors: the lock releases on throw. Fresh QA 5246eec5-b11c-4a96-a054-f53a674032eb verified running, checking these fixes. Next: resolve actionable findings and check compatibility before any proposal to deploy. No installed proof. Live CPU stays off overnight and GPU held; both need reset clearance and fresh bb75 GO.
+
+### Earlier draft — December 22, 6:53 PM ET
 
 **Offline player handoff, yhbz9.** Backend3 pushed service 51aed86, vendor dd8b05d and CPU consumer 195f30d. D qa-yhbz9-11 passed 4/4 focused player tests, including a new default guest job shared with a selected request and cached handoff recovery. Explicit producer pins remain unchanged. Legacy unanalyzed hits still serve without a CPU handoff. D qa-yhbz9-7 passed 10/10 mocked queue checks for isolated claims, conditional creation and leased joins. D qa-yhbz9-13 passed the real baker against a local five-level fixture with 0/18 catalog selections and missing covers. The local queue stayed leased through simulated publication and completed after readback. A stale base pointer was quarantined. No AWS, installed or signed evidence. The one-song D function is not wired to a live supervisor. Do not enable production scheduling before compatible workers, reset clearance and bb75 GO. Fresh QA f4855478-c800-4332-95c7-fbcc222d53f6 verified running, reviewing player delivery, pins, claims and the CPU consumer. Next: resolve review findings and check candidate integration offline.
 
