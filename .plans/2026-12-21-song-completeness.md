@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 1:14 AM ET
+## Current decision — December 23, 1:49 AM ET
+
+Backend3: keep A/C/D converting. The single D uploader takes its next batch at 1:55 AM ET. Reconcile database readback with the archive before counting it. Batch1798007101 archived 110/110 in 1,123 seconds with no deferrals or database retries. All nine archives matched 1,126 unique database checks (A302 C373 D451). Signed DONE remains 74.
+
+Each archived manifest listed 18 distinct staged chart packages and four cover references. Of 1,126 songs, 647 needed no new cover files and 479 needed one. Staged payloads totaled 6,528,353,572 bytes, averaging 5.80 MB per song. These are not total hosted storage costs. Verified 35 hash exclusions (21 Flow, 14 prototype) and three RangeErrors, all zero-write. A 1a9eb resumed at 4104f, C 132a0 at 8138, C 82ca at 27ca5 and A 9d93 at 42fae.
+
+## Previous decision — December 23, 1:14 AM ET
 
 Next automatic intake at 1:25 AM ET. Check its database readback and archive before increasing the count. Batch1798005301 verified and archived all 110 in 1,129 seconds. One object read reset recovered; no deferrals or database retries. Eight archive sets matched 1,016 distinct database checks (A264 C340 D412), with no duplicates. This is not signed package proof.
 
