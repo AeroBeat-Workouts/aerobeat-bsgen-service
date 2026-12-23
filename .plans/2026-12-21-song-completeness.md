@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 9:22 AM ET
+## Current decision — December 23, 10:03 AM ET
+
+**Continuous conversion started on C and D. D remains the only uploader.** Derrick’s 9:49 AM ET direction supersedes the one-song limit. Center and fcb cleared the revised staged path. Backend3 (iq566) will admit A only after Radio’s 10:05–10:10 AM ET window, actual unload and fresh guard checks. Finish popular before the long tail. Retain all claims, exclude B and prior attempts, pause on a 429/503 storm. Diagnose new failures and retry after reconciling state, never replay uncertain writes. Report hourly to bb75 and fcb.
+
+The serial worker (22006f2, d0005cd) passed four offline checks per Spark with the launcher's full tool environment, supervisor tests and all three manifest preflights. The first test shell lacked the worker paths; no compute change was needed. Compute 92933e13 and wrapper plus guard 09c8e787 match across A/C/D. Frozen 13,749 popular IDs minus B 3,437 and 27 previous attempts leaves A 3,430, C 3,433 and D 3,422. C started 10:02:30 AM ET with 116,092,156 KiB available; D 10:02:35 AM ET with 115,993,756 KiB. Both GPUs were idle. Both launched only index zero. D supervisor and worker use cores 4–19. Renew the 23-hour intake before expiration. Next: check first staged results and validate the serial D batch publisher offline before integration.
+
+Through batch1798035903, 3,246 CPU families and two GPU pilots passed database checks. Authenticated serving remains confirmed for 74. The latest 150/150 archived in 1,525 seconds. Batch1798037703 is underway.
+
+## Earlier decision — December 23, 9:22 AM ET
 
 **3,098 songs passed database checks. Authenticated serving remains confirmed for 74 songs.** Backend3 continues the existing half-hour uploader on D (iq566). Check all 19 charts against the staged song before archiving. Process popular songs first, then the remaining cleared songs on A. No additional GPU runs or retries of held songs are authorized.
 
