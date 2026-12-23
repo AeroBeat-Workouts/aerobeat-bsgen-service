@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 10:55 PM ET
+## Current decision — December 22, 11:22 PM ET
+
+D trial switched 160/160, none deferred. Roll back the next D batch to 2459fea and leave A/C unchanged. PUT reset checks rose from 63/2996 to 79/3033 (72 first and 7 second; 26.05 vs 21.03 per thousand). Verification retries fell from 14 GET and 4 HEAD to 3 GET and 4 HEAD, with zero outer failures vs one. Upload averaged 7.389 seconds vs 11.813; different songs and timing prevent attributing the speedup to this change. Set the next batch to 110 songs based on the slower 2,515-second baseline; producer storage remains 50 GB per host. A 291eb prototype index 0 is quarantine 19, one GET and no writes, resumed at 35d8e and verified eight staged.
+
+### Independent DB check interruption
+
+Problem: check-cycle.sh expected 160 checked songs. Observed symptom: `Error: read ECONNRESET` at TLSWrap.onStreamRead, TimeoutError, one SDK attempt, after 94 verified rows. Root cause of interruption: check-upload.mjs awaits DynamoDB getChart reads with maxAttempts 1; a rejected read exits before emitting the next row. Evidence: complete supervisor and 160 switches, only 94 DB rows. No pointer assertion failure. Failed approaches: none for this checker; the S3 trial does not affect its separate client. A transient connection loss is more likely than bad catalog data, but the peer causing the reset is unknown. Reproduction: rejecting one catalog read produces the incomplete prefix; no deterministic network trigger known. Verification test and corrective action: preserve db-check.reset-1.jsonl, run a fresh read-only check for all switched rows, require exact assignment and chart matches before archive. No replay of publication or queue operations. Follow bash-191 through recovery, archive and next upload.
+
+## Earlier decision — December 22, 10:55 PM ET
 
 Trial batch1797998090 started transfer automatically at 10:54:50 PM ET after baseline archive. Both D trial modules match template-0456c3f. Follow bash-185 through DB checks and archive. Compare with baseline below before changing A/C. No concurrent uploader. Radio finished 28 images at 10:52:58 PM ET, relinquished A early, and left 21 GB idle pending cover review. Confirmed no GPU process. CPU conversions continue. Quarantine 18: C 39e7 Flow index 3, one GET and no writes, resumed at 3fd9b in stage1797998077-c.
 
