@@ -6,7 +6,19 @@
 
 bb75 assigned 9:45–11:00 AM ET, ending earlier on verified sign-out. The trial is the signed check for Latest b6cf62dc, which contains 7aed311e (wky7j). Spark D served integration-CapjQkHa.js. The staged runner stops on the first HTTP 429 or 503. All 13 offline tests and the runner syntax check passed on D. Pro slot 2 is a time window for the existing test login. Notify bb75 before each login. Try `carol of the bells` and require map `11cfe` in Preview. Only if that single song passes through Results, run December 23 Flow Easy, turns and knees off, normal speed. The scheduled order is `11cfe`, `1744`, `1f25d`, `76a8`. No other runs in this window. Neither the reservation nor the schedule proves publication or playback.
 
-bb75 approved one hosted login for both runs, with a private stdin handoff, Pico login lock and verified app and hosted sign-out. The paired runner passed the 13 offline checks again. At 9:54 AM ET the D browser wrapper timed out before launch because Radio held slot 2. The Pico lock released. No login or playback took place. Resume after the coordinated handoff, within the assigned window only.
+bb75 approved one hosted login for both runs, with a private stdin handoff, Pico login lock and verified app and hosted sign-out. The paired runner passed the 13 offline checks again. At 9:54 AM ET the D browser wrapper timed out before launch because Radio held slot 2. The Pico lock released. No login or playback took place. Radio yielded at 9:57 AM ET. The attempt below used the assigned sign-in. Do not repeat it without new clearance.
+
+### December 23 — signed trial stopped before Play (rdwmv #1602)
+
+**Observed failure.** At 10:02 AM ET Spark D slot 2 verified hosted Pro on b6cf62dc. Trial 9 stopped at `journey.mjs:353:10` (Preview ID assertion). The only observed map request was for `56372`, not `11cfe`. Cleanup reported `Sign-out unverified` at `journey.mjs:25:29` and `117:5`. The browser and launcher exited at 10:03 AM ET. Both locks released. bb75 was notified to keep the account reserved pending cleanup or window expiry. Neither daily playback nor the conditional #2197 Personal read ran. No song failure, skip or completion inferred.
+
+**Expected behavior and execution path.** Search → exact map in Preview → Play → natural Results → daily. The runner chose the first visible exact title, then correctly rejected a nonmatching playlist. After reload, mouse setup and Account selection, the runner could not target Sign out. The hosted logout and fresh guest checks were not established.
+
+**Most likely cause and alternatives.** A title is not a stable map ID. Search tiles expose a name in `readPlaylist`, while the game opens the selected record by ID. A stale result or unexpected ID format is less likely but not excluded because the actual Preview ID was not logged. The earlier unique-title trial did not cover duplicate names. The sign-out target may be below the visible Account list; the existing selector only scrolls Preview modifiers. A changed control key or inactive target is also possible. No account capture was taken.
+
+**Minimal reproduction and verification.** On a newly assigned run only, search `carol of the bells` and compare the selected public map ID with `11cfe` before Play. Inspect only the Sign out and list arrow readiness flags after opening Account. Require successful revoke, hosted logout and guest return. Do not repeat a login just to diagnose.
+
+**Debugging record.** Problem: wrong trial chart and unverified logout. Symptom: ID mismatch and target timeout. Root cause: title-only choice; logout cause unconfirmed. Evidence: D `trial9/requests.jsonl` and sanitized stack above. Failed approach: first title match and direct sign-out click. Corrective action: disambiguate the map using visible artist or map metadata, retain the ID assertion, and use the Account list arrow when clipped. Verification: exact Preview, natural Results and verified logout. Components: Search grid, Account and POTD runner. Remaining uncertainty: chart availability and sign-out visibility on this build.
 
 ## December 23 — scheduled catalog refresh recovered (4a82, qoawv #1530)
 
