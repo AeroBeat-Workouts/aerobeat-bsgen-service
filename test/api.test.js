@@ -1,16 +1,17 @@
 // @ts-check
 // API surface tests.
 //
-// These exercise the HTTP handler directly, with the pipeline faked, so the whole
+// These exercise the HTTP handler and local pipeline with a fake provider and compute runner. The whole
 // error taxonomy is exercised in milliseconds. Every documented status code is
 // asserted here: the client branches on these, and a silent change is a breaking
 // change.
 
 import assert from "node:assert/strict";
-import { writeFakePackage } from "./helpers/fake-package.js";
+import { createHash } from "node:crypto";
+import { zipSync } from "fflate";
 import { suite, test } from "../scripts/run-tests.js";
 import { createApi } from "../src/api/handler.js";
-import { mkdtemp, writeFile, mkdir } from "node:fs/promises";
+import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLocalBlobStore } from "../src/local/blob-store.js";
@@ -18,6 +19,27 @@ import { createLocalCatalogStore } from "../src/local/catalog-store.js";
 import { createLocalQueueStore } from "../src/local/queue-store.js";
 import { createPipeline } from "../src/pipeline/generate.js";
 import { createPermissiveGate } from "../src/pipeline/gate.js";
+
+// Twelve seconds of silent mono PCM for the real duration and chart checks.
+const wav = Buffer.alloc(44 + 12 * 8000 * 2);
+wav.write("RIFF"); wav.writeUInt32LE(wav.length - 8, 4); wav.write("WAVEfmt ", 8);
+wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28);
+wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36);
+wav.writeUInt32LE(wav.length - 44, 40);
+const info = Buffer.from(JSON.stringify({
+  _version: "2.1.0", _songName: "Fake", _songFilename: "song.wav", _beatsPerMinute: 120,
+  _difficultyBeatmapSets: [{ _beatmapCharacteristicName: "Standard", _difficultyBeatmaps: [
+    { _difficulty: "Expert", _beatmapFilename: "Expert.dat", _noteJumpMovementSpeed: 14, _noteJumpStartBeatOffset: 0 },
+  ] }],
+}));
+const chart = Buffer.from(JSON.stringify({
+  version: "3.2.0", colorNotes: [{ b: 8, x: 1, y: 1, c: 0, d: 1 }], bombNotes: [], obstacles: [],
+}));
+// Store silence uncompressed so it stays within intake's compression-ratio limit.
+const archive = zipSync({ "Info.dat": info, "Expert.dat": chart, "song.wav": wav }, { level: 0 });
+const sourceVersionHash = createHash("sha1").update(info).update(chart).digest("hex");
+const archiveDigest = createHash("sha256").update(archive).digest("hex");
 
 const RECIPE = { bsgenVersion: "1.5.3", weightsHash: "a".repeat(64), stars: [4], seed: 42 };
 
@@ -29,6 +51,8 @@ async function harness(options = {}) {
   /** @type {{count: number}} */
   const runs = { count: 0 };
 
+  const blobs = createLocalBlobStore({ root: join(root, "blobs") });
+  const zip = join(root, "map.zip");
   const provider = {
     async resolve(ref) {
       return {
@@ -36,32 +60,26 @@ async function harness(options = {}) {
         title: "Fake",
         artist: "Fake",
         bpm: 120,
-        durationSeconds: 100,
+        durationSeconds: 12,
         difficulties: ["Expert"],
-        archiveDigest: "b".repeat(64),
+        archiveDigest, sourceVersionHash,
       };
     },
     async audio(ref) {
-      const dir = join(root, "audio");
-      await mkdir(dir, { recursive: true });
-      const stage = join(dir, "stage");
-      await mkdir(stage, { recursive: true });
-      await writeFile(join(stage, "Info.dat"), JSON.stringify({ _songFilename: "song.egg" }));
-      await writeFile(join(stage, "song.egg"), "audio");
-      const zip = join(dir, `${ref.mapId}.zip`);
-      const { execFile } = await import("node:child_process");
-      const { promisify } = await import("node:util");
-      await promisify(execFile)("zip", ["-qr", zip, "Info.dat", "song.egg"], { cwd: stage });
-      return { path: zip, sha256: "c".repeat(64), async dispose() {} };
+      await writeFile(zip, archive);
+      // Exercise the versioned cache-hit path; no KTX encoder needed for HTTP tests.
+      for (const suffix of ["256.png", "256.ktx2", "512.ktx2"]) {
+        await blobs.put(`playlist-covers/${ref.mapId}-${sourceVersionHash}.${suffix}`, Buffer.from("cached"));
+      }
+      return { path: zip, sha256: archiveDigest, async dispose() {} };
     },
   };
 
   const compute = {
     async run() {
       runs.count += 1;
-      await mkdir(join(root, "out"), { recursive: true });
-      const pkg = await writeFakePackage(join(root, "out"), `pkg-${runs.count}`);
-      return { packagePath: pkg, elapsedMs: 5, bsgenVersion: "1.5.3" };
+      // The source already contains a synthetic Standard chart.
+      return { packagePath: zip, elapsedMs: 5, bsgenVersion: "1.5.3" };
     },
     async capacity() {
       return { available: true, devices: 1 };
@@ -72,7 +90,7 @@ async function harness(options = {}) {
   };
 
   const pipeline = createPipeline({
-    blobs: createLocalBlobStore({ root: join(root, "blobs") }),
+    blobs,
     catalog: createLocalCatalogStore({ root: join(root, "catalog") }),
     queue: createLocalQueueStore({ root: join(root, "queue") }),
     compute,
