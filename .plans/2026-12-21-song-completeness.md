@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 6:38 PM ET
+## Current decision — December 23, 6:43 PM ET
+
+bb75, fcb and Center concur with one 262f exception only. Center at 6:40 PM ET requires **more than 600 seconds left at actual dispatch** and the entire attempt including independent catalog verification and both archives finished by N−115 seconds, where N is the next regular cycle. Keep N−25 as the inner cutoff, unchanged SDK and 15-second provider timeouts. The earlier outer deadline always wins. Defer if the gap is too short. Any uncertainty after invocation stops the next cycle for reconciliation. No retry. The ordinary D cycle was still publishing at 6:42 PM ET; no isolated execution yet.
+
+Use `upload-f17ce7a/recovery-262f-e243e80` on D and a separate A archive under `continuous-64/recovery-262f-e243e80`. A p16 eligibility has only map, source version and pre-resolution status active. Compare those fields independently. The exact six-field resolved A pin is frozen in D gpu1798064608.json. Its sorted JSON line SHA a5844bd134f545dbd1c253af6b674d906f35c3bea73a4fadcf9150d41e96fc05 matches the A manifest. Never substitute the active three-field row for the frozen eligible pin. Existing reviewer: “update calls it synchronously immediately before constructing/sending UpdateCommand, rechecking all live guards including the 90-second reserve after lease preparation. No remaining blocker in this delta.”
+
+## December 23, 6:38 PM ET
 
 Keep ordinary conversions running. Hold 262f. Backend3 xki2r prepared **inactive** e243e80 on review/aerobeat-web-assembly-iq566-cpu-split. The two new files are `ops/spark-prebake/recovery-262f.{mjs,patch}`. No network check, lease change, staging or live adapter change for this repair. Reviewer 90f3a98c-4179-4baa-aad1-ebce0015ae92 (existing reviewer, verified running) confirmed the initial diff and identified a missed original STOP recheck. The corrected diff repeats full admission immediately before the conditional update. The reviewer independently reproduced 3969f958, checked the final diff and closed the STOP finding at 6:38 PM ET. Source only; integration not yet run. Integration execution awaits Center and fcb concurrence and bb75 disposition.
 
