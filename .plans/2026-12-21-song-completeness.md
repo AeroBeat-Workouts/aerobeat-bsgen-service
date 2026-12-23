@@ -4,7 +4,20 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 4:55 PM ET
+## Current decision — December 23, 5:21 PM ET
+
+**Daily first (iq566, aijim).** Derrick prioritized eligible Daily gaps before popular then remaining songs. Upcoming dates first, then today and older. Skip Mapping Extensions and 11cfe. Center 4ab61d0 and fcb agreed to move the frozen B list at a drained boundary without touching B or Cookie. bb75 approved exactly four priority-zero backfills and four exact input ranks. Backend3 checked frozen list overlap, spools, publication records and current keys. The installed submit path with explicit producer and analysis 1.0.0, archive reuse disabled, created four fresh jobs in order. Each verified queued, zero attempts and no lease. The four historical unselected bases were unchanged. No converter, publisher, guard or cadence change.
+
+| Rank | Map | Spark phase | Job |
+|---|---|---|---|
+| -4 | 11d4d | A p16 | 6af8f605-26ea-42a8-af01-fa9084b99db5 |
+| -3 | 8872 | C p14 | 95215fb3-e3ae-48c0-8888-927e9d6d4e9a |
+| -2 | 76a8 | D p14 | 5dd313da-97f0-4ca7-a152-db6fdbb8ec12 |
+| -1 | 262f | A p16 | 1af3321d-d967-472e-92a0-2636d6ebda3e |
+
+Sent combined assignment hashes A d4b2bbd3, C 1e7c9c13, D 9c52ed81 and keys to all three before intake. Selector 0975e0c7. Daily supervisors started A 5:20:49 PM ET, C 5:20:59 PM ET and D 5:21:10 PM ET. All four staged 19 records each with 18 variants at 1.2.13. D admitted them in the exact order above as the first four of 37 in gpu1798064608 at 5:23:28 PM ET. Next verify active serving before handing 11d4d to Daily QA. Untouched suffixes resumed after each Daily drain: C p13 3768950, D p13 2425424, A p15 2415760. A 2fc05 hash, C 260e6 lane fit and D 44c28 timing remain held (30 total). Previous gpu1798062808 paired 37/37, bringing verified database families to 4,690, not signed playback.
+
+## Previous decision — December 23, 4:55 PM ET
 
 **Continue untouched songs only.** At 4:47 PM ET D p11 stopped after 36 staged on 17c1f (prototype hash mismatch, package 0); A p13 stopped after 35 on 21981 (Easy Boxing 275.3s versus 269.0s). Both are known failures. Neither left a staged family, inbox, archive or publication journal. Both were excluded from the next 37. The 27 holds remain outside the running suffixes. At 4:53 PM ET the same c8f9ca53 build resumed D p12 (3,098, supervisor 2322890) and A p14 (3,102, supervisor 2319488). First families 10548 and 11229 each have 19 records and all 18 variants tagged 1.2.13. C p12 continues. Sole D uploader 1557123 admitted gpu1798062808. The hour ending 4:50:14 PM ET staged 138 and verified 90; 729 awaited upload at read.
 
