@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 11:44 PM ET
+## Current decision — December 23, 12:10 AM ET
+
+Keep CPU work moving. bb75 authorized automatic isolation of any single-song staging error with zero writes. Preserve the pin and result in a flushed, fsynced exclusion journal before launching only the remaining assignments. Report hash mismatches and RangeErrors separately and report other zero-write classes in the morning. No replay. A/C/D watchers bash-215/216/213. Sole upload loop bash-191 began batch1798001701 automatically at 11:55 PM ET. Check independent DB results and archive next.
+
+Hash count 25: C 4cbae Flow1, A 23f83 Flow4, A 459c prototype1. One RangeError this run: D 2a5d7 rank 5588, one GET and zero HEAD/PUT, no ready output. The previous watcher stopped on anything except hash errors. The worker wraps the original error at cpu-worker.mjs:99, so the prior 1d729 lane-fit diagnosis is not proven for this pin. D stage1798002577-d exclusion verified under e0lzl. All 1,024 suffix assignments exclude the pin and start at 744a; staging resumed. The updated watcher also handled 459c automatically, resuming at 3b3df. Keep non-song failures and any write exposure outside this rule.
+
+## Previous decision — December 22, 11:44 PM ET
 
 Keep A/C/D converting and bash-191 as sole uploader. Next check: automatic intake at 11:55 PM ET. D rollback 2459fea batch1797999901 published, verified and archived all 110 (A38 C35 D37) in 1,145 seconds. First live DB checker 3ee5980 run needed no retries. Total 686 DB verified, 74 signed DONE. PUT reset checks 52 first and 2 second among 2,081 requests; two GET and one HEAD verification retries, no deferrals. Quarantine 22: C b67a Flow4, one GET zero writes, journaled and continued at 3aad3 in stage1798000417-c.
 
