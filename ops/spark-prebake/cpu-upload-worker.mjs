@@ -26,10 +26,14 @@ export async function uploadShard({rows,tier,stores,publishFamily,stopped,begin,
     if (stopped()) return;
     begin(pin);
     try {
-      log(await uploadReady(`inbox/${mapId}.ready`,stores,publishFamily,pin));
-    } catch {
-      log({mapId,status:'stop',reason:'upload-reconciliation'});
-      throw new Error('CPU upload requires reconciliation');
+      log(await uploadReady(`inbox/${mapId}.ready`,stores,publishFamily,pin,log));
+    } catch (error) {
+      if (error.code === 'OBJECT_UNRESOLVED') {
+        log({mapId,status:'deferred',reason:'object-unresolved'});
+        continue;
+      }
+      log({mapId,status:'stop',reason:'upload-reconciliation',errorClass:error.name,errorCode:error.code});
+      throw new Error('CPU upload requires reconciliation', {cause:error});
     }
   }
 }
