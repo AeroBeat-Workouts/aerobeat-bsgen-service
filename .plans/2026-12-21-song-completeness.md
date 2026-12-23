@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 10:24 PM ET
+## Current decision — December 22, 10:35 PM ET
+
+Continue A/C/D conversion. D is still uploading batch1797995575 (74 of 160 switched at 10:35 PM ET, not yet DB checked). The half-hour run is due; start the trial immediately after verification and archive, not in parallel. Seventeen staging quarantines. The previous 256 songs passed DB checks; signed DONE stays 74.
+
+Offline GPU staging and publication helper bc8e8e5 passed D qa-iq566-57 (1 fixture, CPU, no live calls). It claims at upload, verifies 24 objects, and completes only after 19 active pointers match. The fixture covered withdrawn source, claim conflict, lost PUT response, uncertain transaction and missing active pointers. Not wired to a live worker. The 22-object CPU receiver cannot accept this format. Keep GPU conversion offline.
+
+## Trial decision — December 22, 10:24 PM ET
 
 bb75 approved one D-only 0456c3f trial on the next batch. The current batch1797995575 stays unchanged as the baseline. The next upload-cycle.sh selects template-0456c3f, compared byte-for-byte with D test -56. Keep template-2459fea as rollback. Compare completed, equal-sized batches using throughput.sh: PUT resets by attempt, HEAD/GET retries, outer failures, request counts, switched and deferred. Report to bb75, fcb and Center. Only if better or no worse, apply to A/C and notify bb75. Do not confuse PUT checks with repeated PUTs: a matching HEAD can resolve a lost acknowledgment.
 
