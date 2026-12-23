@@ -8,6 +8,10 @@ Only Spark D can run `upload`. Finish its producer phase first; both use the CPU
 
 D may retain one producer spool and one combined inbox, at most 8 GiB of file payload including partial copies. A and C each retain one 4 GiB spool. Do not create additional phases to bypass a full directory. Install the output of `vendor-archive.sh` in the isolated worker's sibling `vendor` directory; the old pilot alone lacks the publisher. The uploader rejects any change to the staged base location and hashes its hosted bytes before publication.
 
+## Player service source (offline only)
+
+Use `bash ops/spark-prebake/player-source.sh` from a service checkout with the player, restart and heuristic review commits fetched. Pipe its output with `pipefail` to `tar -ixf -` in a new empty scratch directory outside Git. The stream contains successive Git archives. Ordinary `tar xf` would stop at the first one. In scratch, run `git apply --recount restart.patch` before using the source. The resulting `src` and `package.json` matched D qa-yhbz9-27 byte for byte in qa-yhbz9-31. Reuse the isolated service dependencies and supply `test/fixtures/bsgen-two-diff.zip` for local tests. This assembles player service code only. The included test handler is not the deployed Preview API. Do not ship it as Lambda or replace the CPU service, vendor or worker launcher with this tree.
+
 ## Player handoff regression
 
 Run `node --test player-cold.integration.mjs` in its own scratch directory using the tool paths below. Use the existing CPU fixture through line 90, before its batch-only lease assertions. Point source imports at the aligned player service, keep the same fake package helper and return `{root,pipeline,queue,catalog,blobs,audio,calls}` from the harness. Export `harness,ref,recipe,requested`. Keep the sibling `service` for the CPU consumer. The player and CPU service must share converter behavior, selected preset and current heuristic. Do not substitute the batch generator for the player generator.
