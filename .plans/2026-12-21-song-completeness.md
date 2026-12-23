@@ -4,7 +4,19 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 10:11 AM ET
+## Current decision — December 23, 10:27 AM ET
+
+**All three producers are running.** Radio saved six images and unloaded at 10:25:06 AM ET. After a fresh idle check (117,815,412 KiB), A resumed on cores 0–19 at 10:25:43 AM ET. D stopped on 7533 after 22 stages at 10:24:40 AM ET. It resumed only the untouched 3,399 after a fresh idle check (118,195,400 KiB) at 10:26:21 AM ET on cores 4–19. First new stages A 19164 and D 1e3ab passed. Keep both p1 archives and select from p1 and p2. D mixed cycle `batch1798039503` started at 10:25:03 AM ET.
+
+**7533 diagnosis (iq566).** Expected a complete local family. Observed `ERR_ASSERTION`, actual false, at `gpu-split.mjs:88` after `processNext`. No 7533 spool or publish. The deployed pipeline catches the local queue failure (generate.js:225,587) and returns a code (588). The wrapper discards both the message and code. This explains missing detail, not the generation failure itself. A per-song input or compute error is more likely than persistent environment failure given the surrounding successes. No retry yet. Reproduce offline with a failing pipeline, verify safe error classification without spool creation, then retry only 7533 in a free guarded slot. Do not interrupt healthy suffixes.
+
+## December 23, 10:23 AM ET
+
+**D verified and archived another 150 songs.** All 26 CPU archives through `batch1798037703` match 3,396 distinct database results (A 1,048, C 1,140, D 1,208). With the two separate pilots, that is 3,398 database checks, not more authenticated passes. The last cycle took 1,610 seconds. D remains the only writer. Next check: first mixed cycle and both archives, including staged songs from before and after the A pause. If a publish fails, archive only the independently verified prefix and reconcile the failure before retrying.
+
+A stopped taking new songs at 10:20:14 AM ET for the second approved Radio window. Its worker exited cleanly at 10:20:38 AM ET after ten songs. The next 3,420 passed offline assignment validation, starting with 19164. Radio started at 10:23:03 AM ET with 40 GiB and no swap. Resume only after unload and fresh admission. C and D continued, reaching 19 and 21 staged at 10:23 AM ET.
+
+## December 23, 10:11 AM ET
 
 **A, C and D are converting continuously.** Radio unloaded at 10:07:23 AM ET. A passed fresh admission with an idle GPU and 117,864,468 KiB available. It started at 10:10:11 AM ET with one worker on cores 0–19. First check: A 1, C 8, D 8 staged; these are not database or serving passes.
 
