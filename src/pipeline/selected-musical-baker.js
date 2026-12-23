@@ -34,7 +34,7 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
       mixedPolicy: selection.mode === 'mixed' ? configuration.policy : undefined })
     : { kneePlans: undefined, windows: [], unavailable: false };
   if (selection.knees && !plannedKnee.unavailable && (!plannedKnee.kneePlans?.length || plannedKnee.kneePlans.some(plan => plan.cues.length < 1))) throw new TypeError('Rulebook requires at least one real knee strike');
-  const bakeMixed = sections => bakeRulebookMixed({ bundle, moments: { ...moments, sections }, durationMs, blockedWindows: plannedKnee.windows, policy: configuration.policy });
+  const bakeMixed = (sections, playableMs = Infinity) => bakeRulebookMixed({ bundle, moments: { ...moments, sections }, durationMs, blockedWindows: plannedKnee.windows, policy: configuration.policy, playableMs });
   let mixed = selection.mode === 'mixed'
     ? bakeMixed(moments.sections)
     : { plan: undefined, windows: [], unavailable: false };
@@ -46,15 +46,16 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
   while (mixed.plan?.transitions.length && mixed.plan.transitions.at(-1).cutTimeMs >= result.cutoffMs) {
     const tail = new RangeError('Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0');
     if (mixed.plan.transitions.length === 1) {
-      // The audio cutoff admitted a section the playable-target cutoff rejects.
-      // Pick again from sections before that cutoff, so an earlier legal section
-      // or, failing one, the measured energy change can apply under the same rules.
+      // The audio cutoff admitted a section or energy cut that the edited
+      // packages' playable-target cutoff rejects (knee edits can remove late
+      // targets). Pick again before that cutoff, so an earlier legal section or,
+      // failing one, an earlier measured energy change can apply under the same rules.
       const { cutoffMs } = result, sections = moments.sections.filter(s => s.timeMs < cutoffMs);
-      if (retried || mixed.plan.transitions[0].sourceCandidateKind !== 'section') throw tail;
+      if (retried) throw tail;
       retried = true;
       // Length was already judged on the first pick; a re-pick that comes back
       // too short means edits removed the anchor, which stays a typed error.
-      try { mixed = bakeMixed(sections); } catch { throw tail; }
+      try { mixed = bakeMixed(sections, cutoffMs); } catch { throw tail; }
       if (mixed.unavailable) throw tail;
       knee = withoutKnees(plannedKnee, mixed.droppedKneeIds);
     } else {

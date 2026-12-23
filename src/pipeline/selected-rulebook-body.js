@@ -134,13 +134,14 @@ function playableCutoffMs(bundle, cutoffMs) {
 
 // Only when the legal interval contains no section, use the strongest
 // measured change between adjacent energy bins on the authored grid.
-function energyCut(bundle, firstCutMs, cutoffMs, blockedWindows, policy) {
+function energyCut(bundle, firstCutMs, cutoffMs, blockedWindows, policy, playableMs = Infinity) {
   const analysis = bundle?.audioManifest?.musicalAnalysis;
   const bins = analysis?.energy?.bins ?? [];
   if (bins.length < 2) return;
   // A single fallback ends in Boxing. Bound it by every level's last punch,
-  // not by a silent audio tail. The edited packages are checked again later.
-  const latest = playableCutoffMs(bundle, cutoffMs);
+  // not by a silent audio tail. The edited packages are checked again later;
+  // a re-pick passes their tighter cutoff as playableMs.
+  const latest = Math.min(playableCutoffMs(bundle, cutoffMs), playableMs);
   let best, strongest = 0;
   for (let i = 1; i < bins.length; i++) {
     const { start, rmsRelative } = bins[i];
@@ -161,7 +162,7 @@ function energyCut(bundle, firstCutMs, cutoffMs, blockedWindows, policy) {
 }
 
 /** Start in Flow; preserve 30 seconds of dwell and the final 30 seconds. */
-export function bakeRulebookMixed({ moments, durationMs, blockedWindows, policy, bundle = undefined }) {
+export function bakeRulebookMixed({ moments, durationMs, blockedWindows, policy, bundle = undefined, playableMs = Infinity }) {
   duration(durationMs);
   if (!policy || !Number.isFinite(policy.cueLeadMs) || policy.cueLeadMs < 0 || !Number.isFinite(policy.recoveryMs) || policy.recoveryMs < 0) {
     throw new TypeError('Explicit finite nonnegative Mixed cue/recovery policy required');
@@ -181,7 +182,7 @@ export function bakeRulebookMixed({ moments, durationMs, blockedWindows, policy,
     const candidates = [...sections], transitions = [], windows = [];
     let previousCutMs = 0;
     if (!sections.some(s => s.timeMs >= firstCutMs && s.timeMs < cutoffMs)) {
-      const fallback = energyCut(bundle, firstCutMs, cutoffMs, blocked, policy);
+      const fallback = energyCut(bundle, firstCutMs, cutoffMs, blocked, policy, playableMs);
       if (fallback) candidates.push(fallback);
     }
     for (const moment of candidates) {

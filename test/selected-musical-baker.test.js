@@ -323,6 +323,26 @@ test('a knee removing the final targets can invalidate an otherwise legal Mixed 
   assert.deepEqual(withoutKnees.musicalVariants.plans[0].transitions.map(c => c.cutTimeMs), [30000]);
   await assert.rejects(() => annotateMusicalVariants(b, selection('off', 'mixed', true)), /1 eligible real section anchor before the final 30 seconds/);
 });
+test('1a1b2-shaped: a knee removing late targets re-picks an earlier energy cut', async () => {
+  // SYNTHETIC: no section in the switch window, so Mixed uses the energy
+  // fallback. The 88 s knee removes the last targets, so the strongest change
+  // (56 s) falls inside the final 30 seconds; the earlier 50 s change is legal.
+  const b = await bundle(120, {}, 90), at = seconds => ({ sourceSeconds: seconds, chartSeconds: seconds, beat: null });
+  b.audioManifest.musicalAnalysis = { ...analysis(90),
+    sections: [2, 12, 88].map((seconds, index) => ({ id: `section-${index}`, start: at(seconds), end: at(seconds + 1), strength: 1, confidence: 1, reasons: ['sustained_spectral_band_change'] })),
+    drops: [],
+    energy: { bins: Array.from({ length: 45 }, (_, index) => ({ start: at(index * 2), end: at(index * 2 + 2),
+      rmsRelative: index === 25 ? 0.7 : index === 26 ? 0.6 : index === 28 ? 0 : 0.5, peakRelative: 1 })) } };
+  const plain = structuredClone(b);
+  await annotateMusicalVariants(plain, selection('off', 'mixed'));
+  assert.deepEqual(plain.musicalVariants.plans[0].transitions.map(c => [c.sourceCandidateId, c.cutTimeMs]), [['energy-fallback:28', 56000]]);
+  await annotateMusicalVariants(b, selection('off', 'mixed', true));
+  const v = b.musicalVariants, [cut] = v.plans[0].transitions;
+  assert.equal(v.plans[0].transitions.length, 1);
+  assert.deepEqual([cut.sourceCandidateId, cut.sourceCandidateKind, cut.cutTimeMs], ['energy-fallback:25', 'authored', 50000]);
+  assert.ok(cut.cutTimeMs < sharedLastTargetMs(b.packages, v.plans[0]) - 30000);
+  assert.deepEqual(v.kneePlans[0].cues.map(c => c.sourceCandidateId), ['section-1', 'section-2']);
+});
 test('SYNTHETIC Mixed respects both aligned audio and native targets with a thirty-second tail', async () => {
   // Real-shaped a83b section timing only: these native charts/audio bytes are
   // SYNTHETIC, not actual-song or installed-generation evidence.
