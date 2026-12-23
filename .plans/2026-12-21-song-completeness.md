@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 5:19 AM ET
+## Current decision — December 23, 5:50 AM ET
+
+**GPU and second uploader on HOLD.** At 5:48 AM ET bb75 withdrew the earlier GO after Spark Center requested clearance. Neither launched. Prepare offline only pending Center, fcb and Derrick. D remains sole writer. A read-only admission snapshot: no GPU processes, 117,899,240 KiB available, guard socket present, STOP absent, toktx 4.4.2. Recheck before any future launch. Coder `24bebe7c-9732-4e2e-b3d8-263a92631d4c` verified running, then returned source-only publication adapter for one received family. Parent to validate offline before integration.
+
+All cleared CPU staging finished at 5:44 AM ET. D accounted for 1,637 popular rows: 704 archived, 847 ready, 14 excluded, 72 held before the expanded archive. Latest exclusions 28813, 11fd8 and 5edf bring cumulative hash failures to 49; four RangeErrors and three generic errors remain separate. `batch1798021501` took 150 distinct popular rows (A 48, C 50, D 52) with no archive overlap. All 150 switched and passed database checks. All 150 archived in 1,540.9 seconds including transfer and checks. Total 2,046 database-verified in 17 archives. Keep 150 for the next intake at 5:55 AM ET.
+
+## Earlier decision — December 23, 5:19 AM ET
 
 D is the only uploader. Keep 2459fea and the separate 3ee5980 database reader. Sixteen archives reconcile to 1,896 distinct database-verified songs (A 560, C 632, D 704), not additional signed completions. Signed DONE remains 74. `batch1798019701` verified 110/110 with no deferrals in 1,128 seconds including transfer and archive. Check first 150 intake at 5:25 AM ET. The selector and archive scripts now route one tier at a time: popular first, then A's separate rest spool. Fall back to 110 on overrun.
 
