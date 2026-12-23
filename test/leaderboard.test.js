@@ -6,6 +6,8 @@ import { join } from 'node:path';
 const { suite, test } = process.env.NODE_TEST_CONTEXT ? await import('node:test') : await import('../scripts/run-tests.js');
 import { createApi } from '../src/api/handler.js';
 import { createLeaderboard } from '../src/domain/leaderboard.js';
+import { createFriends } from '../src/domain/friends.js';
+import { createFriendGraph } from '../src/domain/friend-graph.js';
 import { createLocalSocialStore } from '../src/local/settings-picks.js';
 
 if (!process.env.NODE_TEST_CONTEXT) suite('Global playlist leaderboard');
@@ -22,7 +24,7 @@ async function fixture(check, uploadAccess) {
     const playlists = { today: async () => '2026-12-17', get: async id => ({ status: 'scheduled',
       date: id === 'daily' ? '2026-12-17' : '2026-12-18', songs: [{ mapId: 'abc', seconds: 100 }, { id: 'def', seconds: 100 }] }) };
     const leaderboard = createLeaderboard({ social, athletes: { get: async id => accounts.get(id) }, playlists, uploadAccess });
-    const { handle } = createApi({ leaderboard, resolveIdentity: async id => id ? { subject: id, tier: 'paid' } : null,
+    const { handle } = createApi({ leaderboard, friends: createFriends({ social }), graph: createFriendGraph({ social }), resolveIdentity: async id => id ? { subject: id, tier: 'paid' } : null,
       activity: { add: async e => events.push(e), recent: async (id, since) => events.filter(e => e.athleteId === id && e.at >= since) } });
     const call = (method, path, id, body, q) => handle({ method, path: '/v1/' + path, body, query: q,
       headers: id ? { authorization: 'Bearer ' + id } : {} });
@@ -43,6 +45,22 @@ async function fixture(check, uploadAccess) {
     await check({ social, accounts, events, call, opt, post, top, add, getSong, rows });
   } finally { await rm(root, { recursive: true, force: true }); }
 }
+
+test('signed social use requires a handle, not Personal, guest browsing, setup or deletion', () => fixture(async ({ call, getSong }) => {
+  const age = id => call('PUT', 'me/age', id, { year: 1990, month: 1 });
+  assert.equal((await age('a')).status, 200);
+  assert.equal((await getSong('personal', 'a')).status, 200);
+  assert.equal((await getSong('global', null)).status, 200);
+  for (const audience of ['friends', 'global']) assert.equal((await getSong(audience, 'a')).status, 403);
+  assert.equal((await call('GET', 'leaderboards/daily', 'a', null, query)).status, 403);
+  assert.equal((await call('GET', 'friends', 'a')).status, 403);
+  assert.equal((await call('POST', 'friends/invites', 'a')).status, 403);
+  assert.equal((await call('PUT', 'friends/me', 'a', { handle: 'Cloud_45' })).status, 200);
+  assert.equal((await getSong('global', 'a')).status, 200);
+  assert.equal((await call('GET', 'friends', 'a')).status, 200);
+  assert.equal((await age('b')).status, 200);
+  assert.equal((await call('DELETE', 'friends/me', 'b')).status, 200);
+}));
 
 test('Personal reports only the earliest winning finish details, never on last or a legacy best', () => fixture(async ({ call, post, events }) => {
   const get = async () => (await call('GET', 'leaderboards/playlists/daily', 'a', null, { audience: 'personal' })).body;

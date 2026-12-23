@@ -260,6 +260,21 @@ function normalizeMapId(r) {
       // Anonymous legal submission/locator and payment management stay available.
       if (token && parts[1] !== "dmca" && parts[1] !== "billing" && dmca?.accountStatus) await checkedIdentity(token);
 
+      // Guests can still browse Global. Signed athletes need their own handle for social use.
+      // Keep profile setup, privacy controls, safety actions and Personal available.
+      const socialBoard = parts[1] === 'leaderboards' && (parts.length === 3 ||
+        (parts[2] === 'songs' && ['global', 'friends'].includes(request.query?.audience)));
+      const socialAction = parts[1] === 'friends' && parts[2] !== 'me' && request.method !== 'DELETE' &&
+        !(request.method === 'POST' && ((parts.length === 4 && parts[3] === 'block' && parts[2] !== 'invites') ||
+          (parts[2] === 'requests' && parts[4] === 'decline')));
+      if (friends && token && (socialBoard || socialAction)) {
+        const me = await checkedIdentity(token);
+        if (me?.subject && me.subject !== 'admin-token') {
+          const profile = await friends.get(me.subject);
+          if (!profile?.handle || !profile.number) throw new ServiceError('forbidden_tier', 'Choose a handle before using leaderboards or Friends.');
+        }
+      }
+
       if (timeRequest) return { status: 200, headers: { "cache-control": "no-store" }, body: { serverMs: now() } };
       if (stationRequest) {
         const principal = principalFromClaims(await checkedIdentity(token));

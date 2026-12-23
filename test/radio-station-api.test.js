@@ -125,6 +125,11 @@ test('current reciprocal sharing and blocks filter boards; Global rejoin never e
   assert.deepEqual((await boards()).global.weekly, [{ ...row, points: 30 }]);
   assert.deepEqual((await boards()).global.allTime, [{ ...row, points: 30 }]);
   assert.equal((await get('pal')).body.points, 130);
+  await social.putProfile('me', { enabled: true, ageBand: 'adult' });
+  await post('me');
+  const privateStats = (await get('me')).body;
+  assert.equal(privateStats.points, 100);
+  for (const board of Object.values(privateStats.leaderboards)) assert.deepEqual(board, { weekly: [], allTime: [] });
 });
 
 test('Global GET keeps ties and eligible self across both local daylight saving resets', async t => {

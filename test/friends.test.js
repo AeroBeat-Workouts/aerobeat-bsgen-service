@@ -270,7 +270,12 @@ test("friend code rotates; the old one stops resolving", async () => {
   const r = /** @type {any} */ ((await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 1988 })).body);
   const old = r.profile.code.replace("-", "");
   assert.equal(await h.social.owner(`code#${old}`), "a");
-  const p = /** @type {any} */ ((await h.call("POST", "/v1/friends/code/rotate", "a")).body);
+  assert.equal((await h.call("POST", "/v1/friends/code/rotate", "a")).status, 403);
+  assert.equal(await h.social.owner(`code#${old}`), "a");
+  assert.equal((await h.call("PUT", "/v1/friends/me", "a", { handle: "Sky_45" })).status, 200);
+  const rotated = await h.call("POST", "/v1/friends/code/rotate", "a");
+  assert.equal(rotated.status, 200);
+  const p = /** @type {any} */ (rotated.body);
   assert.notEqual(p.code, r.profile.code);
   assert.equal(await h.social.owner(`code#${old}`), null);
   assert.equal(await h.social.owner(`code#${p.code.replace("-", "")}`), "a");

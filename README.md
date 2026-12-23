@@ -4,6 +4,10 @@
 
 A stored admin role includes Pro features, including premium profile icons and selected charts. A free account with that role sees `paid` in `/v1/me` without changing its billing record. Removing the role restores the stored tier. A developer role alone does not grant Pro.
 
+## Handles and social access
+
+Signed-in athletes need a completed handle before using public boards or Friends. Set age first, then save a handle through `PUT /v1/friends/me`. Read the displayed handle from `friends.handle` in `GET /v1/me`. Personal scores and station totals remain available without a handle. Station social rows stay empty until setup is complete. Guests can still browse Global. Sign-in, privacy deletion and recovery do not require a handle.
+
 ## Personal best details
 
 For a new `playlist_play` with `completed: true` and `partial: false`, `POST /v1/activity` accepts optional `score.grade` (`E`, `D`, `C`, `B`, `A`, `A+`, `S`), `score.accuracy` (0–100 percent) and `score.feverKept` (boolean). Invalid details are ignored. `GET /v1/leaderboards/playlists/:id?audience=personal` returns these fields directly on `mine` only when supplied on the winning finish. Highest points still wins, with the earliest finish breaking ties. Older bests and `last` keep only `points` and `achievedAt`.

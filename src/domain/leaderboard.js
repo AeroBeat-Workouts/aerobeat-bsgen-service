@@ -75,9 +75,9 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
     return { rows };
   }
 
-  async function activeFriend(id) {
-    const p = await social.getProfile(id);
-    if (!p?.enabled || !["teen", "adult"].includes(currentBand(p, now())) ||
+  async function activeFriend(id, profile) {
+    const p = profile ?? await social.getProfile(id);
+    if (!p?.handle || !p.number || !p.enabled || !["teen", "adult"].includes(currentBand(p, now())) ||
         (await getFriendsModeration(social, id)).restricted) return null;
     return p;
   }
@@ -104,7 +104,9 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
       }
       const mine = stationTotals(plays.get(viewer) ?? [], time, tz);
       const friends = [], global = [];
-      const edges = await activeFriend(viewer) ? await social.query(`ath#${viewer}`, 'friend#') : null;
+      const profile = await social.getProfile(viewer);
+      if (!profile?.handle || !profile.number) return { ...mine, leaderboards: { friends: stationRows([], viewer), global: stationRows([], viewer) } };
+      const edges = await activeFriend(viewer, profile) ? await social.query(`ath#${viewer}`, 'friend#') : null;
       const contacts = new Set(edges?.map(edge => edge.sk.slice(7)));
       for (const [athleteId, records] of plays) {
         const self = edges && athleteId === viewer;
