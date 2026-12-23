@@ -2,9 +2,9 @@
 
 **Date:** 2026-12-10
 
-## December 23 — Spark D slot 2 reserved, not yet cleared (4a82, rdwmv #1602)
+## December 23 — Spark D slot 2 cleared for a bounded trial (4a82, rdwmv #1602)
 
-Wait for bb75’s exact start after the Latest update and 81cf’s signed-in check. Pro slot 2 is a time window for the existing test login. On clearance, confirm the assigned Spark and fixed build, stage the revised runner and run the offline suite there. Notify bb75 before each login. Try `carol of the bells` and require map `11cfe` in Preview. Only if that single song passes through Results, run December 23 Flow Easy, turns and knees off, normal speed. The scheduled order is `11cfe`, `1744`, `1f25d`, `76a8`. No other runs in this window. Neither the reservation nor the schedule proves publication or playback.
+bb75 assigned 9:45–11:00 AM ET, ending earlier on verified sign-out. The trial is the signed check for Latest b6cf62dc, which contains 7aed311e (wky7j). Spark D served integration-CapjQkHa.js. The staged runner stops on the first HTTP 429 or 503. All 13 offline tests and the runner syntax check passed on D. Pro slot 2 is a time window for the existing test login. Notify bb75 before each login. Try `carol of the bells` and require map `11cfe` in Preview. Only if that single song passes through Results, run December 23 Flow Easy, turns and knees off, normal speed. The scheduled order is `11cfe`, `1744`, `1f25d`, `76a8`. No other runs in this window. Neither the reservation nor the schedule proves publication or playback.
 
 ## December 23 — scheduled catalog refresh recovered (4a82, qoawv #1530)
 

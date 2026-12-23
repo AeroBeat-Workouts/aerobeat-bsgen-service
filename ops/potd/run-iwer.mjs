@@ -19,7 +19,14 @@ function observeRequests(page, file, packages) {
       mapId,elapsedMs:now-(started.get(request) ?? now),outcome})+'\n');
   }
   page.on('request', r=>{ started.set(r,Date.now()); record(r,'start'); });
-  page.on('response', r=>record(r.request(),r.status()));
+  page.on('response', r=>{
+    record(r.request(),r.status());
+    if (r.status() === 429 || r.status() === 503) {
+      console.error(`Stopping on HTTP ${r.status()}`);
+      process.exitCode = 1;
+      void page.context().close().catch(() => {});
+    }
+  });
   page.on('requestfinished', r=>record(r,'finished'));
   page.on('requestfailed', r=>record(r,r.failure()?.errorText?.match(/^net::ERR_[A-Z_]+/)?.[0] ?? 'failed'));
 }
