@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 10:53 AM ET
+## Current decision — December 23, 11:02 AM ET
+
+**Keep the healthy build running.** A p2 stopped after 23 staged songs. Its isolated 6e83 diagnostic passed 4/4 offline checks, then ran at 10:54:55–10:55:26 AM ET on verified cores 0–19. Mixed found no eligible real section anchor before the last 30 seconds. No spool or publication. This is not the knee-priority failure. Both processes exited. Fresh idle admission (117,705,812 KiB) at 10:55:50 AM ET started A p3 on the untouched 3,396 with original compute 92933e13. Worker 1811765 verified cores 0–19. Five new stages confirmed by 11:01 AM ET. C and D remain on p2. D uploader batch1798041303 admitted 145 CPU rows; check readback and archives next.
+
+Per Spark Center relay of bb75, the knee owner handles juep5 for 560f: only when knee windows eliminate every Mixed anchor, choose the first otherwise eligible real anchor and drop only overlapping knee cues. Still fail if no knees remain. No semantic change approved for 6e83. Route any tested new compute digest and targeted retry through bb75. D 7533 remains separate, pending the next free guarded D slot.
+
+## December 23, 10:53 AM ET
 
 **First mixed cycle passed. Keep D as sole uploader.** Batch 1798039503 archived all 145 CPU songs (A49 C49 D47) after independent 19-chart reads. Its remaining time allowed three GPU songs: C 2434e, A 268fc and C 1c73d. Each had started, switched and database-verified journal entries, 19 charts, and matching manifest hashes in both archives. Recount: 27 CPU archives with 3,541 distinct songs, two prior pilots and three new GPU songs = **3,546 database verified; 74 signed**. No terminal errors. Next check the 10:55 AM ET cycle.
 
