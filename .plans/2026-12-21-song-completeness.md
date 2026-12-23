@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 7:32 AM ET
+## Current decision — December 23, 7:52 AM ET
+
+**349b3 published and independently database-verified. Stop after one.** Continue the existing D half-hour loop. Neither GPU pilot may be replayed. No further GPU clearance. Authenticated serving remains unverified for these two songs.
+
+D finished `batch1798028702` at 7:50:32 AM ET. All 150 songs switched and passed 19-chart database checks. A/C/D archived 49/50/51 originals, matching 150 D copies. Across 21 batches, 2,646 distinct archived IDs matched database checks (A 801, C 883, D 962). Neither pilot overlapped. With 7232 and 349b3 the total is 2,648.
+
+Both locks were free at 7:50:52 AM ET. D acquired both for receipt and again for publication. `one-349b3/journal` spans 7:50:56–7:51:23 AM ET. A and D manifest `bd6f5d13` matched. All 24 objects passed byte readback, including the 122,965-byte PNG and 128/256/512 KTX2 covers (7,430/25,105/330,804 bytes). Three chart PUT connections reset on the first attempt (lines 68, 76, 99). Each recovered with a HEAD check, the same conditional PUT, verified HEAD and GET. Totals: 53 GET, 27 PUT, 26 HEAD. Queue completed, catalog switched and separate readback verified 19 charts. Empty error log and both locks free afterward. Both spools retained. Center and bb75 notified.
+
+### Local staging — December 23, 7:32 AM ET
 
 **349b3 staged, not published. No more A launches.** A admitted one worker at 7:30:00 AM ET with 117,890,892 KiB available. Intake closed at 7:31:00 AM ET. The worker exited 0 and left the guard at 7:31:03 AM ET. Peak memory increase was 7,006,384 KiB. GPU idle and lock free. The local manifest `bd6f5d13` in `qa-one-63/run349b3/spool/349b3.ready` has 19 chart records, four covers and 24 objects. D’s isolated `one-349b3` matched the first publisher’s modules and passed offline recipe validation. The 150-song batch `batch1798028702` still owns D. Only after its database checks and archive finish, use both locks within the window below or retain the spool. Report the outcome to Center and bb75. No signed serving credit.
 
