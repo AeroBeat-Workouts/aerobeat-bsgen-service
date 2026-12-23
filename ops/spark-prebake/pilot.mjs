@@ -38,7 +38,8 @@ const {DynamoDBClient} = require('@aws-sdk/client-dynamodb');
 const {DynamoDBDocumentClient,UpdateCommand,QueryCommand,PutCommand} = require('@aws-sdk/lib-dynamodb');
 const gate = createAeroBeatGate({vendorRepoPath:env.VENDOR_REPO});
 const provider = createBeatSaverProvider({attempts: 1});
-if (offline && !existsSync('eligible.jsonl')) {
+const stageBatch = existsSync('stage-batch') || env.IQ566_STAGE_BATCH !== undefined;
+if (offline && !stageBatch && !existsSync('eligible.jsonl')) {
   console.log('Offline dependencies passed; manifest not present');
   process.exit(0);
 }
@@ -60,7 +61,13 @@ for (const row of rows) {
   assert.equal(row.intermediateKey, bsIntermediateKey(recipe,{provider:'beatsaver',mapId:row.mapId},row.inputDigest));
 }
 const stageOne = existsSync('stage-one');
-if (stageOne || env.IQ566_STAGE_ONE !== undefined) {
+if (stageBatch) {
+  assert(!stageOne && env.IQ566_STAGE_ONE === undefined && index === 0);
+  assert(['a','c','d'].includes(spark) && env.IQ566_STAGE_BATCH === spark && readFileSync('stage-batch','utf8').trim() === spark);
+  assert(!existsSync('pilot-0.jsonl') && !existsSync('spool'));
+  assert(rows.length && rows.every(row=>row.status === 'active'));
+  assert(!env.GPU_FAMILY_TRANSACTION && !env.GPU_CHART_PUT_RETRY && !env.GPU_PUBLISH_LIVE);
+} else if (stageOne || env.IQ566_STAGE_ONE !== undefined) {
   assert(stageOne && env.IQ566_STAGE_ONE === 'a' && spark === 'a' && index === 0);
   assert(rows.length === 1 && rows[0].status === 'active' && readFileSync('stage-one','utf8').trim() === rows[0].mapId);
   assert(!env.GPU_FAMILY_TRANSACTION && !env.GPU_CHART_PUT_RETRY && !env.GPU_PUBLISH_LIVE);
@@ -74,13 +81,22 @@ const stores = await sparkStores({bucket:env.CHART_BUCKET,ensure:false,tables:{c
 const deps = {compute,gate,workDir:`${process.cwd()}/scratch-${index}`,converter,
   versions:{stable:{version:'1.5.3',weightsHash:weights},preview:null,legacy:null}};
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({maxAttempts:1}),{marshallOptions:{removeUndefinedValues:true}});
-if (stageOne) {
+if (stageOne || stageBatch) {
   const {stageActive} = await import('./gpu-split.mjs');
-  const result = await stageActive({row:rows[0],recipe,options,provider,deps,createPipeline,converter,
-    catalog:stores.catalog,query:cmd=>doc.send(new QueryCommand(cmd)),closed:()=>window.stopped() || Date.now()>=window.cutoff(),
-    takedowns:stores.takedowns},'spool',{maxBytes:50_000_000_000,maxSongs:1});
-  writeFileSync('pilot-0.jsonl',JSON.stringify(result)+'\n',{flag:'wx',flush:true,mode:0o600});
-  writeFileSync('first-ok',String(Date.now()),{flag:'wx'});
+  const closed = ()=>window.stopped() || Date.now()>=window.cutoff();
+  const stage = row=>stageActive({row,recipe,options,provider,deps,createPipeline,converter,
+    catalog:stores.catalog,query:cmd=>doc.send(new QueryCommand(cmd)),closed,
+    takedowns:stores.takedowns},'spool',{maxBytes:50_000_000_000,maxSongs:rows.length});
+  let first = true;
+  const record = result=>{
+    writeFileSync('pilot-0.jsonl',JSON.stringify(result)+'\n',{flag:first?'wx':'a',flush:true,mode:0o600});
+    if (first && result.status === 'staged') writeFileSync('first-ok',String(Date.now()),{flag:'wx'});
+    first = false;
+  };
+  if (stageBatch) {
+    const {stageBatchRows} = await import('./stage-batch.mjs');
+    await stageBatchRows(rows,closed,stage,record);
+  } else record(await stage(rows[0]));
   process.exit(0);
 }
 const {wireFamilyPublisher} = await import('./gpu-stage.mjs');

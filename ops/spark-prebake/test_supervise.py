@@ -61,8 +61,8 @@ if (fs.existsSync('isolated')) {
 RUN = '''
 import supervise as s, time, sys
 mode = sys.argv[1]
-if mode == 'stage-one':
-    s.os.environ['IQ566_STAGE_ONE'] = 'a'
+if mode in ('stage-one', 'stage-batch'):
+    s.os.environ['IQ566_STAGE_ONE' if mode == 'stage-one' else 'IQ566_STAGE_BATCH'] = 'a'
     s.Path('finish').touch()
 s.refresh_window = lambda now: None  # accelerated synthetic deadlines below
 if mode in ('b-precheck','b-low','b-kill'):
@@ -148,7 +148,7 @@ for mode, expected, reason in [('early','','outside'), ('late','','outside'),
                                ('memory','0','memory'), ('cutoff','0','deadline'),
                                ('grace','0123','deadline'), ('deadline','0123','deadline'),
                                ('held','0123','no-first-ok'), ('later','0123','complete'),
-                               ('stage-one','0','complete'), ('finish','0123','complete')]:
+                               ('stage-one','0','complete'), ('stage-batch','0','complete'), ('finish','0123','complete')]:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         shutil.copy(Path(__file__).with_name('supervise.py'), root)
@@ -156,7 +156,7 @@ for mode, expected, reason in [('early','','outside'), ('late','','outside'),
         (root/('first-ok' if mode == 'stale' else mode)).touch()
         r = subprocess.run(['nohup', sys.executable, '-B', '-c', RUN, mode], cwd=root,
                            capture_output=True, text=True, timeout=10)
-        assert r.returncode == (0 if mode in ('finish','later','stage-one') else 1), r
+        assert r.returncode == (0 if mode in ('finish','later','stage-one','stage-batch') else 1), r
         if not expected:
             assert reason in (r.stdout if mode.startswith('b-') else r.stderr) and not (root/'starts').exists(), r
         else:

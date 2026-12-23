@@ -32,6 +32,12 @@ start_supervisor() {
   setsid nohup "${prefix[@]}" /usr/bin/python3 -Bu supervise.py "$@" </dev/null >supervise.log 2>&1 &
   echo "started supervisor $!"
 }
+if [[ -e stage-batch || -v IQ566_STAGE_BATCH ]]; then
+  [[ ${1:-} == offline || ${1:-} == cleared ]]
+  [[ $SPARK != b && ${IQ566_STAGE_BATCH:-} == "$SPARK" && -s stage-batch && $(<stage-batch) == "$SPARK" ]]
+  [[ ! -e stage-one && ! -v IQ566_STAGE_ONE && ! -e pilot-0.jsonl && ! -e spool ]]
+  [[ -z ${GPU_FAMILY_TRANSACTION:-}${GPU_CHART_PUT_RETRY:-}${GPU_PUBLISH_LIVE:-} ]]
+fi
 if [[ ${1:-} == verifier ]]; then
   [[ ${2:-} =~ ^[a-f0-9]{32}$ && $2 == "$(<verifier-claim)" && -s window.json && -s verifier.mjs ]]
   export CUDA_VISIBLE_DEVICES=''
