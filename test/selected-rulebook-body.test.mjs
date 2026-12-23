@@ -102,6 +102,11 @@ test('Mixed holds its final thirty seconds, including the exact boundary', () =>
     assert.deepEqual(out.windows, [{ startMs: 27600, endMs: 30500, kind: 'mixed', sourceCandidateId: 'section-30' }]);
   }
   assert.throws(() => mixed(moments([], [10, 20])), /1 eligible real section anchor after knee priority; found 0/);
+  // Under one dwell of first-switch window with no section is a length limit; with a
+  // section there, blocked anchors stay a typed error.
+  for (const durationMs of [60501, 89999]) assert.equal(mixed(moments([], [10, 20]), [], durationMs).unavailable, true);
+  assert.throws(() => mixed(moments([], [10, 20]), [], 90000), /1 eligible real section anchor after knee priority; found 0/);
+  assert.throws(() => mixed(moments([], [31]), [{ startMs: 0, endMs: 70000 }], 70000), /1 eligible real section anchor after knee priority; found 0/);
 });
 
 test('joint knees and Mixed use the closed schema5 knee contract with no private window fields', () => {

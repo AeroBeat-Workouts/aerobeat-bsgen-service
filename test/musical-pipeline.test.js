@@ -453,7 +453,7 @@ test('actual selected handler/pipeline uses REAL baker for90/360 and laneoff flo
       assert.deepEqual(packet.audioManifest.verify, { kind: 'sha256', sha256: sha256(await readFile(join(h.root, 'original.wav'))) });
       const a = packet.musicalVariants;
       assert.equal(packet.bsgenVersion, '1.5.3');
-      assert.equal(packet.variantHeuristicVersion, '1.2.12');
+      assert.equal(packet.variantHeuristicVersion, '1.2.13');
       const untagged = packet.packages.map(({ bsgenVersion, variantHeuristicVersion, ...entry }) => {
         assert.equal(bsgenVersion, packet.bsgenVersion);
         assert.equal(variantHeuristicVersion, packet.variantHeuristicVersion);

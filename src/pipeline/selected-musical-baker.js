@@ -52,7 +52,10 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
       const { cutoffMs } = result, sections = moments.sections.filter(s => s.timeMs < cutoffMs);
       if (retried || mixed.plan.transitions[0].sourceCandidateKind !== 'section') throw tail;
       retried = true;
+      // Length was already judged on the first pick; a re-pick that comes back
+      // too short means edits removed the anchor, which stays a typed error.
       try { mixed = bakeMixed(sections); } catch { throw tail; }
+      if (mixed.unavailable) throw tail;
       knee = withoutKnees(plannedKnee, mixed.droppedKneeIds);
     } else {
       mixed.plan.transitions.pop();

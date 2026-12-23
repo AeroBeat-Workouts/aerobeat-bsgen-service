@@ -127,6 +127,11 @@ export function withoutKnees(knee, sourceIds) {
   return { ...knee, kneePlans, windows: knee.windows.filter(window => !drop.has(window.sourceCandidateId)) };
 }
 
+function playableCutoffMs(bundle, cutoffMs) {
+  if (!bundle?.packages?.length) return cutoffMs;
+  return Math.min(cutoffMs, sharedLastTargetMs(bundle.packages, { initialState: { mode: 'boxing' }, transitions: [] }) - transitionTailMs);
+}
+
 // Only when the legal interval contains no section, use the strongest
 // measured change between adjacent energy bins on the authored grid.
 function energyCut(bundle, firstCutMs, cutoffMs, blockedWindows, policy) {
@@ -135,8 +140,7 @@ function energyCut(bundle, firstCutMs, cutoffMs, blockedWindows, policy) {
   if (bins.length < 2) return;
   // A single fallback ends in Boxing. Bound it by every level's last punch,
   // not by a silent audio tail. The edited packages are checked again later.
-  const boxingEnd = sharedLastTargetMs(bundle.packages, { initialState: { mode: 'boxing' }, transitions: [] });
-  const latest = Math.min(cutoffMs, boxingEnd - transitionTailMs);
+  const latest = playableCutoffMs(bundle, cutoffMs);
   let best, strongest = 0;
   for (let i = 1; i < bins.length; i++) {
     const { start, rmsRelative } = bins[i];
@@ -167,7 +171,12 @@ export function bakeRulebookMixed({ moments, durationMs, blockedWindows, policy,
   const sections = orderedMoments(moments, 'section');
   const firstCutMs = Math.max(mixedDwellMs, policy.cueLeadMs);
   const cutoffMs = durationMs - transitionTailMs;
-  const tooShort = firstCutMs >= cutoffMs || durationMs < firstCutMs + policy.recoveryMs;
+  // A first-switch window shorter than one dwell that holds no section and no
+  // legal energy change, even ignoring knees, is a length limit, not an error.
+  const latestMs = firstCutMs < cutoffMs ? playableCutoffMs(bundle, cutoffMs) : cutoffMs;
+  const tooShort = firstCutMs >= cutoffMs || durationMs < firstCutMs + policy.recoveryMs ||
+    (latestMs - firstCutMs < mixedDwellMs && !sections.some(s => s.timeMs >= firstCutMs && s.timeMs < latestMs) &&
+      !energyCut(bundle, firstCutMs, cutoffMs, [], policy));
   function pick(blocked) {
     const candidates = [...sections], transitions = [], windows = [];
     let previousCutMs = 0;

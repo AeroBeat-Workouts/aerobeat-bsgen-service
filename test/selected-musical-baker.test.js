@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { suite, test } from '../scripts/run-tests.js';
 import { annotateMusicalVariants, collectMusicalVariantReservations } from '../src/pipeline/musical-variants.js';
 import { selectedMusicalConfiguration } from '../src/pipeline/selected-musical-baker.js';
+import { selectedMetadata } from '../src/pipeline/variant-metadata.js';
 import { phraseStances, sharedLastTargetMs } from '../src/pipeline/stance-actions.js';
 import { rulebookGridPoint } from '../src/pipeline/selected-rulebook-moments.js';
 import { selectedPresentationSpan } from '../src/pipeline/selected-musical-windows.js';
@@ -261,13 +262,27 @@ test('Boxing and Mixed restore punches under cancelled stances and cuts on exten
     assertReplacedOriginals(before, b, profile);
   }
 });
-test('Mixed rejects a sole anchor exactly thirty seconds before the last target without editing the bundle', async () => {
+test('Mixed is too short when the playable first-switch window holds no section or energy change', async () => {
+  // Shaped like the real 560f map: targets end at 60 s, audio runs on, and
+  // the only legal first-switch window [30 s, 30.7 s) holds no anchor.
   const b = await bundle(120, {}, 61);
-  b.audioManifest.sourceDurationSeconds = 80;
-  b.audioManifest.musicalAnalysis = analysis(80);
-  const before = structuredClone(b.packages);
-  await assert.rejects(() => annotateMusicalVariants(b, selection('off', 'mixed')), /1 eligible real section anchor before the final 30 seconds/);
-  assert.deepEqual(b.packages, before);
+  b.audioManifest.sourceDurationSeconds = 62.7;
+  const a = analysis(62.7);
+  a.sections = [1.7, 4.7, 24.7, 45.7, 59.7].map((seconds, index) => ({ id: `s${index}`, start: point(seconds), end: point(seconds + 1), strength: 1, confidence: 1, reasons: ['sustained_rms_increase'] }));
+  b.audioManifest.musicalAnalysis = a;
+  for (const knees of [false, true]) {
+    const copy = structuredClone(b), profile = selection('off', 'mixed', knees);
+    await annotateMusicalVariants(copy, profile);
+    assert.deepEqual(copy.musicalVariants.plans.find(plan => plan.variant === 'mixed').transitions, []);
+    const metadata = selectedMetadata(copy, { musicalVariants: profile });
+    assert.equal(metadata.modeSwitchesAvailable, false);
+    assert.equal(metadata.message, 'Song is too short for mode switches');
+  }
+  // A long song whose anchors are merely missing keeps the typed error.
+  const long = await bundle();
+  long.audioManifest.musicalAnalysis.sections = [];
+  long.audioManifest.musicalAnalysis.energy.bins = [];
+  await assert.rejects(() => annotateMusicalVariants(long, selection('off', 'mixed')), /1 eligible real section anchor after knee priority; found 0/);
 });
 test('a section after the playable Boxing cutoff does not suppress the one legal energy change', async () => {
   // Targets end at 70 s, so a first Boxing cut must be before 40 s even though audio runs to 130 s.
