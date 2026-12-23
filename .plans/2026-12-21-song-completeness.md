@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 12:54 PM ET
+## Current decision — December 23, 1:32 PM ET
+
+**4,286 distinct DB verified; 74 signed DONE.** Backend3 iq566 keeps D as sole writer. Local recount: 32 finished CPU batches with DB19 IDs equal to archive IDs (4,266: A1340 C1429 D1497), two pilots, 18 disjoint GPU DB19 journals and archives. Includes five repairs and 6e83 exactly once. Batch1798048503 added 145 CPU and 4761, 15f08, 10345. Next check batch1798050303. A p8 153a2, D p4 31b43, C p4 2c02d, A p9 2337b and D p5 39d37 stopped at the old opaque assertion without spool or publication. Excluded before continuing. No other releases.
+
+Approved t808c a74b30b replaces only three generation modules. Offline D real 560f six Mixed too-short flags and 12 unchanged; 6e83 and six p4 songs 126 identical annotated JSON outputs. a19d41a logging scrub test passed. Successful outputs matched 24/24 at frozen time; without freezing, only raw ZIP member timestamps differed. D p6 switched 1:29:26 PM ET, A p10 1:30:39 PM ET, C after 21 staged and clean drain 1:32:04 PM ET. First D 2b0ee and A 12717 have 19 records and all 18 tags 1.2.13. C p7 singleton 560f started 1:32:35 PM ET without logging (a9a6305a4f8132636f60bd120a40bdfad43c53c69a96581a14bd0580f665367e). Never rerun. It staged once at 1:33:03 PM ET with source ee89185cdb7fd3b5f0406a22597010aa205cfe1a, six short-song messages and 18 tags 1.2.13. C p6 admitted 1:33:27 PM ET after singleton idle. Verify D locked DB19 and paired archive before counting.
+
+A/C/D untouched composite `c8f9ca530b4149409ac28752ad0fe34d64fa1e4f4f2a5d7fd1aa3fba0b752bb7`; service `7bbc604dfe185c8e68b26e7b1786042d413bc1427aec519a486aeeafbee3990b`. SHA256 baker `59670c602c2cd0d9dd4525b5e4b9af34a8d88964a05dd4cc970d1be55e4f060a`, body `79fa63219e3d76e245937a8cc8bb6c52169c841a494239cc3663cc0e4ae8ccce`, metadata `ea83dd37c4c7e6b46edc13f5355881cd933cb4e76f0883901aa4a00936f6340e`, gpu-split `0038e632cd2ba999f92cf940bb103d0c74fa91dfe5a5b6bf77b0e3911252e722`, offline `11d2b3faaad4ba3bfee3781fbc1df2048d966d8abe6abc7cbb857995ccf19c0b`. Roll back any new class or regression at idle to exact a57b21cb including prior scripts. Guard, transport, eight worker differences, model and analysis unchanged.
+
+## Earlier decision — December 23, 12:54 PM ET
 
 **4,138 DB verified; 74 signed DONE.** Backend3 continues A p8, C/D p4, D sole uploader. Next reconcile the 12:55 PM ET cycle. 304 publishable popular CPU rows remain before that cycle. Batch1798046703 verified and paired archived 145 (A49 C47 D49) including 40000 after a GET connection reset. D also verified and archived 21080, 338a9 and 737a. Cumulative 4,121 CPU + two pilots + 15 GPU. The hour ending 12:50:14 PM ET staged A38 C45 D51 measured by manifest modification times.
 
