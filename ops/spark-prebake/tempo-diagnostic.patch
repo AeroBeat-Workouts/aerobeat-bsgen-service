@@ -1,0 +1,20 @@
+--- a/gpu-split.mjs
++++ b/gpu-split.mjs
+@@ -89,7 +89,16 @@
+     takedowns:{get:(...args)=>takedowns.get(...args)},
+     providers:{beatsaver:{resolve:async()=>meta,audio}}});
+   const out = await pipeline.processNext(options);
+-  if (out?.ok === false) throw Error(`Stage ${row.mapId}: ${out.code ?? 'generation_failed'}: ${failure || 'no failure detail'}`);
++  if (out?.ok === false) {
++    let clocks = '';
++    if (/notes end at .*audio ends at/.test(failure)) {
++      try {
++        const {tempoDiagnostic} = await import('./tempo-diagnostic.mjs');
++        clocks = `; ${tempoDiagnostic(objects.get(`raw/${row.intermediateKey}.zip`)?.body)}`;
++      } catch { clocks = '; generated clocks unavailable'; }
++    }
++    throw Error(`Stage ${row.mapId}: ${out.code ?? 'generation_failed'}: ${failure || 'no failure detail'}${clocks}`);
++  }
+   assert(out?.ok && out.jobId===row.id && family);
+   const staged = {...family,pin:row,covers:out.covers,objects:[...objects.values()],baseBlobKey:family.records[0].packageBlobKey};
+   await validate(staged,row);
