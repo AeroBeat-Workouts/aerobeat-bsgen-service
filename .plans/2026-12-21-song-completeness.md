@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 4:50 AM ET
+## Current decision — December 23, 4:56 AM ET
+
+Backend3: bb75 authorized automatic advancement to untouched, disjoint CPU rows only. A `stage0456-a` passed offline validation and started 51 rest rows, 17 each from frozen A/C/D. Checked against daily, popular, B, GPU and 291 local assignment/result/exclusion files. Only the execution host and live checkOnly flag change; frozen files stay intact. First `55b16` staged 18 with zero writes. Keep its spool separate until popular drains. C `2956f` Flow hash mismatch index 4 quarantined with zero writes; resumed 44 at `183dd`. Cumulative 46 hashes and four RangeErrors. C had 29 popular remaining, D 145. No other untouched eligible CPU inventory identified. D `batch1798019701` running; verify database and archive. Proposed 150 instead of 110 every half hour, no extra writer. Keep 110 awaiting response.
+
+### December 23, 4:50 AM ET
 
 Backend3: Spark A finished its 1,475 popular assignments at 4:49 AM ET: 521 archived, 867 ready, 66 held, 21 excluded. Keep its claim and files for D. Asked bb75 whether the 51 frozen rest-of-catalog CPU rows may be staged next. Do not extend the assignment or replay failures. C has 49 remaining and D has 165. Keep D uploading every half hour and verify each database readback against both archives.
 
