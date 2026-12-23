@@ -8,6 +8,12 @@ Only Spark D can run `upload`. Finish its producer phase first; both use the CPU
 
 D may retain one producer spool and one combined inbox, at most 8 GiB of file payload including partial copies. A and C each retain one 4 GiB spool. Do not create additional phases to bypass a full directory. Install the output of `vendor-archive.sh` in the isolated worker's sibling `vendor` directory; the old pilot alone lacks the publisher. The uploader rejects any change to the staged base location and hashes its hosted bytes before publication.
 
+## Player handoff regression
+
+Run `node --test player-cold.integration.mjs` in its own scratch directory using the tool paths below. Use the existing CPU fixture through line 90, before its batch-only lease assertions. Point source imports at the aligned player service, keep the same fake package helper and return `{root,pipeline,queue,catalog,blobs,audio,calls}` from the harness. Export `harness,ref,recipe,requested`. Keep the sibling `service` for the CPU consumer. The player and CPU service must share converter behavior, selected preset and current heuristic. Do not substitute the batch generator for the player generator.
+
+D qa-yhbz9-29 used the qa-yhbz9-27 player composition (CPU candidate-072fded converter, selected preset 1.2.3, heuristic 1.2.11, 195d355 player changes and e1caae8 restart and failure handling). The player created the only prior selection. The stored-family consumer recognized its exact key and completed after local readback. This test uses a local publication callback, not a hosted transaction.
+
 ## Offline validation
 
 Run `node --test cpu-worker.test.mjs cpu-spool.offline.mjs cpu-split.offline.mjs` in isolated scratch with sibling modules. For `cpu-split.integration.mjs`, use the candidate-072fded layout: scratch alongside `service`, with `node_modules` pointing to the service dependencies. In scratch, expose the existing `service/test/cpu2-integration.mjs` harness (lines 1–127) as `fixture.mjs`, redirect `../src/` and `./helpers/` to the sibling service source and test helpers, update the expected heuristic from 1.2.9 to 1.2.11, and export `harness,ref,recipe`. Place the vendor f60aa59 package and `src/family-transaction.js` under scratch `vendor`, with vendor dependencies and scratch `aerobeat-bsgen-service` pointing to the sibling service. Use the launcher tool paths including worker `bin` for ffprobe and the KTX tools and libraries. Run `node --test cpu-split.integration.mjs` with a blank home, no credentials and no live flags.
