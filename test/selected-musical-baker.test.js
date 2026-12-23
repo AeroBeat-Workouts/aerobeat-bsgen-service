@@ -321,7 +321,7 @@ test('a knee removing the final targets can invalidate an otherwise legal Mixed 
   const withoutKnees = structuredClone(b);
   await annotateMusicalVariants(withoutKnees, selection('off', 'mixed'));
   assert.deepEqual(withoutKnees.musicalVariants.plans[0].transitions.map(c => c.cutTimeMs), [30000]);
-  await assert.rejects(() => annotateMusicalVariants(b, selection('off', 'mixed', true)), /1 eligible real section anchor before the final 30 seconds/);
+  await assert.rejects(() => annotateMusicalVariants(b, selection('off', 'mixed', true)), { name: 'RangeError', message: 'Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0' });
 });
 test('1a1b2-shaped: a knee removing late targets re-picks an earlier energy cut', async () => {
   // SYNTHETIC: no section in the switch window, so Mixed uses the energy
@@ -342,6 +342,40 @@ test('1a1b2-shaped: a knee removing late targets re-picks an earlier energy cut'
   assert.deepEqual([cut.sourceCandidateId, cut.sourceCandidateKind, cut.cutTimeMs], ['energy-fallback:25', 'authored', 50000]);
   assert.ok(cut.cutTimeMs < sharedLastTargetMs(b.packages, v.plans[0]) - 30000);
   assert.deepEqual(v.kneePlans[0].cues.map(c => c.sourceCandidateId), ['section-1', 'section-2']);
+});
+test('a section past the edited cutoff re-picks the bounded energy fallback', async () => {
+  // SYNTHETIC: the only switch-window section (56 s) is legal on the original
+  // charts. The 88 s knee removes the last targets, so the re-pick drops that
+  // section and falls through to the energy fallback. Bounded by the edited
+  // cutoff, it skips the strongest change (56 s) for the legal earlier 50 s one.
+  const b = await bundle(120, {}, 90), at = seconds => ({ sourceSeconds: seconds, chartSeconds: seconds, beat: null });
+  b.audioManifest.musicalAnalysis = { ...analysis(90),
+    sections: [2, 12, 56, 88].map((seconds, index) => ({ id: `section-${index}`, start: at(seconds), end: at(seconds + 1), strength: 1, confidence: 1, reasons: ['sustained_spectral_band_change'] })),
+    drops: [],
+    energy: { bins: Array.from({ length: 45 }, (_, index) => ({ start: at(index * 2), end: at(index * 2 + 2),
+      rmsRelative: index === 25 ? 0.7 : index === 26 ? 0.6 : index === 28 ? 0 : 0.5, peakRelative: 1 })) } };
+  const plain = structuredClone(b);
+  await annotateMusicalVariants(plain, selection('off', 'mixed'));
+  assert.deepEqual(plain.musicalVariants.plans[0].transitions.map(c => [c.sourceCandidateId, c.sourceCandidateKind, c.cutTimeMs]), [['section-2', 'section', 56000]]);
+  await annotateMusicalVariants(b, selection('off', 'mixed', true));
+  const v = b.musicalVariants, transitions = v.plans[0].transitions;
+  assert.deepEqual(transitions.map(c => [c.sourceCandidateId, c.sourceCandidateKind, c.cutTimeMs]), [['energy-fallback:25', 'authored', 50000]]);
+  const cutoffMs = sharedLastTargetMs(b.packages, v.plans[0]) - 30000;
+  assert.ok(transitions[0].cutTimeMs < cutoffMs && cutoffMs <= 56000);
+  assert.deepEqual(v.kneePlans[0].cues.map(c => c.sourceCandidateId), ['section-1', 'section-3']);
+});
+test('a tail rejection of an energy cut names the energy fallback', async () => {
+  // SYNTHETIC: as above, but the only energy change lies past the edited cutoff.
+  const b = await bundle(120, {}, 90), at = seconds => ({ sourceSeconds: seconds, chartSeconds: seconds, beat: null });
+  b.audioManifest.musicalAnalysis = { ...analysis(90),
+    sections: [2, 12, 88].map((seconds, index) => ({ id: `section-${index}`, start: at(seconds), end: at(seconds + 1), strength: 1, confidence: 1, reasons: ['sustained_spectral_band_change'] })),
+    drops: [],
+    energy: { bins: Array.from({ length: 45 }, (_, index) => ({ start: at(index * 2), end: at(index * 2 + 2), rmsRelative: index >= 28 ? 0 : 0.5, peakRelative: 1 })) } };
+  const plain = structuredClone(b);
+  await annotateMusicalVariants(plain, selection('off', 'mixed'));
+  assert.deepEqual(plain.musicalVariants.plans[0].transitions.map(c => c.sourceCandidateId), ['energy-fallback:28']);
+  await assert.rejects(() => annotateMusicalVariants(b, selection('off', 'mixed', true)),
+    { name: 'RangeError', message: 'Rulebook Mixed needs 1 eligible energy-fallback cut before the final 30 seconds; found 0' });
 });
 test('SYNTHETIC Mixed respects both aligned audio and native targets with a thirty-second tail', async () => {
   // Real-shaped a83b section timing only: these native charts/audio bytes are

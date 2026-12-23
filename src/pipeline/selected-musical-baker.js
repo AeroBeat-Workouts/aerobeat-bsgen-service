@@ -44,7 +44,9 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
   // originals with a strictly shorter prefix, never regenerating rejected cuts.
   let result = await editForModes(bundle, selection, configuration, moments, durationMs, knee, mixed), retried = false;
   while (mixed.plan?.transitions.length && mixed.plan.transitions.at(-1).cutTimeMs >= result.cutoffMs) {
-    const tail = new RangeError('Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0');
+    // Name what was rejected: a real section, or the measured energy fallback.
+    const anchor = mixed.plan.transitions.at(-1).sourceCandidateKind === 'section' ? 'real section anchor' : 'energy-fallback cut';
+    const tail = new RangeError(`Rulebook Mixed needs 1 eligible ${anchor} before the final 30 seconds; found 0`);
     if (mixed.plan.transitions.length === 1) {
       // The audio cutoff admitted a section or energy cut that the edited
       // packages' playable-target cutoff rejects (knee edits can remove late
