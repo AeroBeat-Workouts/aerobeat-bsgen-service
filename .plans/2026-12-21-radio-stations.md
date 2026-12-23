@@ -502,6 +502,14 @@ All screens use the shared `@aerobeat/web-ui` kit, so flat and VR get the same s
 
 **Decided by Derrick, December 22, 9:56 PM ET (Radio UI screenshots):** "For the radio, I agree with the recommendations except for not having album art, those need to go through approvals and ktx2 asset creation for the 128, 256, 512 variations." So: a gold "Now playing" line in the song row; a dimmed-gold locked "Tune in with Pro" button with a crown; the station preview hides the Scoreboard panel and the Difficulty row. Blank covers are not acceptable. The 16 station covers are proposed, shown in the real in-game Library and Preview (flat and headset), approved by Derrick, then built as KTX2 at 128, 256 and 512 with the song-cover pipeline. Radio stays out of Latest until the art is approved.
 
+**Decided by Derrick, December 22, 10:06 PM ET:** try four cover styles (aero, poster, badge, number), each at least 512×512 so it can scale down to the 256 and 128 KTX2 sizes. Only the number style may contain text, and only the number.
+
+**Decided by Derrick, December 23, 9:42 AM ET:**
+- Covers use the **Aero** style. Defective aero covers are regenerated without car badges, phone-maker logos or text, then baked to KTX2.
+- The station preview **restores the difficulty selector** with every AeroBeat difficulty, including Auto. BeatSaver is not offered as a provider for stations. (This replaces the 9:56 PM choice to hide the Difficulty row.)
+- The station preview **restores the left panel**, redesigned for stations. The Personal tab shows total points earned in this station, average accuracy and letter grade. The Friends and Global tabs show station leaderboards. It reuses the normal preview panel with small changes.
+- Draft rules (Coordinator recommendations, sent to Derrick): points count from all station play, including mid-song joins. Accuracy and grade come from full songs only; the grade is the average accuracy mapped to the normal grade scale. Before the first full song, accuracy and grade show "—". Leaderboards rank total station points, with Weekly and All-time views. The week resets Monday at 12 AM local time. Backend fields: API Lead a647.
+
 **Still open:**
 
 1. **Radio achievement tiers and names (section 6.4).** Decided 10:00 AM ET: approved as proposed, badges only.
