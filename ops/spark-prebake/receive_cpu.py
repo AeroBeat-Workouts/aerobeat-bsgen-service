@@ -12,7 +12,9 @@ MAX_BYTES = 4 * 1024**3
 MAX_SONGS = 256
 
 
-def receive(root, song, stream, max_bytes=MAX_BYTES, max_songs=MAX_SONGS):
+def receive(root, song, stream, max_bytes=MAX_BYTES, max_songs=MAX_SONGS, *, new_family=False):
+    # A new family also transfers the base and raw ZIP. The live CPU CLI stays at 22.
+    allowed = {'manifest'} | {f'{i}.bin' for i in range(24 if new_family else 22)}
     if not re.fullmatch('[0-9a-f]{1,16}', song):
         raise ValueError('Invalid song')
     root.mkdir(mode=0o700, exist_ok=True)
@@ -26,7 +28,7 @@ def receive(root, song, stream, max_bytes=MAX_BYTES, max_songs=MAX_SONGS):
     tmp.mkdir(mode=0o700)
     with tarfile.open(fileobj=stream, mode='r|') as archive:
         for member in archive:
-            if not member.isfile() or not re.fullmatch(r'manifest|(?:[0-9]|1[0-9]|2[01])\.bin', member.name):
+            if not member.isfile() or member.name not in allowed:
                 raise ValueError('Unexpected object')
             if not 0 <= member.size <= remaining:
                 raise ValueError('Inbox byte quota exceeded')
@@ -37,8 +39,13 @@ def receive(root, song, stream, max_bytes=MAX_BYTES, max_songs=MAX_SONGS):
                 os.fsync(dest.fileno())
     # Use the same checksum and map ID checks as the uploader before exposing it.
     subprocess.run(['node', '--input-type=module', '-e',
-                    "import {verifyTransfer} from './cpu-spool.mjs'; await verifyTransfer(...process.argv.slice(1))",
-                    str(tmp), song], check=True)
+                    """import {verifyTransfer} from './cpu-spool.mjs';
+                    const [dir,id,mode] = process.argv.slice(1);
+                    const family = await verifyTransfer(dir,id);
+                    if (mode === 'new' && (family.objects.length !== 24 || family.records.length !== 19 ||
+                        family.covers?.length !== 4 || family.previous.some(row => row !== null)))
+                      throw Error('Incomplete new family');""",
+                    str(tmp), song, 'new' if new_family else 'cpu'], check=True)
     tmp.rename(ready)
 
 

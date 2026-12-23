@@ -17,6 +17,9 @@ class Receiver(unittest.TestCase):
                   {maxBytes:4096,maxSongs:2});''', d], check=True)
             def stream(song):
                 return io.BytesIO(subprocess.check_output(['tar','cf','-','0.bin','manifest'],cwd=Path(d)/(song+'.ready')))
+            with self.assertRaises(subprocess.CalledProcessError):
+                receive(Path(d) / 'new', 'a', stream('a'), new_family=True)
+            self.assertFalse((Path(d) / 'new/a.ready').exists())
             receive(inbox, 'a', stream('a'))
             size = sum(p.stat().st_size for p in (inbox/'a.ready').iterdir())
             with self.assertRaisesRegex(ValueError, 'byte quota'):

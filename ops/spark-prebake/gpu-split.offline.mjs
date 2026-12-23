@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm,readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -26,10 +27,27 @@ test('new BeatSaver job stages all objects without a real lease or publication',
   assert.equal((await readdir(root)).includes('blobs'),false);
 
   const {row,blobs}=input;
+  const inbox=join(root,'inbox'), received=join(inbox,`${row.mapId}.ready`);
+  const archive=execFileSync('tar',['cf','-',...await readdir(result.dir)],{cwd:result.dir,maxBuffer:50000000});
+  execFileSync('python3',['-B','-c',`
+import io,sys
+from pathlib import Path
+from receive_cpu import receive
+inbox,song=Path(sys.argv[1]),sys.argv[2]
+data=sys.stdin.buffer.read()
+try:
+    receive(inbox.parent/'cpu',song,io.BytesIO(data))
+except ValueError as e:
+    assert str(e)=='Unexpected object'
+else:
+    raise AssertionError('CPU receiver accepted new family')
+receive(inbox,song,io.BytesIO(data),new_family=True)
+`,inbox,row.mapId],{input:archive});
+  assert.deepEqual(await readReady(received),family);
   let leaseId,active=[],claims=0,completed=0,puts=0,checks=0;
   const errors=[];
   const sourceDetail=async()=>({id:row.mapId,versions:[{state:'Published',hash:row.sourceVersionHash}]});
-  const run=overrides=>publishEligible(result.dir,{...input,start:0,cutoff:900000,now:()=>1,sourceDetail,
+  const run=overrides=>publishEligible(received,{...input,start:0,cutoff:900000,now:()=>1,sourceDetail,
     async update({Key,ExpressionAttributeValues:v}) {
       assert.equal(Key.id,row.id);
       claims++;
