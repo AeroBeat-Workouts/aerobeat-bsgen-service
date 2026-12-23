@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 5:43 PM ET
+## Current decision — December 23, 5:49 PM ET
+
+D gpu1798065059 finished with 37 verified families, all paired (A11 C13 D13). Last 441f at 5:47:05.457 PM ET. Total 4,693 + 37 = 4,730 distinct database families, 74 signed DONE. 43 resets in 3,780 requests, including a recovered PNG PUT for 192c4. No warnings or stderr. Continue D 37/45 only.
+
+**xki2r: resize path proven, 262f still held.** A and D manifest file SHA256 `90f1a573aedb836b2c133e77a8522c706cc17fd2762406da9a800df0cfd95a37`, body and first line `4f6a9432d021d5bc667215a066cafbd0312c05b002da624c77805e32f56a8d8a`. Initial preflight compared the file to the body hash and stopped before SDK import, scratch or network. Center concurred with correcting the comparison. Both locks held and uploader drained, no publisher, more than 11 minutes before the next cycle. One D GET at 5:49 PM ET, no retry. Scratch removed.
+
+The matching PNG SHA256 `41fdcac712399aa7f04782ce1e693a7d7cc15463185f41b477d57a91d89cd4b9` resized from 256 to 128 via Pillow RGB Lanczos then KTX create sRGB Basis-LZ q200, one thread, mipmaps, 4.4.2 produced **exactly** the historical 5,978 bytes, SHA256 `299d86ae6acd35e4c5d3a5544b0f41bdd67eddec445dc752037f9fddf0362c6d`. Decoded RGB maximum difference zero on all channels. Direct source resize staged 5,998 bytes SHA256 `63fb8e886a6d5866c166ed75cbc2fb3bfbd09fb44daafc26d79e1cae06aa0f75`, same codec and eight levels, maximum RGB differences 72/88/80. The historical writer is unknown. Next: prepare offline compatibility bake only for this exact pinned cover and digest. Do not generalize to other covers or change live state. No replay or second GET.
+
+## December 23, 5:43 PM ET
 
 Keep D 37/45. Batch gpu1798065059 has 28 database verifications so far, not yet paired. The 13 earlier A/C/D Daily assignments drained with holds, not 13 verified switches. C p15 stopped after two on 7f2e (Easy boxing 250.9s vs 187.2s); D p13 stopped after 14 on 3e32c (231.2s vs 217.4s). Neither produced a family. Both match the known timing failure. Hold 33 producer cases plus 262f separately. After checking the partitions and guards, resumed untouched C p16 (3,088, supervisor 3783527) at 5:41:13 PM ET and D p15 (3,065, 2456693) at 5:41:18 PM ET. Both staged at least two. No converter changes or retries.
 
