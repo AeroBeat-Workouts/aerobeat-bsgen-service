@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 4:07 PM ET
+## Current decision — December 23, 4:23 PM ET
+
+Resume only the sole D baseline (37 songs, 45 seconds budgeted per song). At 4:17:31 PM ET the 100 GiB admission check stopped gpu1798059206 before #54. Automatic rollback verified 816a1454 + 1eaff961. All 55 manifests and pins matched. The 53 started had switched and independently verified 19 records each. Paired archives under locks at 4:21 PM ET bring the distinct total to 4,616 (4,427 CPU including pilots + 189 GPU), not signed completion. 113e1 and 11bac have no journal; leave in normal order. 67 resets / 5,422 requests. D peak implied 104,349,740 KiB available during staging 231da alongside browser slot 2, not enough evidence to assign the dip to one process. No increase without fresh concurrence.
+
+C p11 stopped at 4:11:42 PM ET after 17 staged. Hold 2377, known package[0] prototype hash mismatch, no writes (25 held). C p12 restarted 4:21:05 PM ET with 3,132 untouched, supervisor 3667688 worker 3667689, digest 3d74ec3bbd8d920056563c902df2e4cefeedf4843808ba8619acec78fcdaa579. First 7504 verified 19 records, 18 tags. bb75 approved preparing only 7533 and 1e8b7 on 6644dfc. Deployment needs exact review and Center/fcb concurrence.
+
+## Diagnostic captures — December 23, 4:07 PM ET
 
 D p10 stopped at 3:59:36 PM ET after 27 staged. A p12 stopped at 4:05:03 PM ET after 114 staged. Both were known Easy/boxing sanity failures: 6af5 +16.0s and a5da +12.2s. Neither had local output, a D inbox, journal, archive or assignment in the ongoing D upload. Hold both (24 total). A p13 resumed 3,138 untouched at 4:06:17 PM ET, supervisor 2289688, worker 2289689, digest 648ab771f550f2c1b58c06fc99bf6223a10f651fb6bea6b824554413783aac5f. First 256e2 verified 19 records, 18 tags. D natural gap: isolated pretrim capture launched 4:05:48 PM ET supervisor 2108056 worker 2108057. Three captures completed at 4:08:36 PM ET. Isolated 1a1b2 supervisor 2123198 completed at 4:09:20 PM ET. All four SHA checks passed, mode 0600, analysis 1.0.0, no spool. Sent to 5824: 7533 975a73bb, 2e826 0511dbc6, 1e8b7 e5bb2017, 1a1b2 524f418a. On 6644dfc, 5824 reports 7533 and 1e8b7 refused at 5s and passing at 10s with all 18 selections. 2e826 Expert/flow exceeds audio by 10.3s, so stays held. Asked bb75 about preparation for two keys only. No live change. D p11 resumed at 4:09:48 PM ET, supervisor 2129861 worker 2129862, 3,135 untouched from 3d3c7, digest c465f7a89997a91af0ce8ef2d75377398deee3ad67eed61c1921de816de1b6e6. Keep sole D publication independent.
 
