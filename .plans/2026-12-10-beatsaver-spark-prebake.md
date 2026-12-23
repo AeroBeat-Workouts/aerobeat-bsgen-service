@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-10
 
+## December 23 — 6:35 PM ET: Christmas Morning (4a82, ghj01 #1603)
+
+December 25 Boxing and Mixed Easy off/off passed locally on `integration-DDtoUlSy.js`. Chip `dec25-a/journey-tPm7u8` and `journey-rzXJz9` completed 11d65 → 3e7b7 → 74e1 → 11d4d. Both Results showed Christmas Morning, four songs, 15:16. Repaired slot four recorded 963 and 958 samples. Mixed 90° with knees reached slot four but missed 3.751 seconds of observations while audio advanced 3.756 seconds. December 24 off/off retries missed 4.316 and 4.605 seconds. No evidence of a skip in those gaps, but no pass either. A half-density browser failed before Preview; restored normal density. No live credit.
+
+All 28 approved source archives and 84 selected packages staged on Chip. December 26 run `dec26-a` survived the SSH timeout at slot one. Collect its saved results before another browser. Continue remaining dates and retry unverified recipes. Delete staged inputs on both hosts at the end.
+
 ## December 23 — 5:34 PM ET: first offline pass (4a82, ghj01 #1603)
 
 December 24 Mixed Easy 90° with knees passed on the mirrored Latest game `integration-DDtoUlSy.js`. Chip `dec24-g/journey-lw0Ll0` recorded 946, 924, 905 and 959 samples, four successful selected downloads, ordered completions and visible Results (Night Before Christmas, four songs, 15:54). This is local evidence only. The offline observer now buffers actual page samples every 250 ms. Boxing and Mixed off/off still hit sampling gaps. Boxing missed 4.94 seconds on slot two while audio advanced 4.95 seconds. Keep the three-second limit.
