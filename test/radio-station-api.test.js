@@ -26,7 +26,7 @@ async function fixture(t) {
   const get = (id, tz, station = 'peak-hour') => call(id, 'GET', `stations/${station}/stats`, undefined, tz);
   const post = async (id, patch = {}) => assert.equal((await call(id, 'POST', 'activity', { ...full, ...patch })).status, 201);
   const opt = async (id, enabled) => assert.equal((await call(id, 'PUT', 'me/leaderboard', { enabled })).status, 200);
-  return { social, get, post, opt, monday: () => { clock += 1000; } };
+  return { social, get, post, opt, setTime: iso => { clock = Date.parse(iso); }, monday: () => { clock += 1000; } };
 }
 
 test('private station stats enforce access, station and time zone', async t => {
@@ -86,4 +86,26 @@ test('current reciprocal sharing and blocks filter boards; Global rejoin never e
   assert.deepEqual((await boards()).global.weekly, [{ ...row, points: 30 }]);
   assert.deepEqual((await boards()).global.allTime, [{ ...row, points: 30 }]);
   assert.equal((await get('pal')).body.points, 130);
+});
+
+test('Global GET keeps ties and eligible self across both local daylight saving resets', async t => {
+  const { social, post, get, opt, setTime, monday } = await fixture(t);
+  const ids = Array.from({ length: 12 }, (_, i) => `user${10 + i}`);
+  for (const id of ids) {
+    await social.putProfile(id, { enabled: false, ageBand: 'adult', handle: `Sky_${id}`, number: '1234' });
+    await opt(id, true);
+  }
+  const global = async () => (await get('user21')).body.leaderboards.global;
+  for (const [date, before, multiplier] of [['2026-03-08', '2026-03-09T03:59:59Z', 1], ['2026-11-01', '2026-11-02T04:59:59Z', 2]]) {
+    setTime(before);
+    for (const id of ids) await post(id, { stationDate: date, score: { points: id === 'user21' ? 1 : 10 } });
+    const { weekly } = await global();
+    assert.equal(weekly.length, 11);
+    assert.ok(weekly.slice(0, 10).every(row => row.rank === 1 && row.points === 10 && !row.isSelf));
+    assert.deepEqual(weekly.at(-1), { rank: 12, name: 'Sky_user21#1234', points: 1, isSelf: true });
+    monday();
+    const after = await global();
+    assert.deepEqual(after.weekly, []);
+    assert.deepEqual(after.allTime, weekly.map(row => ({ ...row, points: row.points * multiplier })));
+  }
 });
