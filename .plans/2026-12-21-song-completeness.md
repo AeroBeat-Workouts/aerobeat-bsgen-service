@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 12:10 AM ET
+## Current decision — December 23, 12:22 AM ET
+
+Keep the same A/C/D workers and single automatic uploader. Check next intake at 12:25 AM ET. Batch1798001701 verified and archived 110/110 (A37 C35 D38) in 1,113 seconds with no deferrals or database retries. All six completed archive sets match the database check IDs exactly: 796 distinct songs (A190 C268 D338), no duplicates. Signed DONE remains 74. Hash quarantine 26: A 2c9e7 prototype0 continued at 9579. RangeError count remains one. Three-hour report sent to bb75.
+
+## Previous decision — December 23, 12:10 AM ET
 
 Keep CPU work moving. bb75 authorized automatic isolation of any single-song staging error with zero writes. Preserve the pin and result in a flushed, fsynced exclusion journal before launching only the remaining assignments. Report hash mismatches and RangeErrors separately and report other zero-write classes in the morning. No replay. A/C/D watchers bash-215/216/213. Sole upload loop bash-191 began batch1798001701 automatically at 11:55 PM ET. Check independent DB results and archive next.
 
