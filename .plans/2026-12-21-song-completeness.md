@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 7:08 AM ET
+## Current decision — December 23, 7:32 AM ET
+
+**349b3 staged, not published. No more A launches.** A admitted one worker at 7:30:00 AM ET with 117,890,892 KiB available. Intake closed at 7:31:00 AM ET. The worker exited 0 and left the guard at 7:31:03 AM ET. Peak memory increase was 7,006,384 KiB. GPU idle and lock free. The local manifest `bd6f5d13` in `qa-one-63/run349b3/spool/349b3.ready` has 19 chart records, four covers and 24 objects. D’s isolated `one-349b3` matched the first publisher’s modules and passed offline recipe validation. The 150-song batch `batch1798028702` still owns D. Only after its database checks and archive finish, use both locks within the window below or retain the spool. Report the outcome to Center and bb75. No signed serving credit.
+
+Reconciled 20 completed CPU batches through `batch1798026902`: 2,496 distinct database checks matched archived IDs (A 752, C 833, D 911). Neither pilot overlaps. Including 7232 gives 2,497 database-verified songs, distinct from the signed count.
+
+### Follow-up authorization — December 23, 7:08 AM ET
 
 **Spark Center approved one follow-up, 349b3 only.** At 7:06 AM ET Center confirmed bb75 and fcb concurrence. Frozen popular A index 2 (rank 9769) matches the aggregate and appears in no other shard, daily assignment, earlier D CPU batch or A pilot result. It is an active reference, not a preclaimed job. Recheck the existing claim, IP, exact 7232 build and settings, idle GPU, guard and at least 100 GiB available. Use only A index 0 at 7:30 AM ET, fixed intake close 7:31 AM ET, TERM 7:46 AM ET, KILL 7:47 AM ET. Keep immediate emergency override. Require no takedown, absent base and a unique untouched zero-attempt priority-zero queued job. Bake covers before compute. A stages locally only. D alone may publish after the 7:25 AM ET batch has verified and archived, under both locks, starting by 7:52:21 AM ET with cutoff 7:54:01 AM ET. Otherwise retain the spool. Any mismatch stops the pilot. No substitute, replay or extension. Report to Center and bb75.
 
