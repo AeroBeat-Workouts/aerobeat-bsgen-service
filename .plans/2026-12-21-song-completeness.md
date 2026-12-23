@@ -4,6 +4,12 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
+## Live checkpoint — December 22, 9:18 PM ET
+
+First batch `batch1797989716` finished uploading at 8:56:15 PM ET. All 54 families switched (A 17, C 21, D 16), none deferred. The separate online check matched 19 chart records per family. Both local copies were archived after manifest comparison; signed DONE remains 74. Reported to bb75, fcb and Center. CPU staging 621f9ca started A 8:29:08, C 8:28:39 and D 8:28:40 PM ET. D uses its verifier slot for upload f17ce7a with transaction f60aa59 and readback eb60062, concurrent with CPU but not GPU or other verifiers. The second transfer `batch1797992151` began at 9:15:51 PM ET after a session delay. Reconcile this active batch before launching another. Preserve deferred bytes for the next run.
+
+Only known prepareStoredFamily TypeError hash failures with one GET, no HEAD or PUT, exact assignment prefix and no ready output may be journaled, synced and skipped automatically. No replay. Flow: A 13851, 3c94, 3db2; C 9193; D 60be. Prototype: D ab93, 2d68a, f87f. Eight total. The corrected watcher resumed D from 425c after 60be. Watchers A stage2114-a, C stage2057-c, D stage1797992252-d follow supervisor output. Include quarantine counts in each report. Escalate other stops. Next: maintain cycles, address producer backlog and adapt GPU staging offline.
+
 ## Current decision — December 22, 8:26 PM ET
 
 **bb75 GO supersedes the overnight CPU hold and rolling-16 rule.** Stage continuously on A/C/D using untouched assigned popular suffixes, preserving old directories for rollback. One D uploader every 30 minutes. Log failures, reconcile and retry uncertain writes, verify whole families before publication and compare online state after every run. Report first run to bb75, fcb and Center. Apex first, existing port and memory limits, no deletes or backfill. Keep B, GPU and player rollout off. Next adapt GPU to staging. Coder d87a967f-837d-4095-a5d8-81c121fc71f9 verified running on serial object retries; Backend3 owns staging and cycles.
