@@ -4,7 +4,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 8:15 PM ET
+## Current decision — December 22, 8:25 PM ET
+
+**The supervised handoff passed offline; hold rollout.** D scratch qa-yhbz9-46 ran the real supervisor in its offline mode with a scratch child entry asserting `family player`. The Preview candidate and aligned worker fixture passed the joined cold request through `runAssignedFamily` to all 18 selections, retained the base hash and finished the queue lease in 15.06 s. One child exited 0; supervisor reported complete and 834,764 KiB peak host memory delta. Local stores and a fixture publisher only. This did not exercise managed host registration, production cpu.mjs, live AWS or the EC2 worker loop. The pilot requires a single explicitly assigned pin; it does not discover family rows automatically. Next: check the exact D package layout and imports offline, then bring the combined proposal below to bb75 in the morning. No rollout tonight.
 
 **Read-only lookup and package checks passed offline.** D -45 621f9ca exercised the composed Preview handler 029d9b22 with fixture identities. Both tests passed in 4.17 s. Base and selected lookup matched the polled chart keys and compressed object hashes. Both delivered packages matched the uncompressed local objects byte for byte and their response hashes. Guest access to premium lookup and package was refused. No deployed authentication claim. Next: exercise the supervisor with the offline consumer fixture rather than a dummy child. Keep managed launch, GPU and production services off limits.
 
