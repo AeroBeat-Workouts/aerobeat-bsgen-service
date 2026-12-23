@@ -349,7 +349,7 @@ export function createPipeline(deps) {
           : base;
         return { state: "done", record: await sourceAudio.ensure(record), joinedExisting: true };
       }
-      return { ...item, joinedExisting: Boolean(live) };
+      return { ...item, joinedExisting: Boolean(live || item.joinedExisting) };
     };
     if (!isSelected(p.recipe)) return enqueue(observed);
     const pending = selectedEnqueueTail.then(async () => {

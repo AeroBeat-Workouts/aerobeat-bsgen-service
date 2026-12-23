@@ -127,6 +127,13 @@ test('guest can poll an ordinary cold request shared with selected work without 
       assert.equal((await h.pipeline.submit(liveRef, {})).jobId, analyzed.jobId);
       assert.ok(observed);
     } finally { h.deps.queue.findByKey = find; }
+    h.deps.queue.findByKey = async () => null;
+    try {
+      const race = await h.pipeline.submit(liveRef, {});
+      assert.equal(race.jobId, analyzed.jobId);
+      assert.equal(analyzed.fresh, true);
+      assert.equal(race.fresh, false, 'a join inside enqueue must not charge a second player');
+    } finally { h.deps.queue.findByKey = find; }
     const separate = await h.pipeline.submit(liveRef, optOut);
     assert.notEqual(separate.jobId, analyzed.jobId, 'explicit null must not join analyzed work');
     assert.equal((await h.deps.queue.get(separate.jobId)).payload.recipe.musicalAnalysisVersion, null);

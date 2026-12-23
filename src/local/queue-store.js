@@ -72,7 +72,8 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       // means its result is gone (taken down and restored, or lost) or it failed:
       // returning the old finished item would strand the request forever.
       if (existing && (existing.state === "queued" || existing.state === "leased")) {
-        return promote(data, existing, spec.priority);
+        const joined = await promote(data, existing, spec.priority);
+        return { ...joined, joinedExisting: true };
       }
       if (existing) {
         existing.state = "queued";
