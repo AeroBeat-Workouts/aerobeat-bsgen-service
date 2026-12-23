@@ -34,7 +34,7 @@ import { chromium } from 'playwright';
 import { hostname } from 'node:os';
 import { readFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
-import { playJourney, playTrial, signInPro, onboardIwer } from './journey.mjs';
+import { playJourney, playTrial, signInPro, signOutPro, onboardIwer } from './journey.mjs';
 import { shards } from './shards.mjs';
 const [date, build, slot, count, directory, limit, size = '1280x800'] = process.argv.slice(2);
 if (!['1280x800','1600x900'].includes(size)) throw Error('Expected 1280x800 or 1600x900');
@@ -55,6 +55,8 @@ const url = rc
   : 'https://www.aerobeat-workouts.com/review/latest-game/integration.html';
 const pro = process.env.POTD_PRO === '1';
 const trial = process.env.POTD_TRIAL_QUERY;
+const daily = process.env.POTD_AFTER_TRIAL_DIR;
+if (daily && (!trial || resolve(daily) === evidenceDir)) throw Error('Expected trial and separate daily directory');
 if (trial !== undefined && (!trial || !pro || limit !== '1')) throw Error('Trial requires Pro and limit 1');
 if (pro && rc) throw Error('Pro runs require Latest');
 const browserEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('AEROBEAT_PRO_')));
@@ -62,6 +64,7 @@ const browser = await chromium.launch({env:browserEnv,args:['--disable-gpu','--u
 try {
   for (const journey of journeys.slice(0,Number(limit ?? journeys.length))) {
     const page = await browser.newPage({serviceWorkers:'block',viewport:{width,height}});
+    let signedIn = false, signingOut = false;
     try {
       const packages = new Map();
       observeRequests(page,join(evidenceDir,'requests.jsonl'),packages);
@@ -131,7 +134,9 @@ try {
         const request = route.request(), dest = new URL(request.url());
         const login = signingIn && dest.origin === 'https://aerobeat-workouts.auth.us-east-1.amazoncognito.com'
           && ['POST','OPTIONS'].includes(request.method()) && ['/login','/oauth2/token'].includes(dest.pathname);
-        return request.method() === 'GET' || login ? route.continue() : route.abort();
+        const revoke = signingOut && dest.origin === 'https://aerobeat-workouts.auth.us-east-1.amazoncognito.com'
+          && ['POST','OPTIONS'].includes(request.method()) && dest.pathname === '/oauth2/revoke';
+        return request.method() === 'GET' || login || revoke ? route.continue() : route.abort();
       });
       await page.addInitScript({content:`${readFileSync(process.env.AEROBEAT_IWER,'utf8')}\n;(() => {
         const d = new IWER.XRDevice(IWER.metaQuest3);
@@ -145,6 +150,7 @@ try {
       if (pro) {
         await page.waitForFunction(() => window.__integration?.round5?.route === 'setup');
         await signInPro(page,url);
+        signedIn = true;
         console.log('Pro sign-in verified');
         signingIn = false;
         await checkBuild();
@@ -153,12 +159,21 @@ try {
       if (trial) {
         const result = await playTrial({page,url,journey,packages,evidenceDir,query:trial,slot:Number(process.env.POTD_TRIAL_SLOT ?? 1)});
         appendFileSync(join(evidenceDir,'trial.jsonl'),JSON.stringify({...result,hardware,build,runType:'iwer',timestamp:new Date().toISOString()})+'\n');
-        continue;
+        if (!daily) continue;
+        console.log('Trial through Results verified; continuing with daily');
+        mkdirSync(daily);
+        packages.clear();
+        await page.goto(url,{waitUntil:'domcontentloaded'});
+        await checkBuild();
+        await page.waitForFunction(() => window.__integration?.auth?.signedIn &&
+          window.__integration.state.athleteTier === 'paid' && window.__integration.round5?.route === 'setup');
+        await onboardIwer(page);
       }
+      const output = daily || evidenceDir;
       await page.waitForFunction(id=>[...(window.__integration?.round5?.kit?.items ?? [])].some(p=>p.alive && !p.removing && p.playlist?.id===id),journey[0].playlistId,{timeout:45000});
-      const rows = await playJourney({page,url,journey,packages,evidenceDir});
+      const rows = await playJourney({page,url,journey,packages,evidenceDir:output});
       const timestamp = new Date().toISOString();
-      for (const [i,outcome] of rows.entries()) appendFileSync(join(evidenceDir,'results.jsonl'),JSON.stringify({...journey[i],hardware,runType:'iwer',timestamp,...outcome})+'\n');
+      for (const [i,outcome] of rows.entries()) appendFileSync(join(output,'results.jsonl'),JSON.stringify({...journey[i],hardware,runType:'iwer',timestamp,...outcome})+'\n');
     } catch (error) {
       if (pro) {
         // Never capture account screens, OAuth URLs or form values on failure.
@@ -177,6 +192,18 @@ try {
         name:/^[a-zA-Z]+Error$/.test(prep.name) ? prep.name : null})+'\n');
       await page.screenshot({path:join(evidenceDir,'stopped.png')});
       throw error;
-    } finally { await page.close(); }
+    } finally {
+      if (signedIn) {
+        signingOut = true;
+        try {
+          await signOutPro(page,url);
+          console.log('App and hosted sign-out verified');
+        } catch (error) {
+          console.error('Sign-out unverified', error.stack?.match(/journey\.mjs:\d+:\d+/g) ?? []);
+          process.exitCode = 1;
+        }
+      }
+      await page.close();
+    }
   }
 } finally { await browser.close(); }

@@ -102,6 +102,29 @@ export async function signInPro(page, url) {
   }
 }
 
+export async function signOutPro(page, url) {
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__integration?.auth?.signedIn && window.__integration.round5?.route === 'setup');
+  await select(page, 'setup-mouse');
+  await select(page, 'mouse-next');
+  await page.waitForFunction(() => window.__integration.round5.route === 'home');
+  await select(page, 'v2-top-bar');
+  const hosted = 'https://aerobeat-workouts.auth.us-east-1.amazoncognito.com';
+  await Promise.all([
+    page.waitForResponse(r => r.url() === hosted + '/oauth2/revoke' && r.request().method() === 'POST' && r.ok()),
+    page.waitForResponse(r => r.url().startsWith(hosted + '/logout?') && [302,303].includes(r.status())),
+    page.waitForURL(new URL('/', url).href),
+    select(page, 'account-sign-out')
+  ]);
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(async () => {
+    const x = window.__integration;
+    if (!x?.authReady) return false;
+    await x.authReady;
+    return !x.auth.signedIn && !x.auth.athlete && !await x.auth.getToken();
+  });
+}
+
 export async function onboardIwer(page) {
   await page.waitForFunction(() => window.__integration?.round5?.route === 'setup');
   await select(page, 'setup-vr');
