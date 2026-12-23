@@ -2,6 +2,10 @@
 
 **Date:** 2026-12-10
 
+## December 23 — 3:00–4:00 PM ET assigned (4a82, rdwmv #1602)
+
+Radio confirmed release at 1:43 PM ET. The runner and shard test are prepared, not yet validated. At 3:00 PM ET check the live build, run the offline checks on Spark D, then use browser slot 2 and one approved Pro login on production Latest. Run the exact `11cfe` trial, then Boxing Easy and Mixed Easy, both turns and knees off. No Personal read. Drop Mixed if time is short. Preserve logout time and the 4:00 PM ET hard end. Record each tested build and only completed workouts. Other variants remain in ahead-of-time testing per bb75; no inferred playback credit.
+
 ## December 23 — paired run passed on 682f3348 (4a82, rdwmv #1602)
 
 **Next:** bb75 to assign another window for current Latest and latest-ui. No further login under this assignment. The December 23 Ghost of Christmas daily completed in order on Spark D IWER: `11cfe → 1744 → 1f25d → 76a8`, Flow Easy, turns and knees off, normal speed. Results showed all four songs and 15:39. Slots 2–4 each recorded `activity pick POST blocked` at cached playback start. No skip or fatal pick occurred. Evidence: `daily23-flow-easy/journey-q6wftM` under `/media/derrick/gambit-sdxc/aerobeat-4a82`. Coverage for this build: 1/5,490 workouts, 4/21,960 songs. Keep the prior RC pin separate.

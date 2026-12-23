@@ -27,6 +27,16 @@ test('whole four-song journeys round robin across days with disjoint exhaustive 
   assert.equal(remaining.size, 0);
 });
 
+test('single-login shard zero of thirty keeps the same songs across all three Easy modes', () => {
+  const day = { ...table, playlists: table.playlists.slice(0, 1) };
+  const sequence = shards(day, 30)[0];
+  assert.deepEqual(sequence.map(([cell]) => cell.mode), ['Flow', 'Boxing', 'Mixed']);
+  for (const journey of sequence) {
+    assert.deepEqual(journey.map(cell => cell.mapId), day.playlists[0].mapIds);
+    assert.ok(journey.every(cell => cell.difficulty === 'Easy' && cell.lane === 'off' && cell.knees === false));
+  }
+});
+
 test('one day has 90 journeys; unused slots stay empty and invalid counts fail', () => {
   const day = { ...table, playlists: table.playlists.slice(0, 1) };
   assert.equal(shards(day, 1)[0].length, 90);

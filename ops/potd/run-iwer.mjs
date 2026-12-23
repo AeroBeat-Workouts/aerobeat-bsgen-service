@@ -59,6 +59,13 @@ const daily = process.env.POTD_AFTER_TRIAL_DIR;
 if (daily && (!trial || resolve(daily) === evidenceDir)) throw Error('Expected trial and separate daily directory');
 if (trial !== undefined && (!trial || !pro || limit !== '1')) throw Error('Trial requires Pro and limit 1');
 if (pro && rc) throw Error('Pro runs require Latest');
+const mixed = process.env.POTD_MIXED_DIR;
+const mixedBy = Date.parse(process.env.POTD_MIXED_START_BY);
+if (mixed !== undefined && (!daily || !mixed || !Number.isFinite(mixedBy) ||
+    new Set([evidenceDir,resolve(daily),resolve(mixed)]).size !== 3 ||
+    journeys.map(j => j[0].mode).join(',') !== 'Flow,Boxing,Mixed' ||
+    journeys.some(([cell]) => cell.difficulty !== 'Easy' || cell.lane !== 'off' || cell.knees)))
+  throw Error('Expected separate directories, Mixed start deadline and Easy off/off shard 0 of 30');
 const browserEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('AEROBEAT_PRO_')));
 const browser = await chromium.launch({env:browserEnv,args:['--disable-gpu','--use-angle=swiftshader','--enable-unsafe-swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 try {
@@ -161,19 +168,28 @@ try {
         appendFileSync(join(evidenceDir,'trial.jsonl'),JSON.stringify({...result,hardware,build,runType:'iwer',timestamp:new Date().toISOString()})+'\n');
         if (!daily) continue;
         console.log('Trial through Results verified; continuing with daily');
-        mkdirSync(daily);
-        packages.clear();
-        await page.goto(url,{waitUntil:'domcontentloaded'});
-        await checkBuild();
-        await page.waitForFunction(() => window.__integration?.auth?.signedIn &&
-          window.__integration.state.athleteTier === 'paid' && window.__integration.round5?.route === 'setup');
-        await onboardIwer(page);
       }
-      const output = daily || evidenceDir;
-      await page.waitForFunction(id=>[...(window.__integration?.round5?.kit?.items ?? [])].some(p=>p.alive && !p.removing && p.playlist?.id===id),journey[0].playlistId,{timeout:45000});
-      const rows = await playJourney({page,url,journey,packages,evidenceDir:output});
-      const timestamp = new Date().toISOString();
-      for (const [i,outcome] of rows.entries()) appendFileSync(join(output,'results.jsonl'),JSON.stringify({...journey[i],hardware,runType:'iwer',timestamp,...outcome})+'\n');
+      const workouts = mixed ? [[journeys[1],daily],[journeys[2],mixed]] : [[journey,daily || evidenceDir]];
+      for (const [workout,output] of workouts) {
+        if (mixed && output === mixed && Date.now() >= mixedBy) {
+          console.log('Mixed not checked: start deadline reached');
+          break;
+        }
+        if (daily) {
+          mkdirSync(output);
+          packages.clear();
+          await page.goto(url,{waitUntil:'domcontentloaded'});
+          await checkBuild();
+          await page.waitForFunction(() => window.__integration?.auth?.signedIn &&
+            window.__integration.state.athleteTier === 'paid' && window.__integration.round5?.route === 'setup');
+          await onboardIwer(page);
+        }
+        await page.waitForFunction(id=>[...(window.__integration?.round5?.kit?.items ?? [])].some(p=>p.alive && !p.removing && p.playlist?.id===id),workout[0].playlistId,{timeout:45000});
+        const rows = await playJourney({page,url,journey:workout,packages,evidenceDir:output});
+        const timestamp = new Date().toISOString();
+        for (const [i,outcome] of rows.entries()) appendFileSync(join(output,'results.jsonl'),JSON.stringify({...workout[i],hardware,runType:'iwer',timestamp,...outcome})+'\n');
+        console.log(`${workout[0].mode} through Results verified`);
+      }
     } catch (error) {
       if (pro) {
         // Never capture account screens, OAuth URLs or form values on failure.
