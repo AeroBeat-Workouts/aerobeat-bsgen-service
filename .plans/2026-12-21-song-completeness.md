@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 11:02 AM ET
+## Current decision — December 23, 11:31 AM ET
+
+**Keep production running.** D batch1798041303 archived 145 CPU families (A48 C48 D49) and three GPU families (A 1f1d1, C 398c8, A 1ceb5) after independent 19-chart verification. Total 3,686 CPU + two pilots + six GPU = 3,694 database-verified, not signed completion. Batch1798043103 active, 145 CPU. A/C/D staged 63/63/83 by 11:28 AM ET.
+
+**Five exceptions only.** bb75 and Center cleared one 072fded / 1.2.11 attempt each for 6100, 32b18, 820f, 356b and 1e4ea. Stop on a new failure. Research child 2010ea16-9a2e-4d77-9846-182e70510b07 (confirmed running, then finished) located all five versioned bases in the offline catalog. Reconcile frozen pins before isolated staging and D-only locked publication. No attempts yet.
+
+**Separate diagnostic work.** D isolated capture 24ceaab passed 5/5 CPU-only tests and two-row offline manifest validation. In continuous-64/capture-juep5, assignment fe2b16a9, compute harness 7dfb69a4, wrapper including capture module and marker c8f9c4c7. Next free guarded D slot: diagnose 7533 and separately capture only analyzed bases for 560f and 6e83, serialized. Record fresh hashes; these are not historical pins. No lease, publication, rule change or interruption. Report paths to 5824. No live diagnostics started. The proposed 1.2.12 is not deployed.
+
+## Prior decision — December 23, 11:02 AM ET
 
 **Keep the healthy build running.** A p2 stopped after 23 staged songs. Its isolated 6e83 diagnostic passed 4/4 offline checks, then ran at 10:54:55–10:55:26 AM ET on verified cores 0–19. Mixed found no eligible real section anchor before the last 30 seconds. No spool or publication. This is not the knee-priority failure. Both processes exited. Fresh idle admission (117,705,812 KiB) at 10:55:50 AM ET started A p3 on the untouched 3,396 with original compute 92933e13. Worker 1811765 verified cores 0–19. Five new stages confirmed by 11:01 AM ET. C and D remain on p2. D uploader batch1798041303 admitted 145 CPU rows; check readback and archives next.
 
