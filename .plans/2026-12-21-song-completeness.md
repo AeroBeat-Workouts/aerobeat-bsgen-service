@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 10:35 PM ET
+## Current decision — December 22, 10:55 PM ET
+
+Trial batch1797998090 started transfer automatically at 10:54:50 PM ET after baseline archive. Both D trial modules match template-0456c3f. Follow bash-185 through DB checks and archive. Compare with baseline below before changing A/C. No concurrent uploader. Radio finished 28 images at 10:52:58 PM ET, relinquished A early, and left 21 GB idle pending cover review. Confirmed no GPU process. CPU conversions continue. Quarantine 18: C 39e7 Flow index 3, one GET and no writes, resumed at 3fd9b in stage1797998077-c.
+
+Baseline batch1797995575: 160/160 verified and archived (C17 D143), none deferred. Transfer 431 seconds, 11.813 seconds per upload on average, 2,515 seconds through archive (229 verified per hour). 2,996 PUT requests with 60 first and 3 second reset checks. 6,681 GET and 3,000 HEAD requests, 14 GET and 4 HEAD verification retries, one outer GET reset recovered. Cumulative 416 DB verified; 74 signed DONE unchanged. Reported to bb75, fcb and Center.
+
+## Earlier decision — December 22, 10:35 PM ET
 
 Continue A/C/D conversion. D is still uploading batch1797995575 (74 of 160 switched at 10:35 PM ET, not yet DB checked). The half-hour run is due; start the trial immediately after verification and archive, not in parallel. Seventeen staging quarantines. The previous 256 songs passed DB checks; signed DONE stays 74.
 
