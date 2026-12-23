@@ -4,7 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 12:13 PM ET
+## Current decision — December 23, 12:26 PM ET
+
+**All three converters live on the hybrid below.** Backend3 continues popular intake on A p7, C p4 and D p4. Next verify D batch1798046703, already active. Keep the sole uploader running. No replay, B or held rows. The hybrid offline check preserved 105 previously passing serialized annotated bundles, including Flow and Boxing, and passed all six Mixed selections for 6e83. This compares content, not version-tagged gzip files. First regular outputs 160a6, 393e8 and 37e90 each had 19 records with 18 tags at 1.2.12.
+
+A swapped idle at 12:15:10 PM ET, same composite a57b21cbcbf5f29c20c54fc86f70ced2e67ffe106fe111a3b3df2450879de0cf. Guard 4080770, cores 0–19. Singleton p6 worker 1948446 ran 12:15:22–12:15:56 PM ET. **6e83 passed once**: source b673b1c581625a8ba132735dbd35090b12610f89 and input digest matched the fresh capture. D switched at 12:21:29 PM ET, independently verified 19 active records at 12:21:30 PM ET and archived both copies. All 18 selections tagged 1.2.12.
+
+A failure record: old p4 3a6a2 failed after 11 stages during drain. Hybrid p5 worker 1950610 started 12:16:12 PM ET; 1cc79 failed after three stages at 12:21:06 PM ET. Both followed pilot.mjs:98 → stage-batch.mjs:8 → gpu-split.mjs:88 `assert(out?.ok && out.jobId===row.id && family)`. No ready output or D publication. This assertion hides the pipeline error; generation rejection is plausible but neither a specific cause nor a new failure class is established. No fix or retry attempted. Preserve both holds pending authorized isolated error capture; roll back at idle on a confirmed new class or changed passing content. Synced exclusions; p7 worker 1957336 admitted 12:25:39 PM ET on 3,327 untouched rows starting 13133.
+
+Batch1798044903 archived 145 CPU (A50 C47 D48) plus three GPU (6e83, 3755b, 7ce). No terminal transport failures. 6xt5d exceptions 6100, 32b18, 820f, 356b and 1e4ea each switched once on 072fded (1.2.11), passed independent DB 19/19 and paired archive. Cumulative 3,976 CPU + two pilots + 12 GPU = 3,990 DB verified. Signed DONE remains 74.
+
+## Previous decision — December 23, 12:13 PM ET
 
 **C and D live; A next after D first record.** C drained 9, swapped 12:11:07 PM ET, admitted 12:11:16 PM ET worker3421391 cores0–19, p4 3348. First 160a6 verified 19 records with 18 tags 1.2.12. D drained 10, swapped 12:13:18 PM ET, admitted 12:13:27 PM ET worker1525689 cores4–19, p4 3301. Both measured composite a57b21cbcbf5f29c20c54fc86f70ced2e67ffe106fe111a3b3df2450879de0cf. Original service directory intact; revert continuous-64/service link at idle boundary only. Frozen analysis/model unchanged. Each host uses the following exact SHA-256 transitions:
 
