@@ -500,6 +500,8 @@ All screens use the shared `@aerobeat/web-ui` kit, so flat and VR get the same s
 
 **Decided by Derrick, December 22, 9:39 AM ET:** the 16-station grid with five Eras stations; era comes from the MusicBrainz first-release year (CC0 data), and unmatched songs stay off era stations; a song joined mid-way never counts as the day's workout; achievements still need full workouts; add radio achievements (section 6.4).
 
+**Decided by Derrick, December 22, 9:56 PM ET (Radio UI screenshots):** "For the radio, I agree with the recommendations except for not having album art, those need to go through approvals and ktx2 asset creation for the 128, 256, 512 variations." So: a gold "Now playing" line in the song row; a dimmed-gold locked "Tune in with Pro" button with a crown; the station preview hides the Scoreboard panel and the Difficulty row. Blank covers are not acceptable. The 16 station covers are proposed, shown in the real in-game Library and Preview (flat and headset), approved by Derrick, then built as KTX2 at 128, 256 and 512 with the song-cover pipeline. Radio stays out of Latest until the art is approved.
+
 **Still open:**
 
 1. **Radio achievement tiers and names (section 6.4).** Decided 10:00 AM ET: approved as proposed, badges only.
