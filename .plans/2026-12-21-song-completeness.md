@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 3:54 AM ET
+## Current decision — December 23, 4:50 AM ET
+
+Backend3: Spark A finished its 1,475 popular assignments at 4:49 AM ET: 521 archived, 867 ready, 66 held, 21 excluded. Keep its claim and files for D. Asked bb75 whether the 51 frozen rest-of-catalog CPU rows may be staged next. Do not extend the assignment or replay failures. C has 49 remaining and D has 165. Keep D uploading every half hour and verify each database readback against both archives.
+
+Batches 1798016101 and 1798017901 each archived 110/110. Fifteen archives match 1,786 unique database checks (A521 C596 D669); signed DONE remains 74. The other 2,890 assignments split into 2,435 ready, 214 untouched, 193 held (139 endpoint, 54 ineligible) and 48 excluded. Including earlier 13851, journals show 45 hash mismatches (26 Flow, 19 prototype) and four RangeErrors. C isolated 26de3 with zero writes and continued at 46532. A finished the last 32 rows after isolating 10baf.
+
+## Previous decision — December 23, 3:54 AM ET
 
 Backend3: keep A/C/D converting and D uploading every half hour. Reconcile each batch against the database and both archives. Batch 1798014301 archived all 110 in 1,146 seconds, including 9965 after a first-read connection reset. Thirteen archives match 1,566 distinct database checks (A448 C521 D597). Signed DONE remains 74.
 
