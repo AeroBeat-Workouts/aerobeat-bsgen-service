@@ -96,6 +96,17 @@ test('rejects clock jumps, skipped songs and false completion', () => {
   assert.throws(() => verifyFrame(journey, tracks, { events: [], results: true }), /Early/);
 });
 
+test('requires the prepared Boxing stance package with lanes and knees off', () => {
+  const boxing = journey.map(c => ({ ...c, mode: 'Boxing' }));
+  const f = frame();
+  f.play.recipe.mode = f.play.mode = 'boxing';
+  assert.throws(() => verifyFrame(boxing, empty(), f));
+  f.play.authored = { mode: 'boxing', direction: null, packageId: f.play.packageId };
+  verifyFrame(boxing, empty(), f);
+  f.play.authored.packageId = 'other';
+  assert.throws(() => verifyFrame(boxing, empty(), f));
+});
+
 test('checks authored Mixed lane selection against active package', () => {
   const mixed = journey.map(c => ({ ...c, mode: 'Mixed', lane: '360', knees: true }));
   const f = frame();

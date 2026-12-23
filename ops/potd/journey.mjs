@@ -34,7 +34,8 @@ async function select(page, key) {
     }
     if (!ready(p) && p && key.startsWith('preview-mod-')) {
       const up = p.scrollViewports?.some(v => p.y - p.h / 2 < v.y - .01);
-      p = parts.find(q => q.key === `preview-modifiers-${up ? 'up' : 'down'}`);
+      const down = p.scrollViewports?.some(v => p.y + p.h / 2 > v.y + v.h + .01);
+      if (up || down) p = parts.find(q => q.key === `preview-workout-${up ? 'up' : 'down'}`);
     }
     if (!ready(p)) return false;
     if (m.xr.active) return { id: p.id, key: p.key, xr: true };
@@ -314,7 +315,8 @@ export function verifyFrame(journey, tracks, frame) {
   assert(play.fixed === level(cell) && lower(play.difficulty)?.replace('+','plus') === lower(cell.difficulty) && play.knees === cell.knees, 'Wrong difficulty or knees');
   const mixed = cell.mode === 'Mixed';
   assert(mixed ? ['flow','boxing'].includes(play.mode) : play.mode === lower(cell.mode), 'Wrong native mode');
-  assert.deepEqual(play.authored, mixed || cell.lane !== 'off' ? { packageId: play.packageId, mode: mixed ? 'mixed' : null,
+  const stanceOnly = cell.mode === 'Boxing' && cell.lane === 'off' && !cell.knees;
+  assert.deepEqual(play.authored, stanceOnly || mixed || cell.lane !== 'off' ? { packageId: play.packageId, mode: stanceOnly ? 'boxing' : mixed ? 'mixed' : null,
     direction: ({ off: null, 90: 'lane-turns', 360: 'full-circle' })[cell.lane] } : null);
   assert(play.packageId && play.audio === `${play.packageId}:audio` && play.rate === 1 && Number.isFinite(play.duration)
     && play.decodedSeconds > 0 && play.lead >= 0 && play.duration + .05 >= play.decodedSeconds + play.lead
@@ -413,7 +415,7 @@ export function deferredActivity(body, cell, outcomes) {
     && cached(outcomes));
 }
 
-async function playQueue({ page, url, journey, packages, evidenceDir }) {
+async function playQueue({ page, url, journey, packages, evidenceDir, offlineFixture }) {
   const root = resolve(evidenceDir);
   await mkdir(root, { recursive: true });
   const dir = await mkdtemp(join(root, 'journey-'));
@@ -441,12 +443,18 @@ async function playQueue({ page, url, journey, packages, evidenceDir }) {
     if (!activity) blocked = true;
     return route.abort('blockedbyclient');
   };
-  await page.route(guard, denyPick);
+  // Only the isolated local runner answers picks with fixture data. Never
+  // delegate a live origin's conversion guard to a lower-priority route.
+  if (offlineFixture) {
+    assert.equal(url, 'http://localhost/review/latest-game/integration.html');
+    assert.equal(page.url(), url);
+  } else await page.route(guard, denyPick);
   try {
     if (page.url() === 'about:blank') await page.goto(url);
     assert.equal(page.url(), new URL(url).href, 'Wrong entry URL');
     await page.waitForFunction(() => window.__integration?.round5?.kit && ['home','preview','archive'].includes(window.__integration.round5.route), null, { timeout: 90000 });
     evidence.preview = await configure(page, journey[0]);
+    offlineFixture?.beginWorkout();
     observer = await page.evaluateHandle(observe);
     await select(page, 'preview-workout-cta');
     let deadline = performance.now() + 180000, count = 0;

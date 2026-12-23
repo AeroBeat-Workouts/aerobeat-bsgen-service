@@ -38,7 +38,17 @@ This uses software rendering and real menu controls with emulated controllers. I
 
 For an assigned Flow trial followed by Boxing and Mixed Easy, use shard `0 30`, limit `1`, `POTD_AFTER_TRIAL_DIR` for Boxing, a separate `POTD_MIXED_DIR`, and `POTD_MIXED_START_BY` as an ISO timestamp with timezone. Leave enough time for the full workout and logout. Both workouts have turns and knees off. Mixed is not checked if its start deadline has passed. Each reload rechecks the build and paid session; no second login is attempted.
 
-The runner blocks every pick POST without supplying a response. Only one ordinary activity pick at the start of the current song can be nonfatal. All package lookups for that map must already have finished with HTTP 200. The coverage row then includes `note: "activity pick POST blocked"`. Lookahead and selected-variant picks remain fatal. A miss or a skip cannot earn credit.
+The live runner blocks every pick POST without supplying a response. Only one ordinary activity pick at the start of the current song can be nonfatal. All package lookups for that map must already have finished with HTTP 200. The coverage row then includes `note: "activity pick POST blocked"`. Lookahead and selected-variant picks remain fatal. A miss or a skip cannot earn credit.
+
+### Local advance checks (not publication evidence)
+
+Run `node ops/potd/run-offline.mjs 2026-12-24 integration-DDtoUlSy.js dec24-check` from an isolated kit with Playwright, IWER, the `ops/potd` files, the matching Latest game tree in `game/`, and the scheduled array in `calendar.json`. Use a new output directory. Append `setup` for onboarding only. For rendered Results set `POTD_XR_MEDIA` to the absolute path of the assembly's `feature-proof-media.mjs`.
+
+Stage only approved scheduled maps. Each `inputs/<mapId>/` needs the original `source.zip` plus matching catalog rows (`.json`) and compressed packages (`.gz`) named `boxing-off-false`, `mixed-off-false` and `mixed-90-true`. The runner checks the schedule, selected profile and package and archive hashes. Never copy credentials. Remove temporary inputs after the checks.
+
+The browser intercepts requests locally, including picks and activity. There is no login. Home may request an unstaged default package before selection. `offline.jsonl` records those requests separately from the workout, which requires all four selected deliveries and natural completions through Results. Never import offline results into live coverage.
+
+### Timing diagnostics
 
 For a slow import, set `POTD_WORKER_TIMING=1`. In `workers.jsonl`, message zero marks worker creation. Later numbers mark replies delivered to the main thread. Compare the package reply with the first and last content replies. These are delivery times, not worker CPU times. No message payloads are read. Leave timing off for normal runs.
 

@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-10
 
+## December 23 — 5:02 PM ET: local playback diagnostics (4a82, ghj01 #1603)
+
+Chip ran the mirrored Latest game `integration-DDtoUlSy.js` with the December 24 schedule and no login or live writes. The local fixture now returns the selected package identity, scrolls the workout settings to Knee Strikes, and checks Boxing's package-bound stance. The focused journey and shard tests passed 12/12. The live pick guard remains mandatory.
+
+Mixed Easy off/off and Mixed Easy 90° knees on each reached four natural completions through Results (runs b and c). The verifier then rejected a Home package request made before selection. The fixture now records preselection separately. Run e delivered all 12 selected packages, but the observer missed its three-second sampling limit for Boxing, Mixed and Mixed 90° (3.339, 3.506 and 4.372 seconds respectively). Audio advanced during the gaps. No skip demonstrated; no formal credit. An 800×500 attempt did not reach onboarding. Restore 1280×800 and collect samples inside the page to distinguish driver delays from game stalls without changing the limit. Reported all three outcomes to bb75. December 25–30 still pending. Remove staged inputs on both hosts when checks finish.
+
 ## December 23 — 3:14 PM ET: local advance checks (4a82, ghj01 #1603)
 
 The 130 historical four-song records all match scheduled order, but all are Flow with turns and knees off. None cover December 24 onward. No separate advance results are known. bb75 assigned 21 local workouts (84 songs): Boxing Easy off/off, Mixed Easy off/off and Mixed Easy 90° with knees on. Run December 24 first, report each result, then December 25–30. Scheduled audio alone is 5 hours 27 minutes 45 seconds serial. Estimate 6–7 hours after setup.
