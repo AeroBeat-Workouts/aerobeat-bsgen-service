@@ -522,6 +522,20 @@ All screens use the shared `@aerobeat/web-ui` kit, so flat and VR get the same s
 - The station Personal panel follows the playlist Preview Personal design. It starts with a large grade circle, with the Fever ring at 50% or more and the letter centered. ACCURACY (whole numbers) and POINTS sit side by side below it. The missing handle at the top is being investigated.
 - Friends and Global board rows show the athlete icon to the left of the handle.
 
+**Decided by Derrick, December 23, 1:46–1:57 PM ET:**
+
+- The end tile on Search and every Library category, the lower fade on every Library category, and the centered letter on Playlist Complete are all approved.
+- Every menu header shows `/v1/me` `friends.handle` and falls back to "Your account". Accounts should always have a handle; a647 pairs that change on the server.
+- Radio goes to Latest, Pro only, but only after the full loop passes on a candidate build with the live server:
+  - Tune in;
+  - 2 or more full songs that advance on their own;
+  - a mid-song join;
+  - stats, board and badges saved;
+  - Free and Guest locked out;
+  - flat and IWER;
+  - then a Quest run and a two-device timing check.
+- A station goes on air with at least 1 eligible song, repeating through the day. This replaces the 3-hour and 90-minute rule while conversions continue.
+
 **Still open:**
 
 1. **Radio achievement tiers and names (section 6.4).** Decided 10:00 AM ET: approved as proposed, badges only.
