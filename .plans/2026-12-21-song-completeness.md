@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 1:49 AM ET
+## Current decision — December 23, 2:49 AM ET
+
+Backend3: keep A/C/D converting and the single D uploader running. Next intake at 2:55 AM ET. Check the database and archive before counting it. Batches 1798008901 and 1798010701 each verified and archived all 110 in 1,130 and 1,133 seconds respectively. Eleven archive sets matched 1,346 unique database checks (A374 C446 D526). Signed DONE remains 74.
+
+All 4,676 assignments accounted for without overlap: 1,346 archived, 1,875 staged, 1,284 untouched, 132 held (95 endpoint, 37 ineligible) and 39 excluded. The earlier exclusion 13851 predates this assignment set. Including it, the zero-write journals contain 37 hash mismatches (23 Flow, 14 prototype) and three RangeErrors. D e18e continued at 353eb and A 2e6aa at 1c93f. No replay.
+
+## Previous decision — December 23, 1:49 AM ET
 
 Backend3: keep A/C/D converting. The single D uploader takes its next batch at 1:55 AM ET. Reconcile database readback with the archive before counting it. Batch1798007101 archived 110/110 in 1,123 seconds with no deferrals or database retries. All nine archives matched 1,126 unique database checks (A302 C373 D451). Signed DONE remains 74.
 
