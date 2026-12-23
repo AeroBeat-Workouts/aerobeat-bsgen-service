@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 11:31 AM ET
+## Current decision — December 23, 12:03 PM ET
+
+**Keep production running.** D batch1798043103 archived 145 CPU (A48 C47 D50) and GPU 98a3, 1187b and 1357d after independent verification. Total 3,831 CPU + two pilots + nine GPU = 3,842 database-verified. Signed count unchanged at 74. Next: check batch1798044903 independent readback and paired archives. The five 6xt5d exceptions staged once on A (072fded / 1.2.11, ten modules matched ee401f52, 92 objects verified) and switched first in that 145-song batch. Do not resubmit. Report each result to bb75 and Center.
+
+**Failure diagnosis.** The production assertion at gpu-split.mjs:88 masks generation errors because the pipeline returns ok:false. Isolated a19d41a queue failure logging reproduced two different causes before publication: C 4a9ef failed unchanged authored package[1] flow_content_hash_mismatch; D 7533 Easy/boxing notes ended at 138.3s vs 133.2s audio. Keep both holds. A 2afd2 and D 429a9 hit the same outer assertion after 52 and 87 staged respectively; underlying causes unknown. Diagnose separately at free slots, not by replaying either batch. All stopped journals synced and staged prefixes matched. Fresh untouched suffixes C p3 (3357, b4197910), A p4 (3343, 13700071), D p3 (3311, c952cdad) resumed 12:00–12:02 PM ET with unchanged 92933e13 and verified affinities 0–19, 0–19, 4–19.
+
+**juep5:** D 24ceaab captured only the two analyzed bases, exited cleanly 12:02:33 PM ET, no spool. Fresh SHA-256 matched 560f 6fedcc47ce9a2e0f7030ad127a05dc928783430046b97a4642892b5b4b1e5de7 and 6e83 62c5e4f73d4dd9c2d95f3adebdbfc8e72ad65a634834aa2673d1a9a15076dc38. Paths sent to 5824 for offline comparison with 943d583 (supersedes 94960c1). No new pin deployed.
+
+## Previous decision — December 23, 11:31 AM ET
 
 **Keep production running.** D batch1798041303 archived 145 CPU families (A48 C48 D49) and three GPU families (A 1f1d1, C 398c8, A 1ceb5) after independent 19-chart verification. Total 3,686 CPU + two pilots + six GPU = 3,694 database-verified, not signed completion. Batch1798043103 active, 145 CPU. A/C/D staged 63/63/83 by 11:28 AM ET.
 
