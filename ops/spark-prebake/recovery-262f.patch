@@ -1,0 +1,36 @@
+--- a/gpu-publish-batch.mjs
++++ b/gpu-publish-batch.mjs
+@@ -51,0 +52 @@
++  absent('../gpu-1933b98/STOP');
+@@ -90 +91 @@
+-    const result = await publishOne(inboxPath(mapId),pin,recipe,batch.start,batch.cutoff);
++    const result = await publishOne(inboxPath(mapId),pin,recipe,batch.start,batch.cutoff,()=>admit(batch));
+@@ -111,0 +113 @@
++assert(batch.rows.length===1 && batch.rows[0].spark==='a' && batch.rows[0].pin.mapId==='262f');
+--- a/gpu-publish-live.mjs
++++ b/gpu-publish-live.mjs
+@@ -12 +12 @@
+-export async function publishOne(dir,row,recipe,start,cutoff) {
++export async function publishOne(dir,row,recipe,start,cutoff,readmit) {
+@@ -42,0 +43 @@
++    getPrior:params=>doc.send(new sdk.GetCommand(params)),
+@@ -46,0 +48 @@
++      readmit();
+--- a/gpu-split.mjs
++++ b/gpu-split.mjs
+@@ -125 +125 @@
+-  catalog,takedowns,sourceDetail,blobs,publishFamily,queue,log}) {
++  catalog,takedowns,sourceDetail,blobs,publishFamily,queue,log,getPrior}) {
+@@ -127,0 +128,2 @@
++  const {check262f,priorLease} = await import('./recovery-262f.mjs');
++  await check262f(family);
+@@ -137 +139,2 @@
+-  const claim = keyedClaim({row,recipe,update,start,cutoff,now});
++  const expiredLease = await priorLease(row,recipe,getPrior);
++  const claim = keyedClaim({row,recipe,update,start,cutoff,now,expiredLease});
+@@ -140,0 +144 @@
++  assert(job.attempts===2 && job.state==='leased' && job.leaseExpiresAt===job.leasedAt+900000);
+@@ -143 +147,2 @@
+-    await verifyObject(blobs,{key:object.key,digest:object.sha256,object,mapId:row.mapId},log);
++    const writable = object===objects[1] ? undefined : object;
++    await verifyObject(blobs,{key:object.key,digest:object.sha256,object:writable,mapId:row.mapId},log);
