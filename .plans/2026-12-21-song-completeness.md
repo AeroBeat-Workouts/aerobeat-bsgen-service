@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 6:51 AM ET
+## Current decision — December 23, 7:08 AM ET
+
+**Spark Center approved one follow-up, 349b3 only.** At 7:06 AM ET Center confirmed bb75 and fcb concurrence. Frozen popular A index 2 (rank 9769) matches the aggregate and appears in no other shard, daily assignment, earlier D CPU batch or A pilot result. It is an active reference, not a preclaimed job. Recheck the existing claim, IP, exact 7232 build and settings, idle GPU, guard and at least 100 GiB available. Use only A index 0 at 7:30 AM ET, fixed intake close 7:31 AM ET, TERM 7:46 AM ET, KILL 7:47 AM ET. Keep immediate emergency override. Require no takedown, absent base and a unique untouched zero-attempt priority-zero queued job. Bake covers before compute. A stages locally only. D alone may publish after the 7:25 AM ET batch has verified and archived, under both locks, starting by 7:52:21 AM ET with cutoff 7:54:01 AM ET. Otherwise retain the spool. Any mismatch stops the pilot. No substitute, replay or extension. Report to Center and bb75.
+
+### Completed first publication — December 23, 6:51 AM ET
 
 **7232 passed D publication and independent database verification. Do not replay.** After scheduled batch1798025101 archived, D used both locks at `upload-f17ce7a/one-7232` between 6:50:49 and 6:51:14 AM ET. The manifest matched A (21d3038d). D verified all 24 objects, switched the family, read back all 19 charts with five difficulties each, completed the job and passed a second consistent catalog check. Journal: 53 GET, 25 PUT attempts, 24 HEAD, one converted PUT check, no terminal errors. Locks released, paired spools preserved. The 19 CPU archives contain 2,346 unique verified songs (A 704, C 782, D 860), plus 7232 separately = 2,347. Authenticated DONE remains 74. Keep the scheduled D loop running. Center and bb75 notified. Next: separate Center review before any new GPU window; no second writer.
 
