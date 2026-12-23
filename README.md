@@ -16,7 +16,7 @@ Signed-in Pro athletes and admins can request `GET /v1/stations/:id/stats?tz=Ame
 
 `points` and `weeklyPoints` include partial joins. The week starts Monday at midnight in the viewer’s zone. The first positive-duration play per athlete, station, broadcast date and slot counts once. Failed loads do not count. Only full songs contribute to `accuracy` (mean of valid score percentages), `grade` and `feverKept`. These fields are null before the first full song. Send `feverSec` on Radio activity; omitted seconds count as zero. Fever requires at least half the full-song time and is required for S alongside at least 97% accuracy.
 
-`leaderboards.friends` and `leaderboards.global` each contain `weekly` and `allTime` arrays of `{rank, name, points, isSelf}`. Positive totals rank highest first, with shared ranks for ties. Each list includes the top ten plus the eligible viewer if outside the ten. Friends requires reciprocal sharing of bests by the listed friend. Global counts only plays from the current adult opt-in period. Blocks apply in both directions.
+`leaderboards.friends` and `leaderboards.global` each contain `weekly` and `allTime` arrays of `{rank, name, points, isSelf, profileIconId?}`. Use the default icon when the athlete has no valid, currently entitled icon. Positive totals rank highest first, with shared ranks for ties. Each list includes the top ten plus the eligible viewer if outside the ten. Friends requires reciprocal sharing of bests by the listed friend. Global counts only plays from the current adult opt-in period. Blocks apply in both directions.
 
 ## Radio load failures
 

@@ -10,13 +10,13 @@ import { createLocalSocialStore } from '../src/local/settings-picks.js';
 const full = { kind: 'song_play', song: 'beatsaver:abc', context: 'radio', stationId: 'peak-hour',
   stationDate: '2026-12-27', slot: 0, completed: true, partial: false, durationSec: 180,
   joinedAtSec: 0, score: { points: 100, accuracy: 98 }, feverSec: 90 };
-async function fixture(t) {
+async function fixture(t, getAthlete = async () => ({})) {
   const root = await mkdtemp(join(tmpdir(), 'radio-stats-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const social = createLocalSocialStore({ root });
   let clock = Date.parse('2026-12-28T04:59:59Z');
   const now = () => clock;
-  const leaderboard = createLeaderboard({ social, athletes: { get: async () => ({}) }, now });
+  const leaderboard = createLeaderboard({ social, athletes: { get: getAthlete }, now });
   const slots = [0, 1, 2].map(i => ({ i, provider: 'beatsaver', mapId: 'abc', startSec: i * 180, endSec: (i + 1) * 180 }));
   const { handle } = createApi({ now, leaderboard, activity: { add: async () => {} },
     resolveIdentity: async id => id ? { subject: id, tier: id === 'free' ? 'free' : 'paid', verified: true } : null,
@@ -54,6 +54,45 @@ test('failed load leaves slot open; partial points survive Monday retry without 
   assert.deepEqual(result, { points: 155, weeklyPoints: 100, accuracy: 98, grade: 'S', feverKept: true, leaderboards });
   assert.equal((await get('me', 'UTC')).body.weeklyPoints, 155);
   assert.equal((await get('me', 'UTC', 'flow')).body.points, 0);
+});
+
+test('station rows show only current public icons and read each unblocked athlete once', async t => {
+  const avatar = { style: 'A', helmet: true, shoes: true, pads: false, color: '#12ABCF', effect: 'none' };
+  const athletes = {
+    me: { tier: 'paid', prefs: { profileIconId: 'tide-daybreak', avatar } },
+    pal: { tier: 'paid', prefs: { profileIconId: 'workout-gold rush', avatar } },
+  };
+  const reads = [];
+  const { social, post, get, opt } = await fixture(t, async id => {
+    reads.push(id);
+    return athletes[id];
+  });
+  for (const id of ['me', 'pal']) {
+    await social.putProfile(id, { enabled: true, ageBand: 'adult', handle: `Sky_${id}`, number: '1234', share: { bests: true } });
+  }
+  await social.put('ath#me', 'friend#pal', {});
+  await social.put('ath#pal', 'friend#me', {});
+  await opt('pal', true);
+  await post('me');
+  await post('pal');
+  const self = { rank: 1, name: 'You', points: 100, isSelf: true };
+  const pal = { rank: 1, name: 'Sky_pal#1234', points: 100, isSelf: false };
+  async function check(friends, global, expectedReads) {
+    reads.length = 0;
+    const boards = (await get('me')).body.leaderboards;
+    assert.deepEqual(reads.sort(), expectedReads);
+    for (const period of ['weekly', 'allTime']) {
+      assert.deepEqual(boards.friends[period], friends);
+      assert.deepEqual(boards.global[period], global);
+    }
+  }
+  const pro = { ...pal, profileIconId: 'workout-gold rush' };
+  await check([{ ...self, profileIconId: 'tide-daybreak' }, pro], [pro], ['me', 'pal']);
+  athletes.me.prefs.profileIconId = 'unknown';
+  athletes.pal.tier = 'free';
+  await check([self, pal], [pal], ['me', 'pal']);
+  await social.put('ath#pal', 'block#me', {});
+  await check([self], [], ['me']);
 });
 
 test('current reciprocal sharing and blocks filter boards; Global rejoin never exposes old plays', async t => {

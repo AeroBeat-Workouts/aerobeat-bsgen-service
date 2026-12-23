@@ -46,7 +46,7 @@ export function stationTotals(plays, nowMs, tz) {
   return { points, weeklyPoints, accuracy, grade, feverKept };
 }
 
-/** @param {{athleteId:string, name:string, points:number, weeklyPoints:number}[]} entries Eligible athletes only.
+/** @param {{athleteId:string, name:string, profileIconId?:string, points:number, weeklyPoints:number}[]} entries Eligible athletes only.
  * @param {string} viewer Athlete ID.
  */
 export function stationRows(entries, viewer) {
@@ -60,7 +60,10 @@ export function stationRows(entries, viewer) {
       const points = entry[field];
       if (!i || points !== sorted[i - 1][field]) rank = i + 1;
       const isSelf = entry.athleteId === viewer;
-      if (i < 10 || isSelf) rows.push({ rank, name: entry.name, points, isSelf });
+      if (i < 10 || isSelf) {
+        const { name, profileIconId } = entry;
+        rows.push({ rank, name, points, isSelf, ...(profileIconId ? { profileIconId } : {}) });
+      }
     }
     return rows;
   }

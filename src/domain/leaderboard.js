@@ -107,22 +107,27 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
       const edges = await activeFriend(viewer) ? await social.query(`ath#${viewer}`, 'friend#') : null;
       const contacts = new Set(edges?.map(edge => edge.sk.slice(7)));
       for (const [athleteId, records] of plays) {
-        if (edges && athleteId === viewer) friends.push({ athleteId, name: 'You', ...mine });
+        const self = edges && athleteId === viewer;
         const shared = records.some(play => play.epoch);
-        if (!shared && !contacts.has(athleteId)) continue;
+        if (!self && !shared && !contacts.has(athleteId)) continue;
         if (athleteId !== viewer && (await social.get(`ath#${viewer}`, `block#${athleteId}`) ||
             await social.get(`ath#${athleteId}`, `block#${viewer}`))) continue;
-        if (contacts.has(athleteId)) {
+        let friendName = self ? 'You' : null;
+        if (!self && contacts.has(athleteId)) {
           const p = await activeFriend(athleteId);
           if (p?.share?.bests && p.handle && p.number && await social.get(`ath#${athleteId}`, `friend#${viewer}`)) {
-            friends.push({ athleteId, name: `${p.handle}#${p.number}`, ...stationTotals(records, time, tz) });
+            friendName = `${p.handle}#${p.number}`;
           }
         }
-        if (shared) {
-          const { profile, enabled } = await current(athleteId);
-          if (!enabled) continue;
+        if (!friendName && !shared) continue;
+        const state = shared ? await current(athleteId) : null;
+        const athlete = state ? state.athlete : await athletes.get(athleteId);
+        const { profileIconId } = publicAppearance(athlete);
+        if (friendName) friends.push({ athleteId, name: friendName, profileIconId, ...(self ? mine : stationTotals(records, time, tz)) });
+        if (state?.enabled) {
+          const { profile } = state;
           const visible = records.filter(play => play.epoch === profile.globalEpoch);
-          if (visible.length) global.push({ athleteId, name: `${profile.handle}#${profile.number}`, ...stationTotals(visible, time, tz) });
+          if (visible.length) global.push({ athleteId, name: `${profile.handle}#${profile.number}`, profileIconId, ...stationTotals(visible, time, tz) });
         }
       }
       return { ...mine, leaderboards: { friends: stationRows(friends, viewer), global: stationRows(global, viewer) } };
