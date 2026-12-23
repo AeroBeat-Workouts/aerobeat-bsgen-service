@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 4:47 PM ET
+## Current decision — December 23, 4:55 PM ET
+
+**Continue untouched songs only.** At 4:47 PM ET D p11 stopped after 36 staged on 17c1f (prototype hash mismatch, package 0); A p13 stopped after 35 on 21981 (Easy Boxing 275.3s versus 269.0s). Both are known failures. Neither left a staged family, inbox, archive or publication journal. Both were excluded from the next 37. The 27 holds remain outside the running suffixes. At 4:53 PM ET the same c8f9ca53 build resumed D p12 (3,098, supervisor 2322890) and A p14 (3,102, supervisor 2319488). First families 10548 and 11229 each have 19 records and all 18 variants tagged 1.2.13. C p12 continues. Sole D uploader 1557123 admitted gpu1798062808. The hour ending 4:50:14 PM ET staged 138 and verified 90; 729 awaited upload at read.
+
+**Timing lead, not yet a cause:** the installed converter 8f8e1bae60f2 writes one tempo segment. Its duration is the final chart beat converted with one BPM and rounded up, not another measurement of audio. Neither that source nor the vendor reader handles `bpmEvents`. Generated Expert charts for staged 300e and 2b7f contain 147 and 329 tempo events respectively; their converted packages carry one tempo. Integrating the events versus using one BPM differs by at most 40 and 28 ms at event boundaries. This does not explain seconds of drift on different songs. Controls 2b0ee, f575 and 7ffe contain no tempo changes. Held captures lack generated charts. bb75 approved offline-only preparation of a diagnostic reporting event count and chart end times under both clocks for a future natural failure. No raw-data retention, replay, clamp or live edits. Deployment requires Center and fcb.
+
+## Earlier decision — December 23, 4:47 PM ET
 
 **Keep 7533, 1e8b7 and 1a1b2 held.** At 4:35 PM ET bb75 chose the recommended hold after the question timed out, not a decision from Derrick. No converter change or retries. Continue normal staging and the sole D 37/45 uploader. `gpu1798061007` verified and paired all 37 (A12 C12 D13), with 495.497 seconds left at last verification. Four resets in 3,706 operations, no warnings or stderr. Total 4,653 distinct database-verified families; only 74 signed DONE.
 
