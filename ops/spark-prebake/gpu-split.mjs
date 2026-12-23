@@ -4,7 +4,28 @@ import {readFile} from 'node:fs/promises';
 import {stageNewFamily} from './gpu-stage.mjs';
 import {readReady,writeReady} from './cpu-spool.mjs';
 import {verifyObject} from './cpu-split.mjs';
-import {keyedClaim} from './keyed-claim.mjs';
+import {activeId,keyedClaim} from './keyed-claim.mjs';
+
+// Frozen popular rows name a map, not a lease. Resolve only that map and
+// require a unique untouched job before allowing the local compute step.
+export async function stageActive(input,root,limits) {
+  const {row,recipe,provider,takedowns,catalog,query,converter,closed} = input;
+  assert.equal(row.status,'active');
+  const {bsIntermediateKey,chartKey,converterFingerprint} = await import('../service/src/domain/identity.js');
+  const ref = {provider:'beatsaver',mapId:row.mapId};
+  assert(!closed() && await takedowns.get(ref.provider,ref.mapId) === null);
+  const meta = await provider.resolve(ref);
+  assert.deepEqual(meta.ref,ref);
+  assert(/^[a-f0-9]{40}$/.test(meta.sourceVersionHash));
+  if (row.sourceVersionHash) assert.equal(meta.sourceVersionHash,row.sourceVersionHash);
+  const intermediateKey = bsIntermediateKey(recipe,ref,meta.archiveDigest);
+  const pin = {...row,inputDigest:meta.archiveDigest,sourceVersionHash:meta.sourceVersionHash,intermediateKey};
+  assert.equal(await catalog.getChart(chartKey(intermediateKey,converterFingerprint(converter))),null);
+  const id = await activeId(pin,recipe,query);
+  assert(id && !closed(),'No unique queued job or intake closed');
+  return stageEligible({...input,row:{...pin,status:'eligible',id},
+    provider:{resolve:async()=>meta,audio:(...args)=>provider.audio(...args)}},root,limits);
+}
 import {readActiveFamily} from './verify-serving.mjs';
 
 // Eligible backfill only. Claim the real job at publication, not while staging:

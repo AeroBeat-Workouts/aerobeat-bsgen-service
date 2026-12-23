@@ -5,7 +5,7 @@ import {mkdtemp,rm,readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fixture} from './gpu-fixture.offline.mjs';
-import {stageEligible,publishEligible} from './gpu-split.mjs';
+import {stageActive,stageEligible,publishEligible} from './gpu-split.mjs';
 import {readReady} from './cpu-spool.mjs';
 
 test('new BeatSaver job stages all objects without a real lease or publication',async t=>{
@@ -16,7 +16,12 @@ test('new BeatSaver job stages all objects without a real lease or publication',
   await assert.rejects(stage({row:{...input.row,sourceVersionHash:'b'.repeat(40)}}),assert.AssertionError);
   await assert.rejects(stage({takedowns:{get:async()=>true}}),assert.AssertionError);
   assert.deepEqual(await readdir(root),['source.zip']);
-  const result=await stage({});
+  const candidate={...input,row:{status:'active',mapId:input.row.mapId},converter:input.deps.converter,
+    closed:()=>false,catalog:{getChart:async()=>null},query:async()=>({Items:[]})};
+  await assert.rejects(stageActive(candidate,spool,{}),/No unique queued job/);
+  const queued={...input.row,provider:'beatsaver',state:'queued',priority:0,attempts:0,leaseId:null,
+    leaseExpiresAt:0,payload:{purpose:'backfill',recipe:input.recipe}};
+  const result=await stageActive({...candidate,query:async()=>({Items:[queued]})},spool,{maxBytes:50000000,maxSongs:1});
   assert.equal(result.status,'staged');
   const family=await readReady(result.dir);
   assert.deepEqual(family.pin,input.row);

@@ -59,13 +59,30 @@ for (const row of rows) {
   assert(row.status==='eligible' && row.id && row.inputDigest);
   assert.equal(row.intermediateKey, bsIntermediateKey(recipe,{provider:'beatsaver',mapId:row.mapId},row.inputDigest));
 }
+const stageOne = existsSync('stage-one');
+if (stageOne || env.IQ566_STAGE_ONE !== undefined) {
+  assert(stageOne && env.IQ566_STAGE_ONE === 'a' && spark === 'a' && index === 0);
+  assert(rows.length === 1 && rows[0].status === 'active' && readFileSync('stage-one','utf8').trim() === rows[0].mapId);
+  assert(!env.GPU_FAMILY_TRANSACTION && !env.GPU_CHART_PUT_RETRY && !env.GPU_PUBLISH_LIVE);
+}
 if (offline) { console.log('Offline manifest passed', rows.length); process.exit(0); }
 assert(env.PILOT_LIVE === `xyquq.5-${spark}` && env.CUDA_VISIBLE_DEVICES === '0');
 const window = intakeWindow(spark);
 assert(!window.stopped());
 const stores = await sparkStores({bucket:env.CHART_BUCKET,ensure:false,tables:{catalog:'aerobeat-catalog',queue:'aerobeat-queue',takedowns:'aerobeat-takedowns'}},
   {gpuChartPutGo:env.GPU_CHART_PUT_RETRY});
+const deps = {compute,gate,workDir:`${process.cwd()}/scratch-${index}`,converter,
+  versions:{stable:{version:'1.5.3',weightsHash:weights},preview:null,legacy:null}};
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({maxAttempts:1}),{marshallOptions:{removeUndefinedValues:true}});
+if (stageOne) {
+  const {stageActive} = await import('./gpu-split.mjs');
+  const result = await stageActive({row:rows[0],recipe,options,provider,deps,createPipeline,converter,
+    catalog:stores.catalog,query:cmd=>doc.send(new QueryCommand(cmd)),closed:()=>window.stopped() || Date.now()>=window.cutoff(),
+    takedowns:stores.takedowns},'spool',{maxBytes:50_000_000_000,maxSongs:1});
+  writeFileSync('pilot-0.jsonl',JSON.stringify(result)+'\n',{flag:'wx',flush:true,mode:0o600});
+  writeFileSync('first-ok',String(Date.now()),{flag:'wx'});
+  process.exit(0);
+}
 const {wireFamilyPublisher} = await import('./gpu-stage.mjs');
 await wireFamilyPublisher(stores, doc, env.GPU_FAMILY_TRANSACTION);
 const log = event=>appendFileSync(`pilot-${index}.jsonl`,JSON.stringify({time:Date.now(),...event})+'\n',{mode:0o600});

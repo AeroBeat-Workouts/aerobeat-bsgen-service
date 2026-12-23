@@ -189,6 +189,8 @@ def main(cpu_args=(), *, managed=False):
                 break
             # Before first-ok only a clean all-held exit can pass the slot onward.
             ready = index == 0 if cpu_args else index < 4 and (proven or (not alive and not failed))
+            if not cpu_args and os.environ.get('IQ566_STAGE_ONE') == 'a':
+                ready = ready and index == 0
             if managed and ready and not cpu_args:
                 # Serial by default; raise concurrency explicitly after proof.
                 slots = Path('gpu-slots')

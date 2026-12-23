@@ -56,6 +56,9 @@ if [[ ${1:-} == cpu ]]; then
   fi
   exec "${prefix[@]}" node --max-old-space-size=1024 cpu.mjs "$2" "$3"
 fi
+if [[ -e stage-one || -n ${IQ566_STAGE_ONE:-} ]]; then
+  [[ $SPARK == a && -s stage-one && ${IQ566_STAGE_ONE:-} == a && ! -e pilot-0.jsonl && ! -e spool ]]
+fi
 if [[ ${1:-} == offline ]]; then
   CUDA_VISIBLE_DEVICES='' nice -n 19 node pilot.mjs 0 offline
   exit
