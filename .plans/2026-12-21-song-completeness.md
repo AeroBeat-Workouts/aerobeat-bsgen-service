@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 5:49 PM ET
+## Current decision — December 23, 6:12 PM ET
+
+Keep the D-only 37-song cycle and unchanged producers running. C held 144c0 (prototype hash mismatch after 15); A held 5e03 (Easy Boxing 373.1 vs 363.6 seconds after 32). Both restarted only untouched rows on c8f9ca53. C p17 at 6:09 PM ET, supervisor/worker 3843068/3843069, 3,072 rows, combined input SHA e33f71e3faef4121276a4f2df5dc69c60767ae1851f38103f2d22eb949f19250. A p17 at 6:10 PM ET, 2505154/2505155, 3,061 rows, e2e318b828ed52380da3cdd1cb4366003ba87447f6b8e75682ba25a6abafd897. First families 2cc32 and 21979 each have 19 records and all 18 variant tags 1.2.13. D p15 continues. 35 producer holds plus 262f. No new trim or repick approval; c0b55e1 and 9c353af inactive.
+
+Backend3 iq566/xki2r: existing independent logging reviewer 90f3a98c-4179-4baa-aad1-ebce0015ae92 (listed ready, continuation requested) checking both offline diffs. Center and fcb require review before serial idle swaps of 7cd83d2 on untouched phases only. D scratch applied patch with zero fuzz to a19d41a, passed syntax and offline controls 300e/2b7f across five difficulties. Predicted composite 00264fab20c7cf9985ae2a4e6b222e5866ba6a28c20aef56a091bd0ef5049290 includes tempo-diagnostic.mjs last. Immediate prior composite c8f9ca530b4149409ac28752ad0fe34d64fa1e4f4f2a5d7fd1aa3fba0b752bb7. No deployment or held replay.
+
+23bbcd3 is an offline artifact only. D reproduced the exact historical 128 bytes from the unchanged PNG and rejected altered key and truncated input. Writer unknown. The retained manifest lists **24 total objects**, not 25: 19 converted, one raw, four covers. A repair would change one body and preserve 23 others. D journal SHA adbcbd6dcb53df5e1afe642b46313d7992005444056107c9d864959c2f8c75d0 records started then uncertain / publish / OBJECT_UNRESOLVED. Center, fcb and bb75 concur with one exact read-only D reconciliation at a drained locked boundary; no provider or S3 reads, writes, claim, lease changes or retry. Current BeatSaver publication cannot be established from a queue record. Keep 262f held. g2r0l remains a future recipe-versioned key change; historical exposure unknown, no extra probes.
+
+## December 23, 5:49 PM ET
 
 D gpu1798065059 finished with 37 verified families, all paired (A11 C13 D13). Last 441f at 5:47:05.457 PM ET. Total 4,693 + 37 = 4,730 distinct database families, 74 signed DONE. 43 resets in 3,780 requests, including a recovered PNG PUT for 192c4. No warnings or stderr. Continue D 37/45 only.
 
