@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 10:23 PM ET
+## Current decision — December 22, 10:24 PM ET
+
+bb75 approved one D-only 0456c3f trial on the next batch. The current batch1797995575 stays unchanged as the baseline. The next upload-cycle.sh selects template-0456c3f, compared byte-for-byte with D test -56. Keep template-2459fea as rollback. Compare completed, equal-sized batches using throughput.sh: PUT resets by attempt, HEAD/GET retries, outer failures, request counts, switched and deferred. Report to bb75, fcb and Center. Only if better or no worse, apply to A/C and notify bb75. Do not confuse PUT checks with repeated PUTs: a matching HEAD can resolve a lost acknowledgment.
+
+## Earlier decision — December 22, 10:23 PM ET
 
 Keep the live transport unchanged pending bb75 GO. Offline candidate 0456c3f on D intercepted actual HTTPS dispatch before sockets opened. Baseline qa-iq566-54 selected pooled reads on all three outer attempts. Candidate -56 used pooled/fresh/fresh, four pooled sockets with a 30-second keepalive probe, and nonpersistent PUT and verification retry paths. Passed 8 transport and 16 upload checks. Trial -55 omitted the upload worker dependency; corrected in -56. No live reset cause proven. Third batch transferred 160 in 431 seconds, 20 switched at 10:23 PM ET, verification pending. Seventeen quarantines now include D `1f4ca` and C `759b` (Flow indices 0 and 4, one read each, no writes), resumed at `6026` and `12752`.
 
