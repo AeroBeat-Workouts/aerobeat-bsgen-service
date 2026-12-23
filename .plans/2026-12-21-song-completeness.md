@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 10:45 AM ET
+## Current decision — December 23, 10:53 AM ET
+
+**First mixed cycle passed. Keep D as sole uploader.** Batch 1798039503 archived all 145 CPU songs (A49 C49 D47) after independent 19-chart reads. Its remaining time allowed three GPU songs: C 2434e, A 268fc and C 1c73d. Each had started, switched and database-verified journal entries, 19 charts, and matching manifest hashes in both archives. Recount: 27 CPU archives with 3,541 distinct songs, two prior pilots and three new GPU songs = **3,546 database verified; 74 signed**. No terminal errors. Next check the 10:55 AM ET cycle.
+
+After the mixed cycle finished, replaced the serial loop scripts between runs (upload-cycle 3e07178c, gpu-gap 1eaff961). Syntax passed and read-only selections returned 5 and 37. When no popular CPU rows remain, record an empty CPU cycle and use the same D publisher for up to 37 popular GPU songs within the half hour. This branch has not yet run live. Keep 46 rest CPU songs for the rest tier. Continue monitoring 560f and 7533 as below.
+
+## December 23, 10:45 AM ET
 
 **Keep converting. Hold 560f without publishing.** C stopped after 25 staged songs at 10:29:58 AM ET. The original assertion hid the generator error. Diagnostic a19d41a preserves the failure code and sanitized reason; D and C each passed 4/4 offline tests including the rejected queue path. C’s isolated retry at 10:35:40–10:36:07 AM ET reproduced `Rulebook Mixed needs 1 eligible real section anchor after knee priority; found 0`. No spool or upload. This matches the CPU `mixed_knee_priority` exclusion, not a transient upload failure. The knee owner identified existing hold 6xt5d. Review the exact input with authoring before any semantic fix. C staged 11c21 after resuming. Do not relax rules or retry unchanged. Retry affinity was not captured before exit.
 
