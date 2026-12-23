@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {harness, ref, recipe, requested} from './fixture.mjs';
 import {prepareStoredFamily} from '../service/src/pipeline/stored-family.js';
-import {processPlayerFamily} from './player-family.mjs';
+import {runAssignedFamily} from './player-family.mjs';
 
 test('cold base and joined player selection feed the stored-family worker', async t => {
   const {root, pipeline, queue, catalog, blobs, audio, calls} = await harness(t);
@@ -19,8 +19,22 @@ test('cold base and joined player selection feed the stored-family worker', asyn
   const job = await queue.findByKey(`family:${record.chartKey}:${record.packageSha256}:${record.sourceVersionHash}`);
   assert.equal(job.state, 'queued');
   assert.equal(job.priority, 0);
-  const result = await processPlayerFamily({
-    ip:'100.106.162.35', lock:root+'/test.lock', root:root+'/spool', queue,
+  const events = [];
+  const result = await runAssignedFamily({
+    rows:[{spark:'d',tier:'player',mapId:job.mapId,pin:job.payload.pin}],
+    begin:pin=>assert.deepEqual(pin,job.payload.pin),log:event=>events.push(event),
+    ip:'100.106.162.35', lock:root+'/test.lock', root:root+'/spool',
+    // The local store uses UUIDs. Adapt the one fixture lease to Dynamo's deterministic ID.
+    queue:{
+      async claimFamily(id,leaseMs) {
+        assert.equal(id,job.intermediateKey);
+        const leased = await queue.claim({provider:'beatsaver',purpose:'family',minPriority:0,maxPriority:0,leaseMs});
+        assert.equal(leased.id,job.id);
+        return {...leased,id};
+      },
+      complete:(id,lease)=>{assert.equal(id,job.intermediateKey);return queue.complete(job.id,lease);},
+      fail:(_,lease,message)=>queue.fail(job.id,lease,message),
+    },
     limits:{maxBytes:64000000, maxSongs:1}, prepare:prepareStoredFamily, stopped:()=>false,
     converter:{converterVersion:'fixture-v1', profileHash:'p'},
     stores:{catalog, blobs, takedowns:{get:async()=>null},
@@ -35,6 +49,7 @@ test('cold base and joined player selection feed the stored-family worker', asyn
     },
   });
   assert.equal(result.status, 'switched');
+  assert.deepEqual(events,[result]);
   assert.equal((await queue.get(job.id)).state, 'done');
   assert.equal((await catalog.getChart(base.chartKey)).packageSha256, record.packageSha256);
   assert.equal((await pipeline.submit(ref, selection)).state, 'done');

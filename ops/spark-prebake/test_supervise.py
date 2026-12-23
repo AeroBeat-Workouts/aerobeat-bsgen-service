@@ -115,6 +115,26 @@ fs.writeFileSync('cpu-start', 'single', {flag:'wx'});
     assert json.loads(r.stdout.splitlines()[-1])['reason'] == 'complete'
     print('single CPU runner PASS')
 
+for spark in ('a', 'd'):
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        shutil.copy(Path(__file__).with_name('supervise.py'), root)
+        (root/'cpu.mjs').write_text('''
+import fs from 'node:fs';
+fs.writeFileSync('started', process.argv.slice(2).join(' '), {flag:'wx'});
+''')
+        r = subprocess.run([sys.executable, '-B', '-c', '''
+import supervise as s, time, sys, json
+now = int(time.time())
+s.Path('window.json').write_text(json.dumps(dict(start=now-1,intake=now+30,spark=sys.argv[1])))
+sys.exit(s.main(['family','player']))
+''', spark], cwd=root, capture_output=True, text=True, timeout=10)
+        if spark == 'a':
+            assert 'player family requires Spark D' in r.stderr and not (root/'started').exists(), r
+        else:
+            assert r.returncode == 0 and (root/'started').read_text() == 'family player', r
+        print('family', spark, 'PASS')
+
 for mode, expected, reason in [('early','','outside'), ('late','','outside'),
                                ('b-precheck','','intake-stop'), ('b-low','','intake-stop'), ('b-kill','','memory'),
                                ('stale','','stale'), ('supervise.pid','','FileExistsError'),

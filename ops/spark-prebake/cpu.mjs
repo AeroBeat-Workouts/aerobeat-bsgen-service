@@ -13,10 +13,11 @@ import {converterSourceHash} from '../service/src/pipeline/convert.js';
 
 const [mode, tier] = process.argv.slice(2);
 const env = process.env, spark = env.SPARK;
-assert(['offline','inspect','repair','stage','upload'].includes(mode));
-const uploading = mode === 'upload';
+assert(['offline','inspect','repair','stage','upload','family'].includes(mode));
+const family = mode === 'family';
+const uploading = mode === 'upload' || family;
 assert(!uploading || spark === 'd');
-assert(['daily','popular','rest'].includes(tier));
+assert(family ? tier === 'player' : ['daily','popular','rest'].includes(tier));
 assert(env.CUDA_VISIBLE_DEVICES === '' && env.AWS_MAX_ATTEMPTS === '1');
 assert(env.AWS_PROFILE === 'aerobeat-spark-worker' && env.AWS_REGION === 'us-east-1');
 const source = await converterSourceHash(new URL('../', import.meta.resolve('@aerobeat/web-content-authoring')).pathname);
@@ -54,7 +55,8 @@ if (mode === 'offline') {
   if (uploading) {
     const {exclusiveUpload,uploadShard} = await import('./cpu-upload-worker.mjs');
     const ip = execFileSync('tailscale',['ip','-4'],{encoding:'utf8'}).trim();
-    await exclusiveUpload(ip, '/tmp/aerobeat-cpu-upload.lock', async()=>{
+    // Both paths hold the same D lock. The player path takes it before claiming.
+    async function runUpload() {
       const {createRequire} = await import('node:module');
       const vendor = createRequire(new URL('../vendor/src/index.js', import.meta.url));
       const {DynamoDBClient} = vendor('@aws-sdk/client-dynamodb');
@@ -70,8 +72,16 @@ if (mode === 'offline') {
         assert.equal(response.status,200);
         return response.json();
       };
-      await uploadShard({rows,tier,stores,publishFamily,begin,log,stopped});
-    });
+      if (!family) return uploadShard({rows,tier,stores,publishFamily,begin,log,stopped});
+      const {runAssignedFamily} = await import('./player-family.mjs');
+      const {createDynamoQueueStore} = await import('../player/vendor/src/index.js');
+      const queue = createDynamoQueueStore({doc,table:'aerobeat-queue'});
+      await runAssignedFamily({rows,begin,log,ip,queue,stores,publishFamily,stopped,converter,
+        provider:createBeatSaverProvider({attempts:1}),prepare:prepareStoredFamily,
+        root:'spool',limits:{maxBytes:4 * 1024 ** 3,maxSongs:1}});
+    }
+    if (family) await runUpload();
+    else await exclusiveUpload(ip, '/tmp/aerobeat-cpu-upload.lock', runUpload);
   } else {
     const provider = createBeatSaverProvider({attempts:1});
     const exclude = repair && env.SPARK_PROTOTYPE_SKIP === 'GO'
