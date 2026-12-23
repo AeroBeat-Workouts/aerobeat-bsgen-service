@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,readdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {harness,ref,recipe} from './fixture.mjs';
@@ -42,4 +42,25 @@ test('player family lease completes only after the stored base gains 18 selectio
   await assert.rejects(processPlayerFamily(opts),/relocated/);
   assert.equal((await queue.get(stale.id)).state,'failed');
   assert.equal(await processPlayerFamily(opts),null);
+  assert.deepEqual(await readdir(opts.root),[]);
+
+  // Reuse the one-song spool with independent valid leases on the same fixture.
+  for (const lost of [false,true]) {
+    const next=createLocalQueueStore({root:join(root,`queue-${lost}`)});
+    const lease=await queueFamilyBackfill(next,record);
+    const run=()=>processPlayerFamily({...opts,queue:next,async publishFamily({records,previous}) {
+      assert.equal(records.length,18);
+      assert(previous.every(Boolean));
+    }});
+    if (lost) {
+      const complete=next.complete.bind(next);
+      next.complete=async (...args)=>{await complete(...args);throw new Error('lost completion');};
+      await assert.rejects(run(),/lost completion/);
+      assert.deepEqual(await readdir(opts.root),[`${record.mapId}.ready`]);
+    } else {
+      await run();
+      assert.deepEqual(await readdir(opts.root),[]);
+    }
+    assert.equal((await next.get(lease.id)).state,'done');
+  }
 });
