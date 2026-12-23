@@ -48,7 +48,7 @@ export async function stageEligible({row,recipe,options,provider,deps,createPipe
       return {sha256};
     },
   };
-  let family, claimed = false;
+  let family, failure, claimed = false;
   const stage = stageNewFamily({async getChart(){return null;}}, async value=>{family=value;});
   const queue = {
     async claim(filters) {
@@ -57,7 +57,11 @@ export async function stageEligible({row,recipe,options,provider,deps,createPipe
       return {...row,provider:'beatsaver',leaseId:'local',payload:{recipe,purpose:'backfill'}};
     },
     async heartbeat(){},
-    async fail(id,lease,message){throw Error(message);},
+    async fail(id,lease,message){
+      // processNext catches this rejection and returns only the service code.
+      failure = String(message).replace(/https?:\/\/\S+/gi,'[url]').replace(/[\r\n]+/g,' ').slice(0,400);
+      throw Error(message);
+    },
     async complete(id,lease) {
       assert(claimed && id===row.id && lease==='local');
       await stage.commit();
@@ -85,6 +89,7 @@ export async function stageEligible({row,recipe,options,provider,deps,createPipe
     takedowns:{get:(...args)=>takedowns.get(...args)},
     providers:{beatsaver:{resolve:async()=>meta,audio}}});
   const out = await pipeline.processNext(options);
+  if (out?.ok === false) throw Error(`Stage ${row.mapId}: ${out.code ?? 'generation_failed'}: ${failure || 'no failure detail'}`);
   assert(out?.ok && out.jobId===row.id && family);
   const staged = {...family,pin:row,covers:out.covers,objects:[...objects.values()],baseBlobKey:family.records[0].packageBlobKey};
   await validate(staged,row);

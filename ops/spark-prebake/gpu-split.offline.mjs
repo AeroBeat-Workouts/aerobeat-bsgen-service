@@ -15,6 +15,10 @@ test('new BeatSaver job stages all objects without a real lease or publication',
   const stage=args=>stageEligible({...input,...args},spool,{maxBytes:50000000});
   await assert.rejects(stage({row:{...input.row,sourceVersionHash:'b'.repeat(40)}}),assert.AssertionError);
   await assert.rejects(stage({takedowns:{get:async()=>true}}),assert.AssertionError);
+  await assert.rejects(stage({createPipeline:({queue})=>({async processNext(){
+    await queue.fail(input.row.id,'local','bad audio\nhttps://example.invalid/private').catch(()=>{});
+    return {jobId:input.row.id,ok:false,code:'generation_failed'};
+  }})}),{message:`Stage ${input.row.mapId}: generation_failed: bad audio [url]`});
   assert.deepEqual(await readdir(root),['source.zip']);
   const candidate={...input,row:{status:'active',mapId:input.row.mapId},converter:input.deps.converter,
     closed:()=>false,catalog:{getChart:async()=>null},query:async()=>({Items:[]})};
