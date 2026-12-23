@@ -1,0 +1,19 @@
+--- gpu-publish-batch.mjs
++++ gpu-publish-batch.mjs
+@@ -42,12 +42,12 @@
+ function admit({start,cutoff}) {
+-  assert.equal(process.env.SPARK,'d');
+-  assert.equal(process.env.GPU_PUBLISH_LIVE,'iq566-d-GO');
+-  for (const [fd,path] of [[8,'/tmp/aerobeat-sparkd-prebake-verifier.lock'],[9,'/tmp/aerobeat-cpu-upload.lock']]) {
++  assert.equal(process.env.SPARK,'a');
++  assert.equal(process.env.GPU_PUBLISH_LIVE,'iq566-a-GO');
++  for (const [fd,path] of [[8,'/tmp/aerobeat-sparka-prebake-verifier.lock'],[9,'/tmp/aerobeat-cpu-upload.lock']]) {
+     const file = lstatSync(path), held = fstatSync(fd);
+     assert(file.isFile() && held.dev === file.dev && held.ino === file.ino);
+     assert.match(readFileSync(`/proc/self/fdinfo/${fd}`,'utf8'),/^lock:\s+\d+:\s+FLOCK\s+ADVISORY\s+WRITE\s/m);
+   }
+-  const host = `${process.env.HOME}/aerobeat-prebake/host-d`;
++  const host = `${process.env.HOME}/aerobeat-prebake/host-a`;
+   for (const path of ['STOP','../STOP','../active',`${host}/STOP`]) absent(path);
+   assert(lstatSync(`${host}/guard.sock`).isSocket());
+   const available = readFileSync('/proc/meminfo','utf8').match(/^MemAvailable:\s+(\d+) kB$/m);
