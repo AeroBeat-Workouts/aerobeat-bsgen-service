@@ -4,7 +4,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 8:13 PM ET
+## Current decision — December 22, 8:15 PM ET
+
+**Read-only lookup and package checks passed offline.** D -45 621f9ca exercised the composed Preview handler 029d9b22 with fixture identities. Both tests passed in 4.17 s. Base and selected lookup matched the polled chart keys and compressed object hashes. Both delivered packages matched the uncompressed local objects byte for byte and their response hashes. Guest access to premium lookup and package was refused. No deployed authentication claim. Next: exercise the supervisor with the offline consumer fixture rather than a dummy child. Keep managed launch, GPU and production services off limits.
 
 **Guest and paid polling passed offline. Next: check authenticated lookup and package retrieval from the composed Preview module.** ceeeea1 against 029d9b22: D -43 accidentally pinned the producer by keeping the fixture version and weights. It correctly left analysis null. D -44 set the service stable version instead and sent stars alone. Both tests passed (4.13 s). The public route returned 202 without a charge or scan. It refused the premium selection for a guest, joined a paid request to the same job, promoted it, returned position and wait range on poll, then served both results and a cached selection after one fixture model call. Explicit null stayed null. The failed poll retained worker_lost and retryable using a test-only error code on the local queue. These tests call createApi.handle, not Lambda or production identity. No change to 74 signed DONE or overnight holds.
 
