@@ -2,6 +2,10 @@
 
 **Date:** 2026-12-10
 
+## December 23 — Spark D slot 2 reserved, not yet cleared (4a82, rdwmv #1602)
+
+Wait for bb75’s exact start after the Latest update and 81cf’s signed-in check. Pro slot 2 is a time window for the existing test login. On clearance, confirm the assigned Spark and fixed build, stage the revised runner and run the offline suite there. Notify bb75 before each login. Try `carol of the bells` and require map `11cfe` in Preview. Only if that single song passes through Results, run December 23 Flow Easy, turns and knees off, normal speed. The scheduled order is `11cfe`, `1744`, `1f25d`, `76a8`. No other runs in this window. Neither the reservation nor the schedule proves publication or playback.
+
 ## December 23 — scheduled catalog refresh recovered (4a82, qoawv #1530)
 
 The automatic run finished at 4:38 AM ET, including reconciliation and transfer to Spark B. No manual retry. The 4:37:57 AM ET ledger counts 146,107 entries minus one takedown: 146,106 eligible = 9,761 ready + 136,190 remaining (121,119 missing and 15,071 queued or running) + 155 failed. Variant regeneration at 1.2.8 still needs 9,182 analyzed bases and 50 unresolved bases. This restores the daily count, not playback or worker ordering proof. The next playback check still requires confirmation of wky7j on Latest and a new Coordinator window.
