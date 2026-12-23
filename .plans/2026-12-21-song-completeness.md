@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 7:52 AM ET
+## Current decision — December 23, 9:22 AM ET
+
+**3,098 songs passed database checks. Authenticated serving remains confirmed for 74 songs.** Backend3 continues the existing half-hour uploader on D (iq566). Check all 19 charts against the staged song before archiving. Process popular songs first, then the remaining cleared songs on A. No additional GPU runs or retries of held songs are authorized.
+
+Across 24 completed batches, every archived ID matched a 19-chart database result. The 3,096 distinct CPU songs (A 952, C 1,035, D 1,109) did not overlap either GPU pilot. The latest batch, `batch1798034102`, recovered three read connection resets and archived all 150 songs in 26 minutes 55 seconds. At this checkpoint the estimated backlog is 1,324 popular songs plus 46 others.
+
+### Second GPU pilot — December 23, 7:52 AM ET
 
 **349b3 published and independently database-verified. Stop after one.** Continue the existing D half-hour loop. Neither GPU pilot may be replayed. No further GPU clearance. Authenticated serving remains unverified for these two songs.
 
