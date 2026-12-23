@@ -1202,22 +1202,33 @@ function normalizeMapId(r) {
       if (request.method === "GET" && parts.join("/") === "v1/library/recent") {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal?.subject || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
-        const plays = [], standalone = new Map();
+        // Older clients treat every row as a completion. Only opted-in clients can see stops.
+        const includePartial = request.query?.partial === '1';
+        const plays = [], standalone = new Map(), stopped = new Map();
         for (const event of await activity.recent(principal.subject, "0")) {
-          if (event.completed !== true || event.partial) continue;
-          const { kind, at, completionId } = event;
+          const { kind, at, completionId, completed, durationSec, context } = event;
+          const finished = completed === true && !event.partial;
+          if (!finished) {
+            if (!includePartial || event.loadFailed || (context && context !== 'workout')) continue;
+            if (typeof durationSec !== 'number' || !Number.isFinite(durationSec) || durationSec < 60) continue;
+            if (!(kind === 'song_play' && completed === false) &&
+                !(kind === 'playlist_play' && completed === true && event.partial === true)) continue;
+          }
+          const time = finished ? { at } : { at, partial: true };
           const song = canonicalSongKey(event.song), playlist = canonicalSongKey(event.playlist);
           // Either half can arrive first. A retry must not move an old workout to the top.
           if (isSongWorkout(playlist) && (kind === 'playlist_play' || (kind === 'song_play' && song === playlist))) {
-            if (event.context && event.context !== 'workout') continue;
-            keepEarliest(standalone, completionId, { kind: 'song_play', song: playlist, at });
-          } else if (kind === "song_play" && typeof song === "string" && /^(beatsaver|upload):[^:\s]+$/.test(song)) {
-            plays.push({ kind, song, at });
-          } else if (kind === "playlist_play" && typeof playlist === "string" && playlist.trim()) {
-            plays.push({ kind, playlist, at });
+            if (context && context !== 'workout') continue;
+            keepEarliest(finished ? standalone : stopped, completionId, { kind: 'song_play', song: playlist, ...time });
+          } else if (kind === 'song_play' && typeof song === 'string' &&
+              (/^(beatsaver|upload):[^:\s]+$/.test(song) || (includePartial && /^aerobeat:[^:\s]+$/.test(song)))) {
+            plays.push({ kind, song, ...time });
+          } else if (kind === 'playlist_play' && typeof playlist === 'string' && playlist.trim()) {
+            plays.push({ kind, playlist, ...time });
           }
         }
         for (const play of standalone.values()) plays.push(play);
+        for (const [id, play] of stopped) if (!standalone.has(id)) plays.push(play);
         plays.sort((a, b) => b.at.localeCompare(a.at));
         return { status: 200, headers: { "cache-control": "private, no-store" }, body: { plays } };
       }

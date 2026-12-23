@@ -58,6 +58,8 @@ Signed `GET /v1/me/achievements` includes free badges for levels 10, 25, 50, 75 
 
 Signed `GET /v1/library/recent` returns `{plays}` for the current athlete only. Completed, nonpartial plays appear newest first, including repeats. Each entry contains only `kind`, an ISO timestamp `at`, and either `song` (`beatsaver:…` or `upload:…` for `song_play`) or `playlist` (the ID for `playlist_play`). The response is private and not cached. Guests and the admin token receive 401. `GET /v1/library` still returns picks for signed-in athletes.
 
+Use `GET /v1/library/recent?partial=1` for the Recent list. This also includes AeroBeat song keys (`aerobeat:…`) and marks stopped songs and early-ended playlists with `partial: true` after at least 60 seconds of play. Never use marked rows for completion checks. Finished plays have no minimum and no marker. Starts, failed loads and partial Radio plays do not qualify. A standalone workout appears as a song; a finish wins over a stop with the same completion ID.
+
 ## Create playlist visibility (local candidate)
 
 Signed `POST /v1/music/playlists` defaults to `visibility: "private"`. `PUT /v1/music/playlists/:id` preserves omitted visibility. Premium owners can use `unlisted` for link access or `public` for signed discovery. Private playlists retain explicit friend shares. `GET /v1/music/public` returns `{playlists}` without the friend lists. Discovery alone does not authorize playback.
