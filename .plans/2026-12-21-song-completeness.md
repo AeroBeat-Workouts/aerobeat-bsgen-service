@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 4:30 PM ET
+## Current decision — December 23, 4:47 PM ET
+
+**Keep 7533, 1e8b7 and 1a1b2 held.** At 4:35 PM ET bb75 chose the recommended hold after the question timed out, not a decision from Derrick. No converter change or retries. Continue normal staging and the sole D 37/45 uploader. `gpu1798061007` verified and paired all 37 (A12 C12 D13), with 495.497 seconds left at last verification. Four resets in 3,706 operations, no warnings or stderr. Total 4,653 distinct database-verified families; only 74 signed DONE.
+
+**Timing diagnosis:** D's installed original-audio analyzer uses SoundFile to decode native-rate samples before generation. Captured counts for 7533 (5,865,551 at 44,100 Hz), 1e8b7 (14,086,425 at 44,100 Hz) and 2e826 (13,422,300 at 48,000 Hz) match the manifest container durations within one microsecond, as do controls 2b0ee, f575 and 7ffe. The chart end check already includes the 0.2-second lead for 7533. The generator receives extracted audio, not the BeatSaver chart. Next: distinguish generated timing from converter timing without new captures. The original analysis has no beat anchors, so duration agreement alone cannot locate the drift.
+
+## Earlier hold — December 23, 4:30 PM ET
 
 **No converter swap or retry.** Center declined c0b55e1; fcb defers to Center. The live converters still use a74b30b. A/C/D inactive copies match composite 12e4038303771ecabbca09a2a900e4e61f3b0f7e00aa4c66f179d24ff236ac19. D isolated 6644dfc (7/7 chart sanity checks and offline manifest 2) is superseded and must not run live. Keep 7533, 1e8b7 and 1a1b2 held. bb75 has the counts for Derrick's decision. Next: preserve normal staging and verify the 37 paired archives. Detached sole D 1557123 resumed at 4:23:27 PM ET with 110,429,316 KiB available and Pico heap 2,206.6 MB. gpu1798061007 admitted 37; both unused rows from the last batch passed DB19 first in normal order.
 
