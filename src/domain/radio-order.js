@@ -18,7 +18,6 @@ export function orderRadioSlots({ stationId, date, pool, potd = [] }) {
     regular: regular.has(key(song)), daily: daily.has(key(song)),
     tie: createHash('sha256').update(JSON.stringify([stationId, date, key(song)])).digest().readUInt32BE(),
   }));
-  if (new Set(tracks.map(t => t.artist)).size < 6) return [];
 
   // A tight artist mix can trap a song-first shuffle. Retry with a round-robin
   // artist rotation, then favor longer songs to let scarce tracks cool down.
@@ -26,6 +25,8 @@ export function orderRadioSlots({ stationId, date, pool, potd = [] }) {
   // An optional feature must never knock a viable pool off air.
   const attempts = strategies.map(strategy => ({ strategy, mix: true }));
   if (daily.size) attempts.push(...strategies.map(strategy => ({ strategy, mix: false })));
+  // Only relax spacing if every strict rotation fails to fill the day.
+  attempts.push({ strategy: 'relaxed', mix: true });
   for (const { strategy, mix } of attempts) {
     const slots = [];
     const lastArtist = new Map();
@@ -40,11 +41,15 @@ export function orderRadioSlots({ stationId, date, pool, potd = [] }) {
         const artistAt = lastArtist.get(track.artist) ?? -Infinity;
         const songAt = lastSong.get(track) ?? -Infinity;
         const feature = mix && track.daily && hour !== lastDailyHour;
-        if ((!feature && !track.regular) || slots.length - artistAt <= 5 || startSec - songAt < cooldown) continue;
-        choices.push({ track, feature, artistAt, songAt, same: track.hard === previousHard });
+        if (!feature && !track.regular) continue;
+        const penalty = startSec - songAt < cooldown ? 2 : slots.length - artistAt <= 5 ? 1 : 0;
+        if (penalty && strategy !== 'relaxed') continue;
+        choices.push({ track, feature, artistAt, songAt, penalty, same: track.hard === previousHard });
       }
       if (!choices.length) break;
-      choices.sort((a, b) => Number(b.feature) - Number(a.feature)
+      choices.sort((a, b) => a.penalty - b.penalty
+        || (strategy === 'relaxed' && (a.artistAt - b.artistAt || a.songAt - b.songAt))
+        || Number(b.feature) - Number(a.feature)
         || (strategy !== 'alternate' && a.artistAt - b.artistAt)
         || (strategy === 'long' && b.track.song.durationSec - a.track.song.durationSec)
         || Number(a.same) - Number(b.same)

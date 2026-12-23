@@ -3,6 +3,7 @@ import { normalizeArtistKey } from './recs-artists.js';
 import { orderRadioSlots } from './radio-order.js';
 
 const HOUR = 3600;
+const MIN_ON_AIR_SONGS = 1;
 const length = songs => songs.reduce((sum, song) => sum + song.durationSec, 0);
 const tagKey = tag => tag.toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -27,7 +28,7 @@ export function buildStation({ station, date, snapshot, ready, previous = [], re
   }
   const candidates = length(primary) < 3 * HOUR ? primary.concat(fallback) : primary;
   const eligibleSec = length(candidates);
-  if (eligibleSec < 3 * HOUR) return { eligibleSec, poolSec: 0, slots: [] };
+  if (candidates.length < MIN_ON_AIR_SONGS) return { eligibleSec, poolSec: 0, slots: [] };
   const ranked = candidates.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   const yesterday = new Set(previous.filter(slot => slot.source === 'pool').map(slot => `${slot.provider}:${slot.mapId}`));
   const pool = [], used = new Set();

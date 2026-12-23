@@ -61,11 +61,16 @@ test('recovers when a short pick would strand the six-artist rotation', () => {
   assert.ok(slots.some(s => s.mapId === pool[24].mapId));
 });
 
-test('off air instead of a partial day or forbidden artist/song repeats', () => {
+test('thin pools relax artist spacing rather than falling silent', () => {
   const pool = songs(30, 400);
   pool.slice(5).forEach(song => { song.artist = '  ARTIST 0 '; });
-  assert.deepEqual(orderRadioSlots({ ...day, pool }), []);
-  pool[5].artist = 'Sixth'; // Six artists, but the singletons cannot return after only 2,460s.
-  assert.deepEqual(orderRadioSlots({ ...day, pool }), []);
+  for (const artist of ['Artist 0', 'Sixth']) {
+    pool[5].artist = artist;
+    const slots = orderRadioSlots({ ...day, pool });
+    assert.equal(slots.length, Math.floor(86400 / 410));
+    assert.deepEqual(slots, orderRadioSlots({ ...day, pool }));
+    assert.equal(new Set(slots.map(s => s.mapId)).size, pool.length);
+    slots.forEach((s, i) => assert.ok(!slots.slice(Math.max(0, i - 7), i).some(t => t.mapId === s.mapId)));
+  }
   assert.deepEqual(orderRadioSlots({ ...day, pool: [] }), []);
 });

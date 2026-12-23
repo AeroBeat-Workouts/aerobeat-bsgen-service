@@ -12,6 +12,8 @@ Full, nonpartial BeatSaver and AeroBeat workout `song_play` events accept the sa
 
 ## Radio station stats
 
+`MIN_ON_AIR_SONGS` in `src/domain/radio-pool.js` defaults to one. A single eligible song repeats with ten-second gaps; empty stations stay off air. If normal rotation cannot fill the day, relax artist spacing first, then song cooldown only when necessary.
+
 Signed-in Pro athletes and admins can request `GET /v1/stations/:id/stats?tz=America%2FNew_York`. Pass the viewer’s IANA time zone (default UTC). The response is private and not cached. Hide stats on a failed read.
 
 `points` and `weeklyPoints` include partial joins. The week starts Monday at midnight in the viewer’s zone. The first positive-duration play per athlete, station, broadcast date and slot counts once. Failed loads do not count. Only full songs contribute to `accuracy` (mean of valid score percentages), `grade` and `feverKept`. These fields are null before the first full song. Send `feverSec` on Radio activity; omitted seconds count as zero. Fever requires at least half the full-song time and is required for S alongside at least 97% accuracy.

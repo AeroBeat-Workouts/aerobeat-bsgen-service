@@ -13,13 +13,15 @@ function fixture(count) {
   return { date: '2026-12-24', station: { id: 'bass-drop', include: ['drumandbass'], fallback: ['electronic'], minNps: 5, maxNps: 7 }, snapshot: { songs, artists: {} }, ready };
 }
 
-test('three hours requires matching package durations, version, band and era', () => {
-  const input = fixture(60);
+test('one eligible song repeats all day; version, duration, band and era still apply', () => {
+  const input = fixture(1);
   input.station.decade = 1990;
+  input.ready.get('beatsaver:0').durationSec = 179;
   const built = buildStation(input);
-  assert.equal(built.eligibleSec, 10800);
-  assert.equal(built.slots[0].endSec, 180);
-  for (const patch of [{ year: 2000 }, { durationSec: 179 }, { versionHash: 'b'.repeat(40) }]) {
+  assert.equal(built.eligibleSec, 179);
+  assert.equal(built.slots.length, Math.floor(86400 / 189));
+  assert.ok(built.slots.every((s, i) => s.mapId === '0' && s.startSec === i * 189 && s.endSec === i * 189 + 179));
+  for (const patch of [{ year: 2000 }, { durationSec: 0 }, { versionHash: 'b'.repeat(40) }]) {
     const copy = structuredClone(input);
     Object.assign(copy.ready.get('beatsaver:0'), patch);
     assert.deepEqual(buildStation(copy).slots, []);
