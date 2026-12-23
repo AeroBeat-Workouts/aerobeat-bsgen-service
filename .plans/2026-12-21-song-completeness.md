@@ -4,7 +4,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 2:07 PM ET
+## Current decision — December 23, 2:24 PM ET
+
+x8hms supersedes cached-only diagnosis below. Coordinator cleared isolated base-only capture on D at a free slot outside the trial. Passing controls 2b0ee, f575 and 7ffe copied with verified package hashes, five levels and analysis 1.0.0. Sent paths and exact failures to juep5. Pending: capture 7533, 2e826 and 1e8b7 before the sanity check in a diagnostic copy only. No publication. Keep all three held until the 10-second trim with beat-alignment guard has a proven offline pin and Center and fcb concur on one retry each.
 
 **4,453 DB verified, 74 signed DONE.** Backend3 iq566: 4,425 CPU through batch1798052103 (final 14 popular), two pilots and 26 GPU. 560f switched once 1:51:19 PM ET, DB19 1:51:20 PM ET, C/D archived SHA `33ba9e0a2c22b6b09ebbcfa3f99c6d8435e5a81b5672344dde6bbb5d107c18a1`. No replay. Radio a647 received 500 DB-only rows (27.41 hours before filtering), not signed DONE.
 
