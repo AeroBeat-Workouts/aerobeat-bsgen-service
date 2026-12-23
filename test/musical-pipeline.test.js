@@ -108,6 +108,28 @@ test('guest can poll an ordinary cold request shared with selected work without 
     assert.equal((await h.pipeline.lookup(ref, {})).record.chartKey, guest.body.chartKey);
     assert.equal((await h.deps.queue.claim({ purpose: 'family' })).payload.pin.chartKey, guest.body.chartKey);
     assert.deepEqual(h.events, ['analyze-original', 'generate']);
+    const optOut = { musicalAnalysisVersion: null };
+    assert.equal((await h.pipeline.lookup(ref, optOut)).hit, false);
+    const uncached = await h.pipeline.submit(ref, optOut);
+    assert.equal(uncached.state, 'queued', 'do not reuse analyzed READY or raw charts');
+    assert.notEqual(uncached.chartKey, guest.body.chartKey);
+    const liveRef = { ...ref, mapId: 'f03' };
+    const analyzed = await h.pipeline.submit(liveRef, {});
+    const find = h.deps.queue.findByKey;
+    let observed = false;
+    h.deps.queue.findByKey = async key => {
+      if (observed) return null; // The index loses sight of work after the first hit.
+      const row = await find.call(h.deps.queue, key);
+      observed = Boolean(row);
+      return row;
+    };
+    try {
+      assert.equal((await h.pipeline.submit(liveRef, {})).jobId, analyzed.jobId);
+      assert.ok(observed);
+    } finally { h.deps.queue.findByKey = find; }
+    const separate = await h.pipeline.submit(liveRef, optOut);
+    assert.notEqual(separate.jobId, analyzed.jobId, 'explicit null must not join analyzed work');
+    assert.equal((await h.deps.queue.get(separate.jobId)).payload.recipe.musicalAnalysisVersion, null);
     for (const [mapId, input] of [['f01', { musicalAnalysisVersion: null }], ['f02', { bsgenVersion: recipe.bsgenVersion }]]) {
       const request = await h.pipeline.submit({ ...ref, mapId }, input);
       assert.equal((await h.deps.queue.get(request.jobId)).payload.recipe.musicalAnalysisVersion, null);

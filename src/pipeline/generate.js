@@ -259,7 +259,10 @@ export function createPipeline(deps) {
     const key = chartKey(intermediate, cfp);
     const baseRecipe = isSelected(recipe) ? normalizeRecipe({ ...recipe, musicalVariants: undefined }) : recipe;
     const baseCfp = converterFingerprint(converter), baseKey = chartKey(intermediate, baseCfp);
-    return { recipe, provider, meta, ref, rawRef, candidates, pinned: isProducerPinned(recipeInput), intermediate, cfp, key, baseRecipe, baseCfp, baseKey };
+    // Normalization collapses omission and an explicit opt-out to null.
+    const analysisOmitted = recipeInput.musicalAnalysisVersion === undefined;
+    return { recipe, provider, meta, ref, rawRef, candidates, pinned: isProducerPinned(recipeInput), analysisOmitted,
+      intermediate, cfp, key, baseRecipe, baseCfp, baseKey };
   }
 
   function sourceFields(meta) {
@@ -307,7 +310,7 @@ export function createPipeline(deps) {
     const recipes = [p.baseRecipe];
     // An ordinary request can wait for the analyzed unattended base instead of
     // starting a second model run. Explicit producer pins remain exact.
-    if (p.ref.provider === "beatsaver" && !p.pinned && !p.recipe.musicalVariants && p.recipe.musicalAnalysisVersion == null) {
+    if (p.ref.provider === "beatsaver" && !p.pinned && !p.recipe.musicalVariants && p.analysisOmitted && p.recipe.musicalAnalysisVersion == null) {
       recipes.push(normalizeRecipe({ ...p.baseRecipe, musicalAnalysisVersion: "1.0.0" }));
     }
     const ids = p.ref.provider === "beatsaver" && /^[0-9a-f]+$/i.test(p.ref.mapId)
@@ -326,7 +329,7 @@ export function createPipeline(deps) {
   }
 
   /** @param {Awaited<ReturnType<typeof prepare>>} p @param {number} priority @param {string} purpose */
-  function enqueueFor(p, priority, purpose) {
+  function enqueueFor(p, priority, purpose, observed = null) {
     const enqueue = async (known = null) => {
       const live = known ?? await findActiveWork(p);
       // Never re-enqueue a row that completed while we joined it. A promoted
@@ -348,9 +351,9 @@ export function createPipeline(deps) {
       }
       return { ...item, joinedExisting: Boolean(live) };
     };
-    if (!isSelected(p.recipe)) return enqueue();
+    if (!isSelected(p.recipe)) return enqueue(observed);
     const pending = selectedEnqueueTail.then(async () => {
-      const before = await findActiveWork(p);
+      const before = observed ?? await findActiveWork(p);
       if (before) return { ...await enqueue(before), selectedFresh: false };
       // A completed base published during the first lookup must not be requeued.
       if (p.ref.provider === "beatsaver") p.candidates = await catalogForMap(p.rawRef);
@@ -546,14 +549,14 @@ export function createPipeline(deps) {
       // ordinary player job can share the analyzed selected-v1 generation.
       let work = p;
       if (!before && p.ref.provider === 'beatsaver' && !p.pinned && !p.recipe.musicalVariants &&
-          recipeInput.musicalAnalysisVersion === undefined && (options.purpose ?? 'cold') === 'cold' &&
+          p.analysisOmitted && (options.purpose ?? 'cold') === 'cold' &&
           (options.priority ?? 1) > 0) {
         const recipe = normalizeRecipe({ ...p.baseRecipe, musicalAnalysisVersion: '1.0.0' });
         const intermediate = bsIntermediateKey(recipe, p.ref, p.meta.archiveDigest);
         const key = chartKey(intermediate, p.baseCfp);
         work = { ...p, recipe, baseRecipe: recipe, intermediate, key, baseKey: key };
       }
-      const item = await enqueueFor(work, options.priority ?? 1, options.purpose ?? "cold");
+      const item = await enqueueFor(work, options.priority ?? 1, options.purpose ?? "cold", before);
       if (item.state === "done") {
         const done = item.record ?? await catalog.getChart(p.key);
         if (done) return { state: "done", record: done };

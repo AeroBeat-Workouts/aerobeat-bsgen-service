@@ -18,7 +18,7 @@ export function storedRecipe(record) {
 }
 
 /** Same source and chart semantics; a default BeatSaver request may reuse an older producer. */
-export function compatibleGeneration(record, { ref, meta, recipe, pinned }) {
+export function compatibleGeneration(record, { ref, meta, recipe, pinned, analysisOmitted = true }) {
   if (ref.provider !== "beatsaver" || record.provider !== ref.provider || canonicalMapId(ref.provider, record.mapId) !== canonicalMapId(ref.provider, ref.mapId)) return null;
   if (record.inputDigest !== meta.archiveDigest) return null;
   const source = storedRecipe(record);
@@ -33,7 +33,7 @@ export function compatibleGeneration(record, { ref, meta, recipe, pinned }) {
   }
   // Extra analysis is harmless metadata ONLY for an ordinary unselected request.
   if (source.musicalAnalysisVersion !== recipe.musicalAnalysisVersion &&
-      !(recipe.musicalAnalysisVersion == null && !recipe.musicalVariants && source.musicalAnalysisVersion === "1.0.0" && !pinned)) return null;
+      !(analysisOmitted && recipe.musicalAnalysisVersion == null && !recipe.musicalVariants && source.musicalAnalysisVersion === "1.0.0" && !pinned)) return null;
   return source;
 }
 
