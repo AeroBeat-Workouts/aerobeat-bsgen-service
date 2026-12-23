@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 3:30 PM ET
+## Current decision — December 23, 3:31 PM ET
+
+**Hold uploader intake.** Pico heap reached 3,309.7 MB at 3:31:05 PM ET. At 3:31:20 PM ET verified the detached uploader had only a sleep child, then stopped the parent 1431485 between completed cycles (TNs, owner.lock on fd 7). No active publication. Pico PID 3892650, NRestarts 0, no OOM. bb75 dispatched 6b73 for restart at or after 3:36 PM ET. Wait for 6b73 to report PID, NRestarts and HTTP. Reconcile the process, lock, last paired result, remote state and fresh heap below 3,300 MB before continuation. Never duplicate the uploader. Spark production is independent.
+
+## Standing result — December 23, 3:30 PM ET
 
 D standing batch gpu1798056193 passed. All 55 (A18 C19 D18) switched, passed 19-chart readback and were archived on both sides with 210 seconds spare. GET 2,932, PUT 1,362, HEAD 1,306; 53 resets in 5,600 requests (9.464 per thousand), five recovered generic errors, no warnings or stderr. Distinct readback total 4,563, not signed DONE (74). Same detached process 1431485 between cycles. No extra writer.
 
