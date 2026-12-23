@@ -4,7 +4,7 @@ import {mkdtemp,rm,readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fixture} from './gpu-fixture.offline.mjs';
-import {stageEligible} from './gpu-split.mjs';
+import {stageEligible,publishEligible} from './gpu-split.mjs';
 import {readReady} from './cpu-spool.mjs';
 
 test('new BeatSaver job stages all objects without a real lease or publication',async t=>{
@@ -24,4 +24,45 @@ test('new BeatSaver job stages all objects without a real lease or publication',
   assert.equal(family.objects.length,24);
   assert.equal(family.covers.length,4);
   assert.equal((await readdir(root)).includes('blobs'),false);
+
+  const {row,blobs}=input;
+  let leaseId,active=[],claims=0,completed=0,puts=0,checks=0;
+  const errors=[];
+  const sourceDetail=async()=>({id:row.mapId,versions:[{state:'Published',hash:row.sourceVersionHash}]});
+  const run=overrides=>publishEligible(result.dir,{...input,start:0,cutoff:900000,now:()=>1,sourceDetail,
+    async update({Key,ExpressionAttributeValues:v}) {
+      assert.equal(Key.id,row.id);
+      claims++;
+      leaseId=v[':newLease'];
+      return {Attributes:{id:row.id,attempts:1,leaseId,leaseExpiresAt:v[':end']}};
+    },
+    catalog:{async getChart(key){
+      if (active.length) checks++;
+      return active.find(r=>r.chartKey===key)??null;
+    }},
+    blobs:{...blobs,async put(...args){
+      await blobs.put(...args);
+      if (++puts===1) throw Error('lost acknowledgment');
+    }},log:event=>errors.push(event),
+    async publishFamily({records,previous}) {
+      assert.equal(puts,24);
+      assert.deepEqual(previous,Array(19).fill(null));
+      active=records;
+    },
+    queue:{async complete(id,lease){
+      assert.equal(id,row.id); assert.equal(lease,leaseId);
+      assert.equal(checks,19); completed++;
+    }},...overrides});
+  await assert.rejects(run({sourceDetail:async()=>null}),/Source changed/);
+  assert.equal(claims,0);
+  const conflict=async()=>{throw Object.assign(Error(),{name:'ConditionalCheckFailedException'});};
+  assert.equal((await run({update:conflict})).status,'unclaimed');
+  assert.equal(puts,0);
+  await assert.rejects(run({publishFamily:async()=>{throw Error('uncertain transaction');}}),/uncertain transaction/);
+  assert.equal(claims,1); assert.equal(completed,0); assert.equal(puts,24);
+  assert.deepEqual(errors.map(e=>e.operation),['put']);
+  await assert.rejects(run({publishFamily:async()=>{}}),/inactive_pointer/);
+  assert.equal(completed,0);
+  assert.equal((await run({})).status,'switched');
+  assert.equal(puts,24); assert.equal(completed,1);
 });

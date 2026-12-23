@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {stageNewFamily} from './gpu-stage.mjs';
-import {writeReady} from './cpu-spool.mjs';
+import {readReady,writeReady} from './cpu-spool.mjs';
+import {verifyObject} from './cpu-split.mjs';
+import {keyedClaim} from './keyed-claim.mjs';
 import {readActiveFamily} from './verify-serving.mjs';
 
 // Eligible backfill only. Claim the real job at publication, not while staging:
@@ -44,9 +46,23 @@ export async function stageEligible({row,recipe,options,provider,deps,createPipe
     providers:{beatsaver:{resolve:async()=>meta,audio:(...args)=>provider.audio(...args)}}});
   const out = await pipeline.processNext(options);
   assert(out?.ok && out.jobId===row.id && family);
+  const staged = {...family,pin:row,covers:out.covers,objects:[...objects.values()],baseBlobKey:family.records[0].packageBlobKey};
+  await validate(staged,row);
+  const dir = await writeReady(root,staged,limits);
+  return {status:'staged',mapId:row.mapId,dir};
+}
+
+async function validate(family,row) {
+  assert.deepEqual(family.pin,row);
+  assert.deepEqual(family.previous,Array(19).fill(null));
   const [base,...selected] = family.records;
+  const out = {record:base,selected,covers:family.covers};
+  const objects = new Map(family.objects.map(o=>[o.key,o]));
+  assert.equal(family.objects.length,24);
+  assert.equal(family.baseBlobKey,base.packageBlobKey);
   for (const key of ['mapId','inputDigest','intermediateKey','sourceVersionHash']) assert.equal(base[key],row[key]);
-  await readActiveFamily(out,{getChart:key=>family.records.find(r=>r.chartKey===key)},blobs);
+  await readActiveFamily(out,{getChart:key=>family.records.find(r=>r.chartKey===key)},null);
+  assert(out.covers.some(c=>c.key===`playlist-covers/${row.mapId}-${row.sourceVersionHash}.256.png`));
   const expected = new Set([`raw/${row.intermediateKey}.zip`]);
   assert.equal(base.rawChartsKey,`raw/${row.intermediateKey}.zip`);
   for (const record of [base,...selected]) {
@@ -60,6 +76,37 @@ export async function stageEligible({row,recipe,options,provider,deps,createPipe
   }
   assert.equal(expected.size,24);
   assert.deepEqual(new Set(objects.keys()),expected);
-  const dir = await writeReady(root,{...family,pin:row,covers:out.covers,objects:[...objects.values()],baseBlobKey:base.packageBlobKey},limits);
-  return {status:'staged',mapId:row.mapId,dir};
+  return out;
+}
+
+// Not connected to the CPU uploader. After a claim, any exception requires
+// reconciliation; never fail, reclaim or resubmit an uncertain transaction here.
+export async function publishEligible(dir,{row,recipe,update,start,cutoff,now=Date.now,
+  catalog,takedowns,sourceDetail,blobs,publishFamily,queue,log}) {
+  const family = await readReady(dir);
+  const out = await validate(family,row);
+  const {records,previous,objects} = family;
+  async function checkSource() {
+    assert.equal(await takedowns.get('beatsaver',row.mapId),null);
+    const detail = await sourceDetail(row.mapId), current = detail?.versions?.[0];
+    assert(detail?.id?.toLowerCase()===row.mapId && current?.state==='Published' &&
+      current.hash?.toLowerCase()===row.sourceVersionHash,'Source changed or withdrawn');
+  }
+  await checkSource();
+  for (const record of records) assert.equal(await catalog.getChart(record.chartKey),null);
+  const claim = keyedClaim({row,recipe,update,start,cutoff,now});
+  const job = await claim({provider:'beatsaver',purpose:'backfill',minPriority:0,maxPriority:0,leaseMs:900000});
+  if (!job) return {status:'unclaimed',mapId:row.mapId};
+  const checkLease = () => assert(now()<Math.min(cutoff,job.leaseExpiresAt),'Publication window expired');
+  for (const object of objects) {
+    checkLease();
+    await verifyObject(blobs,{key:object.key,digest:object.sha256,object,mapId:row.mapId},log);
+  }
+  await checkSource();
+  checkLease();
+  await publishFamily({records,previous});
+  await readActiveFamily(out,catalog,blobs);
+  checkLease();
+  await queue.complete(job.id,job.leaseId);
+  return {status:'switched',mapId:row.mapId};
 }
