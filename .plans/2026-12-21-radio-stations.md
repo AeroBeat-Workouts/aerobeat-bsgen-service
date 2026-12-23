@@ -510,6 +510,8 @@ All screens use the shared `@aerobeat/web-ui` kit, so flat and VR get the same s
 - The station preview **restores the left panel**, redesigned for stations. The Personal tab shows total points earned in this station, average accuracy and letter grade. The Friends and Global tabs show station leaderboards. It reuses the normal preview panel with small changes.
 - Draft rules (Coordinator recommendations, sent to Derrick): points count from all station play, including mid-song joins. Accuracy and grade come from full songs only; the grade is the average accuracy mapped to the normal grade scale. Before the first full song, accuracy and grade show "—". Leaderboards rank total station points, with Weekly and All-time views. The week resets Monday at 12 AM local time. Backend fields: API Lead a647.
 
+**Decided by Derrick, December 23, 9:49 AM ET:** the draft rules above are agreed. The week resets at midnight between Sunday and Monday, local time. The station grade shows the same Fever ring as playlists when Fever stayed on for at least half of the full-song time (radio `song_play` now sends `feverSec`; the stats route returns `feverKept`). Before the first full song, accuracy and grade show only "—" with no extra sentence. Stats route (a647 draft): `GET /v1/stations/:id/stats?tz=`, top 10 plus your own row; Friends arrays are empty when sharing is off.
+
 **Still open:**
 
 1. **Radio achievement tiers and names (section 6.4).** Decided 10:00 AM ET: approved as proposed, badges only.
