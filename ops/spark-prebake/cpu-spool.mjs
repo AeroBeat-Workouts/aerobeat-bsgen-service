@@ -30,7 +30,7 @@ async function sync(path, bytes) {
   }
 }
 
-async function checkCapacity(root, id, bytes, {maxBytes, maxSongs}) {
+async function checkCapacity(root, id, bytes, {maxBytes, maxSongs = Number.MAX_SAFE_INTEGER}) {
   assert(Number.isSafeInteger(maxBytes) && maxBytes > 0 &&
     Number.isSafeInteger(maxSongs) && maxSongs > 0, 'Invalid spool quota');
   const entries = await readdir(root, {withFileTypes:true});
@@ -50,7 +50,7 @@ async function checkCapacity(root, id, bytes, {maxBytes, maxSongs}) {
       // The reconciler moves entire ready directories, never individual files.
       if (error.code !== 'ENOENT' || !entry.name.endsWith('.ready')) throw error;
       if (await lstat(dir).catch(e=>{if (e.code !== 'ENOENT') throw e;})) throw error;
-      return 'Spool archive in progress';
+      continue;
     }
   }
   if (bytes > maxBytes) return 'Spool byte quota exceeded';
@@ -83,12 +83,8 @@ export async function writeReady(root, {pin, records, previous, objects, covers,
   const id = pin.mapId;
   const tmp = join(root, `${id}.tmp`), ready = join(root, `${id}.ready`);
   await mkdir(root, {recursive:true, mode:0o700});
-  for (;;) {
-    const reason = await checkCapacity(root, id, bytes, limits);
-    if (!reason) break;
-    assert(limits.waitForSpace, reason);
-    await limits.waitForSpace(reason);
-  }
+  const reason = await checkCapacity(root, id, bytes, limits);
+  assert(!reason, reason);
   await mkdir(tmp, {mode:0o700});
   for (const [i, {body}] of objects.entries()) await sync(join(tmp, `${i}.bin`), body);
   await sync(join(tmp, 'manifest'), manifest);
