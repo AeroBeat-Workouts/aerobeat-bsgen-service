@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 3:14 PM ET
+## Current decision — December 23, 3:30 PM ET
+
+D standing batch gpu1798056193 passed. All 55 (A18 C19 D18) switched, passed 19-chart readback and were archived on both sides with 210 seconds spare. GET 2,932, PUT 1,362, HEAD 1,306; 53 resets in 5,600 requests (9.464 per thousand), five recovered generic errors, no warnings or stderr. Distinct readback total 4,563, not signed DONE (74). Same detached process 1431485 between cycles. No extra writer.
+
+D p9 stopped at 3:24:40 PM ET. After 40 staged, 21592 failed the unchanged authored package gate: `package[3]: flow_content_hash_mismatch, hash mismatch` (gpu-split.mjs:92 → stage-batch.mjs:8 → pilot.mjs:98). Known class, origin of mismatch unresolved. No local output or D journal, inbox or archive. Held without retry (21 GPU holds); kept all 40. D p10 started detached at 3:29:17 PM ET, supervisor 2061157 and worker 2061159, cores 4–19, 3,163 untouched, assignment SHA `7bd2aa3ca4c56b0fd1094d2f15b153b4d9ca64056f58eee72405ff166d8720fb`. First 12361 verified 19 records with all 18 variants on 1.2.13. A p12 and C p10 ongoing.
+
+Next natural D GPU gap: bb75 cleared isolated base-only captures alongside the independent publisher under normal admission, no delay to writer intake. Three pre-trim x8hms cases plus 1a1b2 separately for Mixed diagnosis. Send paths to 5824. No publication, retry or service change.
+
+## Previous decision — December 23, 3:14 PM ET
 
 D alone continues publication. At 3:13 PM ET 19/55 verified in the current batch, not yet archived. Center accepted offline preparation only for a future single replacement cycle: top 57 eligible popular, first two A-origin to A and remaining 55 to D. Abort if fewer than two A. Recheck full disjoint lists, all locks, independent D DB19 verification and paired archives before expansion. No C writer. No live trial until fresh concurrence. Offline A host-only patch `71f2605` built from D 1933b98 with matching transaction vendor `d0165025` in a STOP-held isolated fixture. A generation vendor lacks the transaction helper; never use that vendor for publication. Offline checked 10345 and 11559, zero journals. Independent delta review pending. Per-family lease expires 900 seconds from claim, bounded by earlier batch cutoff, no renewal or replay.
 
