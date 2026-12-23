@@ -4,6 +4,22 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
+## Current decision — December 22, 10:23 PM ET
+
+Keep the live transport unchanged pending bb75 GO. Offline candidate 0456c3f on D intercepted actual HTTPS dispatch before sockets opened. Baseline qa-iq566-54 selected pooled reads on all three outer attempts. Candidate -56 used pooled/fresh/fresh, four pooled sockets with a 30-second keepalive probe, and nonpersistent PUT and verification retry paths. Passed 8 transport and 16 upload checks. Trial -55 omitted the upload worker dependency; corrected in -56. No live reset cause proven. Third batch transferred 160 in 431 seconds, 20 switched at 10:23 PM ET, verification pending. Seventeen quarantines now include D `1f4ca` and C `759b` (Flow indices 0 and 4, one read each, no writes), resumed at `6026` and `12752`.
+
+GPU offline candidate 9ef198a D -53 passed one fixture-model pipeline test including changed source and takedown rejection, 19 local records and 24 objects. Eligible jobs only, no real queue or GPU access. Next: validate deferred keyed claim at publication, reject changed queue or source, and complete only after verified publication. No launch authority.
+
+## S3 investigation — December 22, 10:20 PM ET (iq566, fio88, offline only)
+
+Problem: intermittent upload resets. Observed symptom: 104e saw ECONNRESET on a converted PUT. The 3 ms 54fd PUT logged only operation_failed, not a confirmed reset. Expected: one create-only write followed by verified readback, no blind repeats.
+
+Execution path and evidence: CPU and pilot both use sparkStores → reconciledClient → SparkS3Handler. A/C/D staging and D batch1797995575 transport SHA prefix ee939d0b9f11 matches source. Node 22.22.0, S3 SDK 3.1183.0, Smithy HTTP 4.14.2. SDK attempts one. PUT always selects a nonpersistent agent; bytes are buffered. Internal verification retries and HEAD after a reset also select that agent. Ordinary reads default to persistent connections (1000 ms probe delay, 50 sockets). Outer verifyObject retries can reenter that pool. All three hosts report established timeout 432000 s, close wait 60 s, time wait 120 s, unacknowledged 300 s; TCP keepalive 7200/75/9. Not upstream NAT values.
+
+Root cause: unproven. Early connection failure is plausible; stale pooled reads are possible but pooled PUT reuse conflicts with current routing. Upstream closure and server or client failures cannot be distinguished from the historical evidence. Failed approaches: fresh PUTs cannot prevent every reset. Unknowns: the actual failing socket state, upstream timeout and original 54fd error. Minimal reproduction and verification test: intercept the actual SDK before any socket opens, inject a reset and check the selected agents on PUT, verification and outer retry. This tests routing, not the origin of the production reset.
+
+Corrective action proposed: keep buffered nonpersistent PUTs, bound the ordinary pool at four, and use fresh reads on upload retries. Do not add blind SDK retries or change a host setting. Related files: put-transport.mjs and cpu-split.mjs. Remaining uncertainty: no rollout without bb75 GO; a reduction in live resets cannot be claimed offline.
+
 ## Live checkpoint — December 22, 10:13 PM ET
 
 Combined view `batch179799435700` passed the online check for all 202 songs (A 74, C 89, D 39), 19 chart pointers each. Zero deferred. Verified both copies before archiving. Total 256 database-verified; signed DONE remains 74. Do not rerun join4. Third batch `batch1797995575` started at 10:12:55 PM ET via bash-179, chaining transfer, upload, online check, archive and rate calculation. Check the active phase and job before another start. Next compare end-to-end throughput including transfer and verification. Watchers bash-173/159/174 continue A/C/D. GPU staging remains offline only: the current 15-minute lease is shorter than a half-hour upload cycle. Do not mark a queue job complete on local staging.
