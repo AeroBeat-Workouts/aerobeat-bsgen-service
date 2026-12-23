@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 22, 8:25 PM ET
+## Current decision — December 22, 8:26 PM ET
+
+**bb75 GO supersedes the overnight CPU hold and rolling-16 rule.** Stage continuously on A/C/D using untouched assigned popular suffixes, preserving old directories for rollback. One D uploader every 30 minutes. Log failures, reconcile and retry uncertain writes, verify whole families before publication and compare online state after every run. Report first run to bb75, fcb and Center. Apex first, existing port and memory limits, no deletes or backfill. Keep B, GPU and player rollout off. Next adapt GPU to staging. Coder d87a967f-837d-4095-a5d8-81c121fc71f9 verified running on serial object retries; Backend3 owns staging and cycles.
+
+8:31 PM ET: 621f9ca running in fresh candidate-072fded stage2028-c and stage2028-d (D cores 4–19), stage2030-a. A old 52 events represented 50 songs; two extra endpoint errors. First new pin 13851 Flow package 4 hash mismatch GET1 PUT0: retained stage2029-a and fsynced exclusion before continuing. A/C/D observed staged 18 each, not published. Rollback: STOP new phases, retain spools, leave previous probe1713-a/managed1516-c/managed1514-d stopped and unchanged. Retry coder finished 9523b37. Parent wired failure log and per-song defer in 21b1600. D -47 and -48 each passed 14/14 offline. Next: scheduled transfer, publish and reconcile; D slot coordination requested.
+
+### Earlier offline state — 8:25 PM ET
 
 **The supervised handoff passed offline; hold rollout.** D scratch qa-yhbz9-46 ran the real supervisor in its offline mode with a scratch child entry asserting `family player`. The Preview candidate and aligned worker fixture passed the joined cold request through `runAssignedFamily` to all 18 selections, retained the base hash and finished the queue lease in 15.06 s. One child exited 0; supervisor reported complete and 834,764 KiB peak host memory delta. Local stores and a fixture publisher only. This did not exercise managed host registration, production cpu.mjs, live AWS or the EC2 worker loop. The pilot requires a single explicitly assigned pin; it does not discover family rows automatically. Next: check the exact D package layout and imports offline, then bring the combined proposal below to bb75 in the morning. No rollout tonight.
 
