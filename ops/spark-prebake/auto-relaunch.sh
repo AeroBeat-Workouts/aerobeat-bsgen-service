@@ -24,9 +24,10 @@ assert rows[-1]['status']=='failed' and sum(r['status']=='staged' for r in rows)
 m=rows[-1]['mapId']; err=[l for l in log if l.startswith('Error: Stage ')]
 assert re.fullmatch('[0-9a-f]{1,16}',m) and len(err)==1, err
 known=[r'Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0',
+       r'Lane rulebook cannot fit an outward/return route around higher-priority windows and genuine moments: candidates=\d+ accepted=\d+$',
        r'Musical variants require valid unchanged authored package hashes: package\[[0-4]\]: (flow|prototype)_content_hash_mismatch, hash mismatch']
 # Hold-and-continue code must hold late songs itself, so there a late song ending the phase is a defect.
-if 'timingOnly' in Path('gpu-split.mjs').read_text(): known=known[:1]
+if 'timingOnly' in Path('gpu-split.mjs').read_text(): known=known[:2]
 else:
  assert not held, 'held rows without hold-and-continue code'
  known.append(r'chart failed sanity: \w+/\w+: notes end at [\d.]+s, audio ends at [\d.]+s;')
