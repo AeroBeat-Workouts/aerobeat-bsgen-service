@@ -2,6 +2,14 @@
 
 **Date:** 2026-12-10
 
+## December 24 — 6:22 AM ET: live December 24 Flow passed with song history (4a82, ghj01 #1603)
+
+Flow Easy with turns and knees off passed on production Latest, now `integration-DW6_s4uD.js`: 4 of 4 songs in order, test account 1, 6:03–6:20 AM ET. Results inspected: Night Before Christmas, four songs, 15:54 (`3Hcr6F`, in `advance/live24-flow/` on Pico). The service accepted all four `song_play` records and both `playlist_play` records (201). Three picks returned 200 `done`, uncounted, with no conversion. App and hosted sign-out were verified. The saved history was not read back from the account.
+
+Boxing and Mixed passed earlier today on the previous build, `integration-Cr6zZSV9.js`; that credit does not carry over. Emulated headset, no Quest credit.
+
+**Running:** offline Normal for December 25–30 on Cookie, on an exact copy of `integration-DW6_s4uD.js`. Each date has Flow, Boxing and Mixed with turns and knees off, plus Mixed 90° with knees: 24 workouts, unit `potd-4a82-normal`, log `/mnt/dsh-scratch/potd-4a82-live/run-days.log`.
+
 ## December 24 — 6:02 AM ET: offline Flow passed December 24–30 (4a82, ghj01 #1603)
 
 Flow Easy with turns and knees off passed all seven dates, 28 of 28 songs in order, on an exact copy of `integration-Cr6zZSV9.js`. All seven Results screens were inspected and match the scheduled playlists. Journeys: `WkM6hy`, `YJlEXn`, `dHtWfh`, `LsnJJ5`, `fEJOeA`, `ajGCnN`, `OBbOjo`, in `advance/flow/` on Pico. Emulated headset, no login, stubbed writes, so no live or Quest credit.
