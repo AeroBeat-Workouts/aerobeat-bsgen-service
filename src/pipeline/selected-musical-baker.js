@@ -7,7 +7,7 @@ import { applySelectedMusicalEdits } from './selected-musical-edits.js';
 import { selectedPresentationSpan } from './selected-musical-windows.js';
 import { readRulebookMoments } from './selected-rulebook-moments.js';
 import { bakeRulebookKnees, bakeRulebookMixed, withoutKnees } from './selected-rulebook-body.js';
-import { phraseStances, sharedLastTargetMs, transitionTailMs } from './stance-actions.js';
+import { phraseStances, sharedLastTargetMs, stanceFollowMs, stanceFollowTargets, stanceFollowUp, transitionTailMs } from './stance-actions.js';
 import { bakeRulebookLanes } from './selected-rulebook-lanes.js';
 
 export const selectedMusicalReservationPolicy = Object.freeze({ presentationPreludeMs: 1000, nativeEarlyMs: 180 });
@@ -103,6 +103,18 @@ async function editForModes(bundle, selection, configuration, moments, durationM
   if (firstLate !== -1) {
     stanceActions.length = firstLate;
     packages = await editPackages(stanceWindows.slice(0, firstLate));
+    cutoffMs = cutoff();
+  }
+  // Drop a switch with too little Boxing play after it and restore its notes.
+  // Restoring only adds targets, so kept switches still qualify.
+  const kept = stanceActions.filter(action => {
+    const { ms, targets } = stanceFollowUp(packages, modePlan, action, durationMs);
+    return ms >= stanceFollowMs && targets >= stanceFollowTargets;
+  });
+  if (kept.length < stanceActions.length) {
+    stanceActions.length = 0;
+    stanceActions.push(...kept.map((action, index) => ({ ...action, targetStance: index % 2 ? 'left-front' : 'right-front' })));
+    packages = await editPackages(stanceActions.map(({ startTimeMs, endTimeMs }) => ({ startMs: startTimeMs, endMs: endTimeMs })));
     cutoffMs = cutoff();
   }
   return { modePlan, lane, packages, stanceActions, cutoffMs };
