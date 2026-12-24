@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 7:33 PM ET
+## Current decision — December 23, 7:44 PM ET
+
+**Daily originals v7g4a remain unrun.** Center declined the external download proposal. bb75 is asking Derrick for user-uploaded or authorized connected-library archives. This supersedes the earlier source check below. No archive inspection, fetch, conversion, second writer, generated rewrite or API deploy. Matching pins alone are not permission. Normal monitoring continues; sv949 stays offline.
+
+### Previous proposal — 7:33 PM ET
 
 **Daily originals v7g4a (from zvgj8), Backend3, inactive preparation.** bb75 assigned the four missing Standard originals after a647 confirmed none in the 7,347-row index or bundle prefixes. No generated rewrite, API deploy or 262f replay. Use authorized library archives only. bb75 allows only the same four frozen archives, read-only and SHA-matched, stop if any missing. No external fetch. Worker provider normally unlinks temporary source ZIPs on disposal; pins do not imply retention. Wait for Center + fcb before even inspecting those archive paths. No new writer alongside D. Center request and bb75-directed single follow-up both timed out at destination; do not assume approval. bb75 notified. Existing C `xyquq4/original/src/pipeline/convert.mjs` SHA `fc1f5aba81dd7652a8da8da6d8e6a3328e04ad26a602b608e0cbd067131b1f60` and Pico historical `original/daily-publish.sh` identified; never run historical commands. Exact version / archive SHA-256 pins from producer manifests:
 
