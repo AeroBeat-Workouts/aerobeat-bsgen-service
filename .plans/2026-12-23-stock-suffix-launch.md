@@ -269,3 +269,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - The watcher correctly refused, because this failure type is not on its list. C was idle about 4 minutes.
 - Not new and not from the combined code: 260e6 (C p12) and 6424 (C p20) failed the same way on Dec 23, before the switch. The file that throws it is unchanged, and lane planning runs before the 1.2.15 stance step.
 - p30 launched by 10:26:34 AM ET with 2,252 rows; `assigned.json` SHA-256 `d5457a22e753312590edd53e2a2ac6387a69a34212f17c3fa9598c1a77e22b40`. Service tree `b3bc271d…`, phase pin `8003871c…`. Supervisor 765536. The watcher is armed on p30.
+
+## Spark C p31: automatic relaunch (Dec 24, 10:47 AM ET)
+
+- C p30 staged 15, held 1 (42896, notes end at 539.367s, audio ends at 281.547s), then failed on 37a57 (no eligible section anchor before the final 30 seconds). Both are held. Holds file: 116 IDs.
+- p31 launched by 10:47:33 AM ET with 2,235 rows; `assigned.json` SHA-256 `21dd2a5dd2d345c079ff02a4733b7c33a02a8a9a949e4cc6cf8b0414fe067415`. Service tree `b3bc271d…`, phase pin `8003871c…`.
+- Supervisor 770196, worker 770197. First song 4b461 staged 10:48:01 AM ET. This was the watcher's first real relaunch on C; it is armed on p31.
