@@ -111,3 +111,10 @@ Rollback on A: link back to `../service-a74b30b-thuah` and restore both phase fi
 - The phase kept running and staged the next song, 3cd4d, at 6:46:11 AM ET.
 - 2de02 left nothing in the spool. D's reader (`27f36152…`) ran cleanly on p28: 105 staged songs listed, 3cd4d included, 2de02 skipped.
 - fcb's condition for Spark A is met. The old watcher is disarmed, `auto-relaunch-held.patch` is applied to `auto-relaunch.sh`, and A switches when p38 ends on a known failure.
+
+## Combined code proven on Spark A (Dec 24, 7:28 AM ET)
+
+- A p39 held 28d0c: ExpertPlus/flow notes end at 199.531 s, audio ends at 199.500 s, 0.031 s late.
+- Only the strict limit catches this one. The old 0.25 s allowance would have accepted it with every note intact.
+- The phase kept running and staged the next song, 35a63, at 7:28:39 AM ET.
+- 28d0c left nothing in the spool. D's reader (`27f36152…`) ran cleanly on p39: 21 staged songs listed, 35a63 included, 28d0c skipped.
