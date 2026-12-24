@@ -102,3 +102,10 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 - A p23 started 10:24:23 PM ET, supervisor/worker 2910224/2910226, 2,899 rows, first
   30370 staged 10:25:46. assigned.json SHA-256
   `4bb6e0f7e0aa524f77803969c55122a4d71c48545323d3823c2d24bd279da486`.
+
+- A p23 ended 11:28:35 PM ET: 56 staged, then 33558 failed the chart sanity check
+  (Easy/boxing notes end at 305.2 s, audio at 268.5 s). Held, not retried. Unresolved
+  count: 49.
+- A p24 started 11:32:49 PM ET on the current code, supervisor/worker 3008067/3008069,
+  2,842 rows, first 4b160 staged 11:34:05. assigned.json SHA-256
+  `41b622ca151a6441a33353f3967917b2a4eca473b0114dc9ec5a98bb11850b5f`.

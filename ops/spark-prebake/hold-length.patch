@@ -1,0 +1,13 @@
+--- a/service/src/domain/chart-sanity.js
++++ b/service/src/domain/chart-sanity.js
+@@ -28,7 +28,9 @@
+     }
+   }
+   // Classify the entire set, not the first two messages shown by the worker.
+-  if (overruns && overruns === problems.length) return { ok: false, problems, timingOnly: true };
++  // An unreadable source length counts as 0 above, so it can never prove an overrun.
++  const lengthKnown = Number.isFinite(am.sourceDurationSeconds) && am.sourceDurationSeconds > 0;
++  if (lengthKnown && overruns && overruns === problems.length) return { ok: false, problems, timingOnly: true };
+   return { ok: problems.length === 0, problems };
+ }
+ 

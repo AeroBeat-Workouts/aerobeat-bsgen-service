@@ -50,3 +50,10 @@ test('real hold, then real staged song, first-ok, then failure ends the batch',a
   assert.deepEqual(seen,['1','2','3']);
   assert.deepEqual(readFileSync(join(out,'pilot-0.jsonl'),'utf8').trim().split('\n').map(l=>JSON.parse(l).status),['held','staged','failed']);
 });
+test('unknown source length is never held, even with lead silence',async()=>{
+  const {chartSanity}=await import('../service/src/domain/chart-sanity.js');
+  const bundle=n=>({audioManifest:{sourceDurationSeconds:n,edits:{leadSeconds:2}},packages:[{difficulty:'Easy',
+    package:{song:{timing:{bpm:60}},charts:[{mode:'boxing',beats:[{start:100}]}]}}]});
+  assert.equal(chartSanity(bundle(10)).timingOnly,true);
+  for (const n of [null,undefined,0,-1,NaN,Infinity,'10']) assert.equal(chartSanity(bundle(n)).timingOnly,undefined);
+});

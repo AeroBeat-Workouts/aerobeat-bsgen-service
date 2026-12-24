@@ -75,3 +75,10 @@ when the source length is a finite number above zero.
 Phase-code hash formula, run inside the phase directory:
 `sha256sum *.mjs *.py launch.sh stage-batch.mjs | sha256sum`. It was taken before the test
 file was added to the exact copy.
+
+**11:34 PM ET:** the first D selection with the new reader was clean: gpu1798086659 chose
+37 songs (A 13, C 12, D 12) and began publishing with an empty error file. C may switch at
+its next natural phase end.
+
+`hold-length.patch` is the unreadable-length fix, applied on top of 9fbeda55. It is for
+fcb's review and is needed before A switches. It is not in C's canary folder.
