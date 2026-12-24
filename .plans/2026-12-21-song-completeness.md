@@ -4,7 +4,25 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 8:36 PM ET
+## Current decision — December 23, 10:07 PM ET
+
+**sv949: offline comparison and proposal for fcb only.** Backend3 checked the retained supervisor errors and matching failed rows. No retries, downloads, new outputs or live changes. Keep 148b, d271 and 24c25 in the set. Add these Easy/boxing cases (seconds):
+
+| Phase | Map | Converted end | Audio | Overrun | Generated events | Generated flat end | Generated mapped end |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A21 | 143c7 | 305.3 | 297.0 | 8.3 | 222 | 305.253 | 290.550 |
+| C21 | 1c67c | 265.2 | 241.8 | 23.4 | 2 | 267.930 | 238.316 |
+| C22 | 2170 | 215.8 | 202.8 | 13.0 | 156 | 215.841 | 192.832 |
+
+All five generated levels fit the audio with tempo changes in each new case. That is not proof that converted notes fit. In particular, 1c67c's generated Easy end differs from the rejected end by 2.73 seconds. Compare actual converted endpoints on authorized local inputs before attributing this to timing rather than note selection or invalid source data.
+
+**Why a song ends a phase:** The matching stage code (27b757f9) throws before writing a ready family. The batch loop (4bd0205b) logs failed and rethrows. Simply continuing would hide later successes: the D selector stops at failed. The pilot also sets first-ok only on its first record, not its first success. The existing diagnostic adds evidence but does not change control flow.
+
+**Proposed offline check:** With local fixtures only, return a distinct held result solely for a structured, timing-only sanity rejection before publication, after cleanup. Do not classify by message substring or broad generation_failed. Record map, assignment identity and reason durably in order; keep it excluded, uncredited and without output. Stop if the record cannot be persisted. An offline reader should validate the held position and absence of output before skipping it. Keep failed terminal. Mark first-ok only on the first staged result. Recheck STOP and cutoff before each next row. No change to sanity thresholds. Lane violations (6424), hash failures (534b), mixed or unknown errors, provider faults, throttling, guard loss and I/O remain terminal.
+
+**Next acceptance check, not yet run:** fcb review, then an offline held → good → held → good sequence with ordered reader and restart exclusion, all-held without a success marker, STOP after hold, and terminal fault controls. No live change or replay authorized.
+
+## December 23, 8:36 PM ET
 
 **Keep the sole D writer running on staged work.** Batch 1798074059 archived 37 distinct verified rows, bringing paired DB19 to 4,916 (4,427 CPU + 489 GPU), not signed playback. Physical backlog excluding consumed 262f: A299 C276 D315 = 890 including the next batch. At 8:35 PM ET 1798075859 was writing with empty stderr. The writer checks STOP in its upload directories and the D host guard, not inside producer phases. Its selection, transfer and archive steps can drain staged rows without clearing producer STOP markers. No producer launch or handoff of claims by Backend3.
 
