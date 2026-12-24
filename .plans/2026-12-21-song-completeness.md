@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 8:04 PM ET
+## Current decision — December 23, 8:36 PM ET
+
+**Keep the sole D writer running on staged work.** Batch 1798074059 archived 37 distinct verified rows, bringing paired DB19 to 4,916 (4,427 CPU + 489 GPU), not signed playback. Physical backlog excluding consumed 262f: A299 C276 D315 = 890 including the next batch. At 8:35 PM ET 1798075859 was writing with empty stderr. The writer checks STOP in its upload directories and the D host guard, not inside producer phases. Its selection, transfer and archive steps can drain staged rows without clearing producer STOP markers. No producer launch or handoff of claims by Backend3.
+
+**v7g4a: fcb concurred with the proposed procedure, not execution.** Await authorized uploaded or library sources, Center clearance and separate serialized write clearance. Use the four pins below, one read each. Stop on missing or mismatched input. Skip the whole song if no supported Standard levels remain. Before any conditional merge record the previous index ETag; stop on conflict. Verify each exact level after more than 30 seconds with authenticated, no-fallback reads. No generated replay.
+
+### December 23, 8:04 PM ET
 
 **Source intake drained; sole D uploader continues.** Center, fcb and bb75 clarified that no new external protected music downloads are permitted. Stock intake downloads per row, not per phase. A20 and D17 phase-local STOP markers let the current rows finish. Both exited 0 (intake-stop) at 8:03:43 and 8:03:47 PM ET, last rows 3c928 and 4b0d. Never clear the markers, renew stopped phases or start stock suffixes. C19 remains stopped. Further music processing needs user-uploaded or authorized local/connected-library sources. No reconstruction. Nonmusical verification and archiving continue. Final staged A461 C445 D473 = 1,379; less 452 paired leaves 927 including the active batch. At 37 per half hour this needs 25 full batches and a final two. Check the last partial batch rather than assuming completion.
 
