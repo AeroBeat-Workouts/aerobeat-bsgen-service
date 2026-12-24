@@ -2,6 +2,10 @@
 
 **Date:** 2026-12-10
 
+## December 24 — 7:31 AM ET: daily ledger (4a82, qoawv #1530)
+
+The automatic run finished at 4:38 AM ET with exit 0. It read 1,492 pages and 146,164 maps, minus one takedown: 146,163 eligible = 10,854 ready + 135,154 remaining (121,176 missing and 13,978 queued or running) + 155 failed. Ready rose by 1,093 since December 23. No popular maps are missing. Variant regeneration at 1.2.8 still needs 10,325 bases (10,277 analyzed and 48 unresolved). These counts do not prove conversion order.
+
 ## December 24 — 6:22 AM ET: live December 24 Flow passed with song history (4a82, ghj01 #1603)
 
 Flow Easy with turns and knees off passed on production Latest, now `integration-DW6_s4uD.js`: 4 of 4 songs in order, test account 1, 6:03–6:20 AM ET. Results inspected: Night Before Christmas, four songs, 15:54 (`3Hcr6F`, in `advance/live24-flow/` on Pico). The service accepted all four `song_play` records and both `playlist_play` records (201). Three picks returned 200 `done`, uncounted, with no conversion. App and hosted sign-out were verified. The saved history was not read back from the account.
