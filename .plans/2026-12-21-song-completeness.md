@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 10:10 PM ET
+## Current decision — December 23, 10:19 PM ET
+
+**Batch 1798081259 archived 37/37.** A12 C13 D12, no overlap with 49 historic failures. Verified exact D pins, journal order, 19 charts each, archive body hashes on D and producers, no remaining inbox or spool copies. Total paired DB19 5,064 (4,427 CPU + 637 GPU), not playback. Signed DONE 74.
+
+**sv949 stays offline.** Source reviewer `d93047a8-0c3f-455f-b17e-6cd4f223bcf3` found stale readiness on an all-held run. Fix c15a0b5 added failed append coverage (22/22). Reviewer `4084b012-defb-434c-b4b3-8f162338d849` identified missing-journal recreation and a restart test masked by the marker. Candidate 920853a now appends without creating and exercises journal-only replay refusal. Spark D isolated CPU `holds.0OmXjtJw` passed 23/23: 4 sanity, 3 serial, 16 local holds. Both reviewers were verified running and returned source findings. Fresh journal reviewer `0c629ea3-8ab6-451d-9ba5-20df24225a47` verified running. fcb could not access GitHub and noted the earlier results only. No publication path or changed trimming rule; cloned local inputs only.
+
+## December 23, 10:10 PM ET
 
 **sv949 is ready for offline review, not live use.** On isolated service branch `review/sv949-local-holds`, candidate 176278a652dcdbd08fffb0b47f4eb9a6627fd2ab against f5a172108abb1cc8767decc8d843820f36068159, already converted local bundles use the real trim, sanity and serial staging functions. The new local reader verifies ordered holds against the input and requires no output. Readiness follows the first success. An existing journal prevents restarting the same directory. No production reader, provider, deployment or retry changes. Keep the prior tree. Sent to fcb for review and copied bb75 and f979.
 
