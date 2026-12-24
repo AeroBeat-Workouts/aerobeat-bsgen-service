@@ -1,1 +1,2 @@
 2026-12-24 2:47:31 AM ET dgx-spark-a p27 -> p28 held 2500b: Error: Stage 2500b: generation_failed: chart failed sanity: Easy/boxing: notes end at 251.8s, audio ends at 244.0s; Easy/boxing: notes end at 251.8s, audio ends at 244.0s; generated(events/flatSec/mappedSec) Easy=8/251.782/240.691 Normal=8/
+2026-12-24 2:51:50 AM ET dgx-spark-a p28 -> p29 held 328c0: Error: Stage 328c0: generation_failed: Musical variants require valid unchanged authored package hashes: package[0]: prototype_content_hash_mismatch, hash mismatch
