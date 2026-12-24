@@ -42,7 +42,7 @@ The live runner blocks every pick POST without supplying a response. Only one or
 
 ### Assigned live athlete check
 
-`python3 ops/potd/launch-live.py DATE NEW_OUTPUT` on Pico runs Boxing Easy off/off, Mixed Easy off/off and Mixed Easy 90 with knees on production Latest, from the staged Cookie kit. Use it only when a live login is assigned. It holds the test account 1 lock on Pico, takes a shared Cookie browser slot, repeats the guest check on the build being served, then sends the account over SSH stdin.
+`python3 ops/potd/launch-live.py DATE NEW_OUTPUT [WORKOUTS]` on Pico runs a comma-separated list of `Flow-off`, `Boxing-off`, `Mixed-off` and `Mixed-90`, all Easy. By default it runs Boxing Easy off/off, Mixed Easy off/off and Mixed Easy 90 with knees on production Latest, from the staged Cookie kit. Use it only when a live login is assigned. It holds the test account 1 lock on Pico, takes a shared Cookie browser slot, repeats the guest check on the build being served, then sends the account over SSH stdin.
 
 Unlike `run-iwer.mjs`, this runner lets the test account send `/v1/picks` for the four scheduled songs and `/v1/activity` for that playlist. These create real play history. All other game writes are blocked. A 202 pick (a conversion was queued), a conversion job poll, or HTTP 429 or 503 stops the run. It always attempts sign-out and reports whether that was verified. `live.jsonl` holds the outcomes and write statuses, without account data. This is an emulated headset, not Quest evidence.
 
@@ -50,7 +50,7 @@ Unlike `run-iwer.mjs`, this runner lets the test account send `/v1/picks` for th
 
 Run `node ops/potd/run-offline.mjs 2026-12-24 integration-DDtoUlSy.js dec24-check` from an isolated kit with Playwright, IWER, the `ops/potd` files, the matching Latest game tree in `game/`, and the scheduled array in `calendar.json`. Use a new output directory. Append `setup` for onboarding only. For rendered Results set `POTD_XR_MEDIA` to the absolute path of the assembly's `feature-proof-media.mjs`.
 
-Stage only approved scheduled maps. Each `inputs/<mapId>/` needs the original `source.zip` plus matching catalog rows (`.json`) and compressed packages (`.gz`) named `flow-off-false`, `boxing-off-false`, `mixed-off-false` and `mixed-90-true`. To run and stage only some workouts, append a list such as `Flow-off` or `Boxing-off,Mixed-90`. The runner checks the schedule, selected profile and package and archive hashes. Never copy credentials. Remove temporary inputs after the checks.
+Stage only approved scheduled maps. Each `inputs/<mapId>/` needs the original `source.zip` plus matching catalog rows (`.json`) and compressed packages (`.gz`) named `flow-off-false`, `boxing-off-false`, `mixed-off-false` and `mixed-90-true`. To run and stage only some workouts, append a list such as `Flow-off` or `Boxing-off,Mixed-90`. A difficulty (default `Easy`) can follow the list. The runner checks the schedule, selected profile and package and archive hashes. Never copy credentials. Remove temporary inputs after the checks.
 
 The browser intercepts requests locally, including picks and activity. There is no login. Home may request an unstaged default package before selection. `offline.jsonl` records those requests separately from the workout, which requires all four selected deliveries and natural completions through Results. Never import offline results into live coverage.
 

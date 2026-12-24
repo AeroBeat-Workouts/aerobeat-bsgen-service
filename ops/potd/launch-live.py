@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the assigned live workouts on Cookie. Usage: launch-live.py DATE OUTPUT [--check-input]
+"""Run the assigned live workouts on Cookie. Usage: launch-live.py DATE OUTPUT [WORKOUTS | --check-input]
 
 --check-input sends dummy values and never opens a browser or reads the account.
 """
@@ -11,11 +11,13 @@ ROOT = Path('/home/derrick/.dsh/projects/aerobeat')
 KEYS = ['AEROBEAT_PRO_TEST_1_EMAIL', 'AEROBEAT_PRO_TEST_1_PASSWORD']
 date, output, *rest = sys.argv[1:]
 check = rest == ['--check-input']
-if not re.fullmatch(r'\d{4}-\d\d-\d\d', date) or not re.fullmatch(r'[\w-]+', output) or (rest and not check):
-    sys.exit('Expected DATE OUTPUT [--check-input]')
+workouts = 'Boxing-off,Mixed-off,Mixed-90' if check or not rest else rest[0]
+if (not re.fullmatch(r'\d{4}-\d\d-\d\d', date) or not re.fullmatch(r'[\w-]+', output) or len(rest) > 1
+        or not all(w in ('Flow-off', 'Boxing-off', 'Mixed-off', 'Mixed-90') for w in workouts.split(','))):
+    sys.exit('Expected DATE OUTPUT [WORKOUTS | --check-input]')
 
 REMOTE = r'''set -u; cd /mnt/dsh-scratch/potd-4a82-live || exit 2
-date=$1; out=$2; check=$3; exec 3<&0 </dev/null
+date=$1; out=$2; check=$3; workouts=$4; exec 3<&0 </dev/null
 test ! -e "$out" || { echo "output exists"; exit 4; }
 if [ "$check" = 1 ]; then POTD_INPUT_CHECK=1 node ops/potd/run-live.mjs "$date" integration-check.js "$out" <&3; rc=$?; rmdir "$out"; exit $rc; fi
 slot=; for n in $(seq 180); do
@@ -29,7 +31,7 @@ build=$(curl -fsS --max-time 30 https://www.aerobeat-workouts.com/review/latest-
 echo "$(date) slot=$slot load=$load build=$build"
 run() { systemd-run --user --scope -q -p MemoryMax=4G taskset -c $cpus nice -n 19 env TMPDIR="$PWD/tmp" POTD_XR_MEDIA="$PWD/feature-proof-media.mjs" node ops/potd/run-live.mjs "$date" "$build" "$@"; }
 run "$out-guest" setup || exit 8
-run "$out" <&3; rc=$?; date; exit $rc
+run "$out" "$workouts" <&3; rc=$?; date; exit $rc
 '''
 
 def account():
@@ -54,6 +56,6 @@ with (ROOT / '.standing-pro-1.lock').open('a') as lock:
     except BlockingIOError:
         sys.exit('Test account 1 is in use')
     pair = ['check@example.invalid', 'check'] if check else account()
-    command = ' '.join(['bash', '-c', shlex.quote(REMOTE), 'live', date, output, '1' if check else '0'])
+    command = ' '.join(['bash', '-c', shlex.quote(REMOTE), 'live', date, output, '1' if check else '0', workouts])
     sys.exit(subprocess.run(['ssh', '-T', '-oBatchMode=yes', '-oServerAliveInterval=30', 'derrick@cookie.tail613fcb.ts.net', command],
                             input=json.dumps(pair).encode()).returncode)

@@ -8,7 +8,8 @@ import { chromium } from 'playwright';
 import { onboardIwer, playJourney } from './journey.mjs';
 import { shards } from './shards.mjs';
 
-const [date,build,output,action] = process.argv.slice(2);
+const [date,build,output,action,difficulty='Easy'] = process.argv.slice(2);
+assert(['Easy','Normal','Hard','Expert','ExpertPlus'].includes(difficulty),'Unknown difficulty');
 const json = path => JSON.parse(readFileSync(path));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const url = 'http://localhost/review/latest-game/integration.html';
@@ -25,7 +26,7 @@ const fixtures = new Map(Object.entries({
   '/v1/playlists':{playlists:[]}, '/v1/playlists/mine':{playlists:[]}, '/v1/inbox':{unread:0,items:[]}, '/v1/rating':{ratings:{}}
 }));
 const headers = {'access-control-allow-origin':'http://localhost','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PUT,DELETE,OPTIONS'};
-const journeys = shards({playlists:[playlist],build},1)[0].filter(([c])=>c.difficulty==='Easy' &&
+const journeys = shards({playlists:[playlist],build},1)[0].filter(([c])=>c.difficulty===difficulty &&
   ((c.lane==='off' && !c.knees) || (c.mode==='Mixed' && c.lane==='90' && c.knees)));
 assert.equal(journeys.length,4);
 assert(!action || action==='setup' || action.split(',').every(a=>journeys.some(([c])=>a===`${c.mode}-${c.lane}`)),'Unknown workout');
@@ -35,7 +36,7 @@ try {
   for (const journey of journeys) {
     const {mode,lane,knees} = journey[0];
     if (action && action !== 'setup' && !action.split(',').includes(`${mode}-${lane}`)) continue;
-    const result = {date,build,mode,lane,knees,difficulty:'Easy',offline:true,stubs:[]};
+    const result = {date,build,mode,lane,knees,difficulty,offline:true,stubs:[]};
     const context = await browser.newContext({serviceWorkers:'block',viewport:{width:1280,height:800}});
     try {
       const bundles = new Map(), archives = new Map(), packages = new Map();
