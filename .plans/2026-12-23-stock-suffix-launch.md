@@ -124,3 +124,9 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 - p25 launched about 12:28:40 AM ET with 2,797 rows; `assigned.json` SHA-256 `df5a0f4c4abd608da457a91e271b552a1de4066558d77331e4a6b89c890c9558`. Phase pin `8003871c…`, service `../service-a74b30b-hold-length`.
 - Supervisor 149640, worker 149643. First song 28469 staged 12:29:47 AM ET.
 - No song has been held by the new code yet.
+
+## Spark A p25: current code, relaunch (Dec 24, 1:44 AM ET)
+
+- A p24 ended 1:44:35 AM ET: 120 staged, 1 failed. 2b779 is held (notes end 357.2 s, audio ends 257.1 s; with tempo changes applied the notes end near 250 s). Holds file: 85 IDs.
+- p25 launched 1:44:49 AM ET with 2,721 rows; `assigned.json` SHA-256 `3fa70d371a1c92dfb8a9edba20805575ce5a08f8da8d8e3166bff62760ea6c21`. Phase pin `da7bf139…`, service `../service-a74b30b`.
+- Supervisor 3199066, worker 3199068. First song 4171d staged 1:45:46 AM ET.
