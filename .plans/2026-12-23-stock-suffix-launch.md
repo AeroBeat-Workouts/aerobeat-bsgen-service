@@ -136,3 +136,9 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 - A p25 ended 1:59:19 AM ET: 13 staged, 1 failed. 3558c is held: "Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0". Holds file: 86 IDs.
 - p26 launched about 2:02:05 AM ET with 2,707 rows; `assigned.json` SHA-256 `308b32d8a2bbad8420d6ce8f3b079e059618d4c466cc904c56928154c723be39`. Phase pin `da7bf139…`, service `../service-a74b30b`.
 - Supervisor 3262462, worker 3262464. Two songs (c27c, 1da3f) staged by 2:03:28 AM ET.
+
+## Spark A p27: current code, relaunch (Dec 24, 2:29 AM ET)
+
+- A p26 ended 2:27:07 AM ET: 24 staged, 1 failed. 22891 is held: "Musical variants require valid unchanged authored package hashes: package[2]: flow_content_hash_mismatch". This class has been seen before (7626, 3f7c1, 534b, 21592); its cause is still unresolved. The service tree still matched `b8b0c8a5…` before relaunch. Holds file: 87 IDs.
+- p27 launched about 2:29:50 AM ET with 2,682 rows; `assigned.json` SHA-256 `aabe8b01466c2783402ccda199c1aa6a72eaed62cb7982d4681c2aa8dc474934`. Phase pin `da7bf139…`, service `../service-a74b30b`.
+- Supervisor 3283373, worker 3283376. First song 3dd16 staged 2:30:48 AM ET.
