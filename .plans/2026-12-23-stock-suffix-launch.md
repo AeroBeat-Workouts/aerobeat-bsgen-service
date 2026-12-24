@@ -213,3 +213,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - C p27 ended 4:55:21 AM ET: 21 staged, 0 held, 1 failed. 11bc7 is held: no eligible section anchor before the final 30 seconds. Holds file: 99 IDs.
 - p28 launched by 4:55:56 AM ET with 2,557 rows; `assigned.json` SHA-256 `9807ff8c43c9cc17dcf5415fb1be5102fa8011b9de41be320d6f58aefe531843`. Service tree `296a0d1a…`, phase pin `8003871c…`. Supervisor 460226.
 - The no-cut code has not had a real late song to hold yet.
+
+## Spark A p35: automatic relaunch on thuah (Dec 24, 5:12 AM ET)
+
+- A p34 staged 23, then failed on 1a6b5 (no eligible section anchor before the final 30 seconds). Held. Holds file: 100 IDs.
+- p35 launched by 5:12:34 AM ET with 2,532 rows; `assigned.json` SHA-256 `67df886b7dab41bbc2925c5f8d1d806a0b98c6cc8d5a999eacf95615e9ede554`. Service tree `3bdc1fc7…`, phase pin `da7bf139…`.
+- Supervisor 3594576, worker 3594577. First song 2de67 staged 5:13:11 AM ET. The watcher is armed on p35.
