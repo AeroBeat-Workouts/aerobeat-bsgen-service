@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 10:07 PM ET
+## Current decision — December 23, 10:10 PM ET
+
+**sv949 is ready for offline review, not live use.** On isolated service branch `review/sv949-local-holds`, candidate 176278a652dcdbd08fffb0b47f4eb9a6627fd2ab against f5a172108abb1cc8767decc8d843820f36068159, already converted local bundles use the real trim, sanity and serial staging functions. The new local reader verifies ordered holds against the input and requires no output. Readiness follows the first success. An existing journal prevents restarting the same directory. No production reader, provider, deployment or retry changes. Keep the prior tree. Sent to fcb for review and copied bb75 and f979.
+
+QA child `c0b92ee5-3267-42b5-ad7f-4bfd5c2efda2` verified running, then returned 12 local regression cases. Backend3 added stale output rejection and ran Spark D isolated CPU `holds.KEMhySIS`: 4/4 chart sanity, 3/3 serial loop, 13/13 local holds, including STOP after one reject, consecutive rejects then success, mixed errors beyond the displayed pair and same-directory replay refusal. These do not test a stock suffix, cross-phase exclusion, live provider or installed product. Of 49 distinct producer failures 47 remain unresolved after prior verified 560f and 6e83. Through 1798079459 paired DB19 is 5,027 (4,427 CPU + 600 GPU); signed DONE remains 74. Batch 1798081259 in progress.
+
+## December 23, 10:07 PM ET
 
 **sv949: offline comparison and proposal for fcb only.** Backend3 checked the retained supervisor errors and matching failed rows. No retries, downloads, new outputs or live changes. Keep 148b, d271 and 24c25 in the set. Add these Easy/boxing cases (seconds):
 
