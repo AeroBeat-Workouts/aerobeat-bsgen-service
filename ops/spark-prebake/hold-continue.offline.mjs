@@ -5,6 +5,7 @@ import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {gunzipSync} from 'node:zlib';
 import {strToU8,unzipSync,zipSync} from 'fflate';
 import {fixture} from './gpu-fixture.offline.mjs';
 import {stageEligible} from './gpu-split.mjs';
@@ -57,19 +58,25 @@ test('unknown source length is never held, even with lead silence',async()=>{
   assert.equal(chartSanity(bundle(10)).timingOnly,true);
   for (const n of [null,undefined,0,-1,NaN,Infinity,'10']) assert.equal(chartSanity(bundle(n)).timingOnly,undefined);
 });
-// The old code cut notes 0.25-5 s late and accepted anything closer. Fixture: 110.04 BPM, 200 s of audio.
+// Up to 0.25 s late is accepted with every note kept; later is held. Fixture: 110.04 BPM, 200 s of audio.
 const lateBy=sec=>d=>{const n=d._notes??d.colorNotes, k=d._notes?'_time':'b'; n.push({...n.at(-1),[k]:(200+sec)*110.04220623744209/60});};
-test('songs 0.1 s and 1 s late are held as timing-only, the next song stages, another failure ends the batch',async t=>{
-  const near=await setup(t,lateBy(0.1)), far=await setup(t,lateBy(1)), good=await setup(t);
+test('0.1 s late stages with its last note, 0.3 s and 1 s late are held, the next song stages, another failure ends the batch',async t=>{
+  const near=await setup(t,lateBy(0.1)), over=await setup(t,lateBy(0.3)), far=await setup(t,lateBy(1)), good=await setup(t);
   const out=await mkdtemp(join(tmpdir(),'j-')); t.after(()=>rm(out,{recursive:true,force:true}));
   const w=(f,...a)=>writeFileSync(join(out,f),...a), record=Function('writeFileSync',src+'return record;')(w);
-  await assert.rejects(stageBatchRows([{mapId:'1'},{mapId:'2'},{mapId:'3'},{mapId:'4'},{mapId:'5'}],()=>false,async r=>{
-    if (r.mapId==='1') return near.stage(); if (r.mapId==='2') return far.stage(); if (r.mapId==='3') return good.stage();
-    throw Error('some other failure');},record));
+  const songs={1:near,2:over,3:far,4:good};
+  await assert.rejects(stageBatchRows(['1','2','3','4','5','6'].map(mapId=>({mapId})),()=>false,async r=>{
+    if (songs[r.mapId]) return songs[r.mapId].stage(); throw Error('some other failure');},record));
   const rows=readFileSync(join(out,'pilot-0.jsonl'),'utf8').trim().split('\n').map(l=>JSON.parse(l));
-  assert.deepEqual(rows.map(r=>r.status),['held','held','staged','failed']);
-  assert(rows.slice(0,2).every(r=>r.reason==='notes_past_audio'));
-  assert.match(rows[0].detail,/notes end at 200\.100s, audio ends at 200\.000s/);
-  assert.match(rows[1].detail,/notes end at 201\.000s, audio ends at 200\.000s/);
-  assert(!existsSync(join(near.root,'spool'))&&!existsSync(join(far.root,'spool')));
+  assert.deepEqual(rows.map(r=>r.status),['staged','held','held','staged','failed']);
+  assert(rows.slice(1,3).every(r=>r.reason==='notes_past_audio'));
+  assert.match(rows[1].detail,/notes end at 200\.300s, audio ends at 200\.000s/);
+  assert(!existsSync(join(over.root,'spool'))&&!existsSync(join(far.root,'spool')));
+  const manifest=JSON.parse(readFileSync(join(rows[0].dir,'manifest'),'utf8').replace(/^.*\n/,''));
+  const i=manifest.objects.findIndex(o=>o.key===manifest.baseBlobKey);
+  const base=JSON.parse(gunzipSync(readFileSync(join(rows[0].dir,`${i}.bin`))));
+  for (const p of base.packages) {
+    const last=Math.max(...p.package.charts.flatMap(c=>c.beats.map(b=>b.end??b.start)))*60/110.04220623744209;
+    assert(Math.abs(last-200.1)<0.001,`${p.difficulty} last note ${last}`);
+  }
 });

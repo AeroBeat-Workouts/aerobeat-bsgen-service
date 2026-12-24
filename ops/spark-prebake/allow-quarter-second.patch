@@ -1,0 +1,13 @@
+--- a/src/domain/chart-sanity.js
++++ b/src/domain/chart-sanity.js
+@@ -21,8 +21,8 @@
+       if (beats.length === 0) { problems.push(`${p.difficulty}/${c.mode}: no notes`); continue; }
+       // Chart times are in beats; convert with the song's tempo map.
+       const last = toSec(Math.max(...beats.map((/** @type {any} */ b) => Math.max(Number(b.start), Number(b.end ?? b.start)))));
+-      // 1 microsecond absorbs float rounding only; any real overrun is refused.
+-      if (audioEnd > 0 && last > audioEnd + 1e-6) {
++      // Derrick, Dec 24: up to 0.25 s late is accepted with every note kept; anything later is refused.
++      if (audioEnd > 0 && last > audioEnd + 0.25) {
+         if (Number.isFinite(last)) overruns++;
+         problems.push(`${p.difficulty}/${c.mode}: notes end at ${last.toFixed(3)}s, audio ends at ${audioEnd.toFixed(3)}s`);
+       }

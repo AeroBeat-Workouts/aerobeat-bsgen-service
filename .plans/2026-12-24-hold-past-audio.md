@@ -125,3 +125,20 @@ Rollback on A: link back to `../service-a74b30b-thuah` and restore both phase fi
 - Staged on C and verified: `service-a74b30b-thuah-nocut`. Rollback folder: `service-a74b30b-nocut` (`296a0d1a…`, verified).
 - A one-time script on Pico switches C only if p28 ends on the "no eligible section anchor" failure. Any other ending stops it for the Lead.
 - Rollback on C: link back to `../service-a74b30b-nocut` and start a new phase. The phase files are the same.
+
+## Derrick restores the 0.25 s allowance (Dec 24, 10:12 AM ET, relayed by bb75)
+
+Derrick: "Slight allowance is fine". A song ending up to 0.25 s past the audio is accepted with every note kept.
+Anything later is held. Nothing is cut.
+
+- `allow-quarter-second.patch` (SHA-256 `283d4b6e...`) on `b3bc271d...` gives tree `8fd1cef5cb5d4f71a75cb7a470508f64ceea926b41fde3ece513cf05438345ef`.
+  It changes one limit and its comment in `chart-sanity.js`.
+- Status: tests and independent review are running, then fcb. Not live.
+- Held songs within 0.25 s: 28d0c (0.031 s), 7d84 (0.092 s) and aebd (0.231 s) on A; 2dd2a (0.015 s) on C.
+- 2de02 is 0.335 s late, so it stays held.
+- Re-queueing the four songs needs its own step: `next-suffix.py` only carries forward songs a phase never started.
+
+## Auto-relaunch on Spark C (10:14 AM ET)
+
+fcb approved extending the watcher to C. Script SHA-256 `6baa793efd73fbbe23f6fcac07aeba2f0a27141ebb45e47a5dd194eaeaed1274`.
+16 of 16 simulated cases pass, 3 of them new. Armed on C p29.
