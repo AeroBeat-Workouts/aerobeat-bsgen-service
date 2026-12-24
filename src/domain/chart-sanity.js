@@ -5,10 +5,11 @@
 
 /**
  * @param {any} bundle converted bundle: {packages: [{difficulty, package: {charts: [{mode, beats}]}}], audioManifest}
- * @returns {{ok: boolean, problems: string[]}}
+ * @returns {{ok: boolean, problems: string[], timingOnly?: boolean}}
  */
 export function chartSanity(bundle) {
   const problems = [];
+  let overruns = 0;
   const am = bundle.audioManifest ?? {};
   const audioEnd = Number(am.sourceDurationSeconds ?? 0) + Number(am.edits?.leadSeconds ?? 0);
   for (const p of bundle.packages ?? []) {
@@ -20,9 +21,14 @@ export function chartSanity(bundle) {
       if (beats.length === 0) { problems.push(`${p.difficulty}/${c.mode}: no notes`); continue; }
       // Chart times are in beats; convert with the song's tempo map.
       const last = toSec(Math.max(...beats.map((/** @type {any} */ b) => Math.max(Number(b.start), Number(b.end ?? b.start)))));
-      if (audioEnd > 0 && last > audioEnd + 0.25) problems.push(`${p.difficulty}/${c.mode}: notes end at ${last.toFixed(1)}s, audio ends at ${audioEnd.toFixed(1)}s`);
+      if (audioEnd > 0 && last > audioEnd + 0.25) {
+        if (Number.isFinite(last)) overruns++;
+        problems.push(`${p.difficulty}/${c.mode}: notes end at ${last.toFixed(1)}s, audio ends at ${audioEnd.toFixed(1)}s`);
+      }
     }
   }
+  // Classify the entire set, not the first two messages shown by the worker.
+  if (overruns && overruns === problems.length) return { ok: false, problems, timingOnly: true };
   return { ok: problems.length === 0, problems };
 }
 
@@ -46,7 +52,7 @@ function beatsToSeconds(timing) {
  * overshoot is small (bsgen sometimes places a final note or two past the end). Large
  * overshoots mean the timing is wrong for the whole chart; those are left for rejection.
  * @param {any} bundle @param {number} [maxTrimSeconds]
- * @returns {{bundle: any, trimmed: number, ok: boolean, problems: string[]}}
+ * @returns {{bundle: any, trimmed: number, ok: boolean, problems: string[], timingOnly?: boolean}}
  */
 export function trimPastAudio(bundle, maxTrimSeconds = 5) {
   const am = bundle.audioManifest ?? {};
