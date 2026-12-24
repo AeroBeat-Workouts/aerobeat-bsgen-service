@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 7:19 PM ET
+## Current decision — December 23, 7:24 PM ET
+
+Stock conversion continues. bb75 supports sv949 only with Center and fcb approval. Neither decision confirmed yet; fcb delivery uncertain after a destination timeout. A separate 76a8 original Hard index gap is with bb75/a647, not this generated writer. No original probes or writes.
+
+C p18 stopped at 7:22:41 PM ET after 49 staged. Hold 41, d271, had no ready output, inbox or journal. Easy Boxing ended at 622.2s against 415.5s. Two generated tempo events per level; flat/mapped ends in seconds: Easy 627.122/413.007, Normal 631.101/415.524, Hard 628.959/414.169, Expert 619.163/407.975, ExpertPlus 628.959/414.169. The Easy generated end differs from the converted end. This strengthens the case for testing actual converted charts rather than treating generated ends as proof. No replay.
+
+C p19 resumed the 3009 untouched rows at 7:24:09 PM ET on stock 00264fab, supervisor/worker 3936817/3936818, first 301e3, ordered assignment SHA `83837f0451b8ba8adca8e015265d644c60dc105177a876f1f2c6d3d332cc2812`. Offline manifest passed. First 301e3 staged with 19 rows and all 18 variant tags 1.2.13 at the 7:25 PM ET check. A serial CPU slot returned. C cleanup finished; Radio holds the CPU slot through 7:44 PM ET or explicit return, then 8adc queued.
+
+## December 23, 7:19 PM ET
 
 **Prepared, not installed.** Backend3 requests Center, fcb and bb75 decision on service branch `review/aerobeat-web-assembly-iq566-cpu-split` commit `f5a1721`. One future natural timing failure on one fresh drained A/C/D phase only. No change to conversion or upload. All 40 holds stay held. gpu1798070459 finished 37/37 distinct pairs (A12 C12 D13), 42 resets/3767 requests, no stderr or warnings. Running total 4842 paired DB19, not signed. Next regular boundary 7:30:59 PM ET.
 
