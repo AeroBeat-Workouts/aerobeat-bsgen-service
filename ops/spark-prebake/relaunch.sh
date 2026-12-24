@@ -1,8 +1,9 @@
-# usage: relaunch.sh a|c OLD NEW FAILED_ID PIN   (same steps as every stock relaunch)
-set -eu; umask 077; L=$1 O=$2 N=$3 BAD=$4 PIN=$5
+# usage: relaunch.sh a|c OLD NEW FAILED_ID PIN SERVICE_TREE   (same steps as every stock relaunch)
+set -eu; umask 077; L=$1 O=$2 N=$3 BAD=$4 PIN=$5 TREE=$6
 cd ~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64
 [ "$(df --output=avail -BG . | tail -1 | tr -dc 0-9)" -ge 100 ]
 test ! -e $O/STOP
+T=$(cd service/; find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1); echo service $(readlink service) $T; test $T = $TREE
 grep '"event": "done"' $O/supervise.log | grep -q '"reason": "worker-failure"'
 python3 -B /tmp/next-suffix.py . $O $N /tmp/stock-holds.json
 cd $N
