@@ -275,3 +275,11 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - C p30 staged 15, held 1 (42896, notes end at 539.367s, audio ends at 281.547s), then failed on 37a57 (no eligible section anchor before the final 30 seconds). Both are held. Holds file: 116 IDs.
 - p31 launched by 10:47:33 AM ET with 2,235 rows; `assigned.json` SHA-256 `21dd2a5dd2d345c079ff02a4733b7c33a02a8a9a949e4cc6cf8b0414fe067415`. Service tree `b3bc271d…`, phase pin `8003871c…`.
 - Supervisor 770196, worker 770197. First song 4b461 staged 10:48:01 AM ET. This was the watcher's first real relaunch on C; it is armed on p31.
+
+## Outage: Sparks A to D and Chip unreachable (Dec 24, from about 11:15 AM ET)
+
+- Pico, Cookie and Byte all time out; Tailscale shows all five offline. Cause unknown (network or power).
+- Both relaunch watchers on Pico exited with connection timeouts. Nothing was launched by them after C p31.
+- Last readings, 10:49 AM ET: A p40 156 staged (tree `b3bc271d…`), C p31 3 staged (tree `b3bc271d…`).
+- When they return, before launching anything: check boot time, `readlink service`, the service tree, the last phase's journal and log ending, the guard socket, STOP files, the GPU and free memory. Then re-arm: A with `/tmp/auto-switch-allow.sh a p40 3839637` if p40 is still running, C with `auto-relaunch.sh c p31 770196 …`.
+- After a reboot or an unfamiliar ending, report to bb75 before relaunching.
