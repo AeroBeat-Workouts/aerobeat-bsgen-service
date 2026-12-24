@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 10:48 PM ET
+## Current decision — December 23, 11:57 PM ET
+
+**5,175 songs verified in the database with all 19 charts** (4,427 CPU + 748 GPU). Signed DONE remains 74. Batches 1798084859 and 1798086659 each matched 37/37 ordered journals, pins, times and both archive digests without inbox or spool overlap. The hour ending 11:50 PM ET added 108 staged (A51 C57 D0) and 74 verified. At 11:57 PM ET, 910 remained staged (A344 C335 D231), excluding consumed 262f.
+
+**Next:** Backend3 monitors the sole D writer after log line 988. Report selection anomalies to f979 and bb75. f979 owns the reader change applied at 11:21 PM ET. Its first batch passed; no held row was encountered. Revision 1280256 supersedes withdrawn b0e9309 with an explicit timing flag. Offline review is not live approval. A23 `33558` failed timing (305.2s vs 268.5s). Of 51 distinct failures, only `560f` and `6e83` later staged. No duplicate stages. No replay, reader change or launch by Backend3. Four Daily originals still need uploaded or authorized library sources and separate clearance.
+
+## Previous decision — December 23, 10:48 PM ET
 
 **Batch 1798083059 archived 37/37.** A13 C12 D12. Checked each journal in order against batch time, pin, manifest and 19-chart receipt. Both archive copies matched the body digest, with no inbox or spool overlap. Total paired DB19 5,101 (4,427 CPU + 674 GPU). Signed DONE remains 74.
 
