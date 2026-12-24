@@ -117,3 +117,10 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 - `service` now links to `../service-a74b30b-hold-length` (tree `8e98383f…`). Phase pin `8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977`.
 - Supervisor 144807, worker 144810. First two songs staged by 12:11:30 AM ET: 115dc, 2cb61.
 - No song has been held by the new code yet. Rollback steps are in `2026-12-23-hold-continue-proposal.md`.
+
+## Spark C p25: canary code, relaunch (Dec 24, 12:28 AM ET)
+
+- C p24 ended 12:28:24 AM ET: 17 staged, 1 failed. 6deb is held: "Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0". This is not a notes-past-audio failure, so the canary code correctly ended the phase. Holds file: 84 IDs.
+- p25 launched about 12:28:40 AM ET with 2,797 rows; `assigned.json` SHA-256 `df5a0f4c4abd608da457a91e271b552a1de4066558d77331e4a6b89c890c9558`. Phase pin `8003871c…`, service `../service-a74b30b-hold-length`.
+- Supervisor 149640, worker 149643. First song 28469 staged 12:29:47 AM ET.
+- No song has been held by the new code yet.
