@@ -1,14 +1,14 @@
 #!/bin/bash
-# Pico: auto-relaunch.sh a OLD_PHASE SUPERVISOR_PID PIN SERVICE_TREE [dry]
+# Pico: auto-relaunch.sh a|c OLD_PHASE SUPERVISOR_PID PIN SERVICE_TREE [dry]
 # Waits for one phase to end, holds its failed song, launches the next phase, then exits.
 # It relaunches at most once and only for known single-song failures. Anything else
 # exits non-zero without launching, so the Lead decides.
-# Spark A only (fcb): C stays manual while it runs the hold-and-continue canary.
+# Sparks A and C only (fcb). Each watcher applies the stop rules to its own machine.
 # Stops when three phases in a row each staged fewer than 5 songs. launch.sh and
 # relaunch.sh check free disk, memory and code pins. Relaunches go in auto-relaunch.log.
 set -euo pipefail
 L=$1 O=$2 PID=$3 PIN=$4 TREE=$5 DRY=${6:-}
-[[ $L == a && $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ && $PIN =~ ^[0-9a-f]{64}$ && $TREE =~ ^[0-9a-f]{64}$ ]]
+[[ $L =~ ^[ac]$ && $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ && $PIN =~ ^[0-9a-f]{64}$ && $TREE =~ ^[0-9a-f]{64}$ ]]
 H=dgx-spark-$L N=p$(( ${O#p} + 1 )); cd "$(dirname "$(readlink -f "$0")")"
 C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
 ssh -o ServerAliveInterval=30 $H "tail --pid=$PID -s 5 -f /dev/null"
@@ -52,5 +52,5 @@ scp -q next-suffix.py stock-holds.json relaunch.sh $H:/tmp/
 flock -u 9
 ssh $H "bash /tmp/relaunch.sh $L $O $N $BAD $PIN $TREE"
 echo "$(TZ=America/New_York date '+%F %-I:%M:%S %p ET') $H $O -> $N held $BAD (held earlier: $HELD): $CAUSE" >>auto-relaunch.log
-git add auto-relaunch.log; git commit -qm "Log automatic Spark A relaunch $N" -- auto-relaunch.log; git push -q
+git add auto-relaunch.log; git commit -qm "Log automatic Spark ${L^^} relaunch $N" -- auto-relaunch.log; git push -q
 ssh $H "sleep 100; cd $C; readlink service; ps -eo pid,ppid,pgid,sid,etime,args | grep -E 'Bu supervise.py|pilot.mjs' | grep -v grep | cut -c1-100; cat $N/pilot-0.jsonl | cut -c1-60; stat -c %y $N/pilot-0.jsonl"
