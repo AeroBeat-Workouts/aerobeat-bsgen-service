@@ -152,3 +152,13 @@ fcb approved extending the watcher to C. Script SHA-256 `6baa793efd73fbbe23f6fca
 - Not checked: real songs, publishing, the deployed API, playing a late note in the game.
 - Follow-up: check the late note in the variants in `hold-continue.offline.mjs`.
 - Waiting for fcb's GO. Not live.
+
+## 0.25 s allowance: fcb GO, Spark A armed (10:33 AM ET)
+
+- fcb approved tree `8fd1cef5…`, pin `8003871c…`, one machine at a time at natural phase ends. `b3bc271d…` is kept for rollback.
+- Staged and verified on A and C, not linked: `service-a74b30b-allow`.
+- Spark A goes first: a one-time script switches it when p40 ends on a known failure.
+- Spark C waits for proof: a real song 0.25 s late or less, staged on A with its late note intact, sent to fcb first.
+- Re-queue of 28d0c, 7d84, aebd and 2dd2a: send fcb the method first, and only after the switch is verified on the machine that converts them.
+- Rollback: link back to `../service-a74b30b-thuah-nocut`, new phase, stop and report.
+- Watcher: the lane-route failure is now on the known list (exact message). 20 of 20 simulated cases pass. Script SHA-256 `84c43c34f06317e589ce69e62f8facc1708343d15fb5743ef728995b83a091a4`.
