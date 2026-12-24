@@ -26,8 +26,9 @@ const fixtures = new Map(Object.entries({
 }));
 const headers = {'access-control-allow-origin':'http://localhost','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PUT,DELETE,OPTIONS'};
 const journeys = shards({playlists:[playlist],build},1)[0].filter(([c])=>c.difficulty==='Easy' &&
-  ((c.mode!=='Flow' && c.lane==='off' && !c.knees) || (c.mode==='Mixed' && c.lane==='90' && c.knees)));
-assert.equal(journeys.length,3);
+  ((c.lane==='off' && !c.knees) || (c.mode==='Mixed' && c.lane==='90' && c.knees)));
+assert.equal(journeys.length,4);
+assert(!action || action==='setup' || action.split(',').every(a=>journeys.some(([c])=>a===`${c.mode}-${c.lane}`)),'Unknown workout');
 mkdirSync(output);
 const browser = await chromium.launch({headless:true,args:['--disable-gpu','--use-angle=swiftshader','--enable-unsafe-swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']});
 try {
@@ -39,11 +40,14 @@ try {
     try {
       const bundles = new Map(), archives = new Map(), packages = new Map();
       const profile = {profile:'selected-v1',mode:mode.toLowerCase(),lane,knees};
+      // The game sends no selector for Flow with turns and knees off: it plays the base package.
+      const base = mode==='Flow' && lane==='off' && !knees;
+      const selects = value => { try { return base ? value==null : (assert.deepEqual(value,profile),true); } catch { return false; } };
       if (action!=='setup') for (const {mapId} of journey) {
         const stem = `inputs/${mapId}/${profile.mode}-${lane}-${knees}`;
         const row = json(`${stem}.json`), bytes = readFileSync(`${stem}.gz`);
         assert.equal(row.mapId,mapId);
-        assert.deepEqual(row.selectedMusicalProfile,profile);
+        assert(selects(row.selectedMusicalProfile));
         assert.equal(sha(bytes),row.packageSha256);
         const body = gunzipSync(bytes), {source} = JSON.parse(body).audioManifest;
         assert.equal(source.mapId.toLowerCase(),mapId);
@@ -70,8 +74,7 @@ try {
               const cached = bundles.get(pick.mapId?.toLowerCase());
               if (!cached || pick.provider!=='beatsaver') return route.fulfill({headers,status:404});
               if (pick.recipe) {
-                try { assert.deepEqual(pick.recipe.musicalVariants,profile); }
-                catch { return route.fulfill({headers,status:404}); }
+                if (base || !selects(pick.recipe.musicalVariants)) return route.fulfill({headers,status:404});
                 return route.fulfill({headers,json:{state:'done',...cached.row}});
               }
             }
@@ -79,8 +82,7 @@ try {
           }
           const id = path.match(/^\/v1\/maps\/beatsaver\/([a-f0-9]+)(?:\/package)?$/i)?.[1].toLowerCase();
           if (method==='GET' && bundles.has(id)) {
-            try { assert.deepEqual(JSON.parse(dest.searchParams.get('musicalVariants')),profile); }
-            catch { return route.fulfill({headers,status:404}); }
+            if (!selects(JSON.parse(dest.searchParams.get('musicalVariants')))) return route.fulfill({headers,status:404});
             const {row,body} = bundles.get(id);
             if (!path.endsWith('/package')) return route.fulfill({headers,json:row});
             return route.fulfill({headers:{...headers,'x-aerobeat-sha256':row.packageSha256},contentType:'application/json',body});
@@ -98,7 +100,9 @@ try {
       function track(request,outcome) {
         const id = new URL(request.url()).pathname.match(/^\/v1\/maps\/beatsaver\/([a-f0-9]+)\/package$/i)?.[1].toLowerCase();
         if (!id || request.method()!=='GET') return;
-        if (!playing && outcome==='start') beforePreview.add(request);
+        // Home already loads the base package, so plain Flow counts it from the start.
+        const other = base ? new URL(request.url()).searchParams.has('musicalVariants') : !playing;
+        if (other && outcome==='start') beforePreview.add(request);
         if (beforePreview.has(request)) return result.beforeWorkout.push({id,outcome});
         if (!packages.has(id)) packages.set(id,result.packages[id]=[]);
         packages.get(id).push(outcome);

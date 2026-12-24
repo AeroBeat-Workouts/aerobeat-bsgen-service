@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import { readFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 import { chromium } from 'playwright';
 import { athleteWrite, onboardIwer, playJourney, signInPro, signOutPro } from './journey.mjs';
 import { shards } from './shards.mjs';
@@ -56,13 +55,15 @@ try {
     log({ blocked: method, path: dest.origin === api ? dest.pathname : 'other origin' });
     return route.abort();
   });
-  // Count only downloads of the selected recipe. Home can also request a default chart.
+  // Key downloads by recipe and song for the whole session. Preview can fetch a
+  // later workout's songs early, and the game then reuses its own stored copy.
+  const delivered = new Set();
+  const keyOf = (v, id) => [v.profile, v.mode, v.lane, v.knees, id].join('|');
   const packageOf = request => {
     const u = new URL(request.url());
     const id = u.origin === api && request.method() === 'GET' && u.pathname.match(/^\/v1\/maps\/beatsaver\/([a-f0-9]+)\/package$/i)?.[1].toLowerCase();
-    if (!id || !current) return null;
-    try { if (!isDeepStrictEqual(JSON.parse(u.searchParams.get('musicalVariants')), current.profile)) return null; } catch { return null; }
-    return id;
+    if (!id) return null;
+    try { return keyOf(JSON.parse(u.searchParams.get('musicalVariants')), id); } catch { return null; }
   };
   page.on('response', async response => {
     const request = response.request(), u = new URL(request.url()), status = response.status(), id = packageOf(request);
@@ -84,7 +85,7 @@ try {
   });
   const settle = (request, ok) => {
     const id = packageOf(request);
-    if (ok && id) void request.response().then(r => { if (r?.status() === 200) current?.done.add(id); }).catch(() => {});
+    if (ok && id) void request.response().then(r => { if (r?.status() === 200) delivered.add(id); }).catch(() => {});
     if (!ok && (id || current?.pending.has(request))) log({ failed: new URL(request.url()).pathname });
     current?.pending.delete(request);
   };
@@ -112,9 +113,9 @@ try {
       console.log('Test account sign-in verified');
       for (const journey of journeys) {
         if (stopped) break;
-        const { mode, lane, knees } = journey[0], done = new Set(), pending = new Set(), writes = [];
-        const live = { journey, done, pending, writes, stopped: undefined, delivered: id => done.has(id),
-          profile: { profile: 'selected-v1', mode: mode.toLowerCase(), lane, knees } };
+        const { mode, lane, knees } = journey[0], pending = new Set(), writes = [];
+        const profile = { profile: 'selected-v1', mode: mode.toLowerCase(), lane, knees };
+        const live = { journey, pending, writes, stopped: undefined, delivered: id => delivered.has(keyOf(profile, id)) };
         const result = { date, build, mode, lane, knees, difficulty: 'Easy', live: true, hardware: hostname(), started: new Date().toISOString() };
         current = live;
         try {

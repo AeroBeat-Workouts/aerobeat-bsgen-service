@@ -50,7 +50,7 @@ Unlike `run-iwer.mjs`, this runner lets the test account send `/v1/picks` for th
 
 Run `node ops/potd/run-offline.mjs 2026-12-24 integration-DDtoUlSy.js dec24-check` from an isolated kit with Playwright, IWER, the `ops/potd` files, the matching Latest game tree in `game/`, and the scheduled array in `calendar.json`. Use a new output directory. Append `setup` for onboarding only. For rendered Results set `POTD_XR_MEDIA` to the absolute path of the assembly's `feature-proof-media.mjs`.
 
-Stage only approved scheduled maps. Each `inputs/<mapId>/` needs the original `source.zip` plus matching catalog rows (`.json`) and compressed packages (`.gz`) named `boxing-off-false`, `mixed-off-false` and `mixed-90-true`. The runner checks the schedule, selected profile and package and archive hashes. Never copy credentials. Remove temporary inputs after the checks.
+Stage only approved scheduled maps. Each `inputs/<mapId>/` needs the original `source.zip` plus matching catalog rows (`.json`) and compressed packages (`.gz`) named `flow-off-false`, `boxing-off-false`, `mixed-off-false` and `mixed-90-true`. To run and stage only some workouts, append a list such as `Flow-off` or `Boxing-off,Mixed-90`. The runner checks the schedule, selected profile and package and archive hashes. Never copy credentials. Remove temporary inputs after the checks.
 
 The browser intercepts requests locally, including picks and activity. There is no login. Home may request an unstaged default package before selection. `offline.jsonl` records those requests separately from the workout, which requires all four selected deliveries and natural completions through Results. Never import offline results into live coverage.
 
