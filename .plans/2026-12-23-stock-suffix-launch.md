@@ -130,3 +130,9 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 - A p24 ended 1:44:35 AM ET: 120 staged, 1 failed. 2b779 is held (notes end 357.2 s, audio ends 257.1 s; with tempo changes applied the notes end near 250 s). Holds file: 85 IDs.
 - p25 launched 1:44:49 AM ET with 2,721 rows; `assigned.json` SHA-256 `3fa70d371a1c92dfb8a9edba20805575ce5a08f8da8d8e3166bff62760ea6c21`. Phase pin `da7bf139…`, service `../service-a74b30b`.
 - Supervisor 3199066, worker 3199068. First song 4171d staged 1:45:46 AM ET.
+
+## Spark A p26: current code, relaunch (Dec 24, 2:02 AM ET)
+
+- A p25 ended 1:59:19 AM ET: 13 staged, 1 failed. 3558c is held: "Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0". Holds file: 86 IDs.
+- p26 launched about 2:02:05 AM ET with 2,707 rows; `assigned.json` SHA-256 `308b32d8a2bbad8420d6ce8f3b079e059618d4c466cc904c56928154c723be39`. Phase pin `da7bf139…`, service `../service-a74b30b`.
+- Supervisor 3262462, worker 3262464. Two songs (c27c, 1da3f) staged by 2:03:28 AM ET.
