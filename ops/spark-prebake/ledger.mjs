@@ -5,6 +5,10 @@ import { pathToFileURL } from 'node:url';
 import * as recipe from '../../src/pipeline/bake-stored-variant.js';
 import { variantProgress } from './variant-progress.mjs';
 
+// Report against the version the Spark converters write now (bb75, December 24), not
+// this checkout's older pipeline. Reporting only: it does not start or approve repairs.
+export const reportedVariantVersion = '1.2.15';
+
 function ids(text) {
   const values = text.split('\n').map(line => line.trim().toLowerCase()).filter(Boolean);
   if (values.some(id => !/^[a-f0-9]+$/.test(id))) throw new Error('Expected one hexadecimal BeatSaver ID per line');
@@ -16,7 +20,7 @@ export async function buildLedger(inventory, popular, scan) {
   const ranked = [...ids(popular)].filter(id => eligible.has(id));
   const statuses = Object.fromEntries([...ranked, ...eligible].map(id => [id, 'missing']));
   const variantsPending = {};
-  const progress = variantProgress(recipe);
+  const progress = variantProgress({ variantSelections: recipe.variantSelections, variantHeuristicVersion: reportedVariantVersion });
   // Apply success over any job history, and current takedowns over everything.
   for (const table of ['queue', 'catalog', 'takedowns']) {
     const queue = table === 'queue';
@@ -69,9 +73,9 @@ export async function buildLedger(inventory, popular, scan) {
   }
   counts.variantsPending = Object.keys(variantsPending).length;
   counts.regenPending = counts.variantsPending + unresolvedBases.length;
-  const summary = `Catalog ${counts.total - counts.takedown}; converted ${counts.ready}; remaining ${counts.active + counts.missing} (${counts.active} queued or running); failed ${counts.failed}; variant regeneration pending ${counts.regenPending} (${counts.variantsPending} analyzed bases, ${unresolvedBases.length} unresolved).`;
+  const summary = `Catalog ${counts.total - counts.takedown}; converted ${counts.ready}; remaining ${counts.active + counts.missing} (${counts.active} queued or running); failed ${counts.failed}; variant regeneration pending at ${reportedVariantVersion}: ${counts.regenPending} (${counts.variantsPending} analyzed bases, ${unresolvedBases.length} unresolved).`;
   return { asOf: new Date().toISOString(), counts, summary, popularMissing, missing, statuses,
-    variantHeuristicVersion: recipe.variantHeuristicVersion, variantsPending, unresolvedBases };
+    variantHeuristicVersion: reportedVariantVersion, variantsPending, unresolvedBases };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -57,7 +57,7 @@ test('old variants count once per converted song without requeueing selected-onl
   assert.deepEqual(Object.keys(ledger.variantsPending), ['a']);
   assert.deepEqual(ledger.unresolvedBases, ['b', 'd']);
   assert.equal(ledger.counts.regenPending, 3);
-  assert.match(ledger.summary, /regeneration pending 3 \(1 analyzed bases, 2 unresolved\)/);
+  assert.match(ledger.summary, /regeneration pending at 1\.2\.15: 3 \(1 analyzed bases, 2 unresolved\)/);
 });
 
 test('mixed-case catalog IDs use normalized pins and honor takedowns', async () => {

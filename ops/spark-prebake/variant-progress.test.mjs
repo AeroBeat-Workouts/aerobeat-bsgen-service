@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { variantProgress } from './variant-progress.mjs';
-import { buildLedger } from './ledger.mjs';
+import { buildLedger, reportedVariantVersion } from './ledger.mjs';
 import * as recipe from '../../src/pipeline/bake-stored-variant.js';
 
 test('only current selectors on the same exact base reduce pending work', () => {
@@ -28,7 +28,7 @@ test('completed bases leave regeneration, not the converted ledger, regardless o
     recipe: { musicalAnalysisVersion: '1.0.0' } };
   const variants = recipe.variantSelections.map((selectedMusicalProfile, i) => ({
     ...base, chartKey: `key${i}`, packageSha256: `sha${i}`, baseChartKey: 'base', basePackageSha256: 'sha',
-    variantHeuristicVersion: recipe.variantHeuristicVersion, selectedMusicalProfile,
+    variantHeuristicVersion: reportedVariantVersion, selectedMusicalProfile,
   }));
   const scan = rows => buildLedger('a\nb', '', async p => ({ Items: p.TableName === 'aerobeat-catalog'
     ? [...rows, base, { mapId: 'b' }] : [] }));
@@ -40,4 +40,7 @@ test('completed bases leave regeneration, not the converted ledger, regardless o
   assert.equal(complete.counts.regenPending, 1);
   assert.deepEqual(complete.unresolvedBases, ['b']);
   assert.deepEqual(complete.variantsPending, {});
+  assert.equal(complete.variantHeuristicVersion, reportedVariantVersion);
+  const older = await scan(variants.map(row => ({ ...row, variantHeuristicVersion: '1.2.8' })));
+  assert.equal(older.counts.variantsPending, 1);
 });
