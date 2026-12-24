@@ -153,7 +153,7 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 
 ## Automatic relaunch (Dec 24)
 
-`ops/spark-prebake/auto-relaunch.sh`, approved by bb75, waits on Pico for one phase to end, then runs the usual steps through `relaunch.sh`. It launches once, only after a known single-song failure, and exits without launching on anything else. It must be armed again for each new phase. Armed on A p27 and C p26. It has only been dry-run so far.
+`ops/spark-prebake/auto-relaunch.sh`, approved by bb75, waits on Pico for one phase to end, then runs the usual steps through `relaunch.sh`. It launches once, only after a known single-song failure, and exits without launching on anything else. It must be armed again for each new phase. fcb's conditions (2:43 AM ET): Spark A only, because C stays manual during the canary; stop after three phases in a row with fewer than 5 songs staged each; log every relaunch in `ops/spark-prebake/auto-relaunch.log`. Disarmed on C, armed on A p27. It has only been dry-run so far.
 
 ## Hash mismatch diagnosis (Backend3, read-only)
 
