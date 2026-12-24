@@ -1,6 +1,6 @@
 // Offline only: already converted local chart bundles, no provider or publisher.
 import assert from 'node:assert/strict';
-import {lstatSync, readFileSync, writeFileSync} from 'node:fs';
+import {constants, lstatSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {trimPastAudio} from '../../src/domain/chart-sanity.js';
 import {stageBatchRows} from './stage-batch.mjs';
@@ -35,7 +35,7 @@ export async function stageLocal(rows,root,closed) {
     writeFileSync(output,JSON.stringify(result.bundle),create);
     return staged(row);
   },record=>{
-    writeFileSync(journal,JSON.stringify(record)+'\n',{...create,flag:'a'});
+    writeFileSync(journal,JSON.stringify(record)+'\n',{flush:true,flag:constants.O_WRONLY | constants.O_APPEND});
     if (!ready && record.status === 'staged') {
       writeFileSync(marker,record.mapId,create);
       ready = true;

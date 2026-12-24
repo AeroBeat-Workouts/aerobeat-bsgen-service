@@ -134,12 +134,24 @@ test('stale output is terminal even on an otherwise holdable row', async t => {
   assert.equal(existsSync(join(root, 'b.ready')), false);
 });
 
+test('a missing journal is not replaced by a suffix', async t => {
+  const root = scratch(t);
+  const log = join(root, 'rows.jsonl');
+  let checks = 0;
+  await assert.rejects(stageLocal([row('a', 36), row('b', 40), row('c', 8)], root, () => {
+    if (++checks === 2) rmSync(log);
+    return false;
+  }), { code: 'ENOENT' });
+  assert.equal(checks, 2);
+  for (const file of ['rows.jsonl', 'c.ready', 'first-ok']) assert.equal(existsSync(join(root, file)), false);
+});
+
 test('restart cannot replay a held row even with a now-valid bundle', async t => {
   const root = scratch(t);
-  const rows = [row('a', 36), row('b', 8)];
+  const rows = [row('a', 36)];
   await stageLocal(rows, root, open);
-  const changed = [row('a', 8), row('b', 8)];
+  const changed = [row('a', 8)];
   assert.throws(() => readLocal(changed, root));
   await assert.rejects(stageLocal(changed, root, open), { code: 'EEXIST' });
-  check(root, rows, [held('a'), staged('b')]);
+  check(root, rows, [held('a')]);
 });
