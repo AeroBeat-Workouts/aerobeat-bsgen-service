@@ -253,3 +253,12 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - A p39 staged 55, held 2 (28d0c; 216b1, notes end 380.171 s, audio ends 377.968 s), then failed on 126c2 (no eligible section anchor before the final 30 seconds). All three are in the holds file: 107 IDs.
 - p40 launched by 8:05:32 AM ET with 2,365 rows; `assigned.json` SHA-256 `aa83d77787a6b69e742ba7fdeef1eecfbcd9cc9dabd52762d8211c74c3985b75`. Service tree `b3bc271d…`, phase pin `8003871c…`.
 - Supervisor 3839637, worker 3839638. First song 3067c staged 8:07:08 AM ET. This was the first real relaunch by the held-row watcher; it is armed on p40.
+
+## Spark C p29: combined switch (Dec 24, 10:05 AM ET)
+
+- C p28 ended by itself at 10:05:39 AM ET: 282 staged, 5 held (2de02, 2dd2a, 7bc, 8154, 2cca1), 1 failed. 47595 had no eligible section anchor before the final 30 seconds. All six are in the holds file: 113 IDs.
+- bb75 and fcb had approved ending p28 early with a STOP file. It was not needed and none was written.
+- At 10:05:46 AM ET the one-time script linked `service` to `../service-a74b30b-thuah-nocut`, tree `b3bc271dfc6e9d645f8fa4c59b758301af261a329677dbee94f6ef99bf5b86cb`. Phase pin `8003871c…`. A and C now run the same code.
+- p29 launched by 10:05:49 AM ET with 2,269 rows; `assigned.json` SHA-256 `8c109d53c573713bba893b5524bf2af3c03175a496d6e7d10276256997d66f45`. Supervisor 755496, worker 755498. First song 98c2 staged.
+- Rollback: link back to `../service-a74b30b-nocut`, new phase, stop and report.
+- C still relaunches by hand: `auto-relaunch.sh` accepts Spark A only.
