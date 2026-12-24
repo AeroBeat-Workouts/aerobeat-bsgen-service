@@ -14,6 +14,8 @@ const jump = moment => moment.kind === 'drop' || moment.energy >= 0.75 ? 90 : mo
 const laneStartFloorMs = 30_000;
 // Minimum gap between a lane cue window (cue to cut) and any mode cue or stance switch.
 export const laneCueGapMs = 1500;
+// A turn's warning must keep this many original targets to play on every chart.
+const laneWarningTargets = 4;
 
 // Rehearse short sweeps on the same musical cuts. Count the homeward steps
 // too: at 180 either direction is legal, so unwind the preceding sweep.
@@ -93,6 +95,10 @@ function firstSongNoteMs(bundle, selection, mixedPlan) {
   return latest;
 }
 
+// Original targets still played in a turn's warning: from its cue until the turn swing's rest.
+const warningTargets = (chart, map, fromMs, untilMs) => chart.beats.filter(beat =>
+  !nonTargets.test(beat.type) && map(beat.start) >= fromMs && map(beat.end ?? beat.start) < untilMs).length;
+
 /** Prepare ONLY; the owner combines all priority edits, clears original activity
  * only where needed, adds choreography once, and rehashes derived packages.
  * No source/audio mutation and no native hit-window exemption.
@@ -106,6 +112,7 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
   const finalStretch = 10000;
   const lastCut = durationMs - finalStretch;
   const startFloorMs = Math.max(laneStartFloorMs, firstSongNoteMs(bundle, selection, mixedPlan));
+  const maps = bundle.packages.map(entry => createAuthoredBeatToTimelineMs(entry.package.song.timing));
   const hooks = await Promise.all(bundle.packages.map(entry => entry.package.charts.some(chart => chart.mode === 'boxing') ? canonicalHookTemplates(entry.package) : null));
 
   function prepare(moment, direction, ordinal) {
@@ -141,6 +148,8 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
     if (window.startMs < startFloorMs) return null;
     // Keep laneCueGapMs between this cue..cut and every mode cue..cut.
     if ((mixedPlan?.transitions ?? []).some(cut => cut.cueTimeMs < cutTimeMs + laneCueGapMs && window.startMs < cut.cutTimeMs + laneCueGapMs)) return null;
+    if (bundle.packages.some((entry, index) => entry.package.charts.some(chart => chart.mode === mode &&
+      warningTargets(chart, maps[index], window.startMs, edits[index].ordinaryStartMs) < laneWarningTargets))) return null;
     for (const [index, entry] of bundle.packages.entries()) {
       edits[index].windows = entry.package.charts.map(chart => ({ chartId: chart.chartId, ...window, ordinaryStartMs: edits[index].ordinaryStartMs }));
     }

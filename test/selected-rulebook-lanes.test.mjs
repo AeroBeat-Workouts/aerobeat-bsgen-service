@@ -318,3 +318,20 @@ test('first song note ignores bombs and the stream that is not playing', async (
   assert.ok(out.plan.transitions.length >= 2);
   assert.ok(out.plan.transitions.every(c => c.cueTimeMs >= 40000));
 });
+
+test('a turn needs 4 original targets to play in its warning on every difficulty', async () => {
+  const b = await fixture(), map = createAuthoredBeatToTimelineMs(b.packages[0].package.song.timing);
+  const moments = { sections: [moment(40), moment(60), moment(100), moment(140)], drops: [] };
+  const dense = await run(b, moments), cut60 = dense.plan.transitions.find(c => c.cutTimeMs === 60000);
+  assert.ok(cut60);
+  // A second difficulty keeps only 3 targets between the 60 s cue and the turn swing.
+  const sparse = structuredClone(b.packages[0]), until = 60000 - 1100;
+  for (const chart of sparse.package.charts) {
+    const inside = chart.beats.filter(beat => map(beat.start) >= cut60.cueTimeMs && map(beat.start) < until);
+    chart.beats = chart.beats.filter(beat => !inside.slice(3).includes(beat));
+  }
+  b.packages.push(sparse);
+  const out = await run(b, moments);
+  assert.ok(!out.plan.transitions.some(c => c.cutTimeMs === 60000));
+  assert.ok(out.plan.transitions.length >= 2);
+});

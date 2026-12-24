@@ -27,9 +27,10 @@ function analysis(durationSec = 300) {
     energy: { bins: Array.from({ length: Math.ceil(durationSec / 10) }, (_, index) => ({ start: point(index * 10), end: point((index + 1) * 10), rmsRelative: [0.2, 0.55, 0.9][Math.max(0, index - 1) % 3], peakRelative: 1 })) },
   };
 }
-async function bundle(bpm = 120, source = {}, durationSec = 300) {
+async function bundle(bpm = 120, source = {}, durationSec = 300, perSecond = 1) {
   // A target every second: full native/presentation spans continuously overlap.
-  const colorNotes = Array.from({ length: durationSec - 1 }, (_, index) => ({ start: (index + 1) * bpm / 60, cell: 0, hand: 'left', direction: 1, angleOffset: 0, sourceIndex: index }));
+  // Lane routes use 2 per second, so each turn warning has 4 targets to play.
+  const colorNotes = Array.from({ length: durationSec * perSecond - 1 }, (_, index) => ({ start: (index + 1) * bpm / 60 / perSecond, cell: 0, hand: 'left', direction: 1, angleOffset: 0, sourceIndex: index }));
   const converted = await convertDifficulty({ colorNotes, bombNotes: [], obstacles: [], sliders: [], burstSliders: [], ...source }, {
     difficulty: 'Hard', songToken: 'selected-normal', songName: 'SYNTHETIC selected rulebook', bpm, noteJumpMovementSpeed: 10, noteJumpStartBeatOffset: 1,
     spawnTiming: deriveBeatSaberSpawnTiming(bpm, 10, 1), sourceProvider: 'synthetic', sourceId: 'selected-normal', sourceVersionHash: 'test-v1',
@@ -102,7 +103,7 @@ test('rulebook preset1.2 invalidates only selected final identity, not the analy
 });
 test('both lane routes use closed v4 energy30/60/90 turns and end at12 without a natural quiet gap', async () => {
   for (const lane of ['90', '360']) {
-    const profile = selection(lane), b = await bundle(), rawBase = b.packages, before = structuredClone(b);
+    const profile = selection(lane), b = await bundle(120, {}, 300, 2), rawBase = b.packages, before = structuredClone(b);
     const reservations = collectMusicalVariantReservations(b, selectedMusicalConfiguration(profile), { presentationPreludeMs: 1000, nativeEarlyMs: 180 });
     const sorted = [...reservations.occupiedIntervalsMs].sort((a, b) => a.startMs - b.startMs);
     let coveredUntil = sorted[0].endMs;
@@ -137,7 +138,7 @@ test('both lane routes use closed v4 energy30/60/90 turns and end at12 without a
 });
 test('three full knee profiles and Mixed meet counts, spacing, dwell and knee>mode>lane priority', async () => {
   for (const lane of ['90', '360']) {
-    const b = await bundle(), before = structuredClone(b), profile = selection(lane, 'mixed', true);
+    const b = await bundle(120, {}, 300, 2), before = structuredClone(b), profile = selection(lane, 'mixed', true);
     await annotateMusicalVariants(b, profile);
     const a = b.musicalVariants, mixed = a.plans[0], route = a.plans[1];
     assert.deepEqual(a.plans.map(p => p.variant), ['mixed', 'lane-turns']);
@@ -454,7 +455,7 @@ test('selected collection still reserves full sky/native/body spans without chan
 });
 test('public export→authoring import→content load/reload forwards native lane/body annotation exactly', async () => {
   for (const profile of [selection('90', 'mixed', true), selection('360', 'mixed', true), selection('off', 'flow', true), selection('off', 'boxing', true)]) {
-    const b = await bundle(); await annotateMusicalVariants(b, profile);
+    const b = await bundle(120, {}, 300, 2); await annotateMusicalVariants(b, profile);
     const song = new TextEncoder().encode('SYNTHETIC local transport bytes, not music');
     const [exported] = await exportConvertedPackages({ bundle: b, song });
     const authoring = createAeroWebContentAuthoringService(), content = createAeroContentRuntime({ persistenceResolver: authoring });
@@ -471,7 +472,7 @@ test('public export→authoring import→content load/reload forwards native lan
   }
 });
 test('Flow emits one native four-note double-arm swing per cut and derived normal score hash changes', async () => {
-  const b = await bundle(), raw = b.packages, before = structuredClone(b), profile = selection('90');
+  const b = await bundle(120, {}, 300, 2), raw = b.packages, before = structuredClone(b), profile = selection('90');
   await annotateMusicalVariants(b, profile);
   const pkg = b.packages[0].package, map = createAuthoredBeatToTimelineMs(pkg.song.timing), route = b.musicalVariants.plans[0];
   const flow = pkg.charts.find(c => c.mode === 'flow');
@@ -514,7 +515,7 @@ test('Flow emits one native four-note double-arm swing per cut and derived norma
   } finally { content.destroy(); authoring.destroy(); }
 });
 test('Boxing has600ms rest and canonical hook with full native bounds before every lane cut', async () => {
-  const b = await bundle(), before = structuredClone(b), profile = selection('360', 'boxing'); await annotateMusicalVariants(b, profile);
+  const b = await bundle(120, {}, 300, 2), before = structuredClone(b), profile = selection('360', 'boxing'); await annotateMusicalVariants(b, profile);
   const pkg = b.packages[0].package, map = createAuthoredBeatToTimelineMs(pkg.song.timing), route = b.musicalVariants.plans.find(plan => plan.variant === 'lane-turns');
   assert.deepEqual(b.musicalVariants.plans[0].initialState, { mode: 'boxing' });
   assert.equal(b.musicalVariants.plans[0].transitions.length, 0);
@@ -585,7 +586,7 @@ test('approved producer replaces no-eventId body checkpoint traces and whole hel
 });
 test('cg6at: lane turns start after 30 s and stance switches keep 1.5 s from every lane cue', async () => {
   for (const mode of ['boxing', 'mixed']) {
-    const b = await bundle(), before = structuredClone(b), profile = selection('360', mode); await annotateMusicalVariants(b, profile);
+    const b = await bundle(120, {}, 300, 2), before = structuredClone(b), profile = selection('360', mode); await annotateMusicalVariants(b, profile);
     const v = b.musicalVariants, route = v.plans.find(plan => plan.variant === 'lane-turns');
     const modes = v.plans.find(plan => plan.variant === 'mixed')?.transitions ?? [];
     assert.ok(route.transitions.length >= 2 && v.stanceActions.length >= 1);
