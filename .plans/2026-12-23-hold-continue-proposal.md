@@ -82,3 +82,15 @@ its next natural phase end.
 
 `hold-length.patch` is the unreadable-length fix, applied on top of 9fbeda55. It is for
 fcb's review and is needed before A switches. It is not in C's canary folder.
+
+## Canary service folder now includes the length fix (11:53 PM ET)
+
+fcb approved `hold-length.patch` for the Spark C canary. The folder to link is
+`service-a74b30b-hold-length` (tree `8e98383f9637edb681a1d0eb74e4fc96145a6fce4b6ae256d2af930bd78aea51`).
+It replaces `service-a74b30b-hold-9fbeda55`, which is now unused.
+Only two files differ from the live service folder:
+
+- `src/domain/chart-sanity.js`: `4ab51057be8bc36e4f7701bdba6f290f93faef08b622022e31e6ea4b126655ad`
+- `src/pipeline/generate.js`: `f58e957d2031797287f441a3535d16d0fe7d9431df7a6a1b98bacb53c6cb88ba`
+
+It is staged but not linked. Linking back to `../service-a74b30b` restores both files.
