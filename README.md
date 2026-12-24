@@ -10,6 +10,10 @@ For a new `playlist_play` with `completed: true` and `partial: false`, `POST /v1
 
 Full, nonpartial BeatSaver and AeroBeat workout `song_play` events accept the same optional details from the song’s own score. `GET /v1/leaderboards/songs/:id?audience=personal&provider=beatsaver` (or `provider=aerobeat`) returns them directly on the `Best` row in `rows`. Only a higher score replaces that row. Zero accuracy and `feverKept: false` are valid. Older rows have no details; show a check instead of a missing grade. `Latest`, Friends, Global and `completionCount` are unchanged.
 
+## Radio slot timing
+
+New broadcasts reserve the measured source audio duration plus the leading silence from the audio manifest. The last chart beat can precede the end of the recording. Missing or invalid audio timing excludes that song rather than falling back to a chart or catalog estimate. Existing broadcasts are not rewritten.
+
 ## Radio station stats
 
 `MIN_ON_AIR_SONGS` in `src/domain/radio-pool.js` defaults to one. A single eligible song repeats with ten-second gaps; empty stations stay off air. If normal rotation cannot fill the day, relax artist spacing first, then song cooldown only when necessary.

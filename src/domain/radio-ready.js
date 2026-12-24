@@ -38,7 +38,12 @@ export function radioFamilies({ catalog, snapshot, removed, recipe, converter })
 export function radioDuration(bundle) {
   const entries = bundle?.packages;
   if (!Array.isArray(entries) || !entries.length) return null;
-  const seconds = entries[0]?.package?.song?.durationSec;
-  if (!Number.isFinite(seconds) || seconds <= 0) return null;
-  return entries.every(entry => entry?.package?.song?.durationSec === seconds) ? seconds : null;
+  // Keep the package consistency check, but the last chart beat is not the audio end.
+  const chart = entries[0]?.package?.song?.durationSec;
+  if (!Number.isFinite(chart) || chart <= 0 || !entries.every(entry => entry?.package?.song?.durationSec === chart)) return null;
+  const source = bundle.audioManifest?.sourceDurationSeconds;
+  const lead = bundle.audioManifest?.edits?.leadSeconds;
+  if (!Number.isFinite(source) || source <= 0 || !Number.isFinite(lead) || lead < 0) return null;
+  const end = source + lead;
+  return Number.isFinite(end) ? end : null;
 }

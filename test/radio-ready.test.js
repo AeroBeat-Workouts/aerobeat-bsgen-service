@@ -37,7 +37,23 @@ test('only the exact analyzed base and all 18 current selected keys qualify', ()
 });
 
 test('package timeline must exist and agree across difficulties', () => {
-  const bundle = (...times) => ({ packages: times.map(durationSec => ({ package: { song: { durationSec } } })) });
-  assert.equal(radioDuration(bundle(180.125, 180.125)), 180.125);
+  const bundle = (...times) => ({ packages: times.map(durationSec => ({ package: { song: { durationSec } } })),
+    audioManifest: { sourceDurationSeconds: 180, edits: { leadSeconds: 0.125 } } });
+  assert.equal(radioDuration(bundle(175, 175)), 180.125);
   for (const b of [null, bundle(), bundle(0), bundle(NaN), bundle(180, 181)]) assert.equal(radioDuration(b), null);
+});
+
+test('missing or invalid audio timing never falls back to the chart', () => {
+  const packages = [{ package: { song: { durationSec: 91 } } }];
+  const duration = (sourceDurationSeconds, leadSeconds) => radioDuration({ packages,
+    audioManifest: { sourceDurationSeconds, edits: { leadSeconds } } });
+  assert.equal(radioDuration({ packages }), null);
+  assert.equal(radioDuration({ packages, audioManifest: { sourceDurationSeconds: 93 } }), null);
+  assert.equal(duration(92.992, 0), 92.992);
+  assert.equal(duration(0, 1), null);
+  for (const invalid of [undefined, null, -1, '1', NaN, Infinity]) {
+    assert.equal(duration(invalid, 1), null);
+    assert.equal(duration(93, invalid), null);
+  }
+  assert.equal(duration(Number.MAX_VALUE, Number.MAX_VALUE), null);
 });
