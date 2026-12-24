@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stageLocal, readLocal } from './local-holds.mjs';
@@ -64,6 +64,27 @@ test('interleaved holds preserve success order and the first success marker', as
   const rows = [row('a', 36), row('d', 8), row('c', 40), row('b', 8)];
   await stageLocal(rows, root, open);
   check(root, rows, [held('a'), staged('d'), held('c'), staged('b')]);
+});
+
+test('stale readiness is rejected before an all-held run starts', async t => {
+  const root = scratch(t);
+  writeFileSync(join(root, 'first-ok'), 'old');
+  await assert.rejects(stageLocal([row('a', 36)], root, open), /stale first-ok/);
+  assert.equal(existsSync(join(root, 'rows.jsonl')), false);
+});
+
+test('failed hold append stops before the next row', async t => {
+  const root = scratch(t);
+  const log = join(root, 'rows.jsonl');
+  let checks = 0;
+  await assert.rejects(stageLocal([row('a', 36), row('b', 8)], root, () => {
+    checks++;
+    rmSync(log);
+    mkdirSync(log);
+    return false;
+  }), { code: 'EISDIR' });
+  assert.equal(checks, 1);
+  for (const file of ['a.ready', 'b.ready', 'first-ok']) assert.equal(existsSync(join(root, file)), false);
 });
 
 test('all held produces neither output nor a first success', async t => {

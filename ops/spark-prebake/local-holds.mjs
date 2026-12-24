@@ -20,6 +20,10 @@ function validate(rows) {
 export async function stageLocal(rows,root,closed) {
   validate(rows);
   const journal = join(root,'rows.jsonl');
+  const marker = join(root,'first-ok');
+  if (lstatSync(marker,{throwIfNoEntry:false})) {
+    throw Object.assign(new Error('stale first-ok'),{code:'EEXIST'});
+  }
   writeFileSync(journal,'',create); // refuse replay before touching any bundle
   let ready = false;
   await stageBatchRows(rows,closed,row=>{
@@ -33,7 +37,7 @@ export async function stageLocal(rows,root,closed) {
   },record=>{
     writeFileSync(journal,JSON.stringify(record)+'\n',{...create,flag:'a'});
     if (!ready && record.status === 'staged') {
-      writeFileSync(join(root,'first-ok'),record.mapId,create);
+      writeFileSync(marker,record.mapId,create);
       ready = true;
     }
   });
