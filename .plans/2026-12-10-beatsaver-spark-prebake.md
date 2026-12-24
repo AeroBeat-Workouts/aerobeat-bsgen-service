@@ -2,6 +2,14 @@
 
 **Date:** 2026-12-10
 
+## December 24 — 12:05 PM ET: offline Normal 14 of 24, paused (4a82, ghj01 #1603)
+
+Dates December 25, 26 and 27 pass all four Normal workouts. December 28 passes Flow and Boxing. That is 56 of 56 songs in order, with all 14 Results screens inspected and no failures. Evidence is on Pico in `advance/normal/`. Emulated headset, no login, no live or Quest credit.
+
+The batch uses a copy of `integration-DW6_s4uD.js`. Production Latest has since moved to `integration-DPtah-WY.js`, so these passes do not cover the newest build.
+
+**Stopped at 11:59 AM ET** at bb75's request, so 81cf can finish its rows and Winter steps. **Resume** only when 81cf or bb75 says they are done. Ten workouts remain: December 28 Mixed off/off and Mixed 90° with knees, then all four for December 29 and 30. On Cookie, set `/mnt/dsh-scratch/potd-4a82-live/start-after.txt` to 0 and start `run-days.sh` with those items. It now uses browser slot 2 only.
+
 ## December 24 — 7:31 AM ET: daily ledger (4a82, qoawv #1530)
 
 The automatic run finished at 4:38 AM ET with exit 0. It read 1,492 pages and 146,164 maps, minus one takedown: 146,163 eligible = 10,854 ready + 135,154 remaining (121,176 missing and 13,978 queued or running) + 155 failed. Ready rose by 1,093 since December 23. No popular maps are missing. Variant regeneration at 1.2.8 still needs 10,325 bases (10,277 analyzed and 48 unresolved). These counts do not prove conversion order.
