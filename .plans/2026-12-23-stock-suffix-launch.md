@@ -283,3 +283,15 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - Last readings, 10:49 AM ET: A p40 156 staged (tree `b3bc271d…`), C p31 3 staged (tree `b3bc271d…`).
 - When they return, before launching anything: check boot time, `readlink service`, the service tree, the last phase's journal and log ending, the guard socket, STOP files, the GPU and free memory. Then re-arm: A with `/tmp/auto-switch-allow.sh a p40 3839637` if p40 is still running, C with `auto-relaunch.sh c p31 770196 …`.
 - After a reboot or an unfamiliar ending, report to bb75 before relaunching.
+
+## Recovery: Spark A p41 and C p32 (Dec 24, 12:00 PM ET)
+
+- The house wifi went down at about 11:15 AM ET (Derrick). A and C did not reboot. Both were reachable again at 11:58 AM ET.
+- Both phases ended on a failed name lookup (`getaddrinfo EAI_AGAIN dynamodb.us-east-1.amazonaws.com`), not a song fault: A p40 at 11:15:25 AM ET on 4a624, C p31 at 11:15:59 AM ET on 25561.
+- A p40: 180 staged, 3 held (7d84, aebd, 5585). C p31: 26 staged, 0 held.
+- 4a624 and 25561 are on the holds file only because of the no-retry rule. Neither has output. Re-queueing them needs approval. Holds file: 121 IDs.
+- Checked before launch: boot times, trees, guard sockets, no STOP files, memory, disk, no other phase running, and 4 good lookups each to AWS and BeatSaver.
+- A p41 launched by 12:00:20 PM ET, 2,181 rows, `assigned.json` SHA-256 `60702f2ea269f3928187571067a4a9d2c42eb429660ea701fb4421f800d128a7`, supervisor 61787. First song 2c355 staged 12:01:24 PM ET.
+- C p32 launched by 12:00:26 PM ET, 2,208 rows, `assigned.json` SHA-256 `8b160d61a7b463273f2dd0a11a0fc8c00e138323d18c13cd262f26dcfd3031c8`, supervisor 966946. First song 3dcba staged 12:01:18 PM ET.
+- Both on `b3bc271d…`, pin `8003871c…`. A's allowance switch is armed for the end of p41; C's watcher is armed on p32.
+- D's upload cycle gpu1798128059 lost its connection too: 735c is marked `uncertain` (`OBJECT_UNRESOLVED`). Backend3 owns that.
