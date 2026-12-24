@@ -9,3 +9,4 @@
 2026-12-24 5:44:53 AM ET dgx-spark-a p36 -> p37 held 25297: Error: Stage 25297: generation_failed: chart failed sanity: Easy/boxing: notes end at 342.1s, audio ends at 288.2s; Easy/boxing: notes end at 342.1s, audio ends at 288.2s; generated(events/flatSec/mappedSec) Easy=2/342.097/277.897 Normal=2/
 2026-12-24 6:37:50 AM ET dgx-spark-a p37 -> p38 held e306: Error: Stage e306: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
 2026-12-24 8:05:32 AM ET dgx-spark-a p39 -> p40 held 126c2 (held earlier: 28d0c,216b1): Error: Stage 126c2: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
+2026-12-24 10:47:33 AM ET dgx-spark-c p30 -> p31 held 37a57 (held earlier: 42896): Error: Stage 37a57: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
