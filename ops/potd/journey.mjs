@@ -420,13 +420,25 @@ export function cached(outcomes = []) {
   return n > 0 && outcomes.length === 3*n && count(200) === n && count('finished') === n;
 }
 
+// Live athlete checks: the only game writes a signed-in test account may make.
+export function athleteWrite(method, href, body, journey) {
+  const { origin, pathname } = new URL(href);
+  if (method !== 'POST' || origin !== 'https://api.aerobeat-workouts.com' || !body) return false;
+  const ids = journey.map(c => lower(c.mapId));
+  if (pathname === '/v1/picks') return body.provider === 'beatsaver' && typeof body.mapId === 'string' && ids.includes(lower(body.mapId));
+  if (pathname !== '/v1/activity') return false;
+  if (body.playlist !== journey[0].playlistId) return false;
+  return body.kind === 'playlist_play' ||
+    (body.kind === 'song_play' && ids.some(id => body.song === `beatsaver:${id}`));
+}
+
 export function deferredActivity(body, cell, outcomes) {
   return Boolean(cell && body?.provider === 'beatsaver' && typeof body.mapId === 'string'
     && lower(body.mapId) === lower(cell.mapId) && !('recipe' in body) && !('musicalVariants' in body)
     && cached(outcomes));
 }
 
-async function playQueue({ page, url, journey, packages, evidenceDir, offlineFixture }) {
+async function playQueue({ page, url, journey, packages, evidenceDir, offlineFixture, live }) {
   const root = resolve(evidenceDir);
   await mkdir(root, { recursive: true });
   const dir = await mkdtemp(join(root, 'journey-'));
@@ -459,7 +471,7 @@ async function playQueue({ page, url, journey, packages, evidenceDir, offlineFix
   if (offlineFixture) {
     assert.equal(url, 'http://localhost/review/latest-game/integration.html');
     assert.equal(page.url(), url);
-  } else await page.route(guard, denyPick);
+  } else if (!live) await page.route(guard, denyPick);
   try {
     if (page.url() === 'about:blank') await page.goto(url);
     assert.equal(page.url(), new URL(url).href, 'Wrong entry URL');
@@ -467,18 +479,20 @@ async function playQueue({ page, url, journey, packages, evidenceDir, offlineFix
     evidence.preview = await configure(page, journey[0]);
     offlineFixture?.beginWorkout();
     observer = await page.evaluateHandle(observe);
-    if (offlineFixture) await observer.evaluate(o => o.buffer());
+    const buffering = Boolean(offlineFixture || live);
+    if (buffering) await observer.evaluate(o => o.buffer());
     await select(page, 'preview-workout-cta');
     const buffered = [];
     let deadline = performance.now() + 180000, count = 0;
     while (true) {
       assert(!blocked, 'Game requested /v1/picks; conversion forbidden');
       assert(performance.now() < deadline, 'Timed out awaiting natural playback or results');
-      if (offlineFixture && !buffered.length) {
+      assert(!live?.stopped, live?.stopped);
+      if (buffering && !buffered.length) {
         buffered.push(...await observer.evaluate(o => o.drain()));
         if (!buffered.length) { await page.waitForTimeout(250); continue; }
       }
-      const frame = evidence.last = offlineFixture ? buffered.shift() : await observer.evaluate(o => o.read());
+      const frame = evidence.last = buffering ? buffered.shift() : await observer.evaluate(o => o.read());
       verifyFrame(journey, tracks, frame);
       if (frame.events.length !== count) {
         count = frame.events.length;
@@ -525,7 +539,8 @@ async function playQueue({ page, url, journey, packages, evidenceDir, offlineFix
       }).catch(error => ({ errors: [error.message] }));
     }
     assert(!blocked, 'Game requested /v1/picks; conversion forbidden');
-    for (const cell of journey) assert(cached(packages.get(lower(cell.mapId))), `Missing cached package for slot ${cell.slot}`);
+    assert(!live?.stopped, live?.stopped);
+    for (const cell of journey) assert(live ? live.delivered(lower(cell.mapId)) : cached(packages.get(lower(cell.mapId))), `Missing cached package for slot ${cell.slot}`);
     evidence.finished = new Date().toISOString();
     return tracks.map(({ note }) => ({ result: 'pass', complete: true, evidencePath, note }));
   } catch (error) {

@@ -40,6 +40,12 @@ For an assigned Flow trial followed by Boxing and Mixed Easy, use shard `0 30`, 
 
 The live runner blocks every pick POST without supplying a response. Only one ordinary activity pick at the start of the current song can be nonfatal. All package lookups for that map must already have finished with HTTP 200. The coverage row then includes `note: "activity pick POST blocked"`. Lookahead and selected-variant picks remain fatal. A miss or a skip cannot earn credit.
 
+### Assigned live athlete check
+
+`python3 ops/potd/launch-live.py DATE NEW_OUTPUT` on Pico runs Boxing Easy off/off, Mixed Easy off/off and Mixed Easy 90 with knees on production Latest, from the staged Cookie kit. Use it only when a live login is assigned. It holds the test account 1 lock on Pico, takes a shared Cookie browser slot, repeats the guest check on the build being served, then sends the account over SSH stdin.
+
+Unlike `run-iwer.mjs`, this runner lets the test account send `/v1/picks` for the four scheduled songs and `/v1/activity` for that playlist. These create real play history. All other game writes are blocked. A 202 pick (a conversion was queued), a conversion job poll, or HTTP 429 or 503 stops the run. It always attempts sign-out and reports whether that was verified. `live.jsonl` holds the outcomes and write statuses, without account data. This is an emulated headset, not Quest evidence.
+
 ### Local advance checks (not publication evidence)
 
 Run `node ops/potd/run-offline.mjs 2026-12-24 integration-DDtoUlSy.js dec24-check` from an isolated kit with Playwright, IWER, the `ops/potd` files, the matching Latest game tree in `game/`, and the scheduled array in `calendar.json`. Use a new output directory. Append `setup` for onboarding only. For rendered Results set `POTD_XR_MEDIA` to the absolute path of the assembly's `feature-proof-media.mjs`.

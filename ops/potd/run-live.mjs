@@ -1,0 +1,151 @@
+// Three assigned athlete workouts on production Latest with one test account.
+// Usage: node ops/potd/run-live.mjs DATE BUILD OUTPUT [setup]
+// `setup` checks the guest path only. launch-live.py supplies the account on stdin.
+import assert from 'node:assert/strict';
+import { readFileSync, appendFileSync, mkdirSync } from 'node:fs';
+import { hostname } from 'node:os';
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { chromium } from 'playwright';
+import { athleteWrite, onboardIwer, playJourney, signInPro, signOutPro } from './journey.mjs';
+import { shards } from './shards.mjs';
+
+const [date, build, output, action] = process.argv.slice(2);
+assert(/^integration-[\w-]+\.js$/.test(build) && output && [undefined, 'setup'].includes(action), 'Expected date, build and output');
+const url = 'https://www.aerobeat-workouts.com/review/latest-game/integration.html';
+const hosted = 'https://aerobeat-workouts.auth.us-east-1.amazoncognito.com';
+const api = 'https://api.aerobeat-workouts.com';
+const table = JSON.parse(readFileSync(new URL('./coverage.json', import.meta.url)));
+const journeys = shards({ build, playlists: table.playlists.filter(p => p.date === date) }, 1)[0].filter(([c]) =>
+  c.difficulty === 'Easy' && ((c.mode !== 'Flow' && c.lane === 'off' && !c.knees) || (c.mode === 'Mixed' && c.lane === '90' && c.knees)));
+assert.equal(journeys.length, 3);
+mkdirSync(output);
+if (action !== 'setup') {
+  // Private handoff: a JSON pair on stdin. Never argv, disk or logs.
+  try {
+    let text = '';
+    for await (const chunk of process.stdin.setEncoding('utf8')) text += chunk;
+    const pair = JSON.parse(text);
+    if (pair.length !== 2 || !pair.every(v => typeof v === 'string' && v)) throw Error();
+    [process.env.AEROBEAT_PRO_TEST_1_EMAIL, process.env.AEROBEAT_PRO_TEST_1_PASSWORD] = pair;
+  } catch { console.error('Account input unavailable'); process.exit(1); }
+  if (process.env.POTD_INPUT_CHECK === '1') { console.log('Account input received'); process.exit(0); }
+}
+const log = row => appendFileSync(join(output, 'requests.jsonl'), JSON.stringify({ time: new Date().toISOString(), ...row }) + '\n');
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('AEROBEAT_')));
+const browser = await chromium.launch({ headless: true, env, args: ['--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+  '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--disable-background-networking'] });
+let phase = 'guest', signedIn = false, current = null;
+const stop = reason => { console.error('Stopping:', reason); process.exitCode = 1; if (current) current.stopped ??= reason; stopped ??= reason; };
+let stopped;
+try {
+  const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1280, height: 800 } });
+  await page.route('**/*', route => {
+    const request = route.request(), dest = new URL(request.url()), method = request.method();
+    if (method === 'GET') return route.continue();
+    if (method === 'OPTIONS' && [api, hosted].includes(dest.origin)) return route.continue();
+    // A long session needs token refresh. The login form is open only during login.
+    if (dest.origin === hosted && method === 'POST' && ((phase === 'login' && dest.pathname === '/login') ||
+      (phase !== 'guest' && dest.pathname === '/oauth2/token') || (phase === 'logout' && dest.pathname === '/oauth2/revoke'))) return route.continue();
+    let body = null;
+    if (dest.origin === api) try { body = request.postDataJSON(); } catch { /* Not a permitted write. */ }
+    if (current && athleteWrite(method, request.url(), body, current.journey)) {
+      current.pending.add(request);
+      return route.continue();
+    }
+    log({ blocked: method, path: dest.origin === api ? dest.pathname : 'other origin' });
+    return route.abort();
+  });
+  // Count only downloads of the selected recipe. Home can also request a default chart.
+  const packageOf = request => {
+    const u = new URL(request.url());
+    const id = u.origin === api && request.method() === 'GET' && u.pathname.match(/^\/v1\/maps\/beatsaver\/([a-f0-9]+)\/package$/i)?.[1].toLowerCase();
+    if (!id || !current) return null;
+    try { if (!isDeepStrictEqual(JSON.parse(u.searchParams.get('musicalVariants')), current.profile)) return null; } catch { return null; }
+    return id;
+  };
+  page.on('response', async response => {
+    const request = response.request(), u = new URL(request.url()), status = response.status(), id = packageOf(request);
+    if ([429, 503].includes(status)) stop(`HTTP ${status}`);
+    if (u.origin !== api) return;
+    if (id) log({ package: id, status });
+    if (u.pathname.startsWith('/v1/requests/')) stop('conversion job polled');
+    if (request.method() !== 'POST') return;
+    const row = { write: u.pathname, status };
+    if (u.pathname === '/v1/picks') {
+      row.map = request.postDataJSON()?.mapId;
+      row.selected = Boolean(request.postDataJSON()?.recipe?.musicalVariants);
+      if (status === 202) stop(`pick started a conversion for ${row.map}`);
+      const body = await response.json().catch(() => null);
+      row.state = body?.state; row.counted = body?.counted;
+    } else row.kind = request.postDataJSON()?.kind;
+    log(row);
+    current?.writes.push(row);
+  });
+  const settle = (request, ok) => {
+    const id = packageOf(request);
+    if (ok && id) void request.response().then(r => { if (r?.status() === 200) current?.done.add(id); }).catch(() => {});
+    if (!ok && (id || current?.pending.has(request))) log({ failed: new URL(request.url()).pathname });
+    current?.pending.delete(request);
+  };
+  page.on('requestfinished', r => settle(r, true));
+  page.on('requestfailed', r => settle(r, false));
+  await page.addInitScript({ content: `${readFileSync('node_modules/iwer/build/iwer.min.js', 'utf8')}\n;(() => {const d=new IWER.XRDevice(IWER.metaQuest3); d.installRuntime({forceInstall:true}); window.__xrDevice=d;})();` });
+  const open = async () => {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    assert(await page.locator('script[src]').evaluateAll((els, b) => els.some(e => new URL(e.src).pathname.endsWith('/' + b)), build), 'Unexpected Latest build');
+    await page.waitForFunction(() => window.__integration?.round5?.route === 'setup');
+  };
+  const tile = id => page.waitForFunction(id => [...(window.__integration.round5?.kit?.items ?? [])].some(p => p.alive && !p.removing && p.playlist?.id === id), id, { timeout: 45000 });
+  try {
+    await open();
+    if (action === 'setup') {
+      await onboardIwer(page);
+      await tile(journeys[0][0].playlistId);
+      console.log('Guest setup and scheduled tile ready');
+    } else {
+      phase = 'login';
+      // A submitted login can create a session even if the return is not verified.
+      signedIn = true;
+      await signInPro(page, url);
+      phase = 'play';
+      console.log('Test account sign-in verified');
+      for (const journey of journeys) {
+        if (stopped) break;
+        const { mode, lane, knees } = journey[0], done = new Set(), pending = new Set(), writes = [];
+        const live = { journey, done, pending, writes, stopped: undefined, delivered: id => done.has(id),
+          profile: { profile: 'selected-v1', mode: mode.toLowerCase(), lane, knees } };
+        const result = { date, build, mode, lane, knees, difficulty: 'Easy', live: true, hardware: hostname(), started: new Date().toISOString() };
+        current = live;
+        try {
+          await open();
+          await page.waitForFunction(() => window.__integration.auth?.signedIn && window.__integration.state.athleteTier === 'paid');
+          await onboardIwer(page);
+          await tile(journey[0].playlistId);
+          result.songs = await playJourney({ page, url, journey, packages: new Map(), evidenceDir: join(output, `${mode}-${lane}`), live });
+          // Let the finished playlist's history request reach the service before reloading.
+          for (let n = 0; n < 60 && pending.size; n++) await page.waitForTimeout(250);
+          result.unsettledWrites = pending.size;
+          result.outcome = 'pass';
+        } catch (error) {
+          result.outcome = 'fail'; result.error = error.message.split('\n')[0]; process.exitCode = 1;
+        }
+        current = null;
+        result.writes = writes; result.finished = new Date().toISOString();
+        console.log(JSON.stringify(result));
+        appendFileSync(join(output, 'live.jsonl'), JSON.stringify(result) + '\n');
+      }
+    }
+  } finally {
+    if (signedIn) {
+      phase = 'logout';
+      try { await signOutPro(page, url); console.log('App and hosted sign-out verified'); }
+      catch (error) { console.error('Sign-out unverified', error.stack?.match(/journey\.mjs:\d+:\d+/g) ?? []); process.exitCode = 1; }
+    }
+  }
+} catch (error) {
+  // Playwright errors can carry sign-in URLs. Report only a safe reason and source lines.
+  const safe = /^(Pro (login stopped|slot 1 unavailable)|Unexpected Latest build)/.test(error.message) ? error.message : error.name;
+  console.error('Run stopped:', safe, error.stack?.match(/(?:journey|run-live)\.mjs:\d+:\d+/g) ?? []);
+  process.exitCode = 1;
+} finally { await browser.close(); }

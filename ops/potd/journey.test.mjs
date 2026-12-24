@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { shards } from './shards.mjs';
-import { cached, deferredActivity, playJourney, trialMetadata, verifyFrame } from './journey.mjs';
+import { athleteWrite, cached, deferredActivity, playJourney, trialMetadata, verifyFrame } from './journey.mjs';
 
 test('trial selects the exact response ID, never the first matching title or an ambiguous tile', () => {
   const record = (id, mapper) => ({ id, metadata: {
@@ -116,4 +116,21 @@ test('checks authored Mixed lane selection against active package', () => {
   verifyFrame(mixed, empty(), f);
   f.play.authored.packageId = 'other';
   assert.throws(() => verifyFrame(mixed, empty(), f));
+});
+
+test('live athlete runs may write only their own scheduled picks and play history', () => {
+  const api = 'https://api.aerobeat-workouts.com';
+  const allowed = (path, body, method = 'POST', origin = api) => athleteWrite(method, origin + path, body, journey);
+  const pick = { provider: 'beatsaver', mapId: 'BB', via: 'daily' };
+  assert(allowed('/v1/picks', pick));
+  assert(allowed('/v1/picks', { ...pick, recipe: { musicalVariants: {} } }));
+  assert(allowed('/v1/activity', { kind: 'playlist_play', playlist: playlistId }));
+  assert(allowed('/v1/activity', { kind: 'song_play', song: 'beatsaver:aa', playlist: playlistId }));
+  for (const [path, body, method, origin] of [
+    ['/v1/picks', { ...pick, mapId: 'ff' }], ['/v1/picks', { ...pick, provider: 'youtube' }], ['/v1/picks', null],
+    ['/v1/picks', pick, 'DELETE'], ['/v1/picks', pick, 'POST', 'https://example.com'],
+    ['/v1/requests', pick], ['/v1/checkout', pick], ['/v1/captures', pick], ['/v1/me', pick, 'DELETE'],
+    ['/v1/activity', { kind: 'playlist_play', playlist: 'other' }],
+    ['/v1/activity', { kind: 'song_play', song: 'beatsaver:ff', playlist: playlistId }]
+  ]) assert.equal(allowed(path, body, method, origin), false, path);
 });
