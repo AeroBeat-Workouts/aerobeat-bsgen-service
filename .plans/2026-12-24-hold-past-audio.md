@@ -59,3 +59,14 @@ Spark C's GPU songs are not counted yet.
 - Git-versus-live drift: Bead `da54-fj7`.
 - fbfc: its audio was deleted after the crash, so no offline rerun was possible. bb75 approved one private
   download and generator-only rerun, but only if a second song crashes the generator.
+
+## Independent review (3:20 AM ET)
+
+GO on patch `081081682f57…`, tree `296a0d1a…`, no blockers. Follow-ups:
+
+1. `playlist-check.js` uses the same check. Before this code reaches the API, count stored songs that end up to 0.25 s late, because they would start failing the playlist check.
+2. `auto-relaunch.sh` refuses to relaunch after any held row. Update it before Spark A gets hold-and-continue.
+3. Already in the base: `chartSanity` ignores tempo stops and lets NaN note times through.
+4. Already in the base: a phase where every song is held ends as "no-first-ok" and looks like a failure.
+
+Backend3's final counts: 41 of 6,401 checked songs end 0.725 to 239.82 ms late, and no trimmed songs were detected. For CPU-made songs it checked one Flow variant as a stand-in.

@@ -170,3 +170,12 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - A p28 staged 5, then failed on 328c0 (package[0] `prototype_content_hash_mismatch`, the trimming fault). Held. Holds file: 90 IDs.
 - The watcher launched p29 by 2:51:50 AM ET with 2,661 rows; `assigned.json` SHA-256 `002c702b88df18e8a88f7d7bf7c42b8e7005b30f106759243eb5753204329808`. Supervisor 3306402, worker 3306403. First song f8aa staged 2:52:47 AM ET.
 - The watcher was not armed on p29 until 2:57 AM ET. Each watcher covers one phase, so the Lead must arm the next one.
+
+## Spark A p30: switched to thuah 1.2.15 (Dec 24, 3:20 AM ET)
+
+- A p29 ended 3:19:08 AM ET: 23 staged, 1 failed. 150d6 is held (notes end 286.5 s, audio ends 222.7 s; near 221 s with tempo changes applied). Holds file: 91 IDs.
+- fcb approved thuah for Spark A only. At 3:20:58 AM ET `service` was linked to `../service-a74b30b-thuah`, tree `3bdc1fc7632189984180c7759990b58e86cc55bda999fa51eab5468ad7d29afe`. `../service-a74b30b` is kept for rollback.
+- p30 launched by 3:21:01 AM ET with 2,637 rows; `assigned.json` SHA-256 `312c50345fd09658c1d2750637714d45128ba5e44c1e4ea2a882c5265e6251a7`. Phase pin unchanged, `da7bf139…`.
+- Supervisor 3370557, worker 3370559. First song 6aac staged 3:22:07 AM ET; all 18 of its variants carry version 1.2.15.
+- The watcher is armed on p30 and checks the service tree before relaunching.
+- Rollback: link back to `../service-a74b30b`, start a new phase, stop and report.
