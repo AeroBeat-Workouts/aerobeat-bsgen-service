@@ -171,3 +171,11 @@ Once each. A second hold or failure is permanent. Check for no output on A, C an
 - Spark C, in a phase after its own switch: 2dd2a (0.015 s), 3e591 (0.110 s), 2b4da (0.198 s), and 25561 (network failure).
 - Also any other song held at 0.25 s late or less before that machine switches. Anything later stays held.
 - `requeue.py` commit `7095855`, SHA-256 `4e9ab959f17bc6c684348997c73121bfd9a9b2f41bd6d44200bfc5e7c775dede`.
+
+## Reviews and reports no longer go to fcb (Derrick, Dec 24, 3:25 PM ET, relayed by bb75)
+
+- fcb is no longer part of AeroBeat work. Contact it only about DSH bugs or feature requests.
+- Where a step needed fcb's review: use a fresh independent reviewer subagent, plus bb75's GO.
+- Launch reports and hourly status go to bb75 only.
+- Approvals fcb gave before this still stand with their terms: the allowance switch on A, the re-queue lists and `requeue.py`.
+- Spark C's allowance switch still needs the proof from A. That proof now goes to a fresh reviewer and bb75.
