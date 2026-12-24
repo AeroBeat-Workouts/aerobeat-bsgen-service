@@ -599,3 +599,13 @@ test('cg6at: lane turns start after 30 s and stance switches keep 1.5 s from eve
     assertReplacedOriginals(before, b, profile);
   }
 });
+test('cg6at: a 40 s lane-on song reports lane changes unavailable instead of failing the family', async () => {
+  for (const lane of ['90', '360']) {
+    const b = await bundle(120, {}, 40, 2), profile = selection(lane);
+    await annotateMusicalVariants(b, profile);
+    assert.deepEqual(b.musicalVariants.plans.find(plan => plan.variant === 'lane-turns')?.transitions ?? [], []);
+    const metadata = selectedMetadata(b, { musicalVariants: profile });
+    assert.equal(metadata.laneChangesAvailable, false);
+    assert.equal(metadata.message, 'Song is too short for lane changes');
+  }
+});
