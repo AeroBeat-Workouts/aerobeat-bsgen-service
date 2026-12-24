@@ -1,0 +1,117 @@
+diff -ruN a/src/domain/chart-sanity.js b/src/domain/chart-sanity.js
+--- a/src/domain/chart-sanity.js
++++ b/src/domain/chart-sanity.js
+@@ -5,10 +5,11 @@
+ 
+ /**
+  * @param {any} bundle converted bundle: {packages: [{difficulty, package: {charts: [{mode, beats}]}}], audioManifest}
+- * @returns {{ok: boolean, problems: string[]}}
++ * @returns {{ok: boolean, problems: string[], timingOnly?: boolean}}
+  */
+ export function chartSanity(bundle) {
+   const problems = [];
++  let overruns = 0;
+   const am = bundle.audioManifest ?? {};
+   const audioEnd = Number(am.sourceDurationSeconds ?? 0) + Number(am.edits?.leadSeconds ?? 0);
+   for (const p of bundle.packages ?? []) {
+@@ -20,9 +21,17 @@
+       if (beats.length === 0) { problems.push(`${p.difficulty}/${c.mode}: no notes`); continue; }
+       // Chart times are in beats; convert with the song's tempo map.
+       const last = toSec(Math.max(...beats.map((/** @type {any} */ b) => Math.max(Number(b.start), Number(b.end ?? b.start)))));
+-      if (audioEnd > 0 && last > audioEnd + 0.25) problems.push(`${p.difficulty}/${c.mode}: notes end at ${last.toFixed(1)}s, audio ends at ${audioEnd.toFixed(1)}s`);
++      // 1 microsecond absorbs float rounding only; any real overrun is refused.
++      if (audioEnd > 0 && last > audioEnd + 1e-6) {
++        if (Number.isFinite(last)) overruns++;
++        problems.push(`${p.difficulty}/${c.mode}: notes end at ${last.toFixed(3)}s, audio ends at ${audioEnd.toFixed(3)}s`);
++      }
+     }
+   }
++  // Classify the entire set, not the first two messages shown by the worker.
++  // An unreadable source length counts as 0 above, so it can never prove an overrun.
++  const lengthKnown = Number.isFinite(am.sourceDurationSeconds) && am.sourceDurationSeconds > 0;
++  if (lengthKnown && overruns && overruns === problems.length) return { ok: false, problems, timingOnly: true };
+   return { ok: problems.length === 0, problems };
+ }
+ 
+@@ -40,29 +49,3 @@
+     return t;
+   };
+ }
+-
+-/**
+- * Repair what is safe to repair: drop notes that start after the audio ends when the
+- * overshoot is small (bsgen sometimes places a final note or two past the end). Large
+- * overshoots mean the timing is wrong for the whole chart; those are left for rejection.
+- * @param {any} bundle @param {number} [maxTrimSeconds]
+- * @returns {{bundle: any, trimmed: number, ok: boolean, problems: string[]}}
+- */
+-export function trimPastAudio(bundle, maxTrimSeconds = 5) {
+-  const am = bundle.audioManifest ?? {};
+-  const audioEnd = Number(am.sourceDurationSeconds ?? 0) + Number(am.edits?.leadSeconds ?? 0);
+-  let trimmed = 0;
+-  if (audioEnd > 0) {
+-    for (const p of bundle.packages ?? []) {
+-      const toSec = beatsToSeconds(p.package?.song?.timing);
+-      for (const c of p.package?.charts ?? []) {
+-        const beats = c.beats ?? [];
+-        const last = beats.length ? toSec(Math.max(...beats.map((/** @type {any} */ b) => Math.max(Number(b.start), Number(b.end ?? b.start))))) : 0;
+-        if (last <= audioEnd + 0.25 || last > audioEnd + maxTrimSeconds) continue;
+-        const kept = beats.filter((/** @type {any} */ b) => toSec(Math.max(Number(b.start), Number(b.end ?? b.start))) <= audioEnd);
+-        trimmed += beats.length - kept.length; c.beats = kept;
+-      }
+-    }
+-  }
+-  return { bundle, trimmed, ...chartSanity(bundle) };
+-}
+diff -ruN a/src/pipeline/generate.js b/src/pipeline/generate.js
+--- a/src/pipeline/generate.js
++++ b/src/pipeline/generate.js
+@@ -20,7 +20,7 @@
+ import { createBeatSaverSourceDelivery } from "./source-audio-delivery.js";
+ import { compatibleCandidates, isProducerPinned, recipeForStoredGeneration } from "../domain/ready-chart.js";
+ import { gzipSync, gunzipSync } from "node:zlib";
+-import { trimPastAudio } from "../domain/chart-sanity.js";
++import { chartSanity } from "../domain/chart-sanity.js";
+ import { unzipSync, zipSync } from "fflate";
+ import { MANIFEST_ENTRY } from "../client/assemble.js";
+ import { readFile, rm, mkdir, writeFile } from "node:fs/promises";
+@@ -161,10 +161,10 @@
+           const manifestJson = JSON.parse(new TextDecoder().decode(unzipSync(chartsZip)[MANIFEST_ENTRY]));
+           const { audioContentHash: _bsgenSongHash, ...convertedCharts } = converted;
+           const bundle = { ...convertedCharts, audioManifest: manifestJson, rawChartsKey: rawKey };
+-          // Small overshoots past the audio end are trimmed; anything still wrong is refused
+-          // (the song could never finish, or a difficulty would be empty).
+-          const sane = trimPastAudio(bundle);
+-          if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
++          // Refuse, never repair: the package is already validated and hashed, and authored
++          // notes must not be cut. Runs before annotation and before the package is stored.
++          const sane = chartSanity(bundle);
++          if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`, sane.timingOnly ? { timingOnly: true } : undefined);
+           await annotate(bundle, recipe.musicalVariants);
+           tagVariant(bundle, recipe);
+           const packageKey = `converted/${key}.json.gz`;
+@@ -413,10 +413,10 @@
+     });
+     const { audioContentHash: _placeholder, ...convertedCharts } = converted;
+     const bundle = { ...convertedCharts, audioManifest: sourceManifest, rawChartsKey: sibling.rawChartsKey };
+-    // Small overshoots past the audio end are trimmed; anything still wrong is refused
+-    // (the song could never finish, or a difficulty would be empty).
+-    const sane = trimPastAudio(bundle);
+-    if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
++    // Refuse, never repair: the package is already validated and hashed, and authored
++    // notes must not be cut. Runs before annotation and before the package is stored.
++    const sane = chartSanity(bundle);
++    if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`, sane.timingOnly ? { timingOnly: true } : undefined);
+     if (isSelected(requestedRecipe) && sourceManifest?.musicalAnalysis?.algorithmVersion !== "1.0.0") throw new ServiceError("generation_failed", "selected-v1 requires an analyzed raw base; no automatic backfill");
+     await annotate(bundle, requestedRecipe?.musicalVariants);
+     tagVariant(bundle, requestedRecipe);
+@@ -585,7 +585,8 @@
+         return { jobId: claimed.id, ok: true, record: result.record, selected: result.selected, covers: result.covers };
+       } catch (error) {
+         if (!handedToRunner) await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), error instanceof Error ? error.message : String(error)).catch(() => {});
+-        return { jobId: claimed.id, ok: false, code: error instanceof ServiceError ? error.code : "generation_failed" };
++        return { jobId: claimed.id, ok: false, code: error instanceof ServiceError ? error.code : "generation_failed",
++          ...(error instanceof ServiceError && error.details?.timingOnly === true ? { timingOnly: true } : {}) };
+       }
+     },
+ 
