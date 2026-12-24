@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-10
 
+## December 23 — 9:45 PM ET: 10 of 21 local workouts verified (4a82, ghj01 #1603)
+
+December 24–26 passed all three assigned recipes on the local Latest mirror `integration-DDtoUlSy.js`. Repaired `11d4d` completed in all three December 25 workouts. December 27 Boxing Easy off/off also passed. All 40 songs finished in order and all ten Results screens showed four songs. This does not establish live or headset acceptance.
+
+Pico evidence: `/media/derrick/gambit-sdxc/aerobeat-4a82/advance/` under `chip/` and `cookie/`. Cookie Results: December 25 Christmas Morning 15:16 (`jjb2gc`), December 26 Wild Ride 15:44 (`LWmSks`, `0xfCwC`, `HYZmDb`), December 27 Grand Prix Sprint 15:02 (`aUimHG`). Chip kit removed. Cookie stopped before December 27 Mixed off/off at load 27.36. The remaining 11 workouts resumed at 9:45 PM ET with the same staged inputs; each waits for load below 20. Derrick approved BeatSaver downloads for local storage and conversion at 8:54 PM ET (relayed by bb75).
+
 ## December 23 — 8:15 PM ET: December 24 passed locally (4a82, ghj01 #1603)
 
 All three assigned December 24 workouts completed in the mirrored Latest game `integration-DDtoUlSy.js`. Night Before Christmas showed four songs and 15:54 on all three Results screens. Cookie `dec24-i` Boxing `4fdW20` and Mixed `Blz6AT` off/off passed on retry. Chip `dec24-g` Mixed 90° with knees `lw0Ll0` passed earlier. That makes five verified local workouts including December 25 off/off. No live or headset credit.
