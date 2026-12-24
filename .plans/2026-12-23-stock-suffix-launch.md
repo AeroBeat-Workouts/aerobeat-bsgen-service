@@ -142,3 +142,19 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 - A p26 ended 2:27:07 AM ET: 24 staged, 1 failed. 22891 is held: "Musical variants require valid unchanged authored package hashes: package[2]: flow_content_hash_mismatch". This class has been seen before (7626, 3f7c1, 534b, 21592); its cause is still unresolved. The service tree still matched `b8b0c8a5…` before relaunch. Holds file: 87 IDs.
 - p27 launched about 2:29:50 AM ET with 2,682 rows; `assigned.json` SHA-256 `aabe8b01466c2783402ccda199c1aa6a72eaed62cb7982d4681c2aa8dc474934`. Phase pin `da7bf139…`, service `../service-a74b30b`.
 - Supervisor 3283373, worker 3283376. First song 3dd16 staged 2:30:48 AM ET.
+
+## Spark C p26: canary code, relaunch (Dec 24, 2:36 AM ET)
+
+- C p25 ended 2:33:35 AM ET: 117 staged, 1 failed. fbfc is held: the Python chart generator crashed ("bsgen run failed", inside `make_map`). This failure is in no earlier phase log on A, C or D. Holds file: 88 IDs.
+- The cause of the fbfc crash is unknown. The service keeps only the last 2,000 characters of the generator's error output, and the phase log shows even less, ending before the exception itself. No other copy was found in the phase folder, `/tmp` logs or `~/aerobeat-worker`. Finding it would need a replay, which is not approved.
+- bb75 approved relaunching C on the same canary code. Stop C and report if the generator crashes on 2 of the next few songs.
+- p26 launched about 2:36:31 AM ET with 2,679 rows; `assigned.json` SHA-256 `34b0cd63ce0b8a431d89c868173056c90578ffa43e1f54d437ca25f74ec71160`. Phase pin `8003871c…`, service `../service-a74b30b-hold-length`.
+- Supervisor 269359, worker 269362. First song 31d90 staged 2:37:31 AM ET.
+
+## Automatic relaunch (Dec 24)
+
+`ops/spark-prebake/auto-relaunch.sh`, approved by bb75, waits on Pico for one phase to end, then runs the usual steps through `relaunch.sh`. It launches once, only after a known single-song failure, and exits without launching on anything else. It must be armed again for each new phase. Armed on A p27 and C p26. It has only been dry-run so far.
+
+## Hash mismatch diagnosis (Backend3, read-only)
+
+Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): `trimPastAudio` removes notes that run slightly past the audio after the package hashes were recorded, so the later hash check fails. Not yet confirmed by a test. Backend3's suggested fix is to trim before the package is finalized, not to relax the check. The songs stay held.
