@@ -109,3 +109,11 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 - A p24 started 11:32:49 PM ET on the current code, supervisor/worker 3008067/3008069,
   2,842 rows, first 4b160 staged 11:34:05. assigned.json SHA-256
   `41b622ca151a6441a33353f3967917b2a4eca473b0114dc9ec5a98bb11850b5f`.
+
+## Spark C p24: hold-and-continue canary (Dec 24, 12:09 AM ET)
+
+- C p23 ended 12:09:30 AM ET: 121 staged, 1 failed. 366e9 is held (notes end 339.6 s, audio ends 332.7 s). Holds file: 83 IDs.
+- p24 launched about 12:09:51 AM ET with 2,815 rows; `assigned.json` SHA-256 `29393baf8d794f5f733fbc720ca9db431cc1aa55aa2a324ff0fea7e0d9ae49d9`.
+- `service` now links to `../service-a74b30b-hold-length` (tree `8e98383f…`). Phase pin `8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977`.
+- Supervisor 144807, worker 144810. First two songs staged by 12:11:30 AM ET: 115dc, 2cb61.
+- No song has been held by the new code yet. Rollback steps are in `2026-12-23-hold-continue-proposal.md`.
