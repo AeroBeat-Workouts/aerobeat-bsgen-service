@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-10
 
+## December 23 — 11:38 PM ET: 15 of 21 local workouts verified (4a82, ghj01 #1603)
+
+December 27 and 28 now pass all three recipes, for 60 of 84 songs. New Results inspected: Grand Prix Sprint 15:02 (`mBdRnJ`, `GFz8C2`) and Neon Coast Drive 15:43 (`ujnvcb`, `V3Det8`, `5Kh1KW`). Only December 29 and 30 remain. No live or headset credit.
+
+The Cookie loop is paused for Apex timed tests, as agreed with d519. Cookie user timers `potd-4a82-*` resume it at 12:31 AM ET December 24, pause it at 2:52 AM and resume it at 4:01 AM. Nothing may run from 3:15 to 4:00 AM. Remove these timers during cleanup.
+
 ## December 23 — 9:45 PM ET: 10 of 21 local workouts verified (4a82, ghj01 #1603)
 
 December 24–26 passed all three assigned recipes on the local Latest mirror `integration-DDtoUlSy.js`. Repaired `11d4d` completed in all three December 25 workouts. December 27 Boxing Easy off/off also passed. All 40 songs finished in order and all ten Results screens showed four songs. This does not establish live or headset acceptance.
