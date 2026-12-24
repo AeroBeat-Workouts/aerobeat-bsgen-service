@@ -5,10 +5,14 @@ import { ensureSongCovers } from './song-covers.js';
 
 // Pin comes from an exact catalog read, never just a planner's map ID.
 // A check-only pin cannot cause a provider fetch or a write.
-export async function prepareStoredFamily({ pin, stores, provider, converter, repair = false }) {
-  if (pin.provider !== 'beatsaver' || !/^[0-9a-f]{1,16}$/.test(pin.mapId) ||
+export function assertPublicPin(pin) {
+  if (pin?.provider !== 'beatsaver' || !/^[0-9a-f]{1,16}$/.test(pin.mapId) ||
       !/^[0-9a-f]{40}$/.test(pin.sourceVersionHash) || !/^[0-9a-f]{64}$/.test(pin.chartKey) ||
       !/^[0-9a-f]{64}$/.test(pin.packageSha256)) throw new Error('Invalid public pin');
+}
+
+export async function prepareStoredFamily({ pin, stores, provider, converter, repair = false }) {
+  assertPublicPin(pin);
   const { catalog, blobs, takedowns } = stores;
   if (await takedowns.get('beatsaver', pin.mapId)) throw new Error('Taken down');
   const publish = repair === true && pin.checkOnly === false;

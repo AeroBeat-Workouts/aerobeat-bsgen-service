@@ -12,7 +12,7 @@ export const variantSelections = ['flow', 'boxing', 'mixed'].flatMap(mode =>
 
 // Match deployed dc0ef66, not the paired branch's optional raw Flow guard.
 // This is a lookup namespace, independent of the heuristic that fills it.
-function deployedFingerprint(converter, selection) {
+export function deployedFingerprint(converter, selection) {
   return hashValue({ converterVersion: converter.converterVersion, modes: [...(converter.modes ?? [])].sort(),
     profileHash: hashValue({ baseProfileHash: converter.profileHash, selectedMusicalProfilePresetVersion: '1.2.3', selection }) });
 }
@@ -37,15 +37,21 @@ export async function bakeStoredVariant({ catalog, blobs, converter, chartKey, p
   return record;
 }
 
-// CPU repair never submits work. Inspection is the default and cannot publish.
-export async function repairStoredFamily({ catalog, blobs, converter, pin, repair = false }) {
+// One pinned analyzed BeatSaver base, checked against the pin and its own blob.
+// By default the pin key must match this code's converter identity. With
+// storedIdentity, the stored record must instead reproduce its own key, for
+// records written by an older deployed key formula.
+export async function loadStoredBase({ catalog, blobs, pin, converter, storedIdentity = false }) {
   const base = await catalog.getChart(pin.chartKey);
   const recipe = base && storedRecipe(base);
+  const keyOk = () => storedIdentity !== true
+    ? finalKey(bsIntermediateKey(recipe, base, base.inputDigest), recipeConverterFingerprint(converter, recipe)) === pin.chartKey
+    : base.intermediateKey === bsIntermediateKey(recipe, base, base.inputDigest) &&
+      finalKey(base.intermediateKey, base.converterFingerprint) === pin.chartKey;
   if (!recipe || base.provider !== 'beatsaver' || base.mapId !== pin.mapId ||
       base.chartKey !== pin.chartKey || base.packageSha256 !== pin.packageSha256 ||
       base.sourceVersionHash !== pin.sourceVersionHash || recipe.musicalVariants || base.selectedMusicalProfile ||
-      recipe.musicalAnalysisVersion !== '1.0.0' || !base.inputDigest ||
-      finalKey(bsIntermediateKey(recipe, base, base.inputDigest), recipeConverterFingerprint(converter, recipe)) !== pin.chartKey)
+      recipe.musicalAnalysisVersion !== '1.0.0' || !base.inputDigest || !keyOk())
     throw new Error('Expected pinned analyzed family');
   const bytes = await blobs.get(base.packageBlobKey);
   if (!bytes || sha256(bytes) !== pin.packageSha256) throw new Error('Stored base digest mismatch');
@@ -56,6 +62,12 @@ export async function repairStoredFamily({ catalog, blobs, converter, pin, repai
       source.sourceVersionHash !== pin.sourceVersionHash || bundle.audioManifest.musicalAnalysis?.algorithmVersion !== '1.0.0' ||
       bundle.packages.map(p => p.difficulty).sort().join() !== 'Easy,Expert,ExpertPlus,Hard,Normal')
     throw new Error('Stored base binding mismatch');
+  return { base, recipe, bundle };
+}
+
+// CPU repair never submits work. Inspection is the default and cannot publish.
+export async function repairStoredFamily({ catalog, blobs, converter, pin, repair = false }) {
+  const { base, recipe, bundle } = await loadStoredBase({ catalog, blobs, pin, converter });
   const selected = [], pending = [];
   for (const selection of variantSelections) {
     const target = { ...recipe, musicalVariants: selection };
@@ -102,12 +114,17 @@ export async function bakeJobVariants({ catalog, blobs, converter, base, bundle,
   return staged;
 }
 
+/** Annotate, tag and encode one selection in place: the exact bytes stageVariant uploads. */
+export async function bakeVariantBundle(bundle, recipe, annotate = annotateMusicalVariants) {
+  await annotate(bundle, recipe.musicalVariants);
+  tagVariant(bundle, recipe);
+  return gzipSync(JSON.stringify(bundle), { level: 9 });
+}
+
 async function stageVariant(blobs, base, bundle, recipe, converterFingerprint, annotate) {
   const intermediateKey = bsIntermediateKey(recipe, base, base.inputDigest);
   const key = finalKey(intermediateKey, converterFingerprint);
-  await annotate(bundle, recipe.musicalVariants);
-  tagVariant(bundle, recipe);
-  const output = gzipSync(JSON.stringify(bundle), { level: 9 });
+  const output = await bakeVariantBundle(bundle, recipe, annotate);
   // Publish by swapping the catalog pointer after upload. Old readers retain
   // their original bytes and SHA even if the upload or catalog write fails.
   const packageBlobKey = `converted/${key}/${sha256(output)}.json.gz`;
