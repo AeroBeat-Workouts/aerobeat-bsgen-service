@@ -301,3 +301,10 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - C p32 staged 170, held 3 (3e591, 2b4da, 8b3f), then failed on 4b48f (no eligible section anchor before the final 30 seconds). All four are held. Holds file: 125 IDs. 8b3f is 144.3 s late, so it does not join the re-queue.
 - p33 launched by 3:01:03 PM ET with 2,034 rows; `assigned.json` SHA-256 `309f97f7777fdf89988d2826b1d1d365aaf660d874175dbcea5a82b0cd3cf2e9`. Service tree `b3bc271d…`, phase pin `8003871c…`.
 - Supervisor 1841922, worker 1841923. First song 2124a staged 3:01:40 PM ET. The watcher is armed on p33.
+
+## Spark A p42: 0.25 s allowance switch (Dec 24, 5:58 PM ET)
+
+- A p41 staged 323, held 10, then failed on 35555 (no eligible section anchor before the final 30 seconds). All 11 are in the holds file: 136 IDs.
+- At 5:58:20 PM ET `service` was linked to `../service-a74b30b-allow`, tree `8fd1cef5cb5d4f71a75cb7a470508f64ceea926b41fde3ece513cf05438345ef`. `../service-a74b30b-thuah-nocut` is kept for rollback.
+- p42 launched by 5:58:28 PM ET with 1,847 rows; `assigned.json` SHA-256 `5d9dc743e3774919550837fe8a6dadfd1040106f36323f8c3d53ce413528bf02`. Phase pin `8003871c…`. Supervisor 3157376, worker 3157377. First song 3bead staged 5:59:27 PM ET.
+- Armed for p42's end: `/tmp/requeue-launch.sh`, which launches p43 with 28d0c, 7d84, aebd, c37c and 4a624 first. If it stops, check that those five IDs are back on the holds file unless p43 launched.
