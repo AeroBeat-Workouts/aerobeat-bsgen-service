@@ -4,11 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 11:57 PM ET
+## Current decision — December 24, 2:19 AM ET
 
-**5,175 songs verified in the database with all 19 charts** (4,427 CPU + 748 GPU). Signed DONE remains 74. Batches 1798084859 and 1798086659 each matched 37/37 ordered journals, pins, times and both archive digests without inbox or spool overlap. The hour ending 11:50 PM ET added 108 staged (A51 C57 D0) and 74 verified. At 11:57 PM ET, 910 remained staged (A344 C335 D231), excluding consumed 262f.
+**5,360 songs verified in the database with all 19 charts** (4,427 CPU + 933 GPU). Signed DONE remains 74. Batches 1798092059, 1798093859 and 1798095659 each matched 37/37 ordered journals, pins, times and both archive digests without inbox or spool overlap. The hour ending 1:50 AM ET added 116 staged (A57 C59 D0) and 74 verified. At 2:19 AM ET, 985 remained staged (A411 C405 D169), excluding consumed `262f`.
 
-**Next:** Backend3 monitors the sole D writer after log line 988. Report selection anomalies to f979 and bb75. f979 owns the reader change applied at 11:21 PM ET. Its first batch passed; no held row was encountered. Revision 1280256 supersedes withdrawn b0e9309 with an explicit timing flag. Offline review is not live approval. A23 `33558` failed timing (305.2s vs 268.5s). Of 51 distinct failures, only `560f` and `6e83` later staged. No duplicate stages. No replay, reader change or launch by Backend3. Four Daily originals still need uploaded or authorized library sources and separate clearance.
+**Next (xyquq.5):** Backend3 checks the sole D writer after line 1368 of `standing55/restart1730.log`. Report selection anomalies to f979 and bb75 and any C held row to fcb. f979 owns the reader change applied December 23 at 11:21 PM ET. No replay, reader change or launch by Backend3. Four Daily originals (v7g4a) still need uploaded or authorized library sources and separate clearance.
+
+**Failures (sv949):** 52 of 54 distinct failures remain unresolved. Only `560f` and `6e83` later staged and passed database checks. A24 `2b779` failed timing (357.2s vs 257.1s). C24 `6deb` lacked a Mixed section anchor, not a timing failure. C25 staged 104 without a held row. Revision 1280256 supersedes withdrawn b0e9309 with an explicit timing flag. Offline review is not live approval.
 
 ## Previous decision — December 23, 10:48 PM ET
 
