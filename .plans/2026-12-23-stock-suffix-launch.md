@@ -199,3 +199,11 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - p27 launched by 4:31:23 AM ET with 2,579 rows; `assigned.json` SHA-256 `62aad5618a7f6ee2fd0b82fcdbfe6a45dc0f2c612a6d822ca151ed799d70c565`. Phase pin unchanged, `8003871c…`.
 - Supervisor 407153, worker 407155. First song 1f809 staged 4:32:22 AM ET.
 - Not proven yet: a real late song held by the no-cut code. Spark A's combined switch waits for that.
+
+## Spark A p33 and p34: automatic relaunches on thuah (Dec 24, 4:44 and 4:48 AM ET)
+
+- A p32 staged 34, then failed on 17e10 (package[2] `flow_content_hash_mismatch`). p33 launched by 4:44:43 AM ET with 2,560 rows; `assigned.json` SHA-256 `7a0e3d8c3a5ba3388dc389b552bea5aac56072d1be3e0631a812235d5610612a`. Supervisor 3512517.
+- A p33 ended 4:47:56 AM ET: 3 staged, 1 failed. 2a194 (package[3] `prototype_content_hash_mismatch`). The watcher was not yet re-armed, so the Lead ran the same script by hand.
+- p34 launched by 4:48:55 AM ET with 2,556 rows; `assigned.json` SHA-256 `6323eacbce20fefbf33cab14121828a240b6581d36738aab96240e05f01246a1`. Supervisor 3516117.
+- Both failed songs are held: 98 IDs. Both hit the note-cutting fault that the combined switch removes.
+- p33 was one short phase (under 5 staged). Three in a row stop the watcher.
