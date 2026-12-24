@@ -262,3 +262,10 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - p29 launched by 10:05:49 AM ET with 2,269 rows; `assigned.json` SHA-256 `8c109d53c573713bba893b5524bf2af3c03175a496d6e7d10276256997d66f45`. Supervisor 755496, worker 755498. First song 98c2 staged.
 - Rollback: link back to `../service-a74b30b-nocut`, new phase, stop and report.
 - C still relaunches by hand: `auto-relaunch.sh` accepts Spark A only.
+
+## Spark C p30: relaunch by hand (Dec 24, 10:26 AM ET)
+
+- C p29 ended 10:22:32 AM ET: 16 staged, 0 held, 1 failed. db0a: "Lane rulebook cannot fit an outward/return route around higher-priority windows and genuine moments: candidates=126 accepted=1". Held. Holds file: 114 IDs.
+- The watcher correctly refused, because this failure type is not on its list. C was idle about 4 minutes.
+- Not new and not from the combined code: 260e6 (C p12) and 6424 (C p20) failed the same way on Dec 23, before the switch. The file that throws it is unchanged, and lane planning runs before the 1.2.15 stance step.
+- p30 launched by 10:26:34 AM ET with 2,252 rows; `assigned.json` SHA-256 `d5457a22e753312590edd53e2a2ac6387a69a34212f17c3fa9598c1a77e22b40`. Service tree `b3bc271d…`, phase pin `8003871c…`. Supervisor 765536. The watcher is armed on p30.
