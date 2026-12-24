@@ -57,3 +57,19 @@ test('unknown source length is never held, even with lead silence',async()=>{
   assert.equal(chartSanity(bundle(10)).timingOnly,true);
   for (const n of [null,undefined,0,-1,NaN,Infinity,'10']) assert.equal(chartSanity(bundle(n)).timingOnly,undefined);
 });
+// The old code cut notes 0.25-5 s late and accepted anything closer. Fixture: 120 BPM, 200 s of audio.
+const lateBy=sec=>d=>{const n=d._notes??d.colorNotes, k=d._notes?'_time':'b'; n.push({...n.at(-1),[k]:(200+sec)*2});};
+test('songs 0.1 s and 1 s late are held as timing-only, the next song stages, another failure ends the batch',async t=>{
+  const near=await setup(t,lateBy(0.1)), far=await setup(t,lateBy(1)), good=await setup(t);
+  const out=await mkdtemp(join(tmpdir(),'j-')); t.after(()=>rm(out,{recursive:true,force:true}));
+  const w=(f,...a)=>writeFileSync(join(out,f),...a), record=Function('writeFileSync',src+'return record;')(w);
+  await assert.rejects(stageBatchRows([{mapId:'1'},{mapId:'2'},{mapId:'3'},{mapId:'4'},{mapId:'5'}],()=>false,async r=>{
+    if (r.mapId==='1') return near.stage(); if (r.mapId==='2') return far.stage(); if (r.mapId==='3') return good.stage();
+    throw Error('some other failure');},record));
+  const rows=readFileSync(join(out,'pilot-0.jsonl'),'utf8').trim().split('\n').map(l=>JSON.parse(l));
+  assert.deepEqual(rows.map(r=>r.status),['held','held','staged','failed']);
+  assert(rows.slice(0,2).every(r=>r.reason==='notes_past_audio'));
+  assert.match(rows[0].detail,/notes end at 200\.100s, audio ends at 200\.000s/);
+  assert.match(rows[1].detail,/notes end at 201\.000s, audio ends at 200\.000s/);
+  assert(!existsSync(join(near.root,'spool'))&&!existsSync(join(far.root,'spool')));
+});
