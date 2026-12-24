@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-10
 
+## December 24 — 6:02 AM ET: offline Flow passed December 24–30 (4a82, ghj01 #1603)
+
+Flow Easy with turns and knees off passed all seven dates, 28 of 28 songs in order, on an exact copy of `integration-Cr6zZSV9.js`. All seven Results screens were inspected and match the scheduled playlists. Journeys: `WkM6hy`, `YJlEXn`, `dHtWfh`, `LsnJJ5`, `fEJOeA`, `ajGCnN`, `OBbOjo`, in `advance/flow/` on Pico. Emulated headset, no login, stubbed writes, so no live or Quest credit.
+
+The Cookie kit and the staged song files on Pico are removed. **Next:** bb75 to assign more recipes or dates, and a login if per-song history should be proven live.
+
 ## December 24 — 4:17 AM ET: live December 24 Daily passed three workouts (4a82, ghj01 #1603)
 
 Boxing Easy off/off, Mixed Easy off/off and Mixed Easy 90° with knees passed on production Latest `integration-Cr6zZSV9.js`. That is 12 of 12 songs in order, with test account 1, from 3:24 to 4:16 AM ET. All three Results screens were inspected: Night Before Christmas, four songs, 15:54 (`DhvxOW`, `IMGwRf`, `0dcA6g`). App and hosted sign-out were verified. All nine picks returned 200 `done`, none counted against the daily cap, and no conversion started. Coverage for this build: 3 of 5,490 workouts, 12 of 21,960 songs.
