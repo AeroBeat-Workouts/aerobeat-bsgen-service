@@ -5,6 +5,10 @@ import { rulebookGridPoint } from './selected-rulebook-moments.js';
 export const transitionTailMs = 30_000;
 const stanceCueMs = musicalTransitionCueDurationsMs.stance;
 const spacingMs = 20_000;
+// A switch with no Boxing play after it is pointless: keep one only if this
+// much play and this many targets follow its end on every difficulty.
+export const stanceFollowMs = 4000;
+export const stanceFollowTargets = 4;
 
 // One shared action list must work on every difficulty. Only count targets
 // in the stream actually playing at their center, not a hold's release.
@@ -24,6 +28,31 @@ export function sharedLastTargetMs(packages, modePlan) {
     limit = Math.min(limit, last);
   }
   return limit;
+}
+
+// Play after a stance's end, before the next mode cue or the song end: the
+// worst playable chart's seconds to its last target and its target count, on
+// every difficulty. Only charts in the stream playing at that time count.
+export function stanceFollowUp(packages, modePlan, action, durationMs) {
+  const until = Math.min(durationMs, modePlan.transitions.find(cut => cut.cutTimeMs > action.startTimeMs)?.cueTimeMs ?? Infinity);
+  const mode = modePlan.transitions.findLast(cut => cut.cutTimeMs <= action.startTimeMs)?.state.mode ?? modePlan.initialState.mode;
+  let ms = Infinity, targets = Infinity;
+  for (const { package: pkg } of packages) {
+    const map = createAuthoredBeatToTimelineMs(pkg.song.timing);
+    for (const chart of pkg.charts) {
+      if (chart.mode !== mode) continue;
+      let count = 0, last = action.endTimeMs;
+      for (const beat of chart.beats) {
+        const at = map(beat.start);
+        if (at < action.endTimeMs || at >= until) continue;
+        count++;
+        last = Math.max(last, at);
+      }
+      ms = Math.min(ms, last - action.endTimeMs);
+      targets = Math.min(targets, count);
+    }
+  }
+  return { ms, targets };
 }
 
 // With no usable phrase, rank real authored grid points by measured energy.

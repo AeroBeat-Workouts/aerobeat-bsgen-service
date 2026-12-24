@@ -4,7 +4,7 @@ import { suite, test } from '../scripts/run-tests.js';
 import { annotateMusicalVariants, collectMusicalVariantReservations } from '../src/pipeline/musical-variants.js';
 import { selectedMusicalConfiguration } from '../src/pipeline/selected-musical-baker.js';
 import { selectedMetadata } from '../src/pipeline/variant-metadata.js';
-import { phraseStances, sharedLastTargetMs } from '../src/pipeline/stance-actions.js';
+import { phraseStances, sharedLastTargetMs, stanceFollowUp, stanceFollowMs, stanceFollowTargets } from '../src/pipeline/stance-actions.js';
 import { rulebookGridPoint } from '../src/pipeline/selected-rulebook-moments.js';
 import { selectedPresentationSpan } from '../src/pipeline/selected-musical-windows.js';
 import { applySelectedMusicalEdits } from '../src/pipeline/selected-musical-edits.js';
@@ -249,6 +249,42 @@ test('shared stance limit counts only active centers on every difficulty, includ
   const plan = { initialState: { mode: 'flow' }, transitions: [{ cutTimeMs: 30000, state: { mode: 'boxing' } }] };
   assert.equal(sharedLastTargetMs(levels, plan), 30000);
   assert.equal(sharedLastTargetMs([...levels, level([{ start: 100 }], [])], plan), -Infinity);
+});
+test('stance follow-up counts the worst difficulty, only the playing stream, before the next mode cue', async () => {
+  const b = await bundle(120, {}, 60);
+  const level = (flow, boxing) => ({ package: { song: b.packages[0].package.song, charts: [
+    { mode: 'flow', beats: flow }, { mode: 'boxing', beats: boxing } ] } });
+  const plan = { initialState: { mode: 'flow' }, transitions: [
+    { cueTimeMs: 28500, cutTimeMs: 30000, state: { mode: 'boxing' } }, { cueTimeMs: 48500, cutTimeMs: 50000, state: { mode: 'flow' } }] };
+  const action = { startTimeMs: 35000, endTimeMs: 36000 };
+  // Beats are half-seconds: 72 = 36 s. Flow beats and beats from the 48.5 s cue on do not count.
+  const rich = level([{ start: 80 }], [72, 74, 76, 80, 90, 96, 100].map(start => ({ start })));
+  assert.deepEqual(stanceFollowUp([rich], plan, action, 60000), { ms: 12000, targets: 6 });
+  const sparse = level([], [{ start: 74 }, { start: 78 }]);
+  assert.deepEqual(stanceFollowUp([rich, sparse], plan, action, 60000), { ms: 3000, targets: 2 });
+  // Each Boxing chart in a difficulty plays on its own: two sparse charts do not add up.
+  const split = { package: { song: rich.package.song, charts: [{ mode: 'boxing', beats: [{ start: 74 }, { start: 90 }] }, { mode: 'boxing', beats: [{ start: 76 }, { start: 96 }] }] } };
+  assert.deepEqual(stanceFollowUp([split], plan, action, 60000), { ms: 9000, targets: 2 });
+  assert.deepEqual([stanceFollowMs, stanceFollowTargets], [4000, 4]);
+});
+test('Mixed drops a stance switch with no Boxing play before the next mode cut and keeps one with play after it', async () => {
+  // SYNTHETIC: cuts at 30 s (Boxing), 60 s (Flow) and 90 s (Boxing). The only
+  // first-span phrase is 56.5 s, which ends 1 s before the 58.5 s Flow cue.
+  const b = await bundle(120, {}, 150), at = seconds => ({ sourceSeconds: seconds, chartSeconds: seconds, beat: null });
+  b.audioManifest.musicalAnalysis = { ...analysis(150),
+    sections: [30, 56.5, 60, 90, 100].map((seconds, index) => ({ id: `section-${index}`, start: at(seconds), end: at(seconds + 1), strength: 1, confidence: 1, reasons: ['sustained_spectral_band_change'] })),
+    drops: [] };
+  const before = structuredClone(b), profile = selection('off', 'mixed');
+  await annotateMusicalVariants(b, profile);
+  const v = b.musicalVariants;
+  assert.deepEqual(v.plans[0].transitions.map(c => [c.cutTimeMs, c.state.mode]), [[30000, 'boxing'], [60000, 'flow'], [90000, 'boxing']]);
+  assert.deepEqual(v.stanceActions.map(a => [a.startTimeMs, a.targetStance]), [[100000, 'right-front']]);
+  for (const action of v.stanceActions) {
+    const { ms, targets } = stanceFollowUp(b.packages, v.plans[0], action, v.durationMs);
+    assert.ok(ms >= stanceFollowMs && targets >= stanceFollowTargets);
+  }
+  // The dropped switch's notes are restored; only kept windows remove notes.
+  assertReplacedOriginals(before, b, profile);
 });
 test('Boxing and Mixed restore punches under cancelled stances and cuts on extended audio', async () => {
   for (const mode of ['boxing', 'mixed']) {
