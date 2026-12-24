@@ -18,6 +18,7 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { storedOriginals } from './stored-original.js';
 import { ensureSongCovers } from './song-covers.js';
 import { trimPastAudio } from "../domain/chart-sanity.js";
+import { radioDuration } from "../domain/radio-ready.js";
 import { unzipSync, zipSync } from "fflate";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -39,6 +40,12 @@ import {
   normalizeRecipe,
   checkFreshness,
 } from "../domain/identity.js";
+
+function radioMetadata(provider, recipe, bundle) {
+  return provider === "beatsaver" && !recipe?.musicalVariants
+    ? { radioDurationSeconds: radioDuration(bundle) }
+    : {};
+}
 
 /**
  * @typedef {import("../seams/contracts.js").QueueStore} QueueStore
@@ -209,6 +216,7 @@ export function createPipeline(deps) {
             converterVersion: converter.converterVersion,
             modes: recipe.modes,
             stars: recipe.stars,
+            ...radioMetadata(ref.provider, recipe, bundle),
             ...selectedMetadata(bundle, recipe),
             ...delivered,
           };
@@ -333,7 +341,9 @@ export function createPipeline(deps) {
     delete inherited.selectedMusicalProfile;
     delete inherited.laneChangesAvailable;
     delete inherited.message;
+    delete inherited.radioDurationSeconds;
     const record = {
+      ...radioMetadata(sibling.provider, requestedRecipe, bundle),
       ...inherited, chartKey: key, converterFingerprint: cfp, converterVersion: converter.converterVersion, packageBlobKey: packageKey, manifestBlobKey: packageKey,
       packageSha256: stored.sha256, difficulties: converted.packages.map((p) => p.difficulty), createdAt: new Date().toISOString(),
       ...(isSelected(requestedRecipe) || isSelected(sibling.recipe) ? { recipe: requestedRecipe, ...selectedMetadata(bundle, requestedRecipe) } : {}),
