@@ -158,3 +158,9 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 ## Hash mismatch diagnosis (Backend3, read-only)
 
 Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): `trimPastAudio` removes notes that run slightly past the audio after the package hashes were recorded, so the later hash check fails. Not yet confirmed by a test. Backend3's suggested fix is to trim before the package is finalized, not to relax the check. The songs stay held.
+
+## Spark A p28: first automatic relaunch (Dec 24, 2:47 AM ET)
+
+- A p27 ended 2:47:23 AM ET: 15 staged, 1 failed. 2500b is held (notes end 251.8 s, audio ends 244.0 s). Holds file: 89 IDs.
+- The watcher launched p28 by 2:47:31 AM ET, about 8 seconds later, with 2,666 rows; `assigned.json` SHA-256 `2a803d66db382e506cf0021bbe7b08097ee9b0098f06085e30ff46cda2b42d2f`. Phase pin `da7bf139…`.
+- Supervisor 3301903, worker 3301904. First song 39038 staged by 2:48:30 AM ET. The watcher is armed again on p28.
