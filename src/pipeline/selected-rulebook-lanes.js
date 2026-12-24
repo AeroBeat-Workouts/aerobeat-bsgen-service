@@ -10,6 +10,10 @@ const state = heading => ({ clockPosition: heading === 0 ? 12 : heading / 30, he
 // policy: <.4 calm30, [.4,.75) medium60, >=.75 high90. Drops use90 regardless
 // of mix compression. Final return steps are necessarily geometric, not energy.
 const jump = moment => moment.kind === 'drop' || moment.energy >= 0.75 ? 90 : moment.energy >= 0.4 ? 60 : 30;
+// No lane cue before 30 s or before the song's own first note.
+const laneStartFloorMs = 30_000;
+// Minimum gap between a lane cue window (cue to cut) and any mode cue or stance switch.
+export const laneCueGapMs = 1500;
 
 // Rehearse short sweeps on the same musical cuts. Count the homeward steps
 // too: at 180 either direction is legal, so unwind the preceding sweep.
@@ -70,6 +74,25 @@ function modeAt(selection, mixedPlan, time) {
   return mode;
 }
 
+// Bombs, walls and Boxing squat/weave obstacles are not song notes.
+const nonTargets = /^(bomb|obstacle|squat|weave_left|weave_right)$/;
+// Latest first original target across difficulties, counting only the stream playing then.
+function firstSongNoteMs(bundle, selection, mixedPlan) {
+  let latest = -Infinity;
+  for (const { package: pkg } of bundle.packages) {
+    const map = createAuthoredBeatToTimelineMs(pkg.song.timing);
+    let first = Infinity;
+    for (const chart of pkg.charts) {
+      for (const beat of chart.beats) {
+        const at = map(beat.start);
+        if (at < first && !nonTargets.test(beat.type) && modeAt(selection, mixedPlan, at) === chart.mode) first = at;
+      }
+    }
+    if (Number.isFinite(first)) latest = Math.max(latest, first);
+  }
+  return latest;
+}
+
 /** Prepare ONLY; the owner combines all priority edits, clears original activity
  * only where needed, adds choreography once, and rehashes derived packages.
  * No source/audio mutation and no native hit-window exemption.
@@ -82,6 +105,7 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
   const recovery = Math.max(1000, configuration.policy.recoveryMs);
   const finalStretch = 10000;
   const lastCut = durationMs - finalStretch;
+  const startFloorMs = Math.max(laneStartFloorMs, firstSongNoteMs(bundle, selection, mixedPlan));
   const hooks = await Promise.all(bundle.packages.map(entry => entry.package.charts.some(chart => chart.mode === 'boxing') ? canonicalHookTemplates(entry.package) : null));
 
   function prepare(moment, direction, ordinal) {
@@ -114,6 +138,9 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
     // incoming pivot grace. Never clip a long approach to a fixed cue duration.
     if (window.startMs <= 0 || window.endMs >= durationMs || modeAt(selection, mixedPlan, window.startMs) !== mode || modeAt(selection, mixedPlan, window.endMs) !== mode) return null;
     if (blockedWindows.some(span => overlaps(span, window))) return null;
+    if (window.startMs < startFloorMs) return null;
+    // Keep laneCueGapMs between this cue..cut and every mode cue..cut.
+    if ((mixedPlan?.transitions ?? []).some(cut => cut.cueTimeMs < cutTimeMs + laneCueGapMs && window.startMs < cut.cutTimeMs + laneCueGapMs)) return null;
     for (const [index, entry] of bundle.packages.entries()) {
       edits[index].windows = entry.package.charts.map(chart => ({ chartId: chart.chartId, ...window, ordinaryStartMs: edits[index].ordinaryStartMs }));
     }

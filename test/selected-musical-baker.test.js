@@ -118,7 +118,8 @@ test('both lane routes use closed v4 energy30/60/90 turns and end at12 without a
       assert.ok([30, 60, 90].includes(angles.at(-1)));
       if (lane === '90') assert.ok(Math.abs(delta(0, heading)) <= 90);
     }
-    assert.deepEqual(angles.slice(0, 3), [30, 60, 90], 'actual RMS bins, NOT peak/boundary strength, control jump size');
+    // From 30 s: 40 s section and 49 s buildup are calm (30), the 57 s drop lead is 90.
+    assert.deepEqual(angles.slice(0, 3), [30, 30, 90], 'actual RMS bins, NOT peak/boundary strength, control jump size');
     const pkg = b.packages[0].package, map = createAuthoredBeatToTimelineMs(pkg.song.timing);
     const notes = pkg.charts.find(chart => chart.mode === 'flow').beats.filter(beat => beat.type === 'note');
     for (const [index, cut] of route.transitions.slice(1).entries()) {
@@ -581,4 +582,19 @@ test('approved producer replaces no-eventId body checkpoint traces and whole hel
   }
   assert.deepEqual(originalPackages, before.packages);
   assert.deepEqual(b.audioManifest, before.audioManifest);
+});
+test('cg6at: lane turns start after 30 s and stance switches keep 1.5 s from every lane cue', async () => {
+  for (const mode of ['boxing', 'mixed']) {
+    const b = await bundle(), before = structuredClone(b), profile = selection('360', mode); await annotateMusicalVariants(b, profile);
+    const v = b.musicalVariants, route = v.plans.find(plan => plan.variant === 'lane-turns');
+    const modes = v.plans.find(plan => plan.variant === 'mixed')?.transitions ?? [];
+    assert.ok(route.transitions.length >= 2 && v.stanceActions.length >= 1);
+    for (const cut of route.transitions) {
+      assert.ok(cut.cueTimeMs >= 30000, `lane cue ${cut.cueTimeMs} before 30 s`);
+      const near = (start, end) => start < cut.cutTimeMs + 1500 && cut.cueTimeMs < end + 1500;
+      assert.ok(!v.stanceActions.some(a => near(a.startTimeMs, a.endTimeMs)), `stance within 1.5 s of lane cue ${cut.cueTimeMs}`);
+      assert.ok(!modes.some(m => near(m.cueTimeMs, m.cutTimeMs)), `mode cue within 1.5 s of lane cue ${cut.cueTimeMs}`);
+    }
+    assertReplacedOriginals(before, b, profile);
+  }
 });

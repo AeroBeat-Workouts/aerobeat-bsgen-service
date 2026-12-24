@@ -62,20 +62,20 @@ test('stored Flow360 distinguishes route and authored failures before any write'
 });
 
 test('route error distinguishes a blocked pair from missing candidates', async () => {
-  await assert.rejects(run(await fixture(), { sections: [moment(20), moment(40)], drops: [] },
-    { blockedWindows: [{ startMs: 39000, endMs: 41000 }] }), /candidates=2 accepted=1/);
+  await assert.rejects(run(await fixture(), { sections: [moment(50), moment(70)], drops: [] },
+    { blockedWindows: [{ startMs: 69000, endMs: 71000 }] }), /candidates=2 accepted=1/);
 });
 test('sparse sections use only safe local RMS peaks; flat bins cannot force a route', async () => {
   const b = await fixture(), analysis = b.audioManifest.musicalAnalysis;
   const moments = { sections: [moment(2.5), moment(265)], drops: [moment(2.5, .9, 'drop')] };
   analysis.energy.bins = [.1, .5, .2, .99, .2, .8, .1].map((rmsRelative, i) => ({
-    start: { sourceSeconds: 9.4 + i * 10 }, end: { sourceSeconds: 19.4 + i * 10 }, rmsRelative,
+    start: { sourceSeconds: 29.4 + i * 10 }, end: { sourceSeconds: 39.4 + i * 10 }, rmsRelative,
   }));
-  const blockedWindows = [{ startMs: 43000, endMs: 44000 }];
+  const blockedWindows = [{ startMs: 63000, endMs: 64000 }];
   const out = await run(b, moments, { blockedWindows });
   validate(b, out);
   assert.deepEqual(out.plan.transitions.map(c => [c.cutTimeMs, c.sourceCandidateKind, c.state.headingDegrees]),
-    [[25000, 'authored', 60], [65000, 'authored', 0]]);
+    [[45000, 'authored', 60], [85000, 'authored', 0]]);
   assert.ok(out.windows.every(w => !overlap(w, blockedWindows[0])));
   const complete = { sections: [moment(90), moment(140)], drops: [] };
   assert.deepEqual((await run(b, complete)).plan.transitions.map(c => c.cutTimeMs), [90000, 140000]);
@@ -88,8 +88,8 @@ test('360 balances signed turns including wraps and home return without long run
   // 242c9: all six uniform sweeps finish 11:9 or 9:11 after turning home.
   const varied = [.2, .2, .2, .5, .5, .5, .5, .9, .9, .9, .2, .5, .2, .2, .5, .9, .5, .2, .5, .2, .2];
   for (const count of [2, 5, 8, 12, 16, varied.length]) {
-    const sections = count === varied.length ? varied.map((energy, i) => moment(15 + i * 11, energy))
-      : Array.from({ length: count }, (_, i) => moment(15 + i * 15, count === 12 ? .9 : [.2, .5, .9][i % 3]));
+    const sections = count === varied.length ? varied.map((energy, i) => moment(35 + i * 11, energy))
+      : Array.from({ length: count }, (_, i) => moment(35 + i * 15, count === 12 ? .9 : [.2, .5, .9][i % 3]));
     const out = await run(b, { sections, drops: [] }, { selection: selection('360') });
     validate(b, out);
     let previous = 0, balance = 0, runLength = 0, lastSign = 0;
@@ -144,7 +144,7 @@ test('quiet current RMS overrides strong boundary change; strength is fallback o
 
 test('both lane profiles use closed v4 energy-sized jumps; start/end12 and final stretch; dense source remains immutable', async () => {
   const b = await fixture(), before = structuredClone(b);
-  const moments = { sections: [moment(20, 0.2), moment(40, 0.5), moment(60, 0.9), moment(100, 0.2), moment(140, 0.5), moment(200, 0.8)], drops: [] };
+  const moments = { sections: [moment(35, 0.2), moment(50, 0.5), moment(70, 0.9), moment(100, 0.2), moment(140, 0.5), moment(200, 0.8)], drops: [] };
   for (const lane of ['90', '360']) {
     const out = await run(b, moments, { selection: selection(lane) });
     assert.equal(out.unavailable, null); validate(b, out);
@@ -189,11 +189,11 @@ test('four-note helper keeps exact native geometry and a complete two-note chain
   assert.throws(() => createFlowTurnSwing({ direction: 'left', beat: -1 }), /beat/i);
 });
 
-test('single swing accepts a safe final cue before beat6 without the old four-swing minimum', async () => {
+test('an early cut at 4 s is rejected by the start floor; no turn swing is added before 30 s', async () => {
   const b = await fixture();
   const out = await run(b, { sections: [moment(4), moment(40), moment(100)], drops: [] });
-  assert.equal(out.plan.transitions[0].cutTimeMs, 4000);
-  assert.ok(out.editsByPackage[0].additions.some(add => add.beat.start < 6));
+  assert.equal(out.plan.transitions[0].cutTimeMs, 40000);
+  assert.ok(out.editsByPackage[0].additions.every(add => add.beat.start >= 60));
   validate(b, out);
 });
 
@@ -260,4 +260,61 @@ test('short is explicitly unavailable, lane off empty, long priority failure thr
   const short = await run(b, { sections: [], drops: [] }, { durationMs: 10000 }); assert.match(short.unavailable, /too short/); assert.deepEqual(short.plan.transitions, []);
   assert.deepEqual((await run(b, { sections: [], drops: [] }, { selection: selection('off') })).plan.transitions, []);
   await assert.rejects(run(b, { sections: [moment(30), moment(70)], drops: [] }, { blockedWindows: [{ startMs: 0, endMs: 270000 }] }), /cannot fit/);
+});
+
+// cg6at: no lane turn before max(30 s, first song note); 1.5 s from mode cues.
+test('a section at 5 s gets no turn before 30 s', async () => {
+  const b = await fixture(), out = await run(b, { sections: [moment(5, .9), moment(50), moment(90), moment(140)], drops: [] });
+  assert.ok(out.plan.transitions.length >= 2);
+  assert.ok(out.plan.transitions.every(c => c.cueTimeMs >= 30000 && c.cutTimeMs !== 5000));
+  validate(b, out);
+});
+
+test('no turn cue before the latest first song note across difficulties', async () => {
+  const b = await fixture(), pkg = b.packages[0].package, map = createAuthoredBeatToTimelineMs(pkg.song.timing);
+  // A second difficulty whose first note is at 40 s decides the floor.
+  const late = structuredClone(b.packages[0]);
+  for (const chart of late.package.charts) chart.beats = chart.beats.filter(beat => map(beat.start) >= 40000);
+  b.packages.push(late);
+  const out = await run(b, { sections: [moment(33), moment(38), moment(60), moment(100), moment(140)], drops: [] });
+  assert.ok(out.plan.transitions.length >= 2);
+  assert.ok(out.plan.transitions.every(c => c.cueTimeMs >= 40000));
+});
+
+test('energy-peak fallback honours the start floor', async () => {
+  const b = await fixture();
+  // Peaks at 25 s (.99, before the floor), 45 s (.5) and 65 s (.8).
+  b.audioManifest.musicalAnalysis.energy.bins = [.1, .99, .1, .5, .1, .8, .1].map((rmsRelative, i) => ({
+    start: { sourceSeconds: 9.4 + i * 10 }, end: { sourceSeconds: 19.4 + i * 10 }, rmsRelative,
+  }));
+  const out = await run(b, { sections: [moment(265)], drops: [] });
+  assert.deepEqual(out.plan.transitions.map(c => c.cutTimeMs), [45000, 65000]);
+  assert.ok(out.plan.transitions.every(c => c.cueTimeMs >= 30000));
+});
+
+test('a lane cue window keeps 1.5 s from every mode cue', async () => {
+  const b = await fixture();
+  const mixedPlan = { transitions: [{ cueTimeMs: 123500, cutTimeMs: 125000, state: { mode: 'boxing' } }] };
+  const lanes = cut => run(b, { sections: [moment(60), moment(cut), moment(180), moment(220)], drops: [] }, { selection: selection('90', 'mixed'), mixedPlan });
+  // 1.0 s before the mode cue is rejected; exactly 1.5 s is allowed.
+  assert.ok(!(await lanes(122.5)).plan.transitions.some(c => c.cutTimeMs === 122500));
+  assert.ok((await lanes(122)).plan.transitions.some(c => c.cutTimeMs === 122000));
+  for (const s of [122.5, 122, 126, 127]) {
+    for (const c of (await lanes(s)).plan.transitions) {
+      const mode = mixedPlan.transitions[0];
+      assert.ok(mode.cueTimeMs - c.cutTimeMs >= 1500 || c.cueTimeMs - mode.cutTimeMs >= 1500, `lane ${c.cueTimeMs}-${c.cutTimeMs} too close to mode cue`);
+    }
+  }
+});
+
+test('first song note ignores bombs and the stream that is not playing', async () => {
+  const b = await fixture(), pkg = b.packages[0].package, map = createAuthoredBeatToTimelineMs(pkg.song.timing);
+  assert.ok(pkg.charts.some(c => c.mode === 'boxing'));
+  // Flow plays until 125 s: its first note is at 40 s; early Boxing notes and a 3 s bomb do not count.
+  const flow = pkg.charts.find(c => c.mode === 'flow');
+  flow.beats = [{ start: 6, type: 'bomb', placement: 0 }, ...flow.beats.filter(beat => map(beat.start) >= 40000)];
+  const mixedPlan = { transitions: [{ cueTimeMs: 123500, cutTimeMs: 125000, state: { mode: 'boxing' } }] };
+  const out = await run(b, { sections: [moment(33), moment(38), moment(60), moment(100)], drops: [] }, { selection: selection('90', 'mixed'), mixedPlan });
+  assert.ok(out.plan.transitions.length >= 2);
+  assert.ok(out.plan.transitions.every(c => c.cueTimeMs >= 40000));
 });

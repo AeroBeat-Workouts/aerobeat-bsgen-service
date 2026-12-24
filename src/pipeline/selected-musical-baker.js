@@ -8,7 +8,7 @@ import { selectedPresentationSpan } from './selected-musical-windows.js';
 import { readRulebookMoments } from './selected-rulebook-moments.js';
 import { bakeRulebookKnees, bakeRulebookMixed, withoutKnees } from './selected-rulebook-body.js';
 import { phraseStances, sharedLastTargetMs, stanceFollowMs, stanceFollowTargets, stanceFollowUp, transitionTailMs } from './stance-actions.js';
-import { bakeRulebookLanes } from './selected-rulebook-lanes.js';
+import { bakeRulebookLanes, laneCueGapMs } from './selected-rulebook-lanes.js';
 
 export const selectedMusicalReservationPolicy = Object.freeze({ presentationPreludeMs: 1000, nativeEarlyMs: 180 });
 export function selectedMusicalConfiguration(selection) {
@@ -88,8 +88,10 @@ async function editForModes(bundle, selection, configuration, moments, durationM
   }));
   let packages = await editPackages([]);
   const endpoint = modePlan ? Math.min(durationMs, sharedLastTargetMs(packages, modePlan)) : durationMs;
+  // Block each lane cue..cut plus laneCueGapMs either side, so no stance switch lands near a lane cue.
+  const laneGaps = (lane.plan?.transitions ?? []).map(cut => ({ startMs: cut.cueTimeMs - laneCueGapMs, endMs: cut.cutTimeMs + laneCueGapMs }));
   const stanceActions = phraseStances(moments.sections, modePlan, endpoint,
-    [...windows, ...lane.windows, ...configuration.activityIntervalsMs], bundle);
+    [...windows, ...lane.windows, ...laneGaps, ...configuration.activityIntervalsMs], bundle);
   const stanceWindows = stanceActions.map(({ startTimeMs, endTimeMs }) => ({ startMs: startTimeMs, endMs: endTimeMs }));
   if (stanceWindows.length) packages = await editPackages(stanceWindows);
   const cutoff = () => Math.min(durationMs, modePlan ? sharedLastTargetMs(packages, modePlan) : Infinity) - transitionTailMs;
