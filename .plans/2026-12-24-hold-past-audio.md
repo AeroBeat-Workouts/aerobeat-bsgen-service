@@ -46,3 +46,16 @@ Spark C's GPU songs are not counted yet.
 1. Spark C at its next phase end: new service folder with the tree above, same phase code (pin `8003871c…`).
 2. Spark A only after C holds a real late song and stages the next one.
 3. Rollback: point `service` back at the previous folder and start a new phase.
+
+## Rebased on the live canary (3:15 AM ET), replaces the patch and rollout base above
+
+- `hold-past-audio.patch` is now made against C's live folder `service-a74b30b-hold-length`
+  (tree `8e98383f…`). Patch SHA-256 `081081682f5716a5af7c42ac704a0af2dbdbc861908a9fd0c4e9f0e1c46df7b9`.
+  The result is the same tree, `296a0d1a…`; hold-and-continue and the length fix are kept.
+- New batch test in `hold-continue.offline.mjs`: songs 0.1 s and 1 s late are held, the next song stages,
+  and a different failure ends the batch. Phase tests: 7 of 7 with the fix. Without it, that one test fails.
+- The first version of that test failed because it assumed the wrong fixture tempo. Only the test changed.
+- fcb's order: C gets this only after the canary holds a real late song and stages the next one. One change per switch.
+- Git-versus-live drift: Bead `da54-fj7`.
+- fbfc: its audio was deleted after the crash, so no offline rerun was possible. bb75 approved one private
+  download and generator-only rerun, but only if a second song crashes the generator.
