@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 8:02 PM ET
+## Current decision — December 23, 8:04 PM ET
+
+**Source intake drained; sole D uploader continues.** Center, fcb and bb75 clarified that no new external protected music downloads are permitted. Stock intake downloads per row, not per phase. A20 and D17 phase-local STOP markers let the current rows finish. Both exited 0 (intake-stop) at 8:03:43 and 8:03:47 PM ET, last rows 3c928 and 4b0d. Never clear the markers, renew stopped phases or start stock suffixes. C19 remains stopped. Further music processing needs user-uploaded or authorized local/connected-library sources. No reconstruction. Nonmusical verification and archiving continue. Final staged A461 C445 D473 = 1,379; less 452 paired leaves 927 including the active batch. At 37 per half hour this needs 25 full batches and a final two. Check the last partial batch rather than assuming completion.
+
+### December 23, 8:02 PM ET
 
 **C stopped.** At 8:01:22 PM ET C19 worker 3936818 exited after 33 staged. Row 34, 534b, failed in stageEligible: `Musical variants require valid unchanged authored package hashes: package[2]: flow_content_hash_mismatch, hash mismatch`. No ready item, D inbox item or journal for it. The Flow package failed integrity validation before variant output, not the timing check. Which content changed is unknown. No retry or hash bypass. Compare package content before and after processing only with authorized inputs. 43 held. C19 assignment digest `83837f0451b8ba8adca8e015265d644c60dc105177a876f1f2c6d3d332cc2812`. C20 not launched: stock audio provider downloads external archives. Asked bb75 for user-uploaded or authorized library sources for remaining work. No new external downloads.
 
