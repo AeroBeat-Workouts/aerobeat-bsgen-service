@@ -1219,7 +1219,9 @@ function normalizeMapId(r) {
           // Either half can arrive first. A retry must not move an old workout to the top.
           if (isSongWorkout(playlist) && (kind === 'playlist_play' || (kind === 'song_play' && song === playlist))) {
             if (context && context !== 'workout') continue;
-            keepEarliest(finished ? standalone : stopped, completionId, { kind: 'song_play', song: playlist, ...time });
+            keepEarliest(finished ? standalone : stopped, completionId, {
+              kind: 'song_play', song: playlist, ...time, ...(includePartial ? { standalone: true } : {}),
+            });
           } else if (kind === 'song_play' && typeof song === 'string' &&
               (/^(beatsaver|upload):[^:\s]+$/.test(song) || (includePartial && /^aerobeat:[^:\s]+$/.test(song)))) {
             plays.push({ kind, song, ...time });

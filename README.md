@@ -58,7 +58,7 @@ Signed `GET /v1/me/achievements` includes free badges for levels 10, 25, 50, 75 
 
 Signed `GET /v1/library/recent` returns `{plays}` for the current athlete only. Completed, nonpartial plays appear newest first, including repeats. Each entry contains only `kind`, an ISO timestamp `at`, and either `song` (`beatsaver:…` or `upload:…` for `song_play`) or `playlist` (the ID for `playlist_play`). The response is private and not cached. Guests and the admin token receive 401. `GET /v1/library` still returns picks for signed-in athletes.
 
-Use `GET /v1/library/recent?partial=1` for the Recent list. This also includes AeroBeat song keys (`aerobeat:…`) and marks stopped songs and early-ended playlists with `partial: true` after at least 60 seconds of play. Never use marked rows for completion checks. Finished plays have no minimum and no marker. Starts, failed loads and partial Radio plays do not qualify. A standalone workout appears as a song; a finish wins over a stop with the same completion ID.
+Use `GET /v1/library/recent?partial=1` for the Recent list. This also includes AeroBeat song keys (`aerobeat:…`) and marks stopped songs and early-ended playlists with `partial: true` after at least 60 seconds of play. Never use partial rows for completion checks. Finished plays have no minimum. Starts, failed loads and partial Radio plays do not qualify. For the list, show playlists and only songs with `standalone: true`. This flag also covers older plays with a recognized single-song playlist key. Keep unmarked songs for completion checks; they may be tracks from a playlist. A finish wins over a stop with the same completion ID.
 
 ## Create playlist visibility (local candidate)
 

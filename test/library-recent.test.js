@@ -109,8 +109,28 @@ test('Recent partial=1 folds standalone mirrors and retries per run, preferring 
   for (const history of [events, [...events].reverse()]) {
     const { withPartials } = library(history);
     assert.deepEqual((await withPartials('me')).body, { plays: [
-      { kind: 'song_play', song, at: at(3) }, { kind: 'song_play', song, at: at(1), partial: true },
+      { kind: 'song_play', song, at: at(3), standalone: true },
+      { kind: 'song_play', song, at: at(1), partial: true, standalone: true },
     ] });
+  }
+});
+
+test('only opt-in Recent identifies singles, not the same song inside a Daily', async () => {
+  for (const song of ['beatsaver:570', 'upload:upload-abc']) {
+    const track = { kind: 'song_play', song };
+    const daily = { kind: 'playlist_play', playlist: 'daily', at: at(2) };
+    const { get, withPartials } = library([
+      { ...track, at: at(1) }, daily,
+      { ...track, playlist: song, at: at(3) }, // Historical single without completionId.
+      ...[59, 60].map((durationSec, i) => ({ ...track, playlist: song, at: at(4 + i),
+        completionId: `stop-${i}`, context: 'workout', completed: false, durationSec })),
+    ].map(e => ({ athleteId: 'me', completed: true, ...e })));
+    const checks = [daily, { ...track, at: at(1) }];
+    assert.deepEqual((await get('me')).body.plays, [{ ...track, at: at(3) }, ...checks]);
+    assert.deepEqual((await withPartials('me')).body.plays, [
+      { ...track, at: at(5), partial: true, standalone: true },
+      { ...track, at: at(3), standalone: true }, ...checks,
+    ]);
   }
 });
 
