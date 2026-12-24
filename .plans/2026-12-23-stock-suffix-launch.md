@@ -295,3 +295,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - C p32 launched by 12:00:26 PM ET, 2,208 rows, `assigned.json` SHA-256 `8b160d61a7b463273f2dd0a11a0fc8c00e138323d18c13cd262f26dcfd3031c8`, supervisor 966946. First song 3dcba staged 12:01:18 PM ET.
 - Both on `b3bc271d…`, pin `8003871c…`. A's allowance switch is armed for the end of p41; C's watcher is armed on p32.
 - D's upload cycle gpu1798128059 lost its connection too: 735c is marked `uncertain` (`OBJECT_UNRESOLVED`). Backend3 owns that.
+
+## Spark C p33: automatic relaunch (Dec 24, 3:01 PM ET)
+
+- C p32 staged 170, held 3 (3e591, 2b4da, 8b3f), then failed on 4b48f (no eligible section anchor before the final 30 seconds). All four are held. Holds file: 125 IDs. 8b3f is 144.3 s late, so it does not join the re-queue.
+- p33 launched by 3:01:03 PM ET with 2,034 rows; `assigned.json` SHA-256 `309f97f7777fdf89988d2826b1d1d365aaf660d874175dbcea5a82b0cd3cf2e9`. Service tree `b3bc271d…`, phase pin `8003871c…`.
+- Supervisor 1841922, worker 1841923. First song 2124a staged 3:01:40 PM ET. The watcher is armed on p33.
