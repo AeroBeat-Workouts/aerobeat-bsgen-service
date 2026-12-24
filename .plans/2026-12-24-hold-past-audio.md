@@ -189,3 +189,6 @@ Each song once, on its own Spark. A second hold or failure is permanent. 2de02 s
 - A, in the phase after its 0.25 s switch: c37c, 28d0c, 7d84, aebd, 4a624.
 - C, in a phase after its own switch: 3e591, 2b4da, 2dd2a, 25561, 27b73.
 - C's switch still needs A's proof, a fresh reviewer and bb75's GO.
+
+Added at about 4:55 PM ET (bb75): 16a0f (0.239 s), 24550 (0.175 s) and 1310f (0.089 s) join Spark C's re-queue.
+Standing rule: any later song held only for ending 0.25 s late or less, before its Spark switches, is re-queued once on its own Spark. List every ID to bb75 before launch. A second hold is permanent.
