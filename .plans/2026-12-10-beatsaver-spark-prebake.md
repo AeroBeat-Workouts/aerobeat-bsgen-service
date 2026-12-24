@@ -2,6 +2,16 @@
 
 **Date:** 2026-12-10
 
+## December 24 — 2:27 AM ET: all 21 local workouts verified (4a82, ghj01 #1603)
+
+December 24–30 pass Boxing Easy off/off, Mixed Easy off/off and Mixed Easy 90° with knees on. That is 84 of 84 songs, in order, on the local mirror `integration-DDtoUlSy.js`. All 21 Results screens were inspected. New since the last entry: Hero of Time 15:49 (`owQkZy`, `obmoom`, `VCFyZ9`) and Party Prep 15:58 (`bw7vRk`, `cGj3ii`, `nKQMPx`).
+
+Several Chip runs failed the 3-second sampling-gap check. Each of those workouts later passed on Cookie with the same check, and the failed runs recorded no game error.
+
+Limits: emulated headset, no login, stubbed writes, Easy only. Flow and other difficulties were not part of this assignment. This gives no live or physical Quest credit.
+
+Evidence is on Pico in `/media/derrick/gambit-sdxc/aerobeat-4a82/advance/`; the Cookie copies were checksum-verified. The Cookie kit and its timers are removed. The runner that honors the shared Cookie slot locks is saved there as `cookie/run-days.sh`.
+
 ## December 23 — 11:38 PM ET: 15 of 21 local workouts verified (4a82, ghj01 #1603)
 
 December 27 and 28 now pass all three recipes, for 60 of 84 songs. New Results inspected: Grand Prix Sprint 15:02 (`mBdRnJ`, `GFz8C2`) and Neon Coast Drive 15:43 (`ujnvcb`, `V3Det8`, `5Kh1KW`). Only December 29 and 30 remain. No live or headset credit.
