@@ -192,3 +192,19 @@ Each song once, on its own Spark. A second hold or failure is permanent. 2de02 s
 
 Added at about 4:55 PM ET (bb75): 16a0f (0.239 s), 24550 (0.175 s) and 1310f (0.089 s) join Spark C's re-queue.
 Standing rule: any later song held only for ending 0.25 s late or less, before its Spark switches, is re-queued once on its own Spark. List every ID to bb75 before launch. A second hold is permanent.
+
+## Spark A proof for the 0.25 s allowance (Dec 24, 6:54 PM ET), under independent review
+
+All five re-queued songs staged in A p43 on tree `8fd1cef5…`. None was held or failed again.
+
+| Song | Late by | Late items in base | Variants containing them |
+|---|---|---|---|
+| 28d0c | 30.6 ms | 1 | 18 of 18 |
+| 7d84 | 92.4 ms | 2 | 18 of 18 |
+| c37c | 156.2 ms | 1 | 18 of 18 |
+| aebd | 230.8 ms | 1 (a long wall) | 9 of 18; missing from the 9 knee variants |
+| 4a624 | not late (network retry) | 0 | - |
+
+aebd's wall starts at about 195.7 s, inside a knee strike's window that ends at 195.8 s. The normal knee edit
+removes a whole wall that overlaps its window, so this looks unrelated to lateness. The reviewer is checking that.
+aebd does not literally meet the "present in all variants" test. bb75 must be told before deciding on Spark C.
