@@ -27,3 +27,17 @@ Rollout after approval, one Spark at a time and only between phases: create the 
 service folder beside `service-a74b30b`, point `continuous-64/service` at it, and patch
 the new phase only. The code check value changes, so record the new one. Roll back by
 restoring the link and starting the next phase from the old code.
+
+## Check against C's live code, 11:04 PM ET
+
+The patch (9fbeda55) applied with zero fuzz to an exact copy of C p23 and
+`service-a74b30b`. Only the four intended files changed. On that tree the new tests
+passed 4/4 and `gpu-split.offline.mjs` passed 1/1. The live folders were not changed.
+
+| Combined SHA-256 | Current | Patched |
+|---|---|---|
+| Service files | `b8b0c8a5e2a4d1465232c4ce50a871ab82c812cdc0ff01dc5e7a40cd8f7b30d2` | `68ee300688b951b6dcdad347ec5f8e2d549b64f3a54a81d6b6ac607ffcdf2eb8` |
+| Phase code | `da7bf13984f4c691efbd66cf1002809783052c27b6352c97e3f200c2cb333c67` | `8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977` |
+
+Still needed: 90f3a98c's GO naming the C canary, and the D reader change in place and
+confirmed. bb75 authorized this Lead to apply it after Backend3 declined. It is not applied.
