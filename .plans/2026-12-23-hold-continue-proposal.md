@@ -94,3 +94,13 @@ Only two files differ from the live service folder:
 - `src/pipeline/generate.js`: `f58e957d2031797287f441a3535d16d0fe7d9431df7a6a1b98bacb53c6cb88ba`
 
 It is staged but not linked. Linking back to `../service-a74b30b` restores both files.
+
+## Canary proven on Spark C (Dec 24, about 3:40 AM ET)
+
+- C p26 held a real late song, 2645a: notes end at 270.8 s, audio ends at 262.3 s, reason `notes_past_audio`.
+  With tempo changes applied the notes end near 257 to 258 s, so this is probably the known tempo issue.
+- The phase kept running and staged the next song, 3d6a1, at 3:39:57 AM ET.
+- 2645a left nothing in the spool or archive. D's reader (`27f36152…`) ran cleanly on p26: it listed all
+  58 staged songs, including 3d6a1, and skipped 2645a.
+- Do not restore the old `gpu-ready.py` now: it would stop upload selection on the held row.
+- Next on C, at the next natural phase end: the no-cut folder `service-a74b30b-nocut`.
