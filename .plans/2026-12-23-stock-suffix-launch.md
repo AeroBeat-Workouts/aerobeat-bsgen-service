@@ -207,3 +207,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - p34 launched by 4:48:55 AM ET with 2,556 rows; `assigned.json` SHA-256 `6323eacbce20fefbf33cab14121828a240b6581d36738aab96240e05f01246a1`. Supervisor 3516117.
 - Both failed songs are held: 98 IDs. Both hit the note-cutting fault that the combined switch removes.
 - p33 was one short phase (under 5 staged). Three in a row stop the watcher.
+
+## Spark C p28: no-cut code, relaunch (Dec 24, 4:55 AM ET)
+
+- C p27 ended 4:55:21 AM ET: 21 staged, 0 held, 1 failed. 11bc7 is held: no eligible section anchor before the final 30 seconds. Holds file: 99 IDs.
+- p28 launched by 4:55:56 AM ET with 2,557 rows; `assigned.json` SHA-256 `9807ff8c43c9cc17dcf5415fb1be5102fa8011b9de41be320d6f58aefe531843`. Service tree `296a0d1a…`, phase pin `8003871c…`. Supervisor 460226.
+- The no-cut code has not had a real late song to hold yet.
