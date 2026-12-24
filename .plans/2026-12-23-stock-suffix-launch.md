@@ -88,3 +88,10 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 
 143c7 was not a filter miss. It failed at 9:25:18 PM ET and was added to
 `stock-holds.json` at 9:25:51 (a11542b). No earlier list containing it was found.
+
+- C p22 ended 9:59:21 PM ET: 8 staged, then 2170 failed the chart sanity check
+  (Easy/boxing notes end at 215.8 s, audio at 202.8 s). Held, not retried. Unresolved
+  count: 47.
+- C p23 started 9:59:42 PM ET, supervisor/worker 4193957/4193959, 2,937 rows, first
+  4569e staged 10:00:42. assigned.json SHA-256
+  `673d8fe6d9f24c816a95f411b373510524b108241ef5fff31e4c6a1dbe2945a4`.
