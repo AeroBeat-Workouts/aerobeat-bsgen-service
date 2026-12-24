@@ -2,6 +2,14 @@
 
 **Date:** 2026-12-10
 
+## December 24 — 5:46 PM ET: offline Normal 18 of 24, stopped for publisher (4a82, ghj01 #1603)
+
+December 25–28 pass all four Normal workouts. December 29 passes Flow and Boxing. All 18 Results screens were inspected. Evidence is in `advance/normal/` on Pico. This is still the `integration-DW6_s4uD.js` copy, with no live or Quest credit.
+
+**Chip attempt failed.** The last six workouts all failed the 3-second sampling check on Chip, with gaps of 4.0–5.6 seconds at load 7–9. The game reported no error. In five, audio time advanced with real time, which points to browser stalls. In December 30 Mixed off/off, audio advanced 1.2 seconds less than real time, so a playback stall is not ruled out. The check was not loosened. Evidence is in `advance/normal-chip-fail/`. Do not retry on Chip.
+
+**Stopped on Cookie at 5:40 PM ET** at bb75's request, for 81cf's publisher installs. December 29 Mixed off/off was cut off and must rerun from the start. **Resume** only when 81cf says its postflight is done or bb75 clears it. Six remain: December 29 Mixed off/off and Mixed 90° with knees, and all four for December 30. On Cookie, set `/mnt/dsh-scratch/potd-4a82-live/start-after.txt` to 0 and start `run-cookie.sh` with those items. It uses slot 2 only. Never use Spark B for AeroBeat.
+
 ## December 24 — 12:05 PM ET: offline Normal 14 of 24, paused (4a82, ghj01 #1603)
 
 Dates December 25, 26 and 27 pass all four Normal workouts. December 28 passes Flow and Boxing. That is 56 of 56 songs in order, with all 14 Results screens inspected and no failures. Evidence is on Pico in `advance/normal/`. Emulated headset, no login, no live or Quest credit.
