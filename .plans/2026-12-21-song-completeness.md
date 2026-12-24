@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 10:19 PM ET
+## Current decision — December 23, 10:48 PM ET
+
+**Batch 1798083059 archived 37/37.** A13 C12 D12. Checked each journal in order against batch time, pin, manifest and 19-chart receipt. Both archive copies matched the body digest, with no inbox or spool overlap. Total paired DB19 5,101 (4,427 CPU + 674 GPU). Signed DONE remains 74.
+
+**Do not activate b0e9309.** The D selection reader rejects `held` before transfer. The archive step sees only selected rows. Reviewer `90f3a98c-4179-4baa-aad1-ebce0015ae92` confirmed the exact 920853a diff for offline local inputs only and returned a separate offline source review of b0e9309. Mixed sanity failures do not set the marker. An unrelated generation error with the same text prefix would also be held. No natural collision was found. Prefer an explicit flag; the stub test injects the prefix. Neither verdict substitutes for reader compatibility or live approval. A22 `3f7c1` failed package 3 content integrity before staging, like C19 `534b` on package 2. Neither qualifies as timing-only. At 10:38 PM ET, 48 of 50 distinct historical failures remained unresolved; `560f` and `6e83` were already recovered. Do not replay.
+
+## Previous decision — December 23, 10:19 PM ET
 
 **Batch 1798081259 archived 37/37.** A12 C13 D12, no overlap with 49 historic failures. Verified exact D pins, journal order, 19 charts each, archive body hashes on D and producers, no remaining inbox or spool copies. Total paired DB19 5,064 (4,427 CPU + 637 GPU), not playback. Signed DONE 74.
 
