@@ -104,3 +104,10 @@ At the switch:
 Rollback on A: link back to `../service-a74b30b-thuah` and restore both phase files (`gpu-split.mjs`
 `27b757f9…`, `pilot.mjs` `c8791566…`), giving pin `da7bf139…`. After a STOP, launch by hand, because
 `relaunch.sh` refuses. Keep the current `gpu-ready.py`.
+
+## No-cut fix proven on Spark C (Dec 24, 6:46 AM ET)
+
+- C p28 held 2de02: notes end at 91.166 s, audio ends at 90.831 s, 0.335 s late. The old code would have cut notes here (0.25 to 5 s range).
+- The phase kept running and staged the next song, 3cd4d, at 6:46:11 AM ET.
+- 2de02 left nothing in the spool. D's reader (`27f36152…`) ran cleanly on p28: 105 staged songs listed, 3cd4d included, 2de02 skipped.
+- fcb's condition for Spark A is met. The old watcher is disarmed, `auto-relaunch-held.patch` is applied to `auto-relaunch.sh`, and A switches when p38 ends on a known failure.
