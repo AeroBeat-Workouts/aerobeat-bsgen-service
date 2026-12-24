@@ -79,3 +79,13 @@ Backend3's final counts: 41 of 6,401 checked songs end 0.725 to 239.82 ms late, 
 - Switch only at a natural phase end, after the canary has held a real late song and staged the next one. Keep `service-a74b30b-hold-length`. thuah goes to C at a later phase end, rebased onto `296a0d1a…`.
 - On any unexpected failure: relink to `../service-a74b30b-hold-length` and stop.
 - If C has not held a late song by 6:00 AM ET, say so in the hourly report; fcb will decide.
+
+## Spark A combined switch: prepared, not applied (3:54 AM ET)
+
+fcb approved preparing one switch for A: thuah + hold-and-continue + length fix + no-cut.
+
+- `spark-a-combined.patch` (SHA-256 `55ed5ad2…`) on `3bdc1fc7…` gives tree `b3bc271dfc6e9d645f8fa4c59b758301af261a329677dbee94f6ef99bf5b86cb`. Phase code: C's two patched files, pin `8003871c…`.
+- `auto-relaunch-held.patch` (SHA-256 `c67ad312…`): held late songs no longer block a relaunch, and their IDs are added to the holds file. 13 of 13 fake-phase cases pass.
+- Tests on the combined tree: phase 10 of 10, focused 16 of 16, thuah 38 of 39, baseline 37 of 47. The 1 thuah and 10 baseline failures are the same, with the same error lines, on unpatched `3bdc1fc7…`.
+- Independent review is running. Then fcb gets the hashes.
+- Switch A only after C runs no-cut, holds a real late song on it and stages the next one.

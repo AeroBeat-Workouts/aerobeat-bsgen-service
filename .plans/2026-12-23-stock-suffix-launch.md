@@ -179,3 +179,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - Supervisor 3370557, worker 3370559. First song 6aac staged 3:22:07 AM ET; all 18 of its variants carry version 1.2.15.
 - The watcher is armed on p30 and checks the service tree before relaunching.
 - Rollback: link back to `../service-a74b30b`, start a new phase, stop and report.
+
+## Spark A p31: automatic relaunch on thuah (Dec 24, 3:47 AM ET)
+
+- A p30 staged 25, then failed on 1eb8e (no eligible section anchor before the final 30 seconds). Held. Holds file: 92 IDs.
+- p31 launched by the watcher with 2,611 rows; `assigned.json` SHA-256 `9938e442f5b616e4234c090fa1da1c89f41337a492571fffaaaa9dfc6602e136`. Service tree `3bdc1fc7…`, phase pin `da7bf139…`. Exact time is in `auto-relaunch.log`.
+- Supervisor 3390307, worker 3390317. First song 25790 staged 3:48:20 AM ET. The watcher is armed on p31.
