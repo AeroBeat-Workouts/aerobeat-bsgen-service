@@ -164,3 +164,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - A p27 ended 2:47:23 AM ET: 15 staged, 1 failed. 2500b is held (notes end 251.8 s, audio ends 244.0 s). Holds file: 89 IDs.
 - The watcher launched p28 by 2:47:31 AM ET, about 8 seconds later, with 2,666 rows; `assigned.json` SHA-256 `2a803d66db382e506cf0021bbe7b08097ee9b0098f06085e30ff46cda2b42d2f`. Phase pin `da7bf139…`.
 - Supervisor 3301903, worker 3301904. First song 39038 staged by 2:48:30 AM ET. The watcher is armed again on p28.
+
+## Spark A p29: automatic relaunch (Dec 24, 2:51 AM ET)
+
+- A p28 staged 5, then failed on 328c0 (package[0] `prototype_content_hash_mismatch`, the trimming fault). Held. Holds file: 90 IDs.
+- The watcher launched p29 by 2:51:50 AM ET with 2,661 rows; `assigned.json` SHA-256 `002c702b88df18e8a88f7d7bf7c42b8e7005b30f106759243eb5753204329808`. Supervisor 3306402, worker 3306403. First song f8aa staged 2:52:47 AM ET.
+- The watcher was not armed on p29 until 2:57 AM ET. Each watcher covers one phase, so the Lead must arm the next one.
