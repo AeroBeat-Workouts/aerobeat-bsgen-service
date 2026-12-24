@@ -2,6 +2,12 @@
 
 **Date:** 2026-12-10
 
+## December 23 — 8:15 PM ET: December 24 passed locally (4a82, ghj01 #1603)
+
+All three assigned December 24 workouts completed in the mirrored Latest game `integration-DDtoUlSy.js`. Night Before Christmas showed four songs and 15:54 on all three Results screens. Cookie `dec24-i` Boxing `4fdW20` and Mixed `Blz6AT` off/off passed on retry. Chip `dec24-g` Mixed 90° with knees `lw0Ll0` passed earlier. That makes five verified local workouts including December 25 off/off. No live or headset credit.
+
+Chip finished all attempts and stopped. December 26–30 missed sampling checks. December 28 had one interval where audio advanced only 3.596 seconds over 5.056 seconds; this needs a clean retest. The Coordinator approved Cookie for incomplete workouts only, one browser, four cores, nice 19, 4 GiB, load below 20, isolated under `/mnt/dsh-scratch/potd-4a82`. Job `bash-140` started December 25 Mixed 90° and all three recipes for December 26–30 serially. Collect the job and inspect saved Results before assigning credit. Clean up all three hosts.
+
 ## December 23 — 6:35 PM ET: Christmas Morning (4a82, ghj01 #1603)
 
 December 25 Boxing and Mixed Easy off/off passed locally on `integration-DDtoUlSy.js`. Chip `dec25-a/journey-tPm7u8` and `journey-rzXJz9` completed 11d65 → 3e7b7 → 74e1 → 11d4d. Both Results showed Christmas Morning, four songs, 15:16. Repaired slot four recorded 963 and 958 samples. Mixed 90° with knees reached slot four but missed 3.751 seconds of observations while audio advanced 3.756 seconds. December 24 off/off retries missed 4.316 and 4.605 seconds. No evidence of a skip in those gaps, but no pass either. A half-density browser failed before Preview; restored normal density. No live credit.
