@@ -78,3 +78,13 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 
 **Spark D stays upload-only** (bb75, 9:46 PM ET). Uploads are the bottleneck, with about
 850 songs staged. Ask bb75 again if the staged backlog drops below about 200.
+
+- C p21 ended 9:48:46 PM ET: 4 staged, then 1c67c failed the chart sanity check
+  (Easy/boxing notes end at 265.2 s, audio at 241.8 s). Held, not retried. Unresolved
+  count: 46.
+- C p22 started 9:49:16 PM ET, supervisor/worker 4140094/4140096, 2,946 rows, first
+  1bc70 staged 9:50:34. assigned.json SHA-256
+  `0550c502f10bead1bf2ecc6daa2a71052a6e3785c3531389375c1506619c61f3`.
+
+143c7 was not a filter miss. It failed at 9:25:18 PM ET and was added to
+`stock-holds.json` at 9:25:51 (a11542b). No earlier list containing it was found.
