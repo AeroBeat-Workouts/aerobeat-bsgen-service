@@ -75,3 +75,6 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 - C p21 started 9:43:35 PM ET, supervisor/worker 4137123/4137125, 2,951 rows, first
   7099 staged 9:44:38. assigned.json SHA-256
   `3be391a8cc6026a94acb1ad93d306247f2c3f9c895f92990525803235aac9629`.
+
+**Spark D stays upload-only** (bb75, 9:46 PM ET). Uploads are the bottleneck, with about
+850 songs staged. Ask bb75 again if the staged backlog drops below about 200.
