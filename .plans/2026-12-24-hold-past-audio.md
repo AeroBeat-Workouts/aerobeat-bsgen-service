@@ -162,3 +162,12 @@ fcb approved extending the watcher to C. Script SHA-256 `6baa793efd73fbbe23f6fca
 - Re-queue of 28d0c, 7d84, aebd and 2dd2a: send fcb the method first, and only after the switch is verified on the machine that converts them.
 - Rollback: link back to `../service-a74b30b-thuah-nocut`, new phase, stop and report.
 - Watcher: the lane-route failure is now on the known list (exact message). 20 of 20 simulated cases pass. Script SHA-256 `84c43c34f06317e589ce69e62f8facc1708343d15fb5743ef728995b83a091a4`.
+
+## Re-queue lists (fcb GO, Dec 24, about 1:00 PM ET)
+
+Once each. A second hold or failure is permanent. Check for no output on A, C and D before launch. List every ID and its lateness in the report before launch.
+
+- Spark A, in the phase after its allowance switch: 28d0c (0.031 s), 7d84 (0.092 s), aebd (0.231 s), c37c (0.156 s), and 4a624 (network failure).
+- Spark C, in a phase after its own switch: 2dd2a (0.015 s), 3e591 (0.110 s), 2b4da (0.198 s), and 25561 (network failure).
+- Also any other song held at 0.25 s late or less before that machine switches. Anything later stays held.
+- `requeue.py` commit `7095855`, SHA-256 `4e9ab959f17bc6c684348997c73121bfd9a9b2f41bd6d44200bfc5e7c775dede`.
