@@ -5,3 +5,4 @@
 2026-12-24 4:44:43 AM ET dgx-spark-a p32 -> p33 held 17e10: Error: Stage 17e10: generation_failed: Musical variants require valid unchanged authored package hashes: package[2]: flow_content_hash_mismatch, hash mismatch
 2026-12-24 4:48:55 AM ET dgx-spark-a p33 -> p34 held 2a194: Error: Stage 2a194: generation_failed: Musical variants require valid unchanged authored package hashes: package[3]: prototype_content_hash_mismatch, hash mismatch
 2026-12-24 5:12:34 AM ET dgx-spark-a p34 -> p35 held 1a6b5: Error: Stage 1a6b5: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
+2026-12-24 5:31:04 AM ET dgx-spark-a p35 -> p36 held 131da: Error: Stage 131da: generation_failed: Musical variants require valid unchanged authored package hashes: package[0]: prototype_content_hash_mismatch, hash mismatch
