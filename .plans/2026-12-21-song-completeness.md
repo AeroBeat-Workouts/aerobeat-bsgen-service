@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 7:44 PM ET
+## Current decision — December 23, 8:02 PM ET
+
+**C stopped.** At 8:01:22 PM ET C19 worker 3936818 exited after 33 staged. Row 34, 534b, failed in stageEligible: `Musical variants require valid unchanged authored package hashes: package[2]: flow_content_hash_mismatch, hash mismatch`. No ready item, D inbox item or journal for it. The Flow package failed integrity validation before variant output, not the timing check. Which content changed is unknown. No retry or hash bypass. Compare package content before and after processing only with authorized inputs. 43 held. C19 assignment digest `83837f0451b8ba8adca8e015265d644c60dc105177a876f1f2c6d3d332cc2812`. C20 not launched: stock audio provider downloads external archives. Asked bb75 for user-uploaded or authorized library sources for remaining work. No new external downloads.
+
+At 7:50 PM ET, 4,879 paired (4,427 CPU and 452 GPU). Last completed batch 1798072259 archived 37 distinct (A12 C13 D12). Existing uploader crossed into 1798074059, A20 and D17 observed running. Signed count remains 74.
+
+### December 23, 7:44 PM ET
 
 **Daily originals v7g4a remain unrun.** Center declined the external download proposal. bb75 is asking Derrick for user-uploaded or authorized connected-library archives. This supersedes the earlier source check below. No archive inspection, fetch, conversion, second writer, generated rewrite or API deploy. Matching pins alone are not permission. Normal monitoring continues; sv949 stays offline.
 
