@@ -2,6 +2,14 @@
 
 **Date:** 2026-12-10
 
+## December 24 — 2:56 AM ET: live December 24 run queued, Flow started (4a82, ghj01 #1603)
+
+**Live run.** bb75 assigned the same three workouts on production Latest with test account 1. `ops/potd/launch-live.py` starts it at 4:01 AM ET from Pico, with output in `/mnt/dsh-scratch/potd-4a82-live/dec24-live` on Cookie. bb75 approved the SSH stdin account handoff and the account's own play history and picks for the four scheduled songs. A pick that starts a conversion stops the run. The guest check passed on `integration-Cr6zZSV9.js`. Sign-in is not yet tested.
+
+**Offline Flow.** December 24 Flow Easy off/off passed on an exact copy of that build: Night Before Christmas, four songs, 15:54 (`WkM6hy`, in `advance/flow/` on Pico). The first attempt failed because the wrong chart files were staged. Flow with turns and knees off plays the base package and sends no `musicalVariants` selector. Base packages for all 28 songs match the chart key and hash the live service reports. December 25–30 Flow follows the live run.
+
+Nothing may run on Cookie from 3:15 to 4:00 AM ET.
+
 ## December 24 — 2:27 AM ET: all 21 local workouts verified (4a82, ghj01 #1603)
 
 December 24–30 pass Boxing Easy off/off, Mixed Easy off/off and Mixed Easy 90° with knees on. That is 84 of 84 songs, in order, on the local mirror `integration-DDtoUlSy.js`. All 21 Results screens were inspected. New since the last entry: Hero of Time 15:49 (`owQkZy`, `obmoom`, `VCFyZ9`) and Party Prep 15:58 (`bw7vRk`, `cGj3ii`, `nKQMPx`).
