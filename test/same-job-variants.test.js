@@ -1,11 +1,13 @@
 // Offline pipeline integration: fixture provider/model, real converter, baker and local stores.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { unzipSync, zipSync, strToU8 } from 'fflate';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createAuthoredBeatToTimelineMs as authoredBeatToMs } from '@aerobeat/web-contracts/authored-timing';
+import { MANIFEST_ENTRY } from '../src/client/assemble.js';
 import { createPipeline } from '../src/pipeline/generate.js';
 import { annotateMusicalVariants } from '../src/pipeline/musical-variants.js';
 import { createPermissiveGate } from '../src/pipeline/gate.js';
@@ -19,12 +21,12 @@ const recipe = { bsgenVersion: '1.5.3', weightsHash: 'a'.repeat(64), stars: [3],
 const requested = { profile: 'selected-v1', mode: 'boxing', lane: '90', knees: true };
 const point = s => ({ sourceSeconds: s, chartSeconds: s, beat: null });
 
-async function harness(t, failBake = false) {
+async function harness(t, failBake = false, seconds = 200) {
   const root = await mkdtemp(join(tmpdir(), 'same-job-variants-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   // Same decodable silent WAV as musical-pipeline: keep duration and chart sanity checks real.
   const audio = join(root, 'original.wav');
-  const pcm = Buffer.alloc(44 + 200 * 8000 * 2);
+  const pcm = Buffer.alloc(44 + Math.round(seconds * 8000) * 2);
   pcm.write('RIFF'); pcm.writeUInt32LE(pcm.length - 8, 4); pcm.write('WAVEfmt ', 8);
   pcm.writeUInt32LE(16, 16); pcm.writeUInt16LE(1, 20); pcm.writeUInt16LE(1, 22);
   pcm.writeUInt32LE(8000, 24); pcm.writeUInt32LE(16000, 28);
@@ -42,7 +44,7 @@ async function harness(t, failBake = false) {
   const queue = createLocalQueueStore({ root: join(root, 'queue') });
   const catalog = createLocalCatalogStore({ root: join(root, 'catalog') });
   const calls = { analysis: 0, model: 0, selected: 0, complete: [] };
-  const pipeline = createPipeline({
+  const deps = {
     queue, catalog, blobs,
     workDir: join(root, 'work'), gate: createPermissiveGate(),
     converter: { converterVersion: 'fixture-v1', profileHash: 'p' },
@@ -86,7 +88,8 @@ async function harness(t, failBake = false) {
       }
       await annotateMusicalVariants(bundle, selection);
     },
-  });
+  };
+  const pipeline = createPipeline(deps);
 
   // Inspect at the lease boundary, not after processNext/generate returns. No jobStatus
   // or submit here: either could mask an incomplete job by deriving missing profiles.
@@ -123,7 +126,7 @@ async function harness(t, failBake = false) {
     assert.equal(keys.size, 19);
     return complete(id, leaseId);
   };
-  return { pipeline, queue, calls, catalog, blobs, audio };
+  return { pipeline, queue, calls, catalog, blobs, audio, deps, root };
 }
 
 import { repairStoredFamily } from '../src/pipeline/bake-stored-variant.js';
@@ -219,4 +222,43 @@ test('direct analyzed generation rejects a failed bake before completion', async
   await assert.rejects(pipeline.generate(ref, recipe), /fixture selected bake failed/);
   assert.deepEqual(calls.complete, []);
   assert.deepEqual([calls.analysis, calls.model], [1, 1]);
+});
+
+const convertedFiles = async (root) => (await readdir(join(root, 'blobs'), { recursive: true })).filter(f => f.includes('converted') && f.includes('.json.gz'));
+/** Seconds at which the fixture's last authored activity ends, read from the package. */
+async function fixtureEnd(t) {
+  const { pipeline } = await harness(t);
+  const { record } = await pipeline.generate(ref, recipe);
+  const { packages } = JSON.parse(new TextDecoder().decode(await pipeline.fetchPackage(record)));
+  return Math.max(...packages.flatMap(({ package: p }) => p.charts.flatMap(c => c.beats.map(b => authoredBeatToMs(p.song.timing)(b.end ?? b.start) / 1000))));
+}
+
+test('a song whose last note is 1 s late is held before annotation and storage', async t => {
+  const end = await fixtureEnd(t);
+  const { pipeline, queue, calls, catalog, root } = await harness(t, false, end - 1);
+  const job = await pipeline.submit(ref, recipe, { purpose: 'backfill', priority: 0 });
+  const work = await pipeline.processNext();
+  assert.deepEqual({ ok: work.ok, code: work.code, timingOnly: work.timingOnly }, { ok: false, code: 'generation_failed', timingOnly: true });
+  assert.match((await queue.get(job.jobId)).lastError, /chart failed sanity: .*notes end at .*audio ends at/);
+  assert.equal(calls.selected, 0);
+  assert.deepEqual(calls.complete, []);
+  assert.deepEqual(await catalog.listByMap(ref.provider, ref.mapId), []);
+  assert.deepEqual(await convertedFiles(root), []);
+});
+
+test('reconversion holds the same late note before annotation and storage', async t => {
+  const end = await fixtureEnd(t);
+  const { pipeline, calls, catalog, blobs, deps, root } = await harness(t);
+  const { record } = await pipeline.generate(ref, recipe);
+  // The stored raw manifest now says the audio ends 1 s before the last note.
+  const raw = unzipSync(await blobs.get(record.rawChartsKey));
+  const manifest = JSON.parse(new TextDecoder().decode(raw[MANIFEST_ENTRY]));
+  manifest.sourceDurationSeconds = end - 1 - (manifest.edits?.leadSeconds ?? 0);
+  raw[MANIFEST_ENTRY] = strToU8(JSON.stringify(manifest));
+  await blobs.put(record.rawChartsKey, zipSync(raw));
+  const before = { records: (await catalog.listByMap(ref.provider, ref.mapId)).length, files: await convertedFiles(root), selected: calls.selected };
+  const next = createPipeline({ ...deps, converter: { converterVersion: 'fixture-v2', profileHash: 'p' } });
+  await assert.rejects(next.generate(ref, recipe), e => /chart failed sanity: .*notes end at/.test(e.message) && e.details?.timingOnly === true);
+  assert.deepEqual({ records: (await catalog.listByMap(ref.provider, ref.mapId)).length, files: await convertedFiles(root), selected: calls.selected }, before);
+  assert.equal(calls.model, 1);
 });

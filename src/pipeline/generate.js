@@ -20,7 +20,7 @@ import { ensureSongCovers } from './song-covers.js';
 import { createBeatSaverSourceDelivery } from "./source-audio-delivery.js";
 import { compatibleCandidates, isProducerPinned, recipeForStoredGeneration } from "../domain/ready-chart.js";
 import { gzipSync, gunzipSync } from "node:zlib";
-import { trimPastAudio } from "../domain/chart-sanity.js";
+import { chartSanity } from "../domain/chart-sanity.js";
 import { unzipSync, zipSync } from "fflate";
 import { MANIFEST_ENTRY } from "../client/assemble.js";
 import { readFile, rm, mkdir, writeFile } from "node:fs/promises";
@@ -161,10 +161,10 @@ export function createPipeline(deps) {
           const manifestJson = JSON.parse(new TextDecoder().decode(unzipSync(chartsZip)[MANIFEST_ENTRY]));
           const { audioContentHash: _bsgenSongHash, ...convertedCharts } = converted;
           const bundle = { ...convertedCharts, audioManifest: manifestJson, rawChartsKey: rawKey };
-          // Small overshoots past the audio end are trimmed; anything still wrong is refused
-          // (the song could never finish, or a difficulty would be empty).
-          const sane = trimPastAudio(bundle);
-          if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
+          // Refuse, never repair: the package is already validated and hashed, and authored
+          // notes must not be cut. Runs before annotation and before the package is stored.
+          const sane = chartSanity(bundle);
+          if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`, sane.timingOnly ? { timingOnly: true } : undefined);
           await annotate(bundle, recipe.musicalVariants);
           tagVariant(bundle, recipe);
           const packageKey = `converted/${key}.json.gz`;
@@ -414,10 +414,10 @@ export function createPipeline(deps) {
     });
     const { audioContentHash: _placeholder, ...convertedCharts } = converted;
     const bundle = { ...convertedCharts, audioManifest: sourceManifest, rawChartsKey: sibling.rawChartsKey };
-    // Small overshoots past the audio end are trimmed; anything still wrong is refused
-    // (the song could never finish, or a difficulty would be empty).
-    const sane = trimPastAudio(bundle);
-    if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
+    // Refuse, never repair: the package is already validated and hashed, and authored
+    // notes must not be cut. Runs before annotation and before the package is stored.
+    const sane = chartSanity(bundle);
+    if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`, sane.timingOnly ? { timingOnly: true } : undefined);
     if (isSelected(requestedRecipe) && sourceManifest?.musicalAnalysis?.algorithmVersion !== "1.0.0") throw new ServiceError("generation_failed", "selected-v1 requires an analyzed raw base; no automatic backfill");
     await annotate(bundle, requestedRecipe?.musicalVariants);
     tagVariant(bundle, requestedRecipe);
@@ -586,7 +586,8 @@ export function createPipeline(deps) {
         return { jobId: claimed.id, ok: true, record: result.record, selected: result.selected, covers: result.covers };
       } catch (error) {
         if (!handedToRunner) await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), error instanceof Error ? error.message : String(error)).catch(() => {});
-        return { jobId: claimed.id, ok: false, code: error instanceof ServiceError ? error.code : "generation_failed" };
+        return { jobId: claimed.id, ok: false, code: error instanceof ServiceError ? error.code : "generation_failed",
+          ...(error instanceof ServiceError && error.details?.timingOnly === true ? { timingOnly: true } : {}) };
       }
     },
 

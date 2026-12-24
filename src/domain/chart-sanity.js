@@ -5,10 +5,11 @@
 
 /**
  * @param {any} bundle converted bundle: {packages: [{difficulty, package: {charts: [{mode, beats}]}}], audioManifest}
- * @returns {{ok: boolean, problems: string[]}}
+ * @returns {{ok: boolean, problems: string[], timingOnly?: boolean}}
  */
 export function chartSanity(bundle) {
   const problems = [];
+  let overruns = 0;
   const am = bundle.audioManifest ?? {};
   const audioEnd = Number(am.sourceDurationSeconds ?? 0) + Number(am.edits?.leadSeconds ?? 0);
   for (const p of bundle.packages ?? []) {
@@ -20,9 +21,17 @@ export function chartSanity(bundle) {
       if (beats.length === 0) { problems.push(`${p.difficulty}/${c.mode}: no notes`); continue; }
       // Chart times are in beats; convert with the song's tempo map.
       const last = toSec(Math.max(...beats.map((/** @type {any} */ b) => Math.max(Number(b.start), Number(b.end ?? b.start)))));
-      if (audioEnd > 0 && last > audioEnd + 0.25) problems.push(`${p.difficulty}/${c.mode}: notes end at ${last.toFixed(1)}s, audio ends at ${audioEnd.toFixed(1)}s`);
+      // 1 microsecond absorbs float rounding only; any real overrun is refused.
+      if (audioEnd > 0 && last > audioEnd + 1e-6) {
+        if (Number.isFinite(last)) overruns++;
+        problems.push(`${p.difficulty}/${c.mode}: notes end at ${last.toFixed(3)}s, audio ends at ${audioEnd.toFixed(3)}s`);
+      }
     }
   }
+  // Classify the entire set, not the first two messages shown by the worker.
+  // An unreadable source length counts as 0 above, so it can never prove an overrun.
+  const lengthKnown = Number.isFinite(am.sourceDurationSeconds) && am.sourceDurationSeconds > 0;
+  if (lengthKnown && overruns && overruns === problems.length) return { ok: false, problems, timingOnly: true };
   return { ok: problems.length === 0, problems };
 }
 
@@ -39,30 +48,4 @@ function beatsToSeconds(timing) {
     }
     return t;
   };
-}
-
-/**
- * Repair what is safe to repair: drop notes that start after the audio ends when the
- * overshoot is small (bsgen sometimes places a final note or two past the end). Large
- * overshoots mean the timing is wrong for the whole chart; those are left for rejection.
- * @param {any} bundle @param {number} [maxTrimSeconds]
- * @returns {{bundle: any, trimmed: number, ok: boolean, problems: string[]}}
- */
-export function trimPastAudio(bundle, maxTrimSeconds = 5) {
-  const am = bundle.audioManifest ?? {};
-  const audioEnd = Number(am.sourceDurationSeconds ?? 0) + Number(am.edits?.leadSeconds ?? 0);
-  let trimmed = 0;
-  if (audioEnd > 0) {
-    for (const p of bundle.packages ?? []) {
-      const toSec = beatsToSeconds(p.package?.song?.timing);
-      for (const c of p.package?.charts ?? []) {
-        const beats = c.beats ?? [];
-        const last = beats.length ? toSec(Math.max(...beats.map((/** @type {any} */ b) => Math.max(Number(b.start), Number(b.end ?? b.start))))) : 0;
-        if (last <= audioEnd + 0.25 || last > audioEnd + maxTrimSeconds) continue;
-        const kept = beats.filter((/** @type {any} */ b) => toSec(Math.max(Number(b.start), Number(b.end ?? b.start))) <= audioEnd);
-        trimmed += beats.length - kept.length; c.beats = kept;
-      }
-    }
-  }
-  return { bundle, trimmed, ...chartSanity(bundle) };
 }
