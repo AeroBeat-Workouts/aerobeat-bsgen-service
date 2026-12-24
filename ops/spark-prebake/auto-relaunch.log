@@ -7,3 +7,4 @@
 2026-12-24 5:12:34 AM ET dgx-spark-a p34 -> p35 held 1a6b5: Error: Stage 1a6b5: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
 2026-12-24 5:31:04 AM ET dgx-spark-a p35 -> p36 held 131da: Error: Stage 131da: generation_failed: Musical variants require valid unchanged authored package hashes: package[0]: prototype_content_hash_mismatch, hash mismatch
 2026-12-24 5:44:53 AM ET dgx-spark-a p36 -> p37 held 25297: Error: Stage 25297: generation_failed: chart failed sanity: Easy/boxing: notes end at 342.1s, audio ends at 288.2s; Easy/boxing: notes end at 342.1s, audio ends at 288.2s; generated(events/flatSec/mappedSec) Easy=2/342.097/277.897 Normal=2/
+2026-12-24 6:37:50 AM ET dgx-spark-a p37 -> p38 held e306: Error: Stage e306: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
