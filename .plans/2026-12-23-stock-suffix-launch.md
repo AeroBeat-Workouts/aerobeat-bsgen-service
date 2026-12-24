@@ -237,3 +237,13 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - A p37 staged 50, then failed on e306 (no eligible section anchor before the final 30 seconds). Held. Holds file: 103 IDs.
 - p38 launched by 6:37:50 AM ET with 2,450 rows; `assigned.json` SHA-256 `e5828684f60a3fd6e146d7a2c083277cf0132683620ec4b1a66242aff03da3f0`. Service tree `3bdc1fc7…`, phase pin `da7bf139…`.
 - Supervisor 3694920, worker 3694921. Two songs staged by 6:39:13 AM ET. The watcher is armed on p38.
+
+## Spark A p39: combined switch (Dec 24, 7:04 AM ET)
+
+- A p38 ended 7:04:45 AM ET: 26 staged, 1 failed. 4fbc (package[1] `flow_content_hash_mismatch`, the note-cutting fault) is held. Holds file: 104 IDs.
+- At 7:04:56 AM ET `service` was linked to `../service-a74b30b-thuah-nocut`, tree `b3bc271dfc6e9d645f8fa4c59b758301af261a329677dbee94f6ef99bf5b86cb` (thuah 1.2.15, hold-and-continue, length fix, no-cut). Phase pin `8003871c…`.
+- p39 launched by 7:04:58 AM ET with 2,423 rows; `assigned.json` SHA-256 `94d885a0823440b4c031090bd813e11fd6ef8b9046454a0f737c82cf71b8f1d7`. Supervisor 3757560, worker 3757570.
+- First song 1f18c staged 7:07:12 AM ET with all 18 variants on 1.2.15. It took over 2 minutes, so the one-time script's 100-second check found no journal and exited 1. The switch itself had succeeded.
+- The reviewed watcher is armed on p39 with the new pin and tree.
+- Rollback: link back to `../service-a74b30b-thuah`, restore the old `gpu-split.mjs` and `pilot.mjs`, new phase, stop and report.
+- Not seen yet: a real late song held on Spark A.
