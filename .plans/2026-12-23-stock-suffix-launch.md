@@ -69,3 +69,9 @@ stay unchanged. Each failed song is added to `stock-holds.json` first.
 Held count, from Backend3: the logs show 45 failed songs before p21. 6e83 and 560f
 were later recovered, leaving 43 unresolved. Both stay excluded from replay. With
 143c7 the unresolved count is 44.
+
+- C p20 ended 9:43:12 PM ET: 23 staged, then 6424 failed (lane rulebook could not
+  fit a route: 127 candidates, 0 accepted). Held, not retried. Unresolved count: 45.
+- C p21 started 9:43:35 PM ET, supervisor/worker 4137123/4137125, 2,951 rows, first
+  7099 staged 9:44:38. assigned.json SHA-256
+  `3be391a8cc6026a94acb1ad93d306247f2c3f9c895f92990525803235aac9629`.
