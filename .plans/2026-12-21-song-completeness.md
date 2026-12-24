@@ -4,15 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 24, 3:18 AM ET
+## Current decision — December 24, 4:20 AM ET
 
-**5,434 songs verified in the database with all 19 charts** (4,427 CPU + 1,007 GPU). Signed DONE remains 74. Batches 1798097459 and 1798099259 each matched 37/37 ordered journals, pins, times and both archive digests without inbox or spool overlap. The hour ending 2:50 AM ET added 105 staged (A51 C54 D0) and 74 verified. At 3:18 AM ET, 1,012 remained staged (A434 C434 D144), excluding consumed `262f`.
+**5,508 songs verified in the database with all 19 charts** (4,427 CPU + 1,081 GPU). Signed DONE remains 74. Batches 1798101059 and 1798102859 each matched 37/37 ordered journals, pins, times and both archive digests without inbox or spool overlap. The hour ending 3:50 AM ET added 105 staged (A51 C54 D0) and 74 verified. At 4:19 AM ET, 1,041 remained staged (A461 C461 D119), excluding consumed `262f`.
 
-**Next (xyquq.5):** Backend3 checks the sole D writer after line 1520 of `standing55/restart1730.log`. Report selection anomalies to f979 and bb75 and any C held row to fcb. f979 owns the reader and producer changes. No replay, reader change or launch by Backend3. Four Daily originals (v7g4a) still need uploaded or authorized library sources and separate clearance.
+**Next (xyquq.5):** Backend3 checks the sole D writer after line 1672 of `standing55/restart1730.log`. Report selection anomalies to f979 and bb75 and new C holds to fcb. f979 owns the reader and producer changes. No replay, reader change or launch by Backend3. Four Daily originals (v7g4a) still need uploaded or authorized library sources and separate clearance.
 
 **No silent cuts detected (sv949).** Hold songs that run past the audio without removing authored notes. The old trim invalidated hashes in the synthetic fixture before variant creation. No published repair target was found. Among 6,401 staged or archived songs, a strict 1 µs tolerance would flag 41 (0.64%) versus none at 250 ms. These overruns were accepted intact (0.725–239.820 ms). Direct checks found 10 among 1,976 GPU and pilot bases. The other 31 came from 4,425 CPU archives using Flow with turns and knees off as a timing proxy. Those archives retain base pointers only; fresh variants required base validation, not an independent rehash of stored bases. This was not a live catalog scan.
 
-**Failures:** At 2:50 AM ET, 56 of 58 distinct failures remained unresolved. Only `560f` and `6e83` later staged and passed database checks. New failures: A25 `3558c` Mixed anchor, A26 `22891` Flow hash, A27 `2500b` timing, C25 `fbfc` generator error with incomplete traceback. No held rows at cutoff.
+**Holds and failures:** C26 held `2645a` and `1b67` for notes past audio. Neither produced a ready package or D journal. Ten more songs staged after the second hold before the next selection. Batch 1798102859 excluded both holds and all stock exclusions. This proves selection continued, not that the later C26 songs were published. At 4:19 AM ET, 60 of 62 distinct failures remained unresolved, separate from the two holds. Only `560f` and `6e83` later staged and passed database checks. New failures: A28 `328c0` prototype hash, A29 `150d6` timing, A30 `1eb8e` Mixed anchor, A31 `9d5b` Flow hash.
 
 ## Previous decision — December 23, 10:48 PM ET
 
