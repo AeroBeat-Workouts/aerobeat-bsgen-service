@@ -15,7 +15,11 @@ import { selectedMusicalConfiguration } from '../src/pipeline/selected-musical-b
 import { applySelectedMusicalEdits } from '../src/pipeline/selected-musical-edits.js';
 import { selectedPresentationSpan } from '../src/pipeline/selected-musical-windows.js';
 import { selectedMetadata } from '../src/pipeline/variant-metadata.js';
-import { evaluateRow, rollback, runRows } from '../ops/stance-rerepair/rerepair-mixed.mjs';
+import { evaluateRow, rollback, runRows, summarize, versionGroup } from '../ops/stance-rerepair/rerepair-mixed.mjs';
+import { archiveSource } from '../ops/stance-rerepair/archive-source.mjs';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { mkdirSync, writeFileSync as writeFileNow, readdirSync, statSync } from 'node:fs';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const at = seconds => ({ sourceSeconds: seconds, chartSeconds: seconds, beat: null });
@@ -78,7 +82,7 @@ async function family(t, { selection = mixed, edit = prefix, stores = memoryStor
   const fingerprint = hashValue({ converterVersion: converter.converterVersion, profileHash: converter.profileHash, modes: [] });
   const bundle = await baseBundle(mapId), bytes = gzipSync(JSON.stringify(bundle));
   const base = { chartKey: finalKey(intermediateKey, fingerprint), intermediateKey, converterFingerprint: fingerprint, provider: 'beatsaver', mapId,
-    inputDigest, sourceVersionHash, generatorFingerprint: generatorFingerprint(recipe), recipe, bsgenVersion: recipe.bsgenVersion,
+    inputDigest, sourceVersionHash, generatorFingerprint: generatorFingerprint(recipe), recipe, bsgenVersion: recipe.bsgenVersion, converterVersion: converter.converterVersion,
     stars: recipe.stars, modes: recipe.modes, rawChartsKey: bundle.rawChartsKey, packageBlobKey: `converted/${mapId}-base.json.gz`, packageSha256: sha256(bytes) };
   await stores.blobs.put(base.packageBlobKey, bytes);
   await stores.catalog.putChart(base);
@@ -98,7 +102,7 @@ async function family(t, { selection = mixed, edit = prefix, stores = memoryStor
   const row = { pin, selection, published: { chartKey: key, packageBlobKey, packageSha256: published.packageSha256, variantHeuristicVersion: '1.2.14' } };
   const dir = await mkdtemp(join(tmpdir(), 'stance-rerepair-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  return { stores, row, published, current, dir };
+  return { stores, row, published, current, dir, base, baseBytes: bytes, oldBytes };
 }
 
 test('the catalog key ignores the heuristic version', () => {
@@ -226,4 +230,97 @@ test('publish spaces swaps by the hourly limit and waits while the pause file ex
   assert.equal(results[1].reason, 'published record changed');
   // One pause poll, then the second swap waits out half an hour since the first.
   assert.deepEqual(waits, [5000, 1_800_000, 5000]);
+});
+
+// Real GPU folder pins name the job, not the catalog key.
+const gpuPin = base => ({ mapId: base.mapId, id: 'job', status: 'eligible', inputDigest: base.inputDigest,
+  intermediateKey: base.intermediateKey, sourceVersionHash: base.sourceVersionHash });
+// Same layout as the uploader's spool: "<sha>\n<json>" manifest plus <i>.bin.
+function writeFolder(root, { pin, records, baseBlobKey, objects }) {
+  const dir = join(root, `${pin.mapId}.ready`);
+  mkdirSync(dir, { recursive: true });
+  objects.forEach(({ body }, i) => writeFileNow(join(dir, `${i}.bin`), body));
+  const json = JSON.stringify({ pin, records, previous: records.map(() => null), covers: [], baseBlobKey,
+    objects: objects.map(({ key, body }) => ({ key, args: [], sha256: sha256(body) })) });
+  writeFileNow(join(dir, 'manifest'), `${createHash('sha256').update(json).digest('hex')}\n${json}`);
+  return dir;
+}
+const snapshot = dir => readdirSync(dir, { recursive: true }).sort().map(name => {
+  const path = join(dir, name);
+  return statSync(path).isFile() ? `${name}:${sha256(readFileSync(path))}` : name;
+});
+
+test('archive copies feed a read-only dry run with GPU and CPU folder shapes', async t => {
+  const gpu = await family(t), cpu = await family(t, { mapId: 'b7443', edit: async bundle => bundle });
+  const root = join(gpu.dir, 'archive'), blobDir = join(gpu.dir, 'blobs');
+  // GPU folder: base record and base blob travel with the variants.
+  writeFolder(root, { pin: gpuPin(gpu.base), records: [gpu.base, gpu.published], baseBlobKey: gpu.base.packageBlobKey,
+    objects: [{ key: gpu.base.packageBlobKey, body: gpu.baseBytes }, { key: gpu.published.packageBlobKey, body: gpu.oldBytes }] });
+  // CPU batch folder: only the pin; the base blob comes from a separate copy.
+  writeFolder(root, { pin: cpu.row.pin, records: [cpu.published], baseBlobKey: cpu.base.packageBlobKey,
+    objects: [{ key: cpu.published.packageBlobKey, body: cpu.oldBytes }] });
+  mkdirSync(join(blobDir, 'converted'), { recursive: true });
+  writeFileNow(join(blobDir, cpu.base.packageBlobKey), cpu.baseBytes);
+  const before = snapshot(root);
+  const { rows, problems, stores } = archiveSource([root], { blobDir });
+  assert.deepEqual(problems, []);
+  assert.deepEqual(rows.map(row => row.pin.mapId), ['a7443', 'b7443']);
+  await assert.rejects(stores.catalog.putChart(gpu.published), /read-only/);
+  await assert.rejects(stores.blobs.put('x', Buffer.from('x')), /read-only/);
+  const results = await runRows(rows, stores);
+  assert.deepEqual(results.map(r => [r.outcome, r.reason]), [['ready', undefined], ['skip', 'no stance change']]);
+  const { groups, samples } = summarize(results, rows);
+  assert.deepEqual(Object.keys(groups), ['1.2.12+']);
+  assert.deepEqual([groups['1.2.12+'].ready, groups['1.2.12+'].skip], [1, 1]);
+  assert.deepEqual(samples[0].dropped, ['stance:113']);
+  assert.deepEqual(samples[0].stanceBefore.map(a => a.id), ['stance:113', samples[0].stanceAfter[0].id]);
+  assert.equal(samples[0].restored.reduce((n, note) => n + note.count, 0), samples[0].restoredNotes);
+  // The CLI writes only its report directory; the archive copy is byte-identical.
+  const out = join(gpu.dir, 'report');
+  await promisify(execFile)(process.execPath, [new URL('../ops/stance-rerepair/rerepair-mixed.mjs', import.meta.url).pathname,
+    '--archive', root, '--blob-dir', blobDir, '--out-dir', out]);
+  assert.deepEqual(snapshot(root), before);
+  assert.deepEqual(readdirSync(out).sort(), ['held.jsonl', 'results.jsonl', 'samples.jsonl', 'summary.json']);
+  const summary = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
+  assert.deepEqual([summary.mode, summary.ready, summary.skip, summary.groups['1.2.12+'].rows], ['dry-run', 1, 1, 2]);
+  assert.equal(readFileSync(join(out, 'held.jsonl'), 'utf8'), '');
+  await assert.rejects(promisify(execFile)(process.execPath, [new URL('../ops/stance-rerepair/rerepair-mixed.mjs', import.meta.url).pathname,
+    '--archive', root, '--publish', '--rollback-file', join(out, 'r.jsonl'), '--max-per-hour', '1']), /dry-run only/);
+});
+
+test('a corrupted archive manifest is reported, not used', async t => {
+  const gpu = await family(t);
+  const root = join(gpu.dir, 'archive');
+  const dir = writeFolder(root, { pin: gpuPin(gpu.base), records: [gpu.base, gpu.published], baseBlobKey: gpu.base.packageBlobKey,
+    objects: [{ key: gpu.base.packageBlobKey, body: gpu.baseBytes }, { key: gpu.published.packageBlobKey, body: gpu.oldBytes }] });
+  const manifest = readFileSync(join(dir, 'manifest'));
+  manifest[manifest.length - 2] ^= 1;
+  writeFileNow(join(dir, 'manifest'), manifest);
+  const { rows, problems } = archiveSource([root]);
+  assert.deepEqual([rows.length, problems.map(p => p.reason)], [0, ['Archive manifest checksum mismatch']]);
+});
+
+test('held rows and reasons are grouped by published heuristic version', () => {
+  assert.deepEqual(['1.2.7', '1.2.11', '1.2.12', '1.2.15', '1.2.5'].map(versionGroup), ['1.2.7-1.2.11', '1.2.7-1.2.11', '1.2.12+', '1.2.12+', '<1.2.7']);
+  const rows = [{ published: { variantHeuristicVersion: '1.2.11' } }, { published: { variantHeuristicVersion: '1.2.11' } }, { published: { variantHeuristicVersion: '1.2.13' } }];
+  const results = [{ outcome: 'held', reason: 'annotation mode plan differs' },
+    { outcome: 'held', reason: 'published ab-chart-x-flow-hard note at beat 12.5 would be missing' }, { outcome: 'skip', reason: 'no stance change' }];
+  const { groups } = summarize(results, rows);
+  assert.deepEqual(groups['1.2.7-1.2.11'].reasons, { 'held: annotation mode plan differs': 1, 'held: published <chart> note at beat <n> would be missing': 1 });
+  assert.deepEqual([groups['1.2.7-1.2.11'].held, groups['1.2.12+'].skip], [2, 1]);
+});
+
+test('archive source keeps the newest folder per song and rejects a pin that is not its base', async t => {
+  const gpu = await family(t);
+  const objects = [{ key: gpu.base.packageBlobKey, body: gpu.baseBytes }, { key: gpu.published.packageBlobKey, body: gpu.oldBytes }];
+  const older = join(gpu.dir, 'a'), newer = join(gpu.dir, 'b'), wrong = join(gpu.dir, 'c');
+  writeFolder(older, { pin: gpuPin(gpu.base), records: [gpu.base, { ...gpu.published, createdAt: '2026-12-01T00:00:00.000Z' }], baseBlobKey: gpu.base.packageBlobKey, objects });
+  writeFolder(newer, { pin: gpuPin(gpu.base), records: [gpu.base, gpu.published], baseBlobKey: gpu.base.packageBlobKey, objects });
+  const kept = archiveSource([older, newer]);
+  assert.deepEqual([kept.rows.length, kept.rows[0].folder, kept.problems.map(p => p.reason)], [1, join(newer, 'a7443.ready'), [`superseded by ${join(newer, 'a7443.ready')}`]]);
+  assert.equal(archiveSource([newer, newer]).problems.length, 0);
+  writeFolder(wrong, { pin: { ...gpuPin(gpu.base), inputDigest: 'f'.repeat(64) }, records: [gpu.base, gpu.published], baseBlobKey: gpu.base.packageBlobKey, objects });
+  assert.deepEqual(archiveSource([wrong]).problems.map(p => p.reason), ['manifest pin is not the base']);
+  const cli = new URL('../ops/stance-rerepair/rerepair-mixed.mjs', import.meta.url).pathname;
+  await assert.rejects(promisify(execFile)(process.execPath, [cli, '--archive', newer, '--out-dir', join(newer, '..report')]), /outside the archive/);
 });

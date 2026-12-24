@@ -4,20 +4,28 @@
 // base, compare it with the published package, and publish only when the sole
 // change is dropped stance switches and their restored notes.
 //
-//   node ops/stance-rerepair/rerepair-mixed.mjs --input rows.jsonl (--stores stores.mjs | --local-root dir)
-//     [--dry-run]                                      default; reads only
-//     --publish --rollback-file out.jsonl --max-per-hour N [--pause-file path]
-//     --rollback out.jsonl                             restore the saved records
+// Dry run (default; reads only, writes only to --out-dir):
+//   node ops/stance-rerepair/rerepair-mixed.mjs --archive <copy of archive dir or .ready folder> [--archive ...]
+//     [--blob-dir <read-only base blob copy>] --out-dir <dir>
+//   node ops/stance-rerepair/rerepair-mixed.mjs --input rows.jsonl (--stores stores.mjs | --local-root dir) --out-dir <dir>
+// Publish and rollback (live stores only, never from archive copies):
+//   ... --input rows.jsonl --stores stores.mjs --publish --rollback-file out.jsonl --max-per-hour N [--pause-file path]
+//   ... --stores stores.mjs --rollback out.jsonl
 //
 // Each input row: { pin: <prepareStoredFamily pin>, selection: <selected-v1 Mixed>,
 //   published: { chartKey, packageBlobKey, packageSha256, variantHeuristicVersion } }.
+// --archive builds those rows from archived spool folders instead (archive-source.mjs).
 // --stores names a module whose default export resolves { catalog, blobs, takedowns };
-// --publish requires takedowns.
-// The operator wires those stores; this tool handles no credentials.
-import { closeSync, existsSync, fsyncSync, openSync, readFileSync, writeSync } from 'node:fs';
+// --publish requires takedowns. The operator wires those stores; this tool
+// handles no credentials. Run it under systemd-run with its own MemoryMax.
+//
+// --out-dir receives results.jsonl (every row), held.jsonl (held rows only),
+// samples.jsonl (5 ready diffs: stance before/after and restored notes) and
+// summary.json (counts and reasons by published heuristic version group).
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { bsIntermediateKey, canonicalJson, chartKey as finalKey } from '../../src/domain/identity.js';
 import { normalizeSelectedMusicalProfile } from '../../src/domain/selected-musical-profile.js';
@@ -104,6 +112,7 @@ export async function evaluateRow(row, { catalog, blobs }) {
     // where a dropped switch's window had removed it from a Boxing chart.
     const configuration = selectedMusicalConfiguration(selection);
     let restoredNotes = 0;
+    const restored = [];
     if (old.packages.length !== next.packages.length) return held('package list differs');
     for (const [index, entry] of old.packages.entries()) {
       const fresh = next.packages[index];
@@ -153,6 +162,7 @@ export async function evaluateRow(row, { catalog, blobs }) {
             return held(`new ${chart.chartId} ${beat.type} at beat ${beat.start} is outside a dropped stance window`);
           restoredNotes += count;
           added += count;
+          restored.push({ difficulty: entry.difficulty, chartId: chart.chartId, type: beat.type, beat: beat.start, count });
         }
         if (chart.mode === 'boxing' && (restoredEvents.get(chart.chartId) ?? 0) !== added)
           return held(`trace ${chart.chartId} restores ${restoredEvents.get(chart.chartId) ?? 0} events for ${added} notes`);
@@ -161,7 +171,7 @@ export async function evaluateRow(row, { catalog, blobs }) {
     const metadata = selectedMetadata(next, target);
     for (const key of metadataKeys) if (!same(record[key], metadata[key])) return held(`record ${key} would change`);
     return done('ready', { dropped: dropped.map(action => action.id), restoredNotes, packageSha256: sha256(output),
-      previousSha256: record.packageSha256, [internal]: { output, record } });
+      previousSha256: record.packageSha256, [internal]: { output, record, sample: { stanceBefore: before, stanceAfter: after, restored } } });
   } catch (error) {
     return held(error.message);
   }
@@ -196,13 +206,13 @@ async function publishReady(result, row, { catalog, blobs, takedowns }, rollback
 }
 
 /** Dry-run or publish every row in order. Publishing stops on a write error. */
-export async function runRows(rows, stores, { publish = false, rollbackFile, maxPerHour, pauseFile, log = () => {},
+export async function runRows(rows, stores, { publish = false, rollbackFile, maxPerHour, pauseFile, log = () => {}, sampleLimit = 5,
   sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), now = () => Date.now() } = {}) {
   if (publish && (!rollbackFile || !(maxPerHour > 0))) throw new Error('--publish needs --rollback-file and --max-per-hour');
   if (publish && typeof stores.takedowns?.get !== 'function') throw new Error('--publish needs a takedowns store');
   const paused = async () => { while (pauseFile && existsSync(pauseFile)) await sleep(5000); };
   const results = [];
-  let lastPublish = -Infinity;
+  let lastPublish = -Infinity, samples = 0;
   for (const row of rows) {
     await paused();
     let result = await evaluateRow(row, stores);
@@ -214,7 +224,8 @@ export async function runRows(rows, stores, { publish = false, rollbackFile, max
       result = await publishReady(result, row, stores, rollbackFile);
       if (result.outcome === 'published') lastPublish = now();
     }
-    delete result[internal];
+    // Keep only the first few samples; never hold every rebaked package in memory.
+    if (result[internal]) result[internal] = samples < sampleLimit ? (samples++, { sample: result[internal].sample }) : undefined;
     results.push(result);
     log(result);
   }
@@ -240,34 +251,94 @@ export async function rollback(file, { catalog }, { log = () => {} } = {}) {
   return results;
 }
 
+// Published heuristic groups fcb asked for: pre-1.2.12 cases go to review.
+export function versionGroup(version) {
+  const [major, minor, patch] = String(version).split('.').map(Number);
+  if (major !== 1 || minor !== 2 || !Number.isInteger(patch)) return `other ${version}`;
+  return patch >= 12 ? '1.2.12+' : patch >= 7 ? '1.2.7-1.2.11' : '<1.2.7';
+}
+
+/** Counts and reasons per published version group, plus up to five ready diffs. */
+export function summarize(results, rows, { samples = 5 } = {}) {
+  const groups = {}, picked = [];
+  for (const [index, result] of results.entries()) {
+    const version = rows[index].published?.variantHeuristicVersion;
+    const group = groups[versionGroup(version)] ??= { rows: 0, ready: 0, skip: 0, held: 0, published: 0, versions: {}, reasons: {} };
+    group.rows++;
+    group[result.outcome] = (group[result.outcome] ?? 0) + 1;
+    group.versions[version] = (group.versions[version] ?? 0) + 1;
+    if (result.reason) {
+      // Group reasons by kind, not by chart or beat.
+      const kind = `${result.outcome}: ${result.reason.replace(/ab-chart-\S+/g, '<chart>').replace(/ab-songpkg-\S+/g, '<package>')
+        .replace(/(converted|raw|playlist-covers)\/\S+/g, '<blob>').replace(/beat -?[\d.]+/g, 'beat <n>').replace(/\d+ events for \d+/g, '<n> events for <m>')}`;
+      group.reasons[kind] = (group.reasons[kind] ?? 0) + 1;
+    }
+    if (result[internal]?.sample && picked.length < samples) {
+      const { stanceBefore, stanceAfter, restored } = result[internal].sample;
+      picked.push({ mapId: result.mapId, chartKey: result.chartKey, selection: result.selection, publishedVersion: version,
+        dropped: result.dropped, stanceBefore, stanceAfter, restoredNotes: result.restoredNotes, restored });
+    }
+  }
+  return { groups, samples: picked };
+}
+
+function writeReport(outDir, rows, results, extra) {
+  mkdirSync(outDir, { recursive: true });
+  const lines = values => values.map(value => `${JSON.stringify(value)}\n`).join('');
+  const { groups, samples } = summarize(results, rows);
+  const clean = results.map(({ [internal]: _, ...result }, index) => ({ ...result, publishedVersion: rows[index].published?.variantHeuristicVersion,
+    ...(rows[index].folder ? { folder: rows[index].folder } : {}) }));
+  writeFileSync(join(outDir, 'results.jsonl'), lines(clean));
+  writeFileSync(join(outDir, 'held.jsonl'), lines(clean.filter(result => result.outcome === 'held')));
+  writeFileSync(join(outDir, 'samples.jsonl'), lines(samples));
+  const summary = { heuristic: variantHeuristicVersion, rows: results.length, groups, ...extra };
+  writeFileSync(join(outDir, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
+  return summary;
+}
+
 async function main(argv) {
-  const args = {};
+  const args = { archive: [] };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     if (flag === '--dry-run' || flag === '--publish') args[flag.slice(2)] = true;
-    else if (['--input', '--stores', '--local-root', '--rollback-file', '--max-per-hour', '--pause-file', '--rollback'].includes(flag)) args[flag.slice(2)] = argv[++i];
+    else if (flag === '--archive') args.archive.push(argv[++i]);
+    else if (['--input', '--stores', '--local-root', '--rollback-file', '--max-per-hour', '--pause-file', '--rollback',
+      '--blob-dir', '--out-dir'].includes(flag)) args[flag.slice(2)] = argv[++i];
     else throw new Error(`Unknown argument ${flag}`);
   }
   if (args['dry-run'] && args.publish) throw new Error('Choose --dry-run or --publish');
-  let stores;
-  if (args.stores) stores = await (await import(pathToFileURL(resolve(args.stores)).href)).default();
-  else if (args['local-root']) {
-    const { createLocalCatalogStore } = await import('../../src/local/catalog-store.js');
-    const { createLocalBlobStore } = await import('../../src/local/blob-store.js');
-    const { createLocalTakedownStore } = await import('../../src/local/takedown-store.js');
-    stores = { catalog: createLocalCatalogStore({ root: join(args['local-root'], 'catalog') }),
-      blobs: createLocalBlobStore({ root: join(args['local-root'], 'blobs') }),
-      takedowns: createLocalTakedownStore({ root: join(args['local-root'], 'takedowns') }) };
-  } else throw new Error('Pass --stores <module> or --local-root <dir>');
-  const log = result => console.log(JSON.stringify(result));
-  if (args.rollback) return rollback(args.rollback, stores, { log });
-  if (!args.input) throw new Error('Pass --input rows.jsonl');
-  const rows = readFileSync(args.input, 'utf8').split('\n').filter(line => line.trim()).map(line => JSON.parse(line));
+  const log = result => console.log(JSON.stringify((({ [internal]: _, ...rest }) => rest)(result)));
+  let stores, rows, problems = [];
+  if (args.archive.length) {
+    // Archive copies are dry-run input only; a publish needs the live records.
+    if (args.publish || args.rollback || args.input || args.stores || args['local-root']) throw new Error('--archive is dry-run only and takes no other source');
+    const out = args['out-dir'] && resolve(args['out-dir']);
+    const inside = path => { const rel = relative(resolve(path), out); return rel === '' || !(rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)); };
+    if (out && [...args.archive, ...(args['blob-dir'] ? [args['blob-dir']] : [])].some(inside)) throw new Error('--out-dir must be outside the archive and blob copies');
+    const { archiveSource } = await import('./archive-source.mjs');
+    ({ rows, problems, stores } = archiveSource(args.archive, { blobDir: args['blob-dir'] }));
+  } else {
+    if (args.stores) stores = await (await import(pathToFileURL(resolve(args.stores)).href)).default();
+    else if (args['local-root']) {
+      const { createLocalCatalogStore } = await import('../../src/local/catalog-store.js');
+      const { createLocalBlobStore } = await import('../../src/local/blob-store.js');
+      const { createLocalTakedownStore } = await import('../../src/local/takedown-store.js');
+      stores = { catalog: createLocalCatalogStore({ root: join(args['local-root'], 'catalog') }),
+        blobs: createLocalBlobStore({ root: join(args['local-root'], 'blobs') }),
+        takedowns: createLocalTakedownStore({ root: join(args['local-root'], 'takedowns') }) };
+    } else throw new Error('Pass --archive <dir>, --stores <module> or --local-root <dir>');
+    if (args.rollback) return rollback(args.rollback, stores, { log });
+    if (!args.input) throw new Error('Pass --input rows.jsonl');
+    rows = readFileSync(args.input, 'utf8').split('\n').filter(line => line.trim()).map(line => JSON.parse(line));
+  }
+  if (!args.publish && !args['out-dir']) throw new Error('A dry run needs --out-dir for its report');
   const results = await runRows(rows, stores, { publish: args.publish === true, rollbackFile: args['rollback-file'],
     maxPerHour: Number(args['max-per-hour']), pauseFile: args['pause-file'], log });
   const counts = {};
   for (const { outcome } of results) counts[outcome] = (counts[outcome] ?? 0) + 1;
-  console.error(JSON.stringify({ mode: args.publish ? 'publish' : 'dry-run', heuristic: variantHeuristicVersion, rows: results.length, ...counts }));
+  const extra = { mode: args.publish ? 'publish' : 'dry-run', ...counts, ...(problems.length ? { folderProblems: problems } : {}) };
+  const summary = args['out-dir'] ? writeReport(resolve(args['out-dir']), rows, results, extra) : { heuristic: variantHeuristicVersion, rows: results.length, ...extra };
+  console.error(JSON.stringify({ ...summary, groups: undefined, folderProblems: problems.length || undefined }));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
