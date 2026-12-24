@@ -225,3 +225,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - A p35 staged 17, then failed on 131da (package[0] `prototype_content_hash_mismatch`, the note-cutting fault). Held. Holds file: 101 IDs.
 - p36 launched by 5:31:04 AM ET with 2,514 rows; `assigned.json` SHA-256 `a7f40c75bafce513a53dd20a447204a22b66efcc8e5ca3640709e2fab3da21b9`. Service tree `3bdc1fc7…`, phase pin `da7bf139…`.
 - Supervisor 3610197, worker 3610198. First song be25 staged 5:32:29 AM ET. The watcher is armed on p36.
+
+## Spark A p37: automatic relaunch on thuah (Dec 24, 5:44 AM ET)
+
+- A p36 staged 12, then failed on 25297 (notes end 342.1 s, audio ends 288.2 s; near 278 s with tempo changes applied). Held. Holds file: 102 IDs.
+- p37 launched by 5:44:53 AM ET with 2,501 rows; `assigned.json` SHA-256 `053c8892af8aa412e29b7e0348a54897c756d83e06ec134bc07c7f90a63be552`. Service tree `3bdc1fc7…`, phase pin `da7bf139…`.
+- Supervisor 3618553, worker 3618554. First song 37ace staged 5:46:05 AM ET. The watcher is armed on p37.
