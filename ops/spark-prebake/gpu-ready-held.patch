@@ -1,0 +1,11 @@
+--- a/gpu-ready.py
++++ b/gpu-ready.py
+@@ -11,6 +11,8 @@
+  row=json.loads(line);m=row['mapId']
+  assert m==assigned['mapIds'][i] and re.fullmatch('[a-f0-9]{1,16}',m)
+  if row['status']=='failed':break
++ if row['status']=='held':
++  assert row['reason']=='notes_past_audio' and not Path('spool',m+'.ready').exists() and not Path('archive',m+'.ready').exists();continue
+  assert row['status']=='staged' and m not in ('7232','349b3')
+  root=Path('spool',m+'.ready')
+  if not root.is_dir():

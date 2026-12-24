@@ -1,12 +1,12 @@
 diff -ru a/gpu-split.mjs b/gpu-split.mjs
 --- a/gpu-split.mjs	2026-12-23 22:37:44.404029988 -0500
-+++ b/gpu-split.mjs	2026-12-23 22:37:44.427816267 -0500
++++ b/gpu-split.mjs	2026-12-23 22:49:54.578665870 -0500
 @@ -97,6 +97,10 @@
          clocks = `; ${tempoDiagnostic(objects.get(`raw/${row.intermediateKey}.zip`)?.body)}`;
        } catch { clocks = '; generated clocks unavailable'; }
      }
-+    // The service sets this marker only when every problem is notes past the audio.
-+    if (out.code === 'generation_failed' && failure?.startsWith('chart failed sanity (timing only): ')) {
++    // Set by the service only when every chart problem is notes past the audio.
++    if (out.code === 'generation_failed' && out.timingOnly === true) {
 +      return {status:'held',mapId:row.mapId,reason:'notes_past_audio',detail:`${failure}${clocks}`};
 +    }
      throw Error(`Stage ${row.mapId}: ${out.code ?? 'generation_failed'}: ${failure || 'no failure detail'}${clocks}`);
@@ -14,7 +14,7 @@ diff -ru a/gpu-split.mjs b/gpu-split.mjs
    assert(out?.ok && out.jobId===row.id && family);
 diff -ru a/pilot.mjs b/pilot.mjs
 --- a/pilot.mjs	2026-12-23 22:37:44.404080212 -0500
-+++ b/pilot.mjs	2026-12-23 22:37:44.427861355 -0500
++++ b/pilot.mjs	2026-12-23 22:49:54.578757807 -0500
 @@ -87,10 +87,10 @@
    const stage = row=>stageActive({row,recipe,options,provider,deps,createPipeline,converter,
      catalog:stores.catalog,query:cmd=>doc.send(new QueryCommand(cmd)),closed,
@@ -71,13 +71,13 @@ diff -ru a/service/src/domain/chart-sanity.js b/service/src/domain/chart-sanity.
    const am = bundle.audioManifest ?? {};
 diff -ru a/service/src/pipeline/generate.js b/service/src/pipeline/generate.js
 --- a/service/src/pipeline/generate.js	2026-12-23 22:37:44.405156863 -0500
-+++ b/service/src/pipeline/generate.js	2026-12-23 22:37:44.428903797 -0500
++++ b/service/src/pipeline/generate.js	2026-12-23 22:49:54.579984263 -0500
 @@ -164,7 +164,7 @@
            // Small overshoots past the audio end are trimmed; anything still wrong is refused
            // (the song could never finish, or a difficulty would be empty).
            const sane = trimPastAudio(bundle);
 -          if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
-+          if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity${sane.timingOnly ? " (timing only)" : ""}: ${sane.problems.slice(0, 2).join("; ")}`);
++          if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`, sane.timingOnly ? { timingOnly: true } : undefined);
            await annotate(bundle, recipe.musicalVariants);
            tagVariant(bundle, recipe);
            const packageKey = `converted/${key}.json.gz`;
@@ -86,7 +86,17 @@ diff -ru a/service/src/pipeline/generate.js b/service/src/pipeline/generate.js
      // (the song could never finish, or a difficulty would be empty).
      const sane = trimPastAudio(bundle);
 -    if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
-+    if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity${sane.timingOnly ? " (timing only)" : ""}: ${sane.problems.slice(0, 2).join("; ")}`);
++    if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`, sane.timingOnly ? { timingOnly: true } : undefined);
      if (isSelected(requestedRecipe) && sourceManifest?.musicalAnalysis?.algorithmVersion !== "1.0.0") throw new ServiceError("generation_failed", "selected-v1 requires an analyzed raw base; no automatic backfill");
      await annotate(bundle, requestedRecipe?.musicalVariants);
      tagVariant(bundle, requestedRecipe);
+@@ -585,7 +585,8 @@
+         return { jobId: claimed.id, ok: true, record: result.record, selected: result.selected, covers: result.covers };
+       } catch (error) {
+         if (!handedToRunner) await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), error instanceof Error ? error.message : String(error)).catch(() => {});
+-        return { jobId: claimed.id, ok: false, code: error instanceof ServiceError ? error.code : "generation_failed" };
++        return { jobId: claimed.id, ok: false, code: error instanceof ServiceError ? error.code : "generation_failed",
++          ...(error instanceof ServiceError && error.details?.timingOnly === true ? { timingOnly: true } : {}) };
+       }
+     },
+ 

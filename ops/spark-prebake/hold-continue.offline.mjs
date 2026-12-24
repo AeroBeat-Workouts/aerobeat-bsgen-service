@@ -1,44 +1,52 @@
+// Runs the real pipeline and converter with local fakes for audio, analysis and model output.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync,readFileSync,mkdtempSync,writeFileSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
+import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {strToU8,unzipSync,zipSync} from 'fflate';
+import {fixture} from './gpu-fixture.offline.mjs';
 import {stageEligible} from './gpu-split.mjs';
 import {stageBatchRows} from './stage-batch.mjs';
-import {trimPastAudio} from '../service/src/domain/chart-sanity.js';
-const T='chart failed sanity (timing only): Easy/boxing: notes end at 9.0s, audio ends at 1.0s';
-const run=(mapId,message,code='generation_failed')=>{
-  const row={status:'eligible',mapId,id:'j'+mapId,inputDigest:'d',intermediateKey:'k',sourceVersionHash:'s'};
-  return stageEligible({row,recipe:{},options:{},deps:{},takedowns:{get:async()=>null},
-    provider:{resolve:async()=>({archiveDigest:'d',sourceVersionHash:'s'})},
-    createPipeline:({queue})=>({async processNext(){
-      const c=await queue.claim({provider:'beatsaver',purpose:'backfill',minPriority:0,maxPriority:0,leaseMs:900000});
-      await queue.fail(c.id,c.leaseId,message).catch(()=>{});
-      return {jobId:c.id,ok:false,code};}})},'unused',{});
-};
-test('only the timing-only marker is held; every other failure still throws',async()=>{
-  const r=await run('a1',T); assert.equal(r.status,'held'); assert.equal(r.mapId,'a1'); assert(!existsSync('unused'));
-  for (const m of ['chart failed sanity: Easy/boxing: notes end at 9.0s, audio ends at 1.0s',
-    'Musical variants require valid unchanged authored package hashes: flow_content_hash_mismatch',
-    'Lane rulebook cannot fit','x '+T]) await assert.rejects(run('a2',m));
-  await assert.rejects(run('a3',T,'provider_unavailable'));
-});
-// Execute the actual pilot record function, extracted from the edited file.
 const src=readFileSync('pilot.mjs','utf8').match(/  let first = true[\s\S]*?\n  \};\n/)[0];
-test('two holds, then success sets first-ok; failure still ends the batch',async()=>{
-  process.chdir(mkdtempSync(join(tmpdir(),'hc-')));
-  const record=Function('writeFileSync',src+'return record;')(writeFileSync);
-  const seen=[];
-  await assert.rejects(stageBatchRows(['1','2','3','4','5','6'].map(mapId=>({mapId})),()=>false,async r=>{
-    seen.push(r.mapId); assert.equal(existsSync('first-ok'),+r.mapId>3);
-    if(r.mapId<3) return run(r.mapId,T);
-    if(r.mapId==='5') throw Error('hash mismatch');
-    return {status:'staged',mapId:r.mapId};},record));
-  assert.deepEqual(seen,['1','2','3','4','5']);
-  assert.deepEqual(readFileSync('pilot-0.jsonl','utf8').trim().split('\n').map(l=>JSON.parse(l).status),['held','held','staged','staged','failed']);
+async function setup(t,edit) {
+  const root=await mkdtemp(join(tmpdir(),'hold-')); t.after(()=>rm(root,{recursive:true,force:true}));
+  const input=await fixture(root), run=input.deps.compute.run;
+  if (edit) input.deps.compute.run=async a=>{
+    const out=await run(a), files=unzipSync(await readFile(out.packagePath));
+    for (const n of Object.keys(files).filter(n=>/Standard\.dat$/.test(n))) {
+      const d=JSON.parse(new TextDecoder().decode(files[n])); edit(d,n); files[n]=strToU8(JSON.stringify(d));
+    }
+    await writeFile(out.packagePath,zipSync(files)); return out;
+  };
+  return {root,stage:extra=>stageEligible({...input,...extra},join(root,'spool'),{maxBytes:50000000,maxSongs:9})};
+}
+const late=d=>{const n=d._notes??d.colorNotes, k=d._notes?'_time':'b'; n.push({...n.at(-1),[k]:5000});};
+// Sliders and obstacles also become chart notes, so clear those too.
+const clear=d=>{for(const k of ['_notes','_sliders','_obstacles']) d[k]=[];};
+test('real generation: pure overrun is held with no output',async t=>{
+  const {root,stage}=await setup(t,late); const r=await stage();
+  assert.equal(r.status,'held'); assert.match(r.detail,/notes end at .*audio ends at/); assert(!existsSync(join(root,'spool')));
 });
-test('reviewed sanity change: mixed faults are not timing only',()=>{
-  const b=(...charts)=>({audioManifest:{sourceDurationSeconds:10},timing:{bpm:60},packages:[{difficulty:'Easy',package:{charts}}]});
-  const late={mode:'boxing',beats:[{start:100}]};
-  assert.equal(trimPastAudio(structuredClone(b(late,{mode:'flow',beats:[]}))).timingOnly,undefined);
+test('real generation: overrun plus an empty difficulty still throws',async t=>{
+  const {stage}=await setup(t,(d,n)=>n.startsWith('Easy')?clear(d):late(d));
+  await assert.rejects(stage(),e=>{console.log('mixed:',e.message.slice(0,220));return /chart failed sanity: .*no (notes|charts)/.test(e.message);});
+});
+test('same wording without the flag still throws',async t=>{
+  const {stage}=await setup(t);
+  for (const extra of [{},{timingOnly:'yes'},{timingOnly:true,code:'provider_unavailable'}])
+    await assert.rejects(stage({createPipeline:({queue})=>({async processNext(){
+      await queue.fail('job','local','chart failed sanity (timing only): notes end at 9s, audio ends at 1s').catch(()=>{});
+      return {jobId:'job',ok:false,code:'generation_failed',...extra};}})}));
+});
+test('real hold, then real staged song, first-ok, then failure ends the batch',async t=>{
+  const bad=await setup(t,late), good=await setup(t); const cwd=process.cwd(); 
+  const out=await mkdtemp(join(tmpdir(),'j-')); t.after(()=>rm(out,{recursive:true,force:true}));
+  const w=(f,...a)=>writeFileSync(join(out,f),...a), record=Function('writeFileSync',src+'return record;')(w), seen=[];
+  await assert.rejects(stageBatchRows([{mapId:'1'},{mapId:'2'},{mapId:'3'},{mapId:'4'}],()=>false,async r=>{
+    seen.push(r.mapId); assert.equal(existsSync(join(out,'first-ok')),r.mapId==='3');
+    if (r.mapId==='1') return bad.stage(); if (r.mapId==='2') return good.stage(); throw Error('flow_content_hash_mismatch');},record));
+  assert.deepEqual(seen,['1','2','3']);
+  assert.deepEqual(readFileSync(join(out,'pilot-0.jsonl'),'utf8').trim().split('\n').map(l=>JSON.parse(l).status),['held','staged','failed']);
 });
