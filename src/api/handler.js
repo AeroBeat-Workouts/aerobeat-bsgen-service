@@ -16,7 +16,7 @@
 import { ServiceError, toClientError } from "../domain/errors.js";
 import { appearanceUpdate, friendResponse, publicAppearance } from "../domain/profile-appearance.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
-import { normalizeEvent, popularity, forYou, communityTotals, isTestAccount, isSongWorkout, canonicalSongKey } from "../domain/activity.js";
+import { normalizeEvent, popularity, forYou, communityTotals, isPrivateActivityKey, isTestAccount, isSongWorkout, canonicalSongKey } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
 import { createForYouWorkouts } from "../domain/for-you-service.js";
 import { readRadio, radioServes, checkRadioPlay } from "../domain/radio-read.js";
@@ -174,7 +174,7 @@ function normalizeMapId(r) {
   async function popularRows() {
     if (!activity) return [];
     const cur = await activity.getPopularity("30d");
-    if (cur && Date.now() - Date.parse(cur.at) < 86_400_000) return cur.rows;
+    if (cur && Date.now() - Date.parse(cur.at) < 86_400_000) return cur.rows.filter((/** @type {any} */ row) => !isPrivateActivityKey(row.id));
     const rows = popularity(await realActivity(30));
     await activity.putPopularity("30d", rows);
     return rows;
@@ -904,8 +904,8 @@ function normalizeMapId(r) {
         return { status: 200, body: { window: `${days}d`, updatedAt: cur.at, global: t.global,
           // Countries under the privacy floor are not reported (hidden: true).
           ...(rg ? { region: t.regions[rg] ? { code: rg, ...t.regions[rg] } : { code: rg, hidden: true } } : {}),
-          ...(sg ? { song: { id: sg, ...((t.songs ?? {})[sg] ?? zero) } } : {}),
-          ...(pl ? { playlist: { id: pl, ...(t.playlists[pl] ?? zero) } } : {}) } };
+          ...(sg && !isPrivateActivityKey(sg) ? { song: { id: sg, ...((t.songs ?? {})[sg] ?? zero) } } : {}),
+          ...(pl && !isPrivateActivityKey(pl) ? { playlist: { id: pl, ...(t.playlists[pl] ?? zero) } } : {}) } };
       }
 
       // Daily mixes are private to the Pro athlete; archive routes remain unchanged.

@@ -122,6 +122,11 @@ export function normalizeEvent(b, athleteId, now) {
   };
 }
 
+/** @param {unknown} key */
+export function isPrivateActivityKey(key) {
+  return typeof key === "string" && /^(?:for-you-|upload[:-])/i.test(key);
+}
+
 /**
  * Nightly popularity: unique athletes per playlist and per song over a window.
  * @param {ActivityEvent[]} events
@@ -130,8 +135,8 @@ export function popularity(events) {
   /** @type {Map<string, Set<string>>} */ const pl = new Map(); /** @type {Map<string, Set<string>>} */ const so = new Map();
   for (const e of events) {
     if (e.loadFailed) continue;
-    if (e.playlist) (pl.get(e.playlist) ?? pl.set(e.playlist, new Set()).get(e.playlist))?.add(e.athleteId);
-    if (e.song) (so.get(e.song) ?? so.set(e.song, new Set()).get(e.song))?.add(e.athleteId);
+    if (e.playlist && !isPrivateActivityKey(e.playlist)) (pl.get(e.playlist) ?? pl.set(e.playlist, new Set()).get(e.playlist))?.add(e.athleteId);
+    if (e.song && !isPrivateActivityKey(e.song)) (so.get(e.song) ?? so.set(e.song, new Set()).get(e.song))?.add(e.athleteId);
   }
   const rank = (/** @type {Map<string, Set<string>>} */ m, /** @type {string} */ kind) => [...m].map(([id, s]) => ({ kind, id, athletes: s.size })).sort((a, b) => b.athletes - a.athletes || a.id.localeCompare(b.id));
   return [...rank(pl, "playlist"), ...rank(so, "song")];
@@ -203,8 +208,8 @@ export function communityTotals(events) {
     if (e.kind !== "song_play" && e.kind !== "playlist_play") continue;
     add(global, e);
     if (e.region) add(region.get(e.region) ?? region.set(e.region, blank()).get(e.region), e);
-    if (e.playlist) add(playlist.get(e.playlist) ?? playlist.set(e.playlist, blank()).get(e.playlist), e);
-    if (e.song && e.kind === "song_play") add(song.get(e.song) ?? song.set(e.song, blank()).get(e.song), e);
+    if (e.playlist && !isPrivateActivityKey(e.playlist)) add(playlist.get(e.playlist) ?? playlist.set(e.playlist, blank()).get(e.playlist), e);
+    if (e.song && e.kind === "song_play" && !isPrivateActivityKey(e.song)) add(song.get(e.song) ?? song.set(e.song, blank()).get(e.song), e);
   }
   const out = (/** @type {any} */ t) => ({ athletes: t.athletes.size, plays: t.plays, minutes: Math.round(t.seconds / 60), punches: t.punches, hits: t.hits });
   // Privacy floor: a country appears only with at least 50 athletes in the window.

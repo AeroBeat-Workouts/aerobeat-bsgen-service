@@ -1,7 +1,7 @@
 // @ts-check
 // Friends slice 4: summaries on activity, shared views, feed, reactions, news, weekly card, trends.
 import assert from "node:assert/strict";
-import { suite, test } from "../scripts/run-tests.js";
+const { suite, test } = process.env.NODE_TEST_CONTEXT ? await import("node:test") : await import("../scripts/run-tests.js");
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -36,7 +36,7 @@ async function harness() {
   return { call, setup, befriend, play, full, social };
 }
 
-suite("friend-activity");
+if (!process.env.NODE_TEST_CONTEXT) suite("friend-activity");
 
 test("weeks and 'when' never expose times", () => {
   assert.equal(weekOf("2026-12-01"), "2026-W49");
@@ -81,6 +81,38 @@ test("friends see shared categories only, never calories, ratings, input or time
   const v2 = (await h.call("GET", "/v1/friends/view", "a")).body.cards[0];
   assert.equal(v2.workouts, undefined); assert.equal(v2.bests, undefined); assert.equal(v2.score, undefined);
   assert.equal(v2.streakDays, 1);
+});
+
+test("private mixes and uploads keep owner history and credit without sharing identifiers", async () => {
+  const h = await harness();
+  await h.setup("a"); await h.setup("b"); await h.befriend("a", "b");
+  const mix = "for-you-11111111-1111-4111-8111-111111111111";
+  const upload = "upload:upload-22222222-2222-4222-8222-222222222222";
+  for (const key of [mix, upload, "winter"]) {
+    await h.full("a", key, 100); await h.full("b", key, 200);
+  }
+  await h.play("b", { kind: "song_play", song: upload, completed: true, durationSec: 180 });
+  // A prior summary must be safe even if the owner never posts again.
+  const summary = /** @type {any} */ (await h.social.get("ath#b", "summary"));
+  summary.recent.push({ id: "older", song: upload, day: "2026-01-01", minutes: 2, points: 10 });
+  await h.social.put("ath#b", "summary", summary);
+
+  const card = (await h.call("GET", "/v1/friends/view", "a")).body.cards[0];
+  assert.deepEqual(Object.keys(card.bests), ["winter"]);
+  assert.deepEqual(card.workouts.map((/** @type {any} */ r) => r.playlist), ["winter"]);
+  assert.equal(card.week.minutes, 3); assert.equal(card.streakDays, 1);
+  const feed = (await h.call("GET", "/v1/friends/feed", "a")).body.items;
+  assert.deepEqual(feed.filter((/** @type {any} */ r) => !r.self).map((/** @type {any} */ r) => r.playlist), ["winter"]);
+  const own = (await h.call("GET", "/v1/friends/feed", "b")).body.items.filter((/** @type {any} */ r) => r.self);
+  assert.equal(own.filter((/** @type {any} */ r) => r.song === upload).length, 2);
+  for (const key of [mix, upload]) {
+    assert.ok(own.some((/** @type {any} */ r) => r.playlist === key));
+    const board = (await h.call("GET", `/v1/friends/playlist/${encodeURIComponent(key)}`, "a")).body;
+    assert.equal(board.mine.points, 100); assert.deepEqual(board.friends, []);
+  }
+  const news = (await h.call("GET", "/v1/friends/news", "a")).body.lines;
+  assert.deepEqual(news.flatMap((/** @type {any} */ l) => l.playlist ?? []), ["winter"]);
+  assert.equal((await h.call("PUT", "/v1/friends/feed/b/older/reaction", "a", { emoji: "fire" })).status, 404);
 });
 
 test("birthday stays out of friend profiles, cards, feeds and community", async () => {
