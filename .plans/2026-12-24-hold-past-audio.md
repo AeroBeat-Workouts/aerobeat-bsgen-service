@@ -179,3 +179,5 @@ Once each. A second hold or failure is permanent. Check for no output on A, C an
 - Launch reports and hourly status go to bb75 only.
 - Approvals fcb gave before this still stand with their terms: the allowance switch on A, the re-queue lists and `requeue.py`.
 - Spark C's allowance switch still needs the proof from A. That proof now goes to a fresh reviewer and bb75.
+
+Added to Spark C's re-queue list at 3:52 PM ET: 27b73 (0.194 s late, held in p33).
