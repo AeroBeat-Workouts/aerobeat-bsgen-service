@@ -126,7 +126,9 @@ test('live athlete runs may write only their own scheduled picks and play histor
   assert(allowed('/v1/picks', { ...pick, recipe: { musicalVariants: {} } }));
   assert(allowed('/v1/activity', { kind: 'playlist_play', playlist: playlistId }));
   assert(allowed('/v1/activity', { kind: 'song_play', song: 'beatsaver:aa', playlist: playlistId }));
+  assert(allowed('/v1/activity', { kind: 'song_play', song: 'beatsaver:aa' }));
   for (const [path, body, method, origin] of [
+    ['/v1/activity', { kind: 'song_play', song: 'beatsaver:aa', playlist: 'other' }], ['/v1/activity', { kind: 'playlist_play' }],
     ['/v1/picks', { ...pick, mapId: 'ff' }], ['/v1/picks', { ...pick, provider: 'youtube' }], ['/v1/picks', null],
     ['/v1/picks', pick, 'DELETE'], ['/v1/picks', pick, 'POST', 'https://example.com'],
     ['/v1/requests', pick], ['/v1/checkout', pick], ['/v1/captures', pick], ['/v1/me', pick, 'DELETE'],

@@ -427,9 +427,10 @@ export function athleteWrite(method, href, body, journey) {
   const ids = journey.map(c => lower(c.mapId));
   if (pathname === '/v1/picks') return body.provider === 'beatsaver' && typeof body.mapId === 'string' && ids.includes(lower(body.mapId));
   if (pathname !== '/v1/activity') return false;
-  if (body.playlist !== journey[0].playlistId) return false;
-  return body.kind === 'playlist_play' ||
-    (body.kind === 'song_play' && ids.some(id => body.song === `beatsaver:${id}`));
+  if (body.kind === 'playlist_play') return body.playlist === journey[0].playlistId;
+  // The playlist ID is optional on a song record. A different playlist is not allowed.
+  return body.kind === 'song_play' && ids.some(id => lower(String(body.song)) === `beatsaver:${id}`)
+    && [undefined, journey[0].playlistId].includes(body.playlist);
 }
 
 export function deferredActivity(body, cell, outcomes) {

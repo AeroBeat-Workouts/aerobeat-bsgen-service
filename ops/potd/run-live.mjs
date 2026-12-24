@@ -52,7 +52,8 @@ try {
       current.pending.add(request);
       return route.continue();
     }
-    log({ blocked: method, path: dest.origin === api ? dest.pathname : 'other origin' });
+    log({ blocked: method, path: dest.origin === api ? dest.pathname : 'other origin',
+      ...(dest.pathname === '/v1/activity' && body ? { kind: body.kind, fields: Object.keys(body) } : {}) });
     return route.abort();
   });
   // Key downloads by recipe and song for the whole session. Preview can fetch a
