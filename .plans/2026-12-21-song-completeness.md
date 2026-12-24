@@ -4,7 +4,20 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 23, 7:24 PM ET
+## Current decision — December 23, 7:33 PM ET
+
+**Daily originals v7g4a (from zvgj8), Backend3, inactive preparation.** bb75 assigned the four missing Standard originals after a647 confirmed none in the 7,347-row index or bundle prefixes. No generated rewrite, API deploy or 262f replay. Use authorized library archives only. bb75 allows only the same four frozen archives, read-only and SHA-matched, stop if any missing. No external fetch. Worker provider normally unlinks temporary source ZIPs on disposal; pins do not imply retention. Wait for Center + fcb before even inspecting those archive paths. No new writer alongside D. Center request and bb75-directed single follow-up both timed out at destination; do not assume approval. bb75 notified. Existing C `xyquq4/original/src/pipeline/convert.mjs` SHA `fc1f5aba81dd7652a8da8da6d8e6a3328e04ad26a602b608e0cbd067131b1f60` and Pico historical `original/daily-publish.sh` identified; never run historical commands. Exact version / archive SHA-256 pins from producer manifests:
+
+- 76a8 `5d3f8f00bfc071a8d9b2239856860b5abedaab8b` / `d6ce11b1911b030e6dd7bbd6ace686123a1257a6f8198291f0cf772d1b0b5ff2`
+- 11d4d `0ee053742428e7846fde59d79b104876fa2e8808` / `e7ea39040236b8fe0470de65a17e76282434d0a91ff15370e4b21405e3b8cf81`
+- 8872 `d69140835e9d7043f93a6803c7b171d6daa75a44` / `901393410195ddbaa37fcd94ae5ad906e123bb03b0fe5d6757260fcd6c9fb18e`
+- 262f `7a64bfaf71060de2dbbaa3770a0ede4871f32917` / `21652fd579412e318f70fa4880a6aa5e12f8e095d38c76f07fe1521c43e91b74`
+
+Next: verify supported Standard Normal through ExpertPlus only (76a8 Hard), skip unsupported mods, validate bundles and original reader against exact pins. Under separate clearance only, create absent private objects conditionally and read back, merge only verified absent rows into latest index with If-Match. After 30s cache verify readiness and every exact no-fallback package. Record per-level outcomes and report bb75 + 9d8e.
+
+D p16 stopped 7:27:22 PM ET after 30 staged, hold 42 24c25 Easy Boxing 186.4s vs 174.7s. 99 generated events, Easy flat 186.371s vs mapped 167.861s, no ready/inbox/journal. D p17 resumed stock 00264fab at 7:29:08 PM ET 2699137/2699138, 2969 untouched, ordered assignment `57457407e18bed36d7e84df4fb2d32a8b99c43e57ee8d324247b38f3902cb76d`. Offline manifest and 31b62 staged 19/18 tags passed. gpu1798072259 admitted 37.
+
+## December 23, 7:24 PM ET
 
 Stock conversion continues. bb75 supports sv949 only with Center and fcb approval. Neither decision confirmed yet; fcb delivery uncertain after a destination timeout. A separate 76a8 original Hard index gap is with bb75/a647, not this generated writer. No original probes or writes.
 
