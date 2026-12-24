@@ -54,3 +54,18 @@ bash launch.sh cleared "$(cat gpu-claim)"
 ```
 
 To stop a phase: `touch STOP` in its directory. The current song finishes first.
+
+## Later phases
+
+bb75 allows relaunches without a new fcb review while the script, commands and code
+stay unchanged. Each failed song is added to `stock-holds.json` first.
+
+- A p21 ended 9:25:18 PM ET: 5 staged, then 143c7 failed the chart sanity check
+  (Easy/boxing notes end at 305.3 s, audio at 297.0 s). Held, not retried.
+- A p22 started 9:25:57 PM ET, supervisor/worker 2829276/2829278, 2,950 rows, first
+  267a staged 9:27:09. assigned.json SHA-256
+  `faddb1bf71e4eee6e2303bbc6bc9e3f9d1bfe538134a3c73085ede5890d1ced6`.
+
+Held count, from Backend3: the logs show 45 failed songs before p21. 6e83 and 560f
+were later recovered, leaving 43 unresolved. Both stay excluded from replay. With
+143c7 the unresolved count is 44.
