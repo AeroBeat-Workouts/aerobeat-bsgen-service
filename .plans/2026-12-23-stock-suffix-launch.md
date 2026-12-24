@@ -1,6 +1,15 @@
 # Launch A p21 and C p20
 
-December 23, 2026. For fcb's review. Nothing has been launched.
+December 23, 2026. Launched after fcb's OK. The commands below have been used; do not run them again.
+
+| Spark | Phase | Started (PM ET) | Supervisor / worker | First song staged | Intake ends Dec 24 |
+|---|---|---|---|---|---|
+| A | p21 | 9:18:59 | 2824769 / 2824771 | 9714 at 9:20:05 | 8:18:57 PM ET |
+| C | p20 | 9:19:06 | 4130787 / 4130789 | 35dac at 9:20:30 | 8:19:04 PM ET |
+
+Code check: the phase and service files on A p20, C p19 and D p17 are identical, and
+unchanged since those phases started. The plan records D p17 as 00264fab. That
+combined hash was not recomputed, because its exact file order was not found.
 
 Derrick, 8:54 PM ET, relayed by bb75: "I approve new BeatSaver downloads for local
 storage and conversion and lift any and all future holds on this". This replaces the
