@@ -20,13 +20,14 @@
 // handles no credentials. Run it under systemd-run with its own MemoryMax.
 //
 // --out-dir receives results.jsonl (every row), held.jsonl (held rows only),
-// samples.jsonl (5 ready diffs: stance before/after and restored notes) and
+// ready.jsonl (ready rows as publish --input), samples.jsonl (5 ready diffs: stance before/after and restored notes) and
 // summary.json (counts and reasons by published heuristic version group).
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createAuthoredBeatToTimelineMs } from '@aerobeat/web-contracts/authored-timing';
 import { bsIntermediateKey, canonicalJson, chartKey as finalKey } from '../../src/domain/identity.js';
 import { normalizeSelectedMusicalProfile } from '../../src/domain/selected-musical-profile.js';
 import { bakeVariantBundle, loadStoredBase, variantHeuristicVersion } from '../../src/pipeline/bake-stored-variant.js';
@@ -57,6 +58,9 @@ export async function evaluateRow(row, { catalog, blobs }) {
     if (selection.mode !== 'mixed') return held('not a Mixed selection');
     // Same base checks as repairStoredFamily. The deployed key formula may be
     // older than this code, so the record must reproduce its own stored key.
+    // A CPU-made archive that never carried its base blob cannot be rebaked.
+    const stored = await catalog.getChart(pin.chartKey);
+    if (stored?.packageBlobKey && await blobs.get(stored.packageBlobKey) === null) return held('no base');
     const { base, recipe, bundle } = await loadStoredBase({ catalog, blobs, pin, storedIdentity: true });
     const record = await catalog.getChart(claimed.chartKey);
     if (!record || record.chartKey !== claimed.chartKey || record.packageSha256 !== claimed.packageSha256 ||
@@ -162,7 +166,8 @@ export async function evaluateRow(row, { catalog, blobs }) {
             return held(`new ${chart.chartId} ${beat.type} at beat ${beat.start} is outside a dropped stance window`);
           restoredNotes += count;
           added += count;
-          restored.push({ difficulty: entry.difficulty, chartId: chart.chartId, type: beat.type, beat: beat.start, count });
+          restored.push({ difficulty: entry.difficulty, chartId: chart.chartId, type: beat.type, beat: beat.start,
+            timeMs: Math.round(createAuthoredBeatToTimelineMs(fresh.package.song.timing)(beat.start)), count });
         }
         if (chart.mode === 'boxing' && (restoredEvents.get(chart.chartId) ?? 0) !== added)
           return held(`trace ${chart.chartId} restores ${restoredEvents.get(chart.chartId) ?? 0} events for ${added} notes`);
@@ -258,6 +263,10 @@ export function versionGroup(version) {
   return patch >= 12 ? '1.2.12+' : patch >= 7 ? '1.2.7-1.2.11' : '<1.2.7';
 }
 
+// Group reasons by kind, not by chart, package, blob or beat.
+export const reasonKind = result => `${result.outcome}: ${result.reason.replace(/ab-chart-\S+/g, '<chart>').replace(/ab-songpkg-\S+/g, '<package>')
+  .replace(/(converted|raw|playlist-covers)\/\S+/g, '<blob>').replace(/beat -?[\d.]+/g, 'beat <n>').replace(/\d+ events for \d+/g, '<n> events for <m>')}`;
+
 /** Counts and reasons per published version group, plus up to five ready diffs. */
 export function summarize(results, rows, { samples = 5 } = {}) {
   const groups = {}, picked = [];
@@ -268,15 +277,15 @@ export function summarize(results, rows, { samples = 5 } = {}) {
     group[result.outcome] = (group[result.outcome] ?? 0) + 1;
     group.versions[version] = (group.versions[version] ?? 0) + 1;
     if (result.reason) {
-      // Group reasons by kind, not by chart or beat.
-      const kind = `${result.outcome}: ${result.reason.replace(/ab-chart-\S+/g, '<chart>').replace(/ab-songpkg-\S+/g, '<package>')
-        .replace(/(converted|raw|playlist-covers)\/\S+/g, '<blob>').replace(/beat -?[\d.]+/g, 'beat <n>').replace(/\d+ events for \d+/g, '<n> events for <m>')}`;
+      const kind = reasonKind(result);
       group.reasons[kind] = (group.reasons[kind] ?? 0) + 1;
     }
     if (result[internal]?.sample && picked.length < samples) {
       const { stanceBefore, stanceAfter, restored } = result[internal].sample;
+      const times = [...new Set(restored.map(note => note.timeMs))].sort((a, b) => a - b);
       picked.push({ mapId: result.mapId, chartKey: result.chartKey, selection: result.selection, publishedVersion: version,
-        dropped: result.dropped, stanceBefore, stanceAfter, restoredNotes: result.restoredNotes, restored });
+        dropped: result.dropped, stanceBefore, stanceAfter, restoredNotes: result.restoredNotes,
+        restoredSpanMs: times.length ? [times[0], times.at(-1)] : [], restoredTimesMs: times, restored });
     }
   }
   return { groups, samples: picked };
@@ -290,6 +299,11 @@ function writeReport(outDir, rows, results, extra) {
     ...(rows[index].folder ? { folder: rows[index].folder } : {}) }));
   writeFileSync(join(outDir, 'results.jsonl'), lines(clean));
   writeFileSync(join(outDir, 'held.jsonl'), lines(clean.filter(result => result.outcome === 'held')));
+  // The publish step's --input: the same row shape, for ready rows only. Its
+  // own evaluation reruns every gate against the live record before a swap.
+  writeFileSync(join(outDir, 'ready.jsonl'), lines(results.flatMap((result, index) => result.outcome !== 'ready' ? [] : [{
+    pin: rows[index].pin, selection: rows[index].selection, published: rows[index].published,
+    dryRun: { packageSha256: result.packageSha256, dropped: result.dropped, restoredNotes: result.restoredNotes } }])));
   writeFileSync(join(outDir, 'samples.jsonl'), lines(samples));
   const summary = { heuristic: variantHeuristicVersion, rows: results.length, groups, ...extra };
   writeFileSync(join(outDir, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);

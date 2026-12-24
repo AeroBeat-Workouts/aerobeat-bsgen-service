@@ -280,7 +280,11 @@ test('archive copies feed a read-only dry run with GPU and CPU folder shapes', a
   await promisify(execFile)(process.execPath, [new URL('../ops/stance-rerepair/rerepair-mixed.mjs', import.meta.url).pathname,
     '--archive', root, '--blob-dir', blobDir, '--out-dir', out]);
   assert.deepEqual(snapshot(root), before);
-  assert.deepEqual(readdirSync(out).sort(), ['held.jsonl', 'results.jsonl', 'samples.jsonl', 'summary.json']);
+  assert.deepEqual(readdirSync(out).sort(), ['held.jsonl', 'ready.jsonl', 'results.jsonl', 'samples.jsonl', 'summary.json']);
+  const [ready] = readFileSync(join(out, 'ready.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual([ready.pin, ready.published], [rows[0].pin, rows[0].published]);
+  const [sample] = readFileSync(join(out, 'samples.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  assert.ok(sample.restoredTimesMs.every(ms => ms >= 56500 - 3000 && ms <= 57500 + 3000), JSON.stringify(sample.restoredSpanMs));
   const summary = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));
   assert.deepEqual([summary.mode, summary.ready, summary.skip, summary.groups['1.2.12+'].rows], ['dry-run', 1, 1, 2]);
   assert.equal(readFileSync(join(out, 'held.jsonl'), 'utf8'), '');
@@ -323,4 +327,14 @@ test('archive source keeps the newest folder per song and rejects a pin that is 
   assert.deepEqual(archiveSource([wrong]).problems.map(p => p.reason), ['manifest pin is not the base']);
   const cli = new URL('../ops/stance-rerepair/rerepair-mixed.mjs', import.meta.url).pathname;
   await assert.rejects(promisify(execFile)(process.execPath, [cli, '--archive', newer, '--out-dir', join(newer, '..report')]), /outside the archive/);
+});
+
+test('a CPU archive with no base blob copy is held as no base', async t => {
+  const cpu = await family(t, { mapId: 'c7443' });
+  const root = join(cpu.dir, 'archive');
+  writeFolder(root, { pin: cpu.row.pin, records: [cpu.published], baseBlobKey: cpu.base.packageBlobKey,
+    objects: [{ key: cpu.published.packageBlobKey, body: cpu.oldBytes }] });
+  const { rows, stores } = archiveSource([root]);
+  const [result] = await runRows(rows, stores);
+  assert.deepEqual([result.outcome, result.reason], ['held', 'no base']);
 });

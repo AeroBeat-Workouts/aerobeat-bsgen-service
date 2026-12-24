@@ -14,13 +14,16 @@ const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const variantOnly = ['selectedMusicalProfile', 'variantHeuristicVersion', 'baseChartKey', 'basePackageSha256',
   'kneeStrikesAvailable', 'modeSwitchesAvailable', 'laneChangesAvailable', 'message'];
 
-/** Every <mapId>.ready folder at or directly under each path. */
+/** Every <mapId>.ready folder at or anywhere under each path. */
 export function archiveFolders(paths) {
-  return paths.flatMap(path => {
-    const dir = resolve(path);
-    if (basename(dir).endsWith('.ready')) return [dir];
-    return readdirSync(dir).filter(name => name.endsWith('.ready')).sort().map(name => join(dir, name));
-  });
+  const found = [];
+  const walk = dir => {
+    if (basename(dir).endsWith('.ready')) return found.push(dir);
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)))
+      if (entry.isDirectory()) walk(join(dir, entry.name));
+  };
+  for (const path of paths) walk(resolve(path));
+  return found;
 }
 
 /** Parse and verify one manifest. Objects are read and checked on demand. */
