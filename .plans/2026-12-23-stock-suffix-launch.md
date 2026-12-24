@@ -247,3 +247,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - The reviewed watcher is armed on p39 with the new pin and tree.
 - Rollback: link back to `../service-a74b30b-thuah`, restore the old `gpu-split.mjs` and `pilot.mjs`, new phase, stop and report.
 - Not seen yet: a real late song held on Spark A.
+
+## Spark A p40: automatic relaunch on the combined code (Dec 24, 8:05 AM ET)
+
+- A p39 staged 55, held 2 (28d0c; 216b1, notes end 380.171 s, audio ends 377.968 s), then failed on 126c2 (no eligible section anchor before the final 30 seconds). All three are in the holds file: 107 IDs.
+- p40 launched by 8:05:32 AM ET with 2,365 rows; `assigned.json` SHA-256 `aa83d77787a6b69e742ba7fdeef1eecfbcd9cc9dabd52762d8211c74c3985b75`. Service tree `b3bc271d…`, phase pin `8003871c…`.
+- Supervisor 3839637, worker 3839638. First song 3067c staged 8:07:08 AM ET. This was the first real relaunch by the held-row watcher; it is armed on p40.
