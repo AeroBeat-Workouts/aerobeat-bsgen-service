@@ -118,3 +118,10 @@ Rollback on A: link back to `../service-a74b30b-thuah` and restore both phase fi
 - Only the strict limit catches this one. The old 0.25 s allowance would have accepted it with every note intact.
 - The phase kept running and staged the next song, 35a63, at 7:28:39 AM ET.
 - 28d0c left nothing in the spool. D's reader (`27f36152…`) ran cleanly on p39: 21 staged songs listed, 35a63 included, 28d0c skipped.
+
+## Spark C combined switch: approved and armed (Dec 24, 7:41 AM ET)
+
+- fcb and bb75 approved moving C to the tree A runs, `b3bc271d…`, pin `8003871c…`, at p28's natural end.
+- Staged on C and verified: `service-a74b30b-thuah-nocut`. Rollback folder: `service-a74b30b-nocut` (`296a0d1a…`, verified).
+- A one-time script on Pico switches C only if p28 ends on the "no eligible section anchor" failure. Any other ending stops it for the Lead.
+- Rollback on C: link back to `../service-a74b30b-nocut` and start a new phase. The phase files are the same.
