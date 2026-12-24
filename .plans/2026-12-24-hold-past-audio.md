@@ -89,3 +89,18 @@ fcb approved preparing one switch for A: thuah + hold-and-continue + length fix 
 - Tests on the combined tree: phase 10 of 10, focused 16 of 16, thuah 38 of 39, baseline 37 of 47. The 1 thuah and 10 baseline failures are the same, with the same error lines, on unpatched `3bdc1fc7…`.
 - Independent review is running. Then fcb gets the hashes.
 - Switch A only after C runs no-cut, holds a real late song on it and stages the next one.
+
+## Spark A combined switch: independent review GO (4:10 AM ET)
+
+GO on `spark-a-combined.patch` (`55ed5ad2…`) and `auto-relaunch-held.patch` (`c67ad312…`), no blockers.
+The reviewer did not rerun the 47-test baseline; it read the author's logs.
+
+At the switch:
+
+1. Disarm the old watcher before anything else, and only then replace `auto-relaunch.sh`.
+2. Check the rollback folder `service-a74b30b-thuah` (it matched `3bdc1fc7…` at 4:09 AM ET).
+3. Arm the new watcher with pin `8003871c…` and tree `b3bc271d…`.
+
+Rollback on A: link back to `../service-a74b30b-thuah` and restore both phase files (`gpu-split.mjs`
+`27b757f9…`, `pilot.mjs` `c8791566…`), giving pin `da7bf139…`. After a STOP, launch by hand, because
+`relaunch.sh` refuses. Keep the current `gpu-ready.py`.
