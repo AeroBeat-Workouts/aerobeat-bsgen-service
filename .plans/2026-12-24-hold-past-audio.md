@@ -70,3 +70,12 @@ GO on patch `081081682f57…`, tree `296a0d1a…`, no blockers. Follow-ups:
 4. Already in the base: a phase where every song is held ends as "no-first-ok" and looks like a failure.
 
 Backend3's final counts: 41 of 6,401 checked songs end 0.725 to 239.82 ms late, and no trimmed songs were detected. For CPU-made songs it checked one Flow variant as a stand-in.
+
+## fcb GO for Spark C, with conditions (3:28 AM ET)
+
+- Baseline on the real trees, Spark C: 49 of 59 pass on both unpatched `8e98383f…` and patched `296a0d1a…`, with the same results and same error lines.
+- That is 10 failures, not the 9 seen on the Git version. The extra one, "themeId-only PUT preserves scheduled playlists", fails on both live trees. The Git tests expect a newer `playlists.js` (drift, Bead `da54-fj7`).
+- Staged on C, not linked: `service-a74b30b-nocut`, tree `296a0d1aedf3266a1e6bf03c7bc6bd64fa915e4aee9381875e01d84732d46e43`.
+- Switch only at a natural phase end, after the canary has held a real late song and staged the next one. Keep `service-a74b30b-hold-length`. thuah goes to C at a later phase end, rebased onto `296a0d1a…`.
+- On any unexpected failure: relink to `../service-a74b30b-hold-length` and stop.
+- If C has not held a late song by 6:00 AM ET, say so in the hourly report; fcb will decide.
