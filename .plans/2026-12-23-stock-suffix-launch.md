@@ -191,3 +191,11 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - A p31 staged 15, then failed on 9d5b (package[0] `flow_content_hash_mismatch`, the note-cutting fault). Held. Holds file: 93 IDs.
 - p32 launched by 4:05:34 AM ET with 2,595 rows; `assigned.json` SHA-256 `63cd875694e4c553355ef59513eaa1a9d6722db36a954a3925f44a5a04bca000`. Service tree `3bdc1fc7…`, phase pin `da7bf139…`.
 - Supervisor 3462155, worker 3462156. First song 4af1e staged 4:06:37 AM ET. The watcher was re-armed on p32 at about 4:10 AM ET.
+
+## Spark C p27: switched to the no-cut fix (Dec 24, 4:31 AM ET)
+
+- C p26 ended 4:28:32 AM ET: 97 staged, 2 held (2645a, 1b67), 1 failed. 71d6 failed with package[0] `prototype_content_hash_mismatch`, the note-cutting fault. All three are in the holds file: 96 IDs.
+- At 4:31:21 AM ET `service` was linked to `../service-a74b30b-nocut`, tree `296a0d1aedf3266a1e6bf03c7bc6bd64fa915e4aee9381875e01d84732d46e43`. `../service-a74b30b-hold-length` is kept for rollback.
+- p27 launched by 4:31:23 AM ET with 2,579 rows; `assigned.json` SHA-256 `62aad5618a7f6ee2fd0b82fcdbfe6a45dc0f2c612a6d822ca151ed799d70c565`. Phase pin unchanged, `8003871c…`.
+- Supervisor 407153, worker 407155. First song 1f809 staged 4:32:22 AM ET.
+- Not proven yet: a real late song held by the no-cut code. Spark A's combined switch waits for that.
