@@ -6,7 +6,7 @@ import { canonicalJson, prefixedSha256, validateAuthoredPackage } from '@aerobea
 import { createAuthoredBeatToTimelineMs } from '@aerobeat/web-contracts/authored-timing';
 
 const hash = value => prefixedSha256(canonicalJson(value));
-const ordinary = beat => ['note', 'arc', 'burst'].includes(beat.type) || /^(straight|hook|uppercut)_(left|right)$/.test(beat.type);
+export const ordinary = beat => ['note', 'arc', 'burst'].includes(beat.type) || /^(straight|hook|uppercut)_(left|right)$/.test(beat.type);
 const intersects = (a, b) => a.startMs <= b.endMs && b.startMs <= a.endMs;
 
 /** Edits address original chart IDs and full presentation/native spans. */

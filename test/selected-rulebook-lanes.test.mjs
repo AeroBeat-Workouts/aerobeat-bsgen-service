@@ -335,3 +335,22 @@ test('a turn needs 4 original targets to play in its warning on every difficulty
   assert.ok(!out.plan.transitions.some(c => c.cutTimeMs === 60000));
   assert.ok(out.plan.transitions.length >= 2);
 });
+
+test('Boxing guards in a warning are removed by the edit, so they do not count as targets', async () => {
+  const b = await fixture(), map = createAuthoredBeatToTimelineMs(b.packages[0].package.song.timing);
+  const moments = { sections: [moment(40), moment(60), moment(100), moment(140)], drops: [] }, boxing = { selection: selection('90', 'boxing') };
+  const cut60 = (await run(b, moments, boxing)).plan.transitions.find(c => c.cutTimeMs === 60000);
+  assert.ok(cut60 && cut60.cueTimeMs + 1500 < 58000);
+  // A second difficulty whose warning holds 2 punches plus 2 guards (or, as a control, 4 punches).
+  const withWarning = types => {
+    const bundle = structuredClone(b), extra = structuredClone(b.packages[0]);
+    const chart = extra.package.charts.find(c => c.mode === 'boxing');
+    const { end, ...punch } = chart.beats.find(beat => /^(straight|hook|uppercut)_/.test(beat.type));
+    chart.beats = chart.beats.filter(beat => map(beat.start) < cut60.cueTimeMs || map(beat.start) >= 60000);
+    chart.beats.push(...types.map((type, i) => ({ ...punch, type: type ?? punch.type, start: rulebookGridPoint(b.packages[0].package.song.timing, cut60.cueTimeMs + 300 + i * 400).authoredBeat })));
+    bundle.packages.push(extra);
+    return run(bundle, moments, boxing);
+  };
+  assert.ok((await withWarning([null, null, null, null])).plan.transitions.some(c => c.cutTimeMs === 60000));
+  assert.ok(!(await withWarning([null, null, 'guard', 'guard'])).plan.transitions.some(c => c.cutTimeMs === 60000));
+});

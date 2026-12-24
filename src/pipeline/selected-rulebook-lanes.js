@@ -2,6 +2,7 @@ import { createAuthoredBeatToTimelineMs } from '@aerobeat/web-contracts/authored
 import { canonicalHookTemplates, createFlowTurnSwing, createBoxingTurnHook } from '../prototype/turn-gestures.js';
 import { selectedPresentationSpan } from './selected-musical-windows.js';
 import { rulebookGridPoint, rulebookEnergyAt } from './selected-rulebook-moments.js';
+import { ordinary } from './selected-musical-edits.js';
 
 const overlaps = (a, b) => a.startMs <= b.endMs && b.startMs <= a.endMs;
 const signed = heading => (heading + 540) % 360 - 180;
@@ -96,8 +97,9 @@ function firstSongNoteMs(bundle, selection, mixedPlan) {
 }
 
 // Original targets still played in a turn's warning: from its cue until the turn swing's rest.
+// Only ordinary hits survive the edit; guards and knee strikes in the window are removed.
 const warningTargets = (chart, map, fromMs, untilMs) => chart.beats.filter(beat =>
-  !nonTargets.test(beat.type) && map(beat.start) >= fromMs && map(beat.end ?? beat.start) < untilMs).length;
+  ordinary(beat) && map(beat.start) >= fromMs && map(beat.end ?? beat.start) < untilMs).length;
 
 /** Prepare ONLY; the owner combines all priority edits, clears original activity
  * only where needed, adds choreography once, and rehashes derived packages.
@@ -122,7 +124,7 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
     const edits = [], spans = [];
     for (const [index, entry] of bundle.packages.entries()) {
       const pkg = entry.package;
-      const map = createAuthoredBeatToTimelineMs(pkg.song.timing);
+      const map = maps[index];
       if (Math.abs(map(moment.authoredBeat) - cutTimeMs) > 0.001) throw new TypeError('Lane packages must share canonical timing');
       const last = rulebookGridPoint(pkg.song.timing, cutTimeMs - configuration.lateJudgementMs - 100, 'floor').authoredBeat;
       const additions = [];

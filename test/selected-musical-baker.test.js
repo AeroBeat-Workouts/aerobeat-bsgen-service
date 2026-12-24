@@ -28,7 +28,7 @@ function analysis(durationSec = 300) {
   };
 }
 async function bundle(bpm = 120, source = {}, durationSec = 300, perSecond = 1) {
-  // A target every second: full native/presentation spans continuously overlap.
+  // Targets every second by default: full native/presentation spans continuously overlap.
   // Lane routes use 2 per second, so each turn warning has 4 targets to play.
   const colorNotes = Array.from({ length: durationSec * perSecond - 1 }, (_, index) => ({ start: (index + 1) * bpm / 60 / perSecond, cell: 0, hand: 'left', direction: 1, angleOffset: 0, sourceIndex: index }));
   const converted = await convertDifficulty({ colorNotes, bombNotes: [], obstacles: [], sliders: [], burstSliders: [], ...source }, {
