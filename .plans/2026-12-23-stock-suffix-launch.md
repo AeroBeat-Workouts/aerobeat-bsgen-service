@@ -231,3 +231,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - A p36 staged 12, then failed on 25297 (notes end 342.1 s, audio ends 288.2 s; near 278 s with tempo changes applied). Held. Holds file: 102 IDs.
 - p37 launched by 5:44:53 AM ET with 2,501 rows; `assigned.json` SHA-256 `053c8892af8aa412e29b7e0348a54897c756d83e06ec134bc07c7f90a63be552`. Service tree `3bdc1fc7…`, phase pin `da7bf139…`.
 - Supervisor 3618553, worker 3618554. First song 37ace staged 5:46:05 AM ET. The watcher is armed on p37.
+
+## Spark A p38: automatic relaunch on thuah (Dec 24, 6:37 AM ET)
+
+- A p37 staged 50, then failed on e306 (no eligible section anchor before the final 30 seconds). Held. Holds file: 103 IDs.
+- p38 launched by 6:37:50 AM ET with 2,450 rows; `assigned.json` SHA-256 `e5828684f60a3fd6e146d7a2c083277cf0132683620ec4b1a66242aff03da3f0`. Service tree `3bdc1fc7…`, phase pin `da7bf139…`.
+- Supervisor 3694920, worker 3694921. Two songs staged by 6:39:13 AM ET. The watcher is armed on p38.
