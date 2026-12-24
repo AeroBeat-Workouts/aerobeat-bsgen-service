@@ -181,3 +181,11 @@ Once each. A second hold or failure is permanent. Check for no output on A, C an
 - Spark C's allowance switch still needs the proof from A. That proof now goes to a fresh reviewer and bb75.
 
 Added to Spark C's re-queue list at 3:52 PM ET: 27b73 (0.194 s late, held in p33).
+
+## Final re-queue approval (bb75, Dec 24, about 4:50 PM ET)
+
+Each song once, on its own Spark. A second hold or failure is permanent. 2de02 stays held.
+
+- A, in the phase after its 0.25 s switch: c37c, 28d0c, 7d84, aebd, 4a624.
+- C, in a phase after its own switch: 3e591, 2b4da, 2dd2a, 25561, 27b73.
+- C's switch still needs A's proof, a fresh reviewer and bb75's GO.
