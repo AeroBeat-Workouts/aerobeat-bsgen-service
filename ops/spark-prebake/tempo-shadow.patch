@@ -1,0 +1,16 @@
+--- a/pilot.mjs
++++ b/pilot.mjs
+@@ -10 +10 @@
+-import {createPipeline} from '../service/src/pipeline/generate.js';
++import {createPipeline} from './service/src/pipeline/generate.js';
+--- a/service/src/pipeline/generate.js
++++ b/service/src/pipeline/generate.js
+@@ -166,2 +166,8 @@
+           const sane = trimPastAudio(bundle);
++          if (!sane.ok && sane.problems.some(x=>/notes end at .*audio ends at/.test(x))) {
++            try {
++              const {compareEnds} = await import('./tempo-shadow.mjs');
++              console.error('sv949',JSON.stringify(compareEnds(bundle,chartsZip)));
++            } catch { /* Never replace the original rejection. */ }
++          }
+           if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
