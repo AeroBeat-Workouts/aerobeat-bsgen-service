@@ -41,3 +41,37 @@ passed 4/4 and `gpu-split.offline.mjs` passed 1/1. The live folders were not cha
 
 Still needed: 90f3a98c's GO naming the C canary, and the D reader change in place and
 confirmed. bb75 authorized this Lead to apply it after Backend3 declined. It is not applied.
+
+## Independent review, 11:26 PM ET: GO for the Spark C canary, with conditions
+
+A fresh Opus 5.6 reviewer checked 9fbeda55 against live C p23. No blocking findings. These
+steps replace the rollout and rollback above. "Exact copy" means
+`~/aerobeat-scratch/hold-continue/exact` on Spark C.
+
+**Before launch:** one real D selection must run cleanly with the new `gpu-ready.py`.
+
+**Switch C** after its phase logs "done":
+1. Point `continuous-64/service` at `../service-a74b30b-hold-9fbeda55` (already in place,
+   service hash 68ee3006, not linked until the switch).
+2. Create the next phase with `next-suffix.py`. Copy in `gpu-split.mjs` (e069e15d) and
+   `pilot.mjs` (21bd8dbb) from the exact copy, then check their hashes.
+3. Run the offline check, then launch as usual.
+
+**Read every held row.** Roll back if "audio ends at" is only a few seconds, or if anything
+other than notes past the audio is held. Also stop after three holds in a row.
+
+**Roll back:**
+1. `touch STOP` in the canary phase and wait for "done".
+2. Point the link back to `../service-a74b30b`.
+3. Create the next phase. `next-suffix.py` copies the patched files, so restore
+   `gpu-split.mjs` (27b757f9) and `pilot.mjs` (c8791566) from p23 and check them.
+4. Keep the new `gpu-ready.py`. The old one fails on any held row and would stop selection
+   for A, C and D.
+
+**Fix before Spark A:** if the audio length can't be read and lead silence was added, a
+healthy song is wrongly held. The reviewer reproduced this offline. Set `timingOnly` only
+when the source length is a finite number above zero.
+
+Phase-code hash formula, run inside the phase directory:
+`sha256sum *.mjs *.py launch.sh stage-batch.mjs | sha256sum`. It was taken before the test
+file was added to the exact copy.
