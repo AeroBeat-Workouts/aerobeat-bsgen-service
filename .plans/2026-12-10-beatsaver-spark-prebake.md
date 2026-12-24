@@ -2,6 +2,14 @@
 
 **Date:** 2026-12-10
 
+## December 24 — 4:17 AM ET: live December 24 Daily passed three workouts (4a82, ghj01 #1603)
+
+Boxing Easy off/off, Mixed Easy off/off and Mixed Easy 90° with knees passed on production Latest `integration-Cr6zZSV9.js`. That is 12 of 12 songs in order, with test account 1, from 3:24 to 4:16 AM ET. All three Results screens were inspected: Night Before Christmas, four songs, 15:54 (`DhvxOW`, `IMGwRf`, `0dcA6g`). App and hosted sign-out were verified. All nine picks returned 200 `done`, none counted against the daily cap, and no conversion started. Coverage for this build: 3 of 5,490 workouts, 12 of 21,960 songs.
+
+**Not proven: per-song history.** The runner wrongly blocked all 12 `song_play` records. The game sent them without a playlist ID, which the filter required. The six playlist start and finish records were saved (201). Fix `2c7ca67` passed 13/13 unit tests but has not run live. The runner also blocked movement captures and the read-only `/v1/charts/readiness` POST, which were not approved.
+
+Emulated headset on Cookie, Easy only. No Quest credit. Evidence is on Pico in `advance/live24/`. December 25–30 offline Flow is queued on Cookie.
+
 ## December 24 — 2:56 AM ET: live December 24 run queued, Flow started (4a82, ghj01 #1603)
 
 **Live run.** bb75 assigned the same three workouts on production Latest with test account 1. `ops/potd/launch-live.py` starts it at 4:01 AM ET from Pico, with output in `/mnt/dsh-scratch/potd-4a82-live/dec24-live` on Cookie. bb75 approved the SSH stdin account handoff and the account's own play history and picks for the four scheduled songs. A pick that starts a conversion stops the run. The guest check passed on `integration-Cr6zZSV9.js`. Sign-in is not yet tested.
