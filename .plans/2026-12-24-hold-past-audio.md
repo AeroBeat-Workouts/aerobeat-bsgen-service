@@ -142,3 +142,13 @@ Anything later is held. Nothing is cut.
 
 fcb approved extending the watcher to C. Script SHA-256 `6baa793efd73fbbe23f6fcac07aeba2f0a27141ebb45e47a5dd194eaeaed1274`.
 16 of 16 simulated cases pass, 3 of them new. Armed on C p29.
+
+## 0.25 s allowance: tests and independent review (10:27 AM ET)
+
+- Independent review: GO on `allow-quarter-second.patch` (`283d4b6e…`), tree `8fd1cef5…`, no blockers.
+- Lead's tests: phase 10 of 10, focused 16 of 16, 1.2.15 tests 38 of 39, baseline 37 of 47. The 11 failures match `b3bc271d…`, with the same error lines.
+- Reviewer's pipeline runs with notes 0.01, 0.1 and 0.24 s late: all hashes valid, late note intact in all 19 outputs. Exception: a knee strike forced about 1 s before the end clears closing notes in the 9 knee variants. That edit does the same to on-time notes.
+- A song exactly 0.25 s late can be held because of rounding (about 6% of random cases). Accepted as is; nothing is cut.
+- Not checked: real songs, publishing, the deployed API, playing a late note in the game.
+- Follow-up: check the late note in the variants in `hold-continue.offline.mjs`.
+- Waiting for fcb's GO. Not live.
