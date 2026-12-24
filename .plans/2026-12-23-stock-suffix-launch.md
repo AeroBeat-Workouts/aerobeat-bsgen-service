@@ -95,3 +95,10 @@ were later recovered, leaving 43 unresolved. Both stay excluded from replay. Wit
 - C p23 started 9:59:42 PM ET, supervisor/worker 4193957/4193959, 2,937 rows, first
   4569e staged 10:00:42. assigned.json SHA-256
   `673d8fe6d9f24c816a95f411b373510524b108241ef5fff31e4c6a1dbe2945a4`.
+
+- A p22 ended 10:19:51 PM ET: 50 staged, then 3f7c1 failed package integrity
+  (package[3] flow_content_hash_mismatch, the same class as 534b). Held, not retried,
+  no hash bypass. Unresolved count: 48.
+- A p23 started 10:24:23 PM ET, supervisor/worker 2910224/2910226, 2,899 rows, first
+  30370 staged 10:25:46. assigned.json SHA-256
+  `4bb6e0f7e0aa524f77803969c55122a4d71c48545323d3823c2d24bd279da486`.
