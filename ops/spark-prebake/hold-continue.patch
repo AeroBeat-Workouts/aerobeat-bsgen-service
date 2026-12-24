@@ -1,0 +1,92 @@
+diff -ru a/gpu-split.mjs b/gpu-split.mjs
+--- a/gpu-split.mjs	2026-12-23 22:37:44.404029988 -0500
++++ b/gpu-split.mjs	2026-12-23 22:37:44.427816267 -0500
+@@ -97,6 +97,10 @@
+         clocks = `; ${tempoDiagnostic(objects.get(`raw/${row.intermediateKey}.zip`)?.body)}`;
+       } catch { clocks = '; generated clocks unavailable'; }
+     }
++    // The service sets this marker only when every problem is notes past the audio.
++    if (out.code === 'generation_failed' && failure?.startsWith('chart failed sanity (timing only): ')) {
++      return {status:'held',mapId:row.mapId,reason:'notes_past_audio',detail:`${failure}${clocks}`};
++    }
+     throw Error(`Stage ${row.mapId}: ${out.code ?? 'generation_failed'}: ${failure || 'no failure detail'}${clocks}`);
+   }
+   assert(out?.ok && out.jobId===row.id && family);
+diff -ru a/pilot.mjs b/pilot.mjs
+--- a/pilot.mjs	2026-12-23 22:37:44.404080212 -0500
++++ b/pilot.mjs	2026-12-23 22:37:44.427861355 -0500
+@@ -87,10 +87,10 @@
+   const stage = row=>stageActive({row,recipe,options,provider,deps,createPipeline,converter,
+     catalog:stores.catalog,query:cmd=>doc.send(new QueryCommand(cmd)),closed,
+     takedowns:stores.takedowns},'spool',{maxBytes:50_000_000_000,maxSongs:rows.length});
+-  let first = true;
++  let first = true, ready = false;
+   const record = result=>{
+     writeFileSync('pilot-0.jsonl',JSON.stringify(result)+'\n',{flag:first?'wx':'a',flush:true,mode:0o600});
+-    if (first && result.status === 'staged') writeFileSync('first-ok',String(Date.now()),{flag:'wx'});
++    if (!ready && result.status === 'staged') { writeFileSync('first-ok',String(Date.now()),{flag:'wx'}); ready = true; }
+     first = false;
+   };
+   if (stageBatch) {
+diff -ru a/service/src/domain/chart-sanity.js b/service/src/domain/chart-sanity.js
+--- a/service/src/domain/chart-sanity.js	2026-12-23 22:37:44.406253881 -0500
++++ b/service/src/domain/chart-sanity.js	2026-12-23 22:37:44.430012176 -0500
+@@ -5,10 +5,11 @@
+ 
+ /**
+  * @param {any} bundle converted bundle: {packages: [{difficulty, package: {charts: [{mode, beats}]}}], audioManifest}
+- * @returns {{ok: boolean, problems: string[]}}
++ * @returns {{ok: boolean, problems: string[], timingOnly?: boolean}}
+  */
+ export function chartSanity(bundle) {
+   const problems = [];
++  let overruns = 0;
+   const am = bundle.audioManifest ?? {};
+   const audioEnd = Number(am.sourceDurationSeconds ?? 0) + Number(am.edits?.leadSeconds ?? 0);
+   for (const p of bundle.packages ?? []) {
+@@ -20,9 +21,14 @@
+       if (beats.length === 0) { problems.push(`${p.difficulty}/${c.mode}: no notes`); continue; }
+       // Chart times are in beats; convert with the song's tempo map.
+       const last = toSec(Math.max(...beats.map((/** @type {any} */ b) => Math.max(Number(b.start), Number(b.end ?? b.start)))));
+-      if (audioEnd > 0 && last > audioEnd + 0.25) problems.push(`${p.difficulty}/${c.mode}: notes end at ${last.toFixed(1)}s, audio ends at ${audioEnd.toFixed(1)}s`);
++      if (audioEnd > 0 && last > audioEnd + 0.25) {
++        if (Number.isFinite(last)) overruns++;
++        problems.push(`${p.difficulty}/${c.mode}: notes end at ${last.toFixed(1)}s, audio ends at ${audioEnd.toFixed(1)}s`);
++      }
+     }
+   }
++  // Classify the entire set, not the first two messages shown by the worker.
++  if (overruns && overruns === problems.length) return { ok: false, problems, timingOnly: true };
+   return { ok: problems.length === 0, problems };
+ }
+ 
+@@ -46,7 +52,7 @@
+  * overshoot is small (bsgen sometimes places a final note or two past the end). Large
+  * overshoots mean the timing is wrong for the whole chart; those are left for rejection.
+  * @param {any} bundle @param {number} [maxTrimSeconds]
+- * @returns {{bundle: any, trimmed: number, ok: boolean, problems: string[]}}
++ * @returns {{bundle: any, trimmed: number, ok: boolean, problems: string[], timingOnly?: boolean}}
+  */
+ export function trimPastAudio(bundle, maxTrimSeconds = 5) {
+   const am = bundle.audioManifest ?? {};
+diff -ru a/service/src/pipeline/generate.js b/service/src/pipeline/generate.js
+--- a/service/src/pipeline/generate.js	2026-12-23 22:37:44.405156863 -0500
++++ b/service/src/pipeline/generate.js	2026-12-23 22:37:44.428903797 -0500
+@@ -164,7 +164,7 @@
+           // Small overshoots past the audio end are trimmed; anything still wrong is refused
+           // (the song could never finish, or a difficulty would be empty).
+           const sane = trimPastAudio(bundle);
+-          if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
++          if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity${sane.timingOnly ? " (timing only)" : ""}: ${sane.problems.slice(0, 2).join("; ")}`);
+           await annotate(bundle, recipe.musicalVariants);
+           tagVariant(bundle, recipe);
+           const packageKey = `converted/${key}.json.gz`;
+@@ -416,7 +416,7 @@
+     // Small overshoots past the audio end are trimmed; anything still wrong is refused
+     // (the song could never finish, or a difficulty would be empty).
+     const sane = trimPastAudio(bundle);
+-    if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
++    if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity${sane.timingOnly ? " (timing only)" : ""}: ${sane.problems.slice(0, 2).join("; ")}`);
+     if (isSelected(requestedRecipe) && sourceManifest?.musicalAnalysis?.algorithmVersion !== "1.0.0") throw new ServiceError("generation_failed", "selected-v1 requires an analyzed raw base; no automatic backfill");
+     await annotate(bundle, requestedRecipe?.musicalVariants);
+     tagVariant(bundle, requestedRecipe);
