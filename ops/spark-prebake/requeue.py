@@ -1,6 +1,7 @@
 """Put approved held songs at the front of a prepared, unlaunched phase.
 
-python3 requeue.py <continuous-64> <old phase> <new phase> <holds.json> <id>=<phase that held it> ...
+python3 requeue.py <continuous-64> <old phase> <new phase> <holds.json> <id>=<phase that held it>[:network] ...
+Add :network only for a song whose phase ended on a failed name lookup (EAI_AGAIN), not a song fault.
 Run after next-suffix.py and before launch. It changes only the new phase's two list files.
 """
 import json
@@ -19,8 +20,17 @@ def requeue(root, old, new, holds, picks):
         raise ValueError('new phase already launched')
     front = []
     for map_id, phase in picks:
+        phase, _, kind = phase.partition(':')
+        if kind not in ('', 'network'):
+            raise ValueError(f'unknown option {kind}')
         held = [r for r in lines(root / phase / 'pilot-0.jsonl') if r['mapId'] == map_id]
-        if len(held) != 1 or held[0]['status'] != 'held' or held[0]['reason'] != 'notes_past_audio':
+        if kind:
+            log = (root / phase / 'supervise.log').read_text().splitlines()
+            errors = [line for line in log if line.startswith('Error: ')]
+            if (len(held) != 1 or held[0]['status'] != 'failed' or lines(root / phase / 'pilot-0.jsonl')[-1] != held[0]
+                    or len(errors) != 1 or not errors[0].startswith('Error: getaddrinfo EAI_AGAIN ')):
+                raise ValueError(f'{map_id} did not fail on the network in {phase}')
+        elif len(held) != 1 or held[0]['status'] != 'held' or held[0]['reason'] != 'notes_past_audio':
             raise ValueError(f'{map_id} was not held in {phase}')
         rows = [r for r in lines(root / phase / 'eligible.jsonl') if r['mapId'] == map_id]
         if len(rows) != 1 or map_id in holds:
