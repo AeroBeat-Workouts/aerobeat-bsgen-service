@@ -524,3 +524,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - C p43 staged 201, held 6 (175a8, 1c260, 4429b, 48d98, 513ce, 7361), 0 failed. Planned stop at 6:03:27 PM ET, ended 6:04:12 PM ET. 360c2 and 4147f lost some lanes. Holds file: 202 IDs.
 - p44 launched about 6:04:24 PM ET with 3,756 rows (570 remaining, 3,186 new). First three new songs staged: a020, 351d8, 335b4. `assigned.json` SHA-256 `3145e708bb1f36a1251dc95b51e1c2ca9d45501261561b4ce5a3f475bc4c632f`. Tree `ca662122…`, pin `8003871c…`, `rhythm.py` `5b4e363c…`. Supervisor 1470126, worker 1470128. Watcher: `aero-watch-c-p44`.
 - A gets the same step after 6:30 PM ET, so its watcher can still recover from one network error.
+
+## Spark C p45 (Dec 25, 6:13 PM ET)
+
+- C p44 staged 8, held 0, then ended at 6:12:36 PM ET on 1d61a: "socket hang up", a dropped connection, not a song fault. The watcher's network check passed. Holds file: 203 IDs, including 1d61a.
+- p45 launched automatically 6:13:02 PM ET with 3,747 rows, first song 3aa0 staged. `assigned.json` SHA-256 `240fd402488943b975030bab431e4dcd3426605f333d8c9b590b8ce93a10beb3`. Tree `ca662122…`, pin `8003871c…`. Supervisor 1505931, worker 1505932. Watcher: `aero-watch-c-p45`.
+- Two phases started on C within the hour, so the watcher refuses another network error until 7:04 PM ET.
+- 1d61a: bb75 was asked whether it gets one `:network` re-queue.
