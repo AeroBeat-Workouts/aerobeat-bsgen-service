@@ -387,3 +387,11 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - p38 launched 4:31:02 AM ET with 1,318 rows, first song 24252 staged. `assigned.json` SHA-256 `d7d04370b39e7967e70335432f7cb8df23b6acba7ca8e9bbe039bbed2926890a`. Converter 1.2.15, tree `8fd1cef5…`, pin `8003871c…`. Supervisor 1592448, worker 1592453. Plain watcher armed.
 - 1c2fd: bb75 approved one retry at the start of C's next phase (4:35 AM ET). `requeue.py` now also accepts the exact message "Error [TimeoutError]: socket hang up" for `:network` (SHA-256 `6eb8247d…`; fresh review GO, bb75 GO 4:40 AM ET). `/tmp/requeue-launch.sh c p38 1592448 1c2fd=p37:network` is armed for p39. A second failure is permanent.
 - bb75's rule for a single network error: probe connectivity, relaunch without waiting, and report it in the hourly status.
+
+## Spark A p47: converter 1.2.17, switched by hand (Dec 25, 5:03 AM ET)
+
+- A p46 staged 219, held 6 (1a3c7, 20d8c, 4f42a, 6ea0, 2756b, 37555), then ended at 4:48:15 AM ET on 1db11 with "socket hang up" (`ECONNRESET`), the same error as C p37 at 3:56 AM ET. All seven are held: 169 IDs. 1db11 is a candidate for one `:network` re-queue if bb75 approves.
+- The armed switch script stopped, as designed, because it doesn't accept network errors. A was idle about 15 minutes.
+- DynamoDB and BeatSaver answered 6 of 6 requests from A; C kept converting; no STOP or memory trip.
+- The same switch steps were then run by hand: `service` linked to `../service-a74b30b-cg17` at 5:03:15 AM ET, tree `ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd`. Rollback: `/tmp/auto-rollback-cg17.sh`, back to `service-a74b30b-allow`.
+- p47 launched 5:03:18 AM ET with 1,241 rows, first song 29d11 staged. `assigned.json` SHA-256 `1911d48fd42d14c38030fa72e7998c838f0b71783331188360c6d199df904a37`. Pin `8003871c…`. Supervisor 3265041, worker 3265042. Plain watcher armed. bb75's guard applies from this launch.
