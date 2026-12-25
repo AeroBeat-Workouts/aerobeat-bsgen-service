@@ -445,3 +445,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - Open: C's four idle workers use `~/aerobeat-prebake/bsgen`, which has the same bug, and `setup-gpu-worker.sh` would overwrite the fix unless its source includes it. Legacy copies stay untouched (bb75).
 - bb75 (9:55 AM ET): installing the fix by hand is fine if a phase ends on this same crash. Leave C's `~/aerobeat-prebake/bsgen` alone while its four workers are idle; 5824 patches it after the merge. **Those workers must not be restarted before that copy is patched.** 5824 also merges `510a70b` into the source `setup-gpu-worker.sh` installs from; don't rerun that script on A or C until then.
 - Both follow-ups done by 5824 and checked at 9:57 AM ET. C's `~/aerobeat-prebake/bsgen` copy has the fix (`5b4e363c…`), so the restart restriction above is lifted. `bsgen` `main` is at `510a70b` on GitHub and in Pico's `aerobeat/gambit-bsgen` checkout, which `setup-gpu-worker.sh` copies from by default, so a rerun from Pico keeps the fix. Legacy copies are untouched.
+
+## Spark A p50: generator fix live (Dec 25, 10:39 AM ET)
+
+- A p49 staged 242, held 6 (3d98, 31e04, 1a4b5, 42d0c, 176bc, 37f6b), then failed on 24990 at 10:39:37 AM ET (no eligible section anchor before the final 30 seconds). No lane failures; 1aac7 and 4999b lost some lanes. Holds file: 184 IDs.
+- The generator fix was installed at 10:39:40 AM ET: live `rhythm.py` is `5b4e363c…`. Old file kept as `~/aerobeat-worker/rhythm.py.34d3b175`.
+- p50 launched 10:39:49 AM ET with 924 rows, first song 29dfe staged. `assigned.json` SHA-256 `58943278b652619e715e06e70d3feb099d35b2d424c667ef0f0fda487515c67b`. Converter 1.2.17, tree `ca662122…`, pin `8003871c…`. Supervisor 713370, worker 713397. Plain watcher armed.
