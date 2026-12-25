@@ -1,0 +1,56 @@
+--- auto-relaunch.sh	2026-12-24 23:22:43.863957242 -0500
++++ /tmp/net/auto-relaunch.sh	2026-12-25 05:05:58.616612515 -0500
+@@ -1,7 +1,8 @@
+ #!/bin/bash
+ # Pico: auto-relaunch.sh a|c OLD_PHASE SUPERVISOR_PID PIN SERVICE_TREE [dry]
+ # Waits for one phase to end, holds its failed song, launches the next phase, then exits.
+-# It relaunches at most once and only for known single-song failures. Anything else
++# It relaunches at most once, for known single-song failures, or for one network error if
++# a connectivity probe passes and fewer than 2 phases started here in the past hour. Anything else
+ # exits non-zero without launching, so the Lead decides.
+ # Sparks A and C only (fcb). Each watcher applies the stop rules to its own machine.
+ # Stops when three phases in a row each staged fewer than 5 songs. launch.sh and
+@@ -13,7 +14,7 @@
+ C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
+ ssh -o ServerAliveInterval=30 $H "tail --pid=$PID -s 5 -f /dev/null"
+ BAD=$(ssh $H "cd $C/$O && test ! -e STOP && python3 -B - ${MIN_STAGED:-5}" <<'Y'
+-import json,re,sys
++import json,re,sys,time
+ from datetime import datetime
+ from pathlib import Path
+ log=open('supervise.log').read().splitlines()
+@@ -24,6 +25,14 @@
+ assert rows[-1]['status']=='failed' and sum(r['status']=='staged' for r in rows)+len(held)==len(rows)-1, 'unexpected rows: Lead must review'
+ m=rows[-1]['mapId']; nojob='AssertionError [ERR_ASSERTION]: No unique queued job or intake closed'
+ err=[l for l in log if l.startswith('Error: Stage ') or l==nojob]
++# A dropped connection or failed lookup is not a song fault. It must be the only error in the log.
++net=[l for l in log if l=='Error [TimeoutError]: socket hang up' or l.startswith('Error: getaddrinfo EAI_AGAIN ')]
++net=len(net)==1 and net==[l for l in log if re.match(r'\w*Error\b.*: ',l)]
++if net:
++ err=['Network error: '+l for l in log if re.match(r'\w*Error\b.*: ',l)]
++ starts=[json.loads(l)['et'] for f in Path('..').glob('p*/supervise.log') for l in f.open() if l.startswith('{"event": "start"')]
++ recent=sum(datetime.fromisoformat(t).timestamp()>time.time()-3600 for t in starts)
++ assert recent<2, f'network error after {recent} launches in the past hour'
+ assert re.fullmatch('[0-9a-f]{1,16}',m) and len(err)==1, err
+ known=[r'Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0',
+        r'Lane rulebook cannot fit an outward/return route around higher-priority windows and genuine moments: candidates=\d+ accepted=\d+$',
+@@ -38,7 +47,7 @@
+ if err[0]==nojob:
+  end=datetime.fromisoformat(json.loads(log[-1])['et']).timestamp()
+  assert end<json.load(open('window.json'))['intake']-60, 'intake closed: '+err[0]
+-else: assert any(re.match(f'Error: Stage {m}: generation_failed: '+k,err[0]) for k in known), 'unknown failure: '+err[0]
++elif not net: assert any(re.match(f'Error: Stage {m}: generation_failed: '+k,err[0]) for k in known), 'unknown failure: '+err[0]
+ n=int(Path.cwd().name[1:])
+ staged=[sum('"staged"' in l for l in open(f'../p{k}/pilot-0.jsonl')) for k in (n,n-1,n-2)]
+ assert max(staged)>=int(sys.argv[1]), f'three short phases in a row: {staged}'
+@@ -47,6 +56,10 @@
+ )
+ read -r BAD HELD CAUSE <<<"$BAD"; [[ $BAD =~ ^[0-9a-f]{1,16}$ ]]
+ echo "$H $O ended on $BAD; next $N; held earlier: $HELD; $CAUSE"
++if [[ $CAUSE == 'Network error: '* ]]; then
++ ssh $H 'for i in 1 2 3 4 5 6; do for u in https://dynamodb.us-east-1.amazonaws.com https://api.beatsaver.com/maps/id/1c2fd; do
++  curl -sf -o /dev/null -m 15 $u || { echo "probe $i failed: $u"; exit 1; }; done; sleep 2; done; echo "network probe ok"'
++fi
+ [[ -z $DRY ]] || exit 0
+ exec 9>"$XDG_RUNTIME_DIR/aerobeat-relaunch.lock"; flock 9
+ git pull -q --ff-only; git diff --quiet f01afca -- next-suffix.py
