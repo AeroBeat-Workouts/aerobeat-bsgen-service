@@ -27,16 +27,25 @@ export async function verifyPng({s3,bucket,object,guard,log,sleep=delay}) {
   assert(args[0].ifAbsent === true && args[0].contentType === 'image/png' && body.length && sha(body) === sha256);
   const target = {Bucket:bucket,Key:key};
   async function present() {
-    guard();
-    log({event:'request',method:'GET'});
     let result;
-    try { result = await s3.send(new GetObjectCommand(target),{freshRead:true}); }
-    catch (error) {
-      const headers = error.$response?.headers;
-      if (error.name === 'NoSuchKey' && error.$metadata?.httpStatusCode === 404 && headers &&
-          headers['x-amz-delete-marker'] == null && headers['x-amz-version-id'] == null) return false;
-      throw error;
+    for (let attempt=1; ; attempt++) {
+      guard();
+      log({event:'request',method:'GET'});
+      try {
+        result = await s3.send(new GetObjectCommand(target),{freshRead:true});
+        break;
+      } catch (error) {
+        const headers = error.$response?.headers;
+        if (error.name === 'NoSuchKey' && error.$metadata?.httpStatusCode === 404 && headers &&
+            headers['x-amz-delete-marker'] == null && headers['x-amz-version-id'] == null) return false;
+        if (attempt > waits.length || !resetWithoutStatus(error)) throw error;
+        guard();
+        const ms = Math.floor(waits[attempt-1]*(1+Math.random()*0.2));
+        log({event:'png-get-backoff',key,attempt,ms});
+        await sleep(ms);
+      }
     }
+    // Headers already arrived. A broken body is not a status-free reset.
     const bytes = await result.Body.transformToByteArray();
     assert.equal(sha(bytes),sha256,'PNG readback mismatch');
     guard();
