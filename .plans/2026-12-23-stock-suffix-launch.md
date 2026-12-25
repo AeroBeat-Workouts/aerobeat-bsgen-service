@@ -424,3 +424,13 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - The launcher stopped on an unknown failure; nothing was launched and the holds file is unchanged. bb75's rule for a second generator crash is to stop C and ask. C is waiting for bb75.
 - Asked: relaunch as p39 (19496 held, 1c2fd first, 1.2.15), and run the approved private fbfc generator-only rerun first.
 - To add to the holds file on relaunch: 19496 and the five held songs. Release 1c2fd.
+
+## Spark C p39 and p40, and the generator crash explained (Dec 25, 9:36 AM ET)
+
+- bb75 approved both steps. The private fbfc rerun took 19 seconds: one download, generator step only, audio folder deleted, nothing stored, fbfc stays held. Text output only: `~/aerobeat-scratch/fbfc-diag.log` on C.
+- Real error: `IndexError: list index out of range` in `bar_repeat`, `bsgen/rhythm.py` line 388 (SHA-256 `34d3b175…`, same on A and C). It takes the most common bar in each 55-bar window and crashes if all 55 bars are empty. Reproduced with no song data: two notes 55 bars apart pass, 56 bars apart crash. Sent to 5824 for a fix; installing one needs a review and bb75's GO.
+- At fbfc's detected 256 BPM, 55 bars is about 52 seconds. 19496 is also 256 BPM with the same visible stack, so the same cause is likely but not proven.
+- p39 launched 9:36:43 AM ET with 1,045 rows on converter 1.2.15 and 1c2fd first. 1c2fd staged. 19496 and p38's five late songs were held. `assigned.json` SHA-256 `d7546acb719d24305f351170f0101b6dbf104df34a722367ef6dde4c7202bba0`. C was idle 14 minutes.
+- p39 ended at 9:38:28 AM ET on 2107a (no eligible section anchor before the final 30 seconds): 1 staged, 1 failed. Holds file: 177 IDs.
+- A's 1.2.17 marks at 9:38 AM ET: 252 staged, 0 lane failures, 2 songs losing lanes. The armed switch linked C to `../service-a74b30b-cg17` at 9:38:36 AM ET, tree `ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd`. Rollback: `/tmp/auto-rollback-cg17-c.sh`.
+- p40 launched 9:38:44 AM ET with 1,043 rows, first song 24b32. `assigned.json` SHA-256 `cd3dc8b628c3579bc06ca22fbfb5a46d177d991cf444edbcaf7213d0799a5eff`. Pin `8003871c…`. Supervisor 3135596, worker 3135597. Plain watcher armed. bb75's 1.2.17 guard applies to C from p40.
