@@ -434,3 +434,12 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - p39 ended at 9:38:28 AM ET on 2107a (no eligible section anchor before the final 30 seconds): 1 staged, 1 failed. Holds file: 177 IDs.
 - A's 1.2.17 marks at 9:38 AM ET: 252 staged, 0 lane failures, 2 songs losing lanes. The armed switch linked C to `../service-a74b30b-cg17` at 9:38:36 AM ET, tree `ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd`. Rollback: `/tmp/auto-rollback-cg17-c.sh`.
 - p40 launched 9:38:44 AM ET with 1,043 rows, first song 24b32. `assigned.json` SHA-256 `cd3dc8b628c3579bc06ca22fbfb5a46d177d991cf444edbcaf7213d0799a5eff`. Pin `8003871c…`. Supervisor 3135596, worker 3135597. Plain watcher armed. bb75's 1.2.17 guard applies to C from p40.
+
+### Generator fix armed on A and C (Dec 25, 9:55 AM ET)
+
+- 5824's fix (`fix/bar-repeat-empty-window` `510a70b`): an all-empty 55-bar window counts as 0 repeats. New `rhythm.py` SHA-256 `5b4e363c47354daa1eda9adf9de9de01c0d0bb96ce4e8c4ec8f19f0b58d94399`; generator version stays 1.5.3. Fresh review GO; bb75 GO for the fix, the install step and the `:generator` re-queue option.
+- Staged on both Sparks as `~/aerobeat-worker/rhythm.py.5b4e363c`. The install runs at a phase end, refuses while a producer runs, and keeps the old file as `~/aerobeat-worker/rhythm.py.34d3b175`.
+- A: `/tmp/fix-relaunch.sh a p49 3600652`. C: `/tmp/requeue-launch.sh c p40 3135596 fbfc=p25:generator 19496=p38:generator` with `TREE=ca662122…`, so both retries go first in p41. A second failure of either is permanent.
+- If a phase first ends on this same crash, the watcher stops: hold the song, install the fix by hand with the same steps, then relaunch.
+- If the install works but the relaunch fails after the holds commit, finish by hand; don't rerun the script.
+- Open: C's four idle workers use `~/aerobeat-prebake/bsgen`, which has the same bug, and `setup-gpu-worker.sh` would overwrite the fix unless its source includes it. Legacy copies stay untouched (bb75).
