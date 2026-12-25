@@ -358,3 +358,19 @@ test('Boxing guards in a warning are removed by the edit, so they do not count a
   assert.ok((await withWarning([null, null, null, null])).plan.transitions.some(c => c.cutTimeMs === 60000));
   assert.ok(!(await withWarning([null, null, 'guard', 'guard'])).plan.transitions.some(c => c.cutTimeMs === 60000));
 });
+
+test('the Flow warning bar comes from the densest Flow difficulty, not the one with the most Boxing hits', async () => {
+  const b = await fixture(), map = createAuthoredBeatToTimelineMs(b.packages[0].package.song.timing);
+  const moments = { sections: [moment(40), moment(60), moment(100), moment(140)], drops: [] };
+  const cut60 = (await run(b, moments)).plan.transitions.find(c => c.cutTimeMs === 60000);
+  assert.ok(cut60);
+  // Thin in Flow (3 targets in the 60 s warning) but densest overall through extra Boxing hits.
+  const boxy = structuredClone(b.packages[0]), until = 60000 - 1100;
+  const flow = boxy.package.charts.find(c => c.mode === 'flow'), boxing = boxy.package.charts.find(c => c.mode === 'boxing');
+  const inside = flow.beats.filter(beat => map(beat.start) >= cut60.cueTimeMs && map(beat.start) < until);
+  flow.beats = flow.beats.filter(beat => !inside.slice(3).includes(beat));
+  const punch = boxing.beats.find(beat => /^(straight|hook|uppercut)_/.test(beat.type));
+  boxing.beats.push(...Array.from({ length: 200 }, (_, i) => ({ ...punch, start: punch.start + 0.25 * (i + 1) })));
+  b.packages.push(boxy);
+  assert.ok((await run(b, moments)).plan.transitions.some(c => c.cutTimeMs === 60000));
+});

@@ -116,8 +116,10 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
   const startFloorMs = Math.max(laneStartFloorMs, firstSongNoteMs(bundle, selection, mixedPlan));
   const maps = bundle.packages.map(entry => createAuthoredBeatToTimelineMs(entry.package.song.timing));
   // Per stream, the difficulty with the most original hits sets the warning bar; sparser ones follow the shared route.
-  const densestFor = mode => bundle.packages.map(entry => entry.package.charts.filter(chart => chart.mode === mode)
-    .reduce((sum, chart) => sum + chart.beats.filter(ordinary).length, 0)).reduce((best, hits, index, all) => hits > all[best] ? index : best, 0);
+  // Only difficulties that have a chart of the stream compete, so the bar always checks a real chart.
+  const densestFor = mode => bundle.packages.map((entry, index) => ({ index, charts: entry.package.charts.filter(chart => chart.mode === mode) }))
+    .filter(({ charts }) => charts.length).map(({ index, charts }) => ({ index, hits: charts.reduce((sum, chart) => sum + chart.beats.filter(ordinary).length, 0) }))
+    .reduce((best, next) => !best || next.hits > best.hits ? next : best, null)?.index ?? 0;
   const densest = { flow: densestFor('flow'), boxing: densestFor('boxing') };
   const hooks = await Promise.all(bundle.packages.map(entry => entry.package.charts.some(chart => chart.mode === 'boxing') ? canonicalHookTemplates(entry.package) : null));
 
