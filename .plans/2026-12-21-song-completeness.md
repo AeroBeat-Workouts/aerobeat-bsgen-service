@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 12:37 PM ET
+## Current decision — December 25, 12:42 PM ET
+
+**bb75 cleared rows 3–10 after 5824 confirmed unchanged hashes and the report mapping.** The corrected adapter matches by unique published selection key in pilot order and checks the expected report line. Shell and D Python syntax passed. In the next verified locked gap run `t7443-next-stage.sh <run> validate` first. Require eight explicit ready matches before separate `stage`, then dry-check 10702. Keep the original one-per-gap, 30-minute, rollback, readback, hold and pair-report rules. No replay of rows 1–2.
+
+## Previous decision — December 25, 12:37 PM ET
 
 **bb75 HOLD rows 3–10. No restaging, publishing or replay until explicit clearance.** Ordinary uploads continue. D batch 1798218896 verified all 37 × 19 records without errors. A19 and C18 matched, bringing totals to 7,727 paired (4,427 CPU, 3,300 GPU), 74 signed.
 
