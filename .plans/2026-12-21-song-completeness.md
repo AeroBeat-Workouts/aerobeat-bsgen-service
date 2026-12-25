@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 2:07 PM ET
+## Current decision — December 25, 2:14 PM ET
+
+**bb75 cleared one retry of 1230b.** The pilot owner confirmed. Use the next verified locked D idle gap after 2:36:48.170 PM ET. Keep the original attempt. Adapter 7fc33492 passed syntax on D. It requires that exact first attempt, unchanged old catalog and body, absent new body and no later markers. Repeat all original gates and use an exclusive retry marker. Stop all pilot writes and notify both owners on any failure, hold or mismatch. Only after verified publish, readback and rollback record may 136dc through 11d4d follow, one per separate gap at least 30 minutes apart. Report each pair.
+
+A18 matched for 1798224296 at 2:08 PM ET. C19 still deferred. For future C batches, f979 reports approved 440ae p40 failed → p42 staged; verify that exact history if selected.
+
+## Earlier decision — December 25, 2:07 PM ET
 
 **Stop t7443 writes. Do not replay 1230b.** Three replacements verified, including 10702. Both owners notified. Await bb75’s decision on the other six. The standing uploader is independent. Batch 1798222496 paired at 1:46 PM ET including approved fbfc and 16a0f. Total 7,801 paired (4,427 CPU, 3,374 GPU), 74 signed. D verified all 37 in 1798224296 with empty stderr. A18 and C19 comparisons deferred at 2:06 PM ET; check the approved 1310f history before counting.
 
