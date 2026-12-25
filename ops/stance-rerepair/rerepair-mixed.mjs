@@ -2,7 +2,8 @@
 // Re-repair already converted Mixed selections with the current stance fix
 // (t7443, GH #2288). Offline and CPU only: rebake one selection from its stored
 // base, compare it with the published package, and publish only when the sole
-// change is dropped stance switches and their restored notes.
+// change is dropped stance switches and their restored notes, or moved lane turns
+// (cg6at) with notes changed only inside the old or new turn windows.
 //
 // Dry run (default; reads only, writes only to --out-dir):
 //   node ops/stance-rerepair/rerepair-mixed.mjs --archive <copy of archive dir or .ready folder> [--archive ...]
@@ -44,6 +45,18 @@ const metadataKeys = ['selectedMusicalProfile', 'kneeStrikesAvailable', 'modeSwi
 const internal = Symbol('ready payload');
 const editReason = 'selected-v1 derived song-modifier choreography';
 const planName = { mixed: 'mode plan', 'lane-turns': 'lane plan' };
+// Moving lane turns may change lane availability and its message, nothing else.
+const laneKeys = ['laneChangesAvailable', 'message'];
+const lanePlan = value => value?.plans?.find(plan => plan.variant === 'lane-turns') ?? null;
+// A lane transition stores cueTimeMs as its preparation window start (the earliest
+// presentation span of the turn notes minus rest, see bakeRulebookLanes prepare),
+// and the edit window ends at cutTimeMs + max(1000, policy.recoveryMs). The
+// annotation keeps no per-chart windows, so rebuild exactly that span from the
+// plan's own fields, with no extra margin: applySelectedMusicalEdits removes a note
+// only when its presentation span, or an ordinary hit from ordinaryStartMs (always
+// after cueTimeMs), meets this window, and the turn notes lie inside it.
+const laneWindows = value => (lanePlan(value)?.transitions ?? []).map(cut =>
+  ({ startMs: cut.cueTimeMs, endMs: cut.cutTimeMs + Math.max(1000, value.policy?.recoveryMs ?? 0) }));
 
 /** Classify one row as skip, held (with reason) or ready. Never writes. */
 export async function evaluateRow(row, { catalog, blobs }) {
@@ -84,9 +97,13 @@ export async function evaluateRow(row, { catalog, blobs }) {
     const next = bundle;
 
     // (a) Only whole switches may go. Kept ones keep id and time; only the
-    // stance side may re-alternate.
+    // stance side may re-alternate. A row with unchanged stance goes on only when
+    // its lane plan moved.
+    const laneBefore = lanePlan(old.musicalVariants), laneAfter = lanePlan(next.musicalVariants);
+    const laneChanged = !same(laneBefore, laneAfter);
     const before = old.musicalVariants?.stanceActions ?? [], after = next.musicalVariants?.stanceActions ?? [];
-    if (same(before, after)) return done('skip', { reason: 'no stance change' });
+    const stanceSame = same(before, after);
+    if (stanceSame && !laneChanged) return done('skip', { reason: 'no stance change' });
     const fixed = action => omit(action, ['targetStance']);
     const dropped = [];
     let kept = 0;
@@ -94,13 +111,15 @@ export async function evaluateRow(row, { catalog, blobs }) {
       if (kept < after.length && same(fixed(action), fixed(after[kept]))) kept++;
       else dropped.push(action);
     }
-    if (kept !== after.length || !dropped.length) return held('stance actions are not the published list minus dropped switches');
+    if (!stanceSame && (kept !== after.length || !dropped.length)) return held('stance actions are not the published list minus dropped switches');
 
     // (c) Everything else in the annotations is unchanged. Package hashes
-    // necessarily change with restored notes.
+    // necessarily change with restored notes. The lane plan may move, appear or
+    // go; the mode plan and every other plan stay identical. policy, schema and
+    // planner versions depend only on the selection, so they stay strict.
     const annotation = value => ({ ...omit(value, ['stanceActions', 'chartBindings', 'plans']),
       chartBindings: value?.chartBindings?.map(binding => omit(binding, ['packageHash'])) });
-    const plans = value => value?.plans ?? [];
+    const plans = value => (value?.plans ?? []).filter(plan => plan.variant !== 'lane-turns');
     if (plans(old.musicalVariants).length !== plans(next.musicalVariants).length) return held('annotation plans differ');
     for (const [index, plan] of plans(old.musicalVariants).entries()) {
       if (!same(plan, plans(next.musicalVariants)[index])) return held(`annotation ${planName[plan.variant] ?? `${plan.variant} plan`} differs`);
@@ -113,36 +132,57 @@ export async function evaluateRow(row, { catalog, blobs }) {
       return held('bundle fields differ');
 
     // (b) Every published note survives exactly. A new note is allowed only
-    // where a dropped switch's window had removed it from a Boxing chart.
+    // where a dropped switch's window had removed it from a Boxing chart. When
+    // the lane plan moved, a note in any chart may also go or come where its
+    // presentation span meets a lane window of the old or the new plan. With an
+    // unchanged lane plan there are no lane windows and nothing is relaxed.
     const configuration = selectedMusicalConfiguration(selection);
-    let restoredNotes = 0;
+    const lanes = laneChanged ? [...laneWindows(old.musicalVariants), ...laneWindows(next.musicalVariants)] : [];
+    const inLane = span => lanes.some(window => span.startMs <= window.endMs && window.startMs <= span.endMs);
+    let restoredNotes = 0, laneNotes = 0;
     const restored = [];
     if (old.packages.length !== next.packages.length) return held('package list differs');
     for (const [index, entry] of old.packages.entries()) {
       const fresh = next.packages[index];
       if (entry.packageId !== fresh.packageId || entry.difficulty !== fresh.difficulty) return held('package list differs');
+      // Flow traces stay byte-identical unless lanes moved.
+      const families = lanes.length ? ['boxing', 'flow'] : ['boxing'];
       if (!same(omit(entry, [...tags, 'package', 'packageHash']), omit(fresh, [...tags, 'package', 'packageHash'])) ||
           !same(omit(entry.package, ['charts', 'conversionTrace']), omit(fresh.package, ['charts', 'conversionTrace'])) ||
-          !same(omit(entry.package.conversionTrace, ['boxing']), omit(fresh.package.conversionTrace, ['boxing'])))
+          !same(omit(entry.package.conversionTrace, families), omit(fresh.package.conversionTrace, families)))
         return held(`package ${entry.packageId} fields differ`);
+      const spanOf = beat => selectedPresentationSpan(beat, fresh.package, configuration);
+      // A trace event's beat: the emitted Flow beat, else the Boxing event itself.
+      // A drop keeps the event start but may lose the beat, so borrow the other side's.
+      const eventBeat = (event, other) => event.result?.beat ?? (other?.start === event.start ? other.result?.beat : undefined) ??
+        { start: event.start, end: event.end ?? (other?.start === event.start ? other.end : undefined) };
+      const laneEvent = (event, update) => lanes.length > 0 &&
+        [[event, update], [update, event]].every(([one, other]) => !one || inLane(spanOf(eventBeat(one, other))));
       // A Boxing trace may only turn this edit's drops back into emits, one
-      // per restored note. Everything else in the trace is unchanged.
+      // per restored note. When lanes moved, any changed, extra or missing event
+      // (Flow or Boxing) must lie in a lane window by the same span test as the
+      // notes; those lane events are not counted as restores. Everything else in
+      // the trace is unchanged.
       const restoredEvents = new Map();
-      const oldTraces = entry.package.conversionTrace?.boxing ?? [], newTraces = fresh.package.conversionTrace?.boxing ?? [];
-      if (oldTraces.length !== newTraces.length) return held(`package ${entry.packageId} trace differs`);
-      for (const [traceIndex, trace] of oldTraces.entries()) {
-        const now = newTraces[traceIndex];
-        if (!same(omit(trace, ['events', 'contentHash']), omit(now, ['events', 'contentHash'])) || trace.events.length !== now.events.length)
-          return held(`trace ${trace.chartId} differs`);
-        let restored = 0;
-        for (const [eventIndex, event] of trace.events.entries()) {
-          const update = now.events[eventIndex];
-          if (same(event, update)) continue;
-          if (event.action !== 'drop' || event.reason !== editReason || update.action !== 'emit' || update.start !== event.start ||
-              !same(update.sourceEventIds ?? [], event.sourceEventIds ?? [])) return held(`trace ${trace.chartId} event at beat ${event.start} differs`);
-          restored++;
+      for (const family of families) {
+        const oldTraces = entry.package.conversionTrace?.[family] ?? [], newTraces = fresh.package.conversionTrace?.[family] ?? [];
+        if (oldTraces.length !== newTraces.length) return held(`package ${entry.packageId} trace differs`);
+        for (const [traceIndex, trace] of oldTraces.entries()) {
+          const now = newTraces[traceIndex], name = trace.chartId ?? family;
+          if (!same(omit(trace, ['events', 'contentHash']), omit(now, ['events', 'contentHash'])) || (!lanes.length && trace.events.length !== now.events.length))
+            return held(`trace ${name} differs`);
+          let restored = 0;
+          for (let eventIndex = 0; eventIndex < Math.max(trace.events.length, now.events.length); eventIndex++) {
+            const event = trace.events[eventIndex], update = now.events[eventIndex];
+            if (event && update && same(event, update)) continue;
+            if (laneEvent(event, update)) continue;
+            if (family !== 'boxing' || !event || !update || event.action !== 'drop' || event.reason !== editReason || update.action !== 'emit' ||
+                update.start !== event.start || !same(update.sourceEventIds ?? [], event.sourceEventIds ?? []))
+              return held(`trace ${name} event at beat ${(event ?? update).start} differs`);
+            restored++;
+          }
+          if (family === 'boxing') restoredEvents.set(trace.chartId, restored);
         }
-        restoredEvents.set(trace.chartId, restored);
       }
       if (!same(entry.package.charts.map(chart => chart.chartId), fresh.package.charts.map(chart => chart.chartId)))
         return held(`package ${entry.packageId} charts differ`);
@@ -156,12 +196,14 @@ export async function evaluateRow(row, { catalog, blobs }) {
         for (const beat of now.beats) counts.set(canonicalJson(beat), (counts.get(canonicalJson(beat)) ?? 0) + 1);
         for (const beat of chart.beats) {
           const key = canonicalJson(beat), count = counts.get(key);
+          if (!count && inLane(spanOf(beat))) { laneNotes++; continue; }
           if (!count) return held(`published ${chart.chartId} ${beat.type} at beat ${beat.start} would be missing`);
           counts.set(key, count - 1);
         }
         for (const [key, count] of counts) {
           if (!count) continue;
-          const beat = JSON.parse(key), span = selectedPresentationSpan(beat, fresh.package, configuration);
+          const beat = JSON.parse(key), span = spanOf(beat);
+          if (inLane(span)) { laneNotes += count; continue; }
           if (chart.mode !== 'boxing' || !dropped.some(action => span.startMs <= action.endTimeMs && action.startTimeMs <= span.endMs))
             return held(`new ${chart.chartId} ${beat.type} at beat ${beat.start} is outside a dropped stance window`);
           restoredNotes += count;
@@ -174,9 +216,17 @@ export async function evaluateRow(row, { catalog, blobs }) {
       }
     }
     const metadata = selectedMetadata(next, target);
-    for (const key of metadataKeys) if (!same(record[key], metadata[key])) return held(`record ${key} would change`);
-    return done('ready', { dropped: dropped.map(action => action.id), restoredNotes, packageSha256: sha256(output),
-      previousSha256: record.packageSha256, [internal]: { output, record, sample: { stanceBefore: before, stanceAfter: after, restored } } });
+    for (const key of metadataKeys) {
+      if (!(laneChanged && laneKeys.includes(key)) && !same(record[key], metadata[key])) return held(`record ${key} would change`);
+    }
+    // A reason on lane rows lets the grouped summaries count them.
+    const laneReason = same(record.laneChangesAvailable, metadata.laneChangesAvailable) ? 'lane plan changed'
+      : `lane plan changed, lanes ${metadata.laneChangesAvailable ? 'available' : 'unavailable'}`;
+    return done('ready', { ...(laneChanged ? { reason: laneReason, laneNotes } : {}), dropped: dropped.map(action => action.id), restoredNotes,
+      laneTurnsBefore: laneBefore?.transitions?.length ?? 0, laneTurnsAfter: laneAfter?.transitions?.length ?? 0,
+      laneChangesAvailableBefore: record.laneChangesAvailable, laneChangesAvailableAfter: metadata.laneChangesAvailable,
+      packageSha256: sha256(output), previousSha256: record.packageSha256,
+      [internal]: { output, record, metadata, sample: { stanceBefore: before, stanceAfter: after, restored } } });
   } catch (error) {
     return held(error.message);
   }
@@ -189,7 +239,7 @@ function appendLine(file, value) {
 
 /** Upload, read back, save the rollback line, then swap the catalog pointer. */
 async function publishReady(result, row, { catalog, blobs, takedowns }, rollbackFile) {
-  const { output, record } = result[internal];
+  const { output, record, metadata } = result[internal];
   const packageBlobKey = `converted/${record.chartKey}/${result.packageSha256}.json.gz`;
   const stored = await blobs.put(packageBlobKey, output);
   if (stored.sha256 !== result.packageSha256) throw new Error('Variant upload digest mismatch');
@@ -203,6 +253,8 @@ async function publishReady(result, row, { catalog, blobs, takedowns }, rollback
   if (!same(previous, record)) return held('published record changed during run');
   const next = { ...previous, packageBlobKey, manifestBlobKey: packageBlobKey, packageSha256: result.packageSha256,
     createdAt: new Date().toISOString(), variantHeuristicVersion };
+  // Lane availability and its message follow the rebake; the gate let nothing else change.
+  for (const key of laneKeys) if (Object.hasOwn(metadata, key)) next[key] = metadata[key]; else delete next[key];
   // The rollback line is durable before the pointer moves.
   appendLine(rollbackFile, { chartKey: record.chartKey, previous, next: { packageBlobKey, packageSha256: result.packageSha256 } });
   await catalog.putChart(next);

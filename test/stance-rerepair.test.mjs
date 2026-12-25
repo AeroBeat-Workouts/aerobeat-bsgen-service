@@ -26,6 +26,7 @@ const at = seconds => ({ sourceSeconds: seconds, chartSeconds: seconds, beat: nu
 const inputDigest = 'd'.repeat(64), sourceVersionHash = 'e'.repeat(40);
 const converter = { converterVersion: 'fixture-v1', profileHash: 'default' };
 const mixed = { profile: 'selected-v1', mode: 'mixed', lane: 'off', knees: false };
+const laneMixed = { ...mixed, lane: '90' };
 
 function memoryStores() {
   const charts = new Map(), bodies = new Map();
@@ -40,24 +41,26 @@ function memoryStores() {
 
 // Cuts at 30 s (Boxing), 60 s (Flow) and 90 s (Boxing). The only first-span
 // phrase is 56.5 s, which the current baker drops as a pointless switch.
-async function baseBundle(mapId) {
+// A shorter `seconds` keeps only the sections that fit; `step` is beats between
+// notes (2 beats = 1 s at 120 BPM).
+async function baseBundle(mapId, seconds = 150, step = 2) {
   const packages = [];
   for (const difficulty of ['Easy', 'Normal', 'Hard', 'Expert', 'ExpertPlus']) {
-    const colorNotes = Array.from({ length: 149 }, (_, index) => ({ start: (index + 1) * 2, cell: 0, hand: 'left', direction: 1, angleOffset: 0, sourceIndex: index }));
+    const colorNotes = Array.from({ length: Math.floor(seconds * 2 / step) - 1 }, (_, index) => ({ start: (index + 1) * step, cell: 0, hand: 'left', direction: 1, angleOffset: 0, sourceIndex: index }));
     const converted = await convertDifficulty({ colorNotes, bombNotes: [], obstacles: [], sliders: [], burstSliders: [] }, {
       difficulty, songToken: 'rerepair', songName: 'SYNTHETIC rerepair', bpm: 120, noteJumpMovementSpeed: 10, noteJumpStartBeatOffset: 1,
       spawnTiming: deriveBeatSaberSpawnTiming(120, 10, 1), sourceProvider: 'synthetic', sourceId: 'rerepair', sourceVersionHash: 'test-v1',
       sourceInfoFormat: 'v2', sourceInfoVersion: '2.1.0', sourceInfoHash: `sha256:${'7'.repeat(64)}`, sourceDifficultyPath: `${difficulty}.dat`,
       sourceBeatmapFormat: 'v3', sourceBeatmapVersion: '3.3.0', sourceDifficultyHash: `sha256:${'7'.repeat(64)}`, notePalette: null });
-    const pkg = structuredClone(converted.package); pkg.song.durationSec = 150;
+    const pkg = structuredClone(converted.package); pkg.song.durationSec = seconds;
     const checked = await validateAuthoredPackage(pkg);
     packages.push({ difficulty, packageId: pkg.packageId, package: pkg, packageHash: checked.packageHash });
   }
   return { schema: 'aerobeat/generated-converted-charts', version: 1, songFilename: 'song.ogg', packages, rawChartsKey: 'raw/fixture.zip',
-    audioManifest: { source: { provider: 'beatsaver', mapId, archiveSha256: inputDigest, sourceVersionHash }, sourceDurationSeconds: 150, edits: { leadSeconds: 0 },
+    audioManifest: { source: { provider: 'beatsaver', mapId, archiveSha256: inputDigest, sourceVersionHash }, sourceDurationSeconds: seconds, edits: { leadSeconds: 0 },
       musicalAnalysis: { schema: 'bsgen.musical-analysis', schemaVersion: 1, algorithmVersion: '1.0.0', timing: { audioLeadInSeconds: 0, beatCount: 0 },
-        sections: [30, 56.5, 60, 90, 100].map((seconds, index) => ({ id: `section-${index}`, start: at(seconds), end: at(seconds + 1), strength: 1, confidence: 1, reasons: ['sustained_spectral_band_change'] })),
-        drops: [], energy: { bins: Array.from({ length: 15 }, (_, index) => ({ start: at(index * 10), end: at((index + 1) * 10), rmsRelative: [0.2, 0.55, 0.9][Math.max(0, index - 1) % 3], peakRelative: 1 })) } } } };
+        sections: [30, 56.5, 60, 90, 100].filter(time => time + 1 < seconds).map((time, index) => ({ id: `section-${index}`, start: at(time), end: at(time + 1), strength: 1, confidence: 1, reasons: ['sustained_spectral_band_change'] })),
+        drops: [], energy: { bins: Array.from({ length: Math.ceil(seconds / 10) }, (_, index) => ({ start: at(index * 10), end: at((index + 1) * 10), rmsRelative: [0.2, 0.55, 0.9][Math.max(0, index - 1) % 3], peakRelative: 1 })) } } } };
 }
 
 // The pre-fix baker kept the pointless switch and removed the Boxing notes under it.
@@ -74,13 +77,13 @@ async function prefix(bundle) {
   return old;
 }
 
-async function family(t, { selection = mixed, edit = prefix, stores = memoryStores(), mapId = 'a7443' } = {}) {
+async function family(t, { selection = mixed, edit = prefix, stores = memoryStores(), mapId = 'a7443', seconds = 150, step = 2 } = {}) {
   const recipe = normalizeRecipe({ bsgenVersion: '1.5.3', weightsHash: 'a'.repeat(64), musicalAnalysisVersion: '1.0.0' });
   const ref = { provider: 'beatsaver', mapId };
   const intermediateKey = bsIntermediateKey(recipe, ref, inputDigest);
   // Deployed base keys predate the Flow chord postprocess version.
   const fingerprint = hashValue({ converterVersion: converter.converterVersion, profileHash: converter.profileHash, modes: [] });
-  const bundle = await baseBundle(mapId), bytes = gzipSync(JSON.stringify(bundle));
+  const bundle = await baseBundle(mapId, seconds, step), bytes = gzipSync(JSON.stringify(bundle));
   const base = { chartKey: finalKey(intermediateKey, fingerprint), intermediateKey, converterFingerprint: fingerprint, provider: 'beatsaver', mapId,
     inputDigest, sourceVersionHash, generatorFingerprint: generatorFingerprint(recipe), recipe, bsgenVersion: recipe.bsgenVersion, converterVersion: converter.converterVersion,
     stars: recipe.stars, modes: recipe.modes, rawChartsKey: bundle.rawChartsKey, packageBlobKey: `converted/${mapId}-base.json.gz`, packageSha256: sha256(bytes) };
@@ -338,3 +341,92 @@ test('a CPU archive with no base blob copy is held as no base', async t => {
   const [result] = await runRows(rows, stores);
   assert.deepEqual([result.outcome, result.reason], ['held', 'no base']);
 });
+
+// Lane-on Mixed (cg6at): the published package had the first lane turn 0.5 s
+// earlier, and none of the notes the current turn window touches. The gate's lane
+// windows run from each transition's cueTimeMs to cutTimeMs + 1000. The 56.5 s and
+// 100 s Boxing sections carry the turns; a note every beat keeps the four-target
+// lane warning of the cg6at converter satisfied once it lands here too.
+const lanePlanOf = bundle => bundle.musicalVariants.plans.find(plan => plan.variant === 'lane-turns');
+const laneSpans = bundle => lanePlanOf(bundle).transitions.map(cut => ({ startMs: cut.cueTimeMs, endMs: cut.cutTimeMs + 1000 }));
+const meets = (span, windows) => windows.some(window => span.startMs <= window.endMs && window.startMs <= span.endMs);
+function moveFirstLaneTurn(old) {
+  const configuration = selectedMusicalConfiguration(laneMixed), [window] = laneSpans(old);
+  const [cut] = lanePlanOf(old).transitions;
+  cut.cueTimeMs -= 500; cut.cutTimeMs -= 500;
+  let changed = 0;
+  for (const entry of old.packages) {
+    for (const chart of entry.package.charts) {
+      const beats = chart.beats.filter(beat => !meets(selectedPresentationSpan(beat, entry.package, configuration), [window]));
+      changed += chart.beats.length - beats.length;
+      chart.beats = beats;
+    }
+  }
+  return changed;
+}
+const laneFamily = (t, change = () => {}) => family(t, { selection: laneMixed, step: 1, edit: async bundle => {
+  const old = structuredClone(bundle);
+  assert.ok(moveFirstLaneTurn(old) > 0, 'the moved turn window holds notes');
+  change(old);
+  return old;
+} });
+
+test('ready when only the lane plan moved and notes changed only inside the lane windows', async t => {
+  const { stores, row, current, published } = await laneFamily(t);
+  assert.equal(lanePlanOf(current).transitions.length >= 2, true);
+  const result = await evaluateRow(row, stores);
+  assert.equal(result.outcome, 'ready', result.reason);
+  assert.equal(result.reason, 'lane plan changed');
+  assert.deepEqual(result.dropped, []);
+  assert.equal(result.restoredNotes, 0);
+  assert.ok(result.laneNotes > 0);
+  assert.deepEqual([result.laneTurnsBefore, result.laneTurnsAfter], [lanePlanOf(current).transitions.length, lanePlanOf(current).transitions.length]);
+  assert.deepEqual([result.laneChangesAvailableBefore, result.laneChangesAvailableAfter], [published.laneChangesAvailable, true]);
+});
+
+test('held when lanes moved but a note outside every lane or stance window changed', async t => {
+  const { stores, row } = await laneFamily(t, old => {
+    // The first Flow note plays within seconds of the start, before any lane window.
+    const chart = old.packages[2].package.charts.find(c => c.mode === 'flow');
+    chart.beats = chart.beats.slice(1);
+  });
+  const result = await evaluateRow(row, stores);
+  assert.equal(result.outcome, 'held');
+  assert.match(result.reason, /^new .*flow.* at beat .* is outside a dropped stance window$/);
+});
+
+test('held when lanes moved and the mode plan also differs', async t => {
+  const { stores, row } = await laneFamily(t, old => { old.musicalVariants.plans.find(plan => plan.variant === 'mixed').transitions[1].cutTimeMs += 1; });
+  const result = await evaluateRow(row, stores);
+  assert.deepEqual([result.outcome, result.reason], ['held', 'annotation mode plan differs']);
+});
+
+test('ready when lanes became unavailable, and publish writes laneChangesAvailable=false and the message', async t => {
+  // A 20 s song: the current baker marks mode switches and lanes too short. The
+  // published package still carried two lane turns.
+  const { stores, row, current, published, dir } = await family(t, { selection: laneMixed, seconds: 20, edit: async bundle => {
+    const old = structuredClone(bundle);
+    lanePlanOf(old).transitions = [5000, 12000].map((cutTimeMs, index) => ({ id: `lane-turns:section:old-${index}`, sourceCandidateId: `old-${index}`,
+      sourceCandidateKind: 'section', cueTimeMs: cutTimeMs - 3000, cutTimeMs, authoredBeat: cutTimeMs / 500,
+      state: index ? { clockPosition: 12, headingDegrees: 0 } : { clockPosition: 1, headingDegrees: 30 } }));
+    return old;
+  } });
+  assert.deepEqual(lanePlanOf(current).transitions, []);
+  assert.equal(published.laneChangesAvailable, true);
+  const result = await evaluateRow(row, stores);
+  assert.equal(result.outcome, 'ready', result.reason);
+  assert.equal(result.reason, 'lane plan changed, lanes unavailable');
+  assert.deepEqual([result.laneTurnsBefore, result.laneTurnsAfter, result.laneChangesAvailableBefore, result.laneChangesAvailableAfter], [2, 0, true, false]);
+  const [publishedResult] = await runRows([row], stores, { publish: true, rollbackFile: join(dir, 'r.jsonl'), maxPerHour: 60 });
+  assert.equal(publishedResult.outcome, 'published', publishedResult.reason);
+  const live = await stores.catalog.getChart(published.chartKey);
+  const expected = selectedMetadata(current, { musicalVariants: laneMixed });
+  assert.equal(live.laneChangesAvailable, false);
+  assert.equal(live.message, expected.message);
+  assert.match(live.message, /lane changes/);
+  assert.notEqual(live.message, published.message);
+  assert.deepEqual(omitKeys(live, ['packageBlobKey', 'manifestBlobKey', 'packageSha256', 'createdAt', 'variantHeuristicVersion', 'laneChangesAvailable', 'message']),
+    omitKeys(published, ['packageBlobKey', 'manifestBlobKey', 'packageSha256', 'createdAt', 'variantHeuristicVersion', 'laneChangesAvailable', 'message']));
+});
+
+const omitKeys = (value, keys) => Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)));
