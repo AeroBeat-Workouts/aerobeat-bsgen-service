@@ -410,3 +410,10 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 
 - A p47, the first 1.2.17 batch, staged 57, held 1 (35a92, 0.4 s late), then failed on 50152 (no eligible section anchor before the final 30 seconds). No lane failures and no `lane-fallback` lines. Songs too short for lanes log nothing, so they are not counted. Holds file: 170 IDs.
 - p48 launched automatically 6:02:54 AM ET with 1,183 rows, 1db11 first. 1db11 staged. `assigned.json` SHA-256 `23259187c48cb8a845debc75a2160e705fd9738348cd2f5caf16db29e5051c4d`. Converter 1.2.17, tree `ca662122…`, pin `8003871c…`. Supervisor 3565106, worker 3565108. Plain watcher armed.
+
+## Spark A p49 (Dec 25, 6:11 AM ET)
+
+- A p48 staged 9, held 0, then failed on 3d3dc (no eligible section anchor before the final 30 seconds). No lane failures and no `lane-fallback` lines, but only 10 songs. Holds file: 171 IDs.
+- p49 launched automatically 6:11:19 AM ET with 1,173 rows, first song 41c8c staged. `assigned.json` SHA-256 `0c1583fc02a60dc26812be63415ac45d054c0b879ca3d7f98005c72532c71574`. Converter 1.2.17, tree `ca662122…`, pin `8003871c…`. Supervisor 3600652, worker 3600653.
+- Launches at 6:02:54 and 6:11:19 AM ET, so another before 7:02:54 would break bb75's guard. `/tmp/auto-rollback-cg17.sh a p49 3600652` is armed until then; after that, swap in the plain watcher.
+- C's 1.2.17 switch is not armed: bb75 was asked whether a 10-song p48 is enough.
