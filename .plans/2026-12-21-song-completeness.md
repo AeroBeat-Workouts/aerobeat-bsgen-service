@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 3:13 PM ET
+## Current decision — December 25, 3:41 PM ET
+
+**136dc remains next.** The 3:36 PM ET gap expired during context recovery. No check or write ran. Use only a new verified idle gap. Pico samples at 3:35:09 and 3:40:27 PM ET show the same PID and no recorded restart or OOM. The uploader remains active.
+
+D verified 37 in batch 1798229696 with empty stderr. A18 and C19 matched by 3:34:16 PM ET. Total: 7,949 paired archives (4,427 CPU and 3,522 GPU), only 74 signed completions. Resume at log line 1446.
+
+## Earlier decision — December 25, 3:13 PM ET
 
 **136dc is still next.** No check or write ran in the missed 3:07 PM ET window. Wait for the next verified D idle gap. Pico sampling gap 3:05:07–3:12:57 PM ET; same PID at both ends, no recorded restart or OOM. The independent writer remained active at the next check.
 
