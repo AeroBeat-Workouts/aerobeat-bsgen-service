@@ -443,3 +443,4 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - If a phase first ends on this same crash, the watcher stops: hold the song, install the fix by hand with the same steps, then relaunch.
 - If the install works but the relaunch fails after the holds commit, finish by hand; don't rerun the script.
 - Open: C's four idle workers use `~/aerobeat-prebake/bsgen`, which has the same bug, and `setup-gpu-worker.sh` would overwrite the fix unless its source includes it. Legacy copies stay untouched (bb75).
+- bb75 (9:55 AM ET): installing the fix by hand is fine if a phase ends on this same crash. Leave C's `~/aerobeat-prebake/bsgen` alone while its four workers are idle; 5824 patches it after the merge. **Those workers must not be restarted before that copy is patched.** 5824 also merges `510a70b` into the source `setup-gpu-worker.sh` installs from; don't rerun that script on A or C until then.
