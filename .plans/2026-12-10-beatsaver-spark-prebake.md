@@ -2,6 +2,25 @@
 
 **Date:** 2026-12-10
 
+## December 25 — 1:51 PM ET: live December 25 Daily passed four Hard workouts (4a82, ghj01 #1603)
+
+All four Hard workouts passed on production Latest: 16 of 16 songs in order, test account 2, 11:49 AM–1:51 PM ET. All four Results screens were inspected: Christmas Morning, four songs, 15:16. Emulated headset on Cookie, so no Quest credit.
+
+| Workout | Latest build | Journey |
+| --- | --- | --- |
+| Flow, turns and knees off | `integration-7h7C_cNB.js` | `g3lTXl` |
+| Boxing, turns and knees off | `integration-7h7C_cNB.js` | `U8DOEv` |
+| Mixed, turns and knees off | `integration-DUGNLVLb.js` | `asBrDY` |
+| Mixed 90° with knees | `integration-DdM7SEJQ.js` | `5MtcWG` |
+
+**Three builds.** Latest changed three times during the runs. As bb75 decided, each workout has one pass with its exact build. No single build has all four.
+
+**History.** The service accepted all 16 `song_play` records (201). They were not read back from the account. App and hosted sign-out were verified after all three runs.
+
+**Launcher.** bb75 dropped the 30-minute wait for the last workout. `launch-live.py` now takes `POTD_MIN_AGE`; the default is still 30 minutes. Live runs now start as a Pico user service, because a DSH restart at 1:21 PM ET killed one that was still waiting.
+
+Evidence is in `advance/live25-hard/` on Pico. The kit stays on Cookie at `/mnt/dsh-scratch/potd-4a82-live/`. **Next:** the December 26 Daily, once it is live.
+
 ## December 25 — 11:31 AM ET: live December 25 Daily passed four Normal workouts (4a82, ghj01 #1603)
 
 All four Normal workouts passed on production Latest: 16 of 16 songs in order, test account 2, 7:36–11:30 AM ET. All four Results screens were inspected: Christmas Morning, four songs, 15:16. Emulated headset on Cookie, so no Quest credit.
