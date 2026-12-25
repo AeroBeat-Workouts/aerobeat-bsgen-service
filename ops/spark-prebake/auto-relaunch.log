@@ -18,3 +18,4 @@
 2026-12-25 12:44:06 AM ET dgx-spark-a p45 -> p46 held 29ee8 (held earlier: 1f095,1dbf7): Error: Stage 29ee8: generation_failed: Lane rulebook cannot fit an outward/return route around higher-priority windows and genuine moments: candidates=77 accepted=0
 2026-12-25 2:33:58 AM ET dgx-spark-c p36 -> p37 held 27b73 (held earlier: 24550): Error: Stage 27b73: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
 2026-12-25 6:11:20 AM ET dgx-spark-a p48 -> p49 held 3d3dc (held earlier: -): Error: Stage 3d3dc: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
+2026-12-25 9:38:44 AM ET dgx-spark-c p39 -> p40 held 2107a (held earlier: -): Error: Stage 2107a: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
