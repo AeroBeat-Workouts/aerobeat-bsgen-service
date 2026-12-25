@@ -350,3 +350,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - At 11:59:23 PM ET `service` was linked to `../service-a74b30b-cg6at`, tree `f7c2dfcb9a764d913cc5100559fb351bca62e448f5148093807adc2bc89f9b22`. Rollback: `../service-a74b30b-allow` (`8fd1cef5…`) with `/tmp/auto-rollback-cg6at.sh`. C stays on the allow tree.
 - p44 launched 11:59:33 PM ET with 1,509 rows; `assigned.json` SHA-256 `ce2de91acbf396319599f4b0c87d509b709cc0a21766147a14626b7b672fe6bd`. Phase pin `8003871c…`. Supervisor 1788806, worker 1788807. First song 35b8b staged 12:01:00 AM ET.
 - bb75's guard applies from p44: see the end of `2026-12-24-hold-past-audio.md`.
+
+## Spark A p45: automatic relaunch on 1.2.16 (Dec 25, 12:28 AM ET)
+
+- A p44, the first 1.2.16 batch, staged 24, held 1 (ace1), then failed on 890a ("Lane rulebook cannot fit…", candidates=126 accepted=0). 890a is 146 s, outside bb75's 60–120 s count, which stays 0 of 3. Whether it also fails on 1.2.15 is untested. Holds file: 159 IDs.
+- p45 launched 12:28:38 AM ET with 1,483 rows, first song 1f095 (held, 0.5 s late). `assigned.json` SHA-256 `595680f23083547f6281c4949ce3f65d88d389ebf0d269c2a9d0118eab48617a`. Tree `f7c2dfcb…`, pin `8003871c…`. Supervisor 1908600, worker 1908602.
+- Two relaunches since 11:59:33 PM ET. `/tmp/auto-rollback-cg6at.sh a p45 1908600` is armed until 12:59:33 AM ET; after that, swap in the plain watcher with tree `f7c2dfcb…`.
