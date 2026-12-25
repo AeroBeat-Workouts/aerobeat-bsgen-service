@@ -507,3 +507,13 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - A p50 staged 370, held 5 (2a494, 2f076, 42031, 46e1c, 454b8), then ended at 5:29:04 PM ET on 34a48 (no eligible section anchor before the final 30 seconds). No lane failures; 273cd, 3750a and 3b7fc lost some lanes. Holds file: 196 IDs.
 - p51 launched automatically 5:29:12 PM ET with 548 rows, first song 368cc staged. `assigned.json` SHA-256 `e6349ab4e4ba9fbf6651cce9048353ab411075e55fb8753d97a235465cbcdac1`. Tree `ca662122…`, pin `8003871c…`, `rhythm.py` `5b4e363c…`. Supervisor 2707805, worker 2707806. Watcher: `aero-watch-a-p51`.
+
+## Next lists for A and C (Dec 25, 5:56 PM ET, NOT launched)
+
+- bb75 approved: A and C take Spark B's and D's unused shares of the frozen popular list, alternating songs, in popularity order. Spark B stays untouched, D stays upload-only. New variants for published songs stay unapproved.
+- Daily songs and the ledger's "ready" songs are not used: they already have published charts, and this producer only takes songs with none.
+- `next-list.py` built `next-a.json` (3,187) and `next-c.json` (3,186) from the Dec 25 4:38 AM ET ledger. Excluded: anything tried, staged or assigned on A, C or D, held, or not `active`. Backend3 uses both files as exact allowlists, so tell it before any change.
+- `extend-phase.sh` does one planned stop per Spark, then starts the next phase with the remaining and new songs in popularity order (`append-list.py`, `popular-order.json`). Later automatic relaunches inherit the longer list. Two fresh reviews: GO (commit 6a7d76c).
+- **Do not run it before Backend3's clearance.** D's uploader cannot yet handle B or D songs made on A or C.
+- Run, per Spark: `systemctl --user stop aero-watch-<s>-<phase>`, then `bash ops/spark-prebake/extend-phase.sh <s> <phase> <pid> $PIN $TREE`, then arm the new watcher with the printed PID. On A, wait until at most one phase start falls within the past hour.
+- If it fails after STOP, the Spark is idle: finish the remaining steps by hand, don't rerun. If the current song failed for a known reason, remove STOP and restart the old watcher. "No unique queued job" right after STOP is not a song fault.
