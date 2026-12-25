@@ -497,3 +497,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - First relaunch by a watcher running as its own service. p42 launched 2:07:24 PM ET with 784 rows, 440ae first. `assigned.json` SHA-256 `b2dbfa8fc13dbed77fc01b5d3512c5e6e0e1dae62b9c0a112f8cf0682d53ced3`. Tree `ca662122…`, pin `8003871c…`, `rhythm.py` `5b4e363c…`. Supervisor 304755, worker 304757.
 - 440ae staged, so its earlier crash is cleared by the generator fix. No retries are pending.
 - Plain watcher armed as `aero-watch-c-p42`.
+
+## Spark C p43 (Dec 25, 2:14 PM ET)
+
+- C p42 staged 6, held 0, then ended at 2:14:14 PM ET on 29999 (no eligible section anchor before the final 30 seconds). No lane failures. Holds file: 190 IDs.
+- p43 launched automatically 2:14:23 PM ET with 777 rows, first song 310c2 staged. `assigned.json` SHA-256 `3f4167d54891800a8a26e20b007170dc82d8c811bae107ee700b27c26a8ce554`. Tree `ca662122…`, pin `8003871c…`, `rhythm.py` `5b4e363c…`. Supervisor 336375, worker 336376. Watcher: `aero-watch-c-p43`.
