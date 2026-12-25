@@ -405,3 +405,8 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - All three share one wifi network, one router (192.168.86.1) and one public IP.
 - D's resets are not new: every upload cycle since 10 PM ET Dec 23 logged some, usually 75–125 lines an hour, no rise tonight. D mostly survives by retrying; A and C make one attempt per AWS call, so one drop ends a phase.
 - Wifi reconnects (A about 25, C about 34 since 9 PM ET) don't line up with the two failures, and D gets resets without reconnecting. Cause unknown: router, provider, AWS or connection reuse.
+
+## Spark A p48: 1db11 re-queued (Dec 25, 6:02 AM ET)
+
+- A p47, the first 1.2.17 batch, staged 57, held 1 (35a92, 0.4 s late), then failed on 50152 (no eligible section anchor before the final 30 seconds). No lane failures and no `lane-fallback` lines. Songs too short for lanes log nothing, so they are not counted. Holds file: 170 IDs.
+- p48 launched automatically 6:02:54 AM ET with 1,183 rows, 1db11 first. 1db11 staged. `assigned.json` SHA-256 `23259187c48cb8a845debc75a2160e705fd9738348cd2f5caf16db29e5051c4d`. Converter 1.2.17, tree `ca662122…`, pin `8003871c…`. Supervisor 3565106, worker 3565108. Plain watcher armed.
