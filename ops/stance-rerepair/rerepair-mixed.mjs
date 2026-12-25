@@ -58,6 +58,8 @@ const lanePlan = value => value?.plans?.find(plan => plan.variant === 'lane-turn
 const laneWindows = value => (lanePlan(value)?.transitions ?? []).map(cut =>
   ({ startMs: cut.cueTimeMs, endMs: cut.cutTimeMs + Math.max(1000, value.policy?.recoveryMs ?? 0) }));
 
+const laneCuts = plan => (plan?.transitions ?? []).map(cut => [Math.round(cut.cueTimeMs), Math.round(cut.cutTimeMs)]);
+
 /** Classify one row as skip, held (with reason) or ready. Never writes. */
 export async function evaluateRow(row, { catalog, blobs }) {
   const started = performance.now();
@@ -224,6 +226,8 @@ export async function evaluateRow(row, { catalog, blobs }) {
       : `lane plan changed, lanes ${metadata.laneChangesAvailable ? 'available' : 'unavailable'}`;
     return done('ready', { ...(laneChanged ? { reason: laneReason, laneNotes } : {}), dropped: dropped.map(action => action.id), restoredNotes,
       laneTurnsBefore: laneBefore?.transitions?.length ?? 0, laneTurnsAfter: laneAfter?.transitions?.length ?? 0,
+      // Cue..cut times in ms, so a reviewer can check each moved turn.
+      ...(laneChanged ? { laneCutsBefore: laneCuts(laneBefore), laneCutsAfter: laneCuts(laneAfter) } : {}),
       laneChangesAvailableBefore: record.laneChangesAvailable, laneChangesAvailableAfter: metadata.laneChangesAvailable,
       packageSha256: sha256(output), previousSha256: record.packageSha256,
       [internal]: { output, record, metadata, sample: { stanceBefore: before, stanceAfter: after, restored } } });
