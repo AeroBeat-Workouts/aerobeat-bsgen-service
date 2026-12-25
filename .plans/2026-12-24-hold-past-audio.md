@@ -224,3 +224,12 @@ aebd does not literally meet the "present in all variants" test. bb75 must be to
 - The re-queue goes in the phase after p34, with every ID listed to bb75 first.
 - aebd's 9 of 18 is accepted as the normal knee edit.
 - Optional headset check filed as a Bead: aebd, Easy, Flow, knees off. It must be published first.
+
+## Converter 1.2.16 on Spark A (armed 10:56 PM ET Dec 24)
+
+- bb75 approved tree `f7c2dfcb9a764d913cc5100559fb351bca62e448f5148093807adc2bc89f9b22` (`service-a74b30b-cg6at`) for Spark A only, if tests and a fresh review were clean. Both were. C waits for A's first batch, a review and bb75's GO.
+- It is the live `service-a74b30b-allow` plus the converter diff `0d595036…` (bsgen `6600af1..86b2c583`, `src` only). The tree first handed over (`b0434656…`) was built on an older base and would have undone the no-cut fix and the 0.25 s allowance, so it was not installed.
+- Tests: hold and allowance suites 26/26; converter suites 92/93 (known preset 1.2.3 vs 1.2.4 mismatch, also on the live tree); older pipeline suite has the same 10 failures as the live tree.
+- Known risk: songs of roughly 56–90 s may fail more often with "Lane rulebook cannot fit…". Synthetic 75 s songs: 4 of 6 failed, against 0 of 6 before. Count these in the first batch.
+- Switch: `/tmp/auto-switch-cg6at.sh a p43 3561945` on Pico, at the end of p43. Rollback: link `service` back to `service-a74b30b-allow` (`8fd1cef5…`).
+- Pico's DSH service ran out of memory at 10:36 PM ET, very likely from the reviewer's 14 parallel probes. Producers were unaffected; both watchers were re-armed. Reviewers must keep heavy probes off Pico.
