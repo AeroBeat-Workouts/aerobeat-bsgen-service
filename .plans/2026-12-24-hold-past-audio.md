@@ -217,3 +217,10 @@ aebd does not literally meet the "present in all variants" test. bb75 must be to
 - C's staged folder `service-a74b30b-allow` matches `8fd1cef5…`.
 - Not covered: a real note that starts late (synthetic only), and in-game playback past the audio.
 - Waiting for bb75's GO. C stays on `b3bc271d…` until then.
+
+## bb75 GO for Spark C (Dec 24, about 7:12 PM ET)
+
+- Armed at 7:15 PM ET: C switches to `service-a74b30b-allow` when p33 ends on a known song failure. p34 carries only that change. `service-a74b30b-thuah-nocut` is kept for rollback.
+- The re-queue goes in the phase after p34, with every ID listed to bb75 first.
+- aebd's 9 of 18 is accepted as the normal knee edit.
+- Optional headset check filed as a Bead: aebd, Easy, Flow, knees off. It must be published first.
