@@ -1,18 +1,20 @@
 #!/bin/bash
 # Pico: extend-phase.sh a|c OLD_PHASE SUPERVISOR_PID PIN SERVICE_TREE
-# One planned stop to add next-<spark>.json to the end of the current list. The current song
-# finishes, the unprocessed songs stay first, and the new phase starts with both.
+# One planned stop to merge next-<spark>.json into the current list. The current song
+# finishes, then the new phase starts with the unprocessed and new songs in popularity order.
 # Stop this Spark's watcher first and arm a new one afterwards. Any other ending: no launch.
 set -euo pipefail
 L=$1 O=$2 PID=$3 PIN=$4 TREE=$5
 [[ $L =~ ^[ac]$ && $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ && $PIN =~ ^[0-9a-f]{64}$ && $TREE =~ ^[0-9a-f]{64}$ ]]
 H=dgx-spark-$L N=p$(( ${O#p} + 1 )); cd "$(dirname "$(readlink -f "$0")")"
 C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
-! systemctl --user is-active --quiet aero-watch-$L-$O
+if systemctl --user is-active --quiet aero-watch-$L-$O; then echo "stop the watcher first" >&2; exit 1; fi
 exec 9>"$XDG_RUNTIME_DIR/aerobeat-relaunch.lock"; flock 9
 git pull -q --ff-only; git diff --quiet f01afca -- next-suffix.py; git diff --quiet HEAD -- .
-scp -q next-suffix.py append-list.py next-$L.json $H:/tmp/
-ssh $H "cd $C && kill -0 $PID && test \$(cat $O/supervise.pid) = $PID && test ! -e $O/STOP && test ! -e $N && touch $O/STOP && date"
+scp -q next-suffix.py append-list.py next-$L.json popular-order.json $H:/tmp/
+ssh $H "cd $C && kill -0 $PID && test \$(cat $O/supervise.pid) = $PID && test ! -e $O/STOP && test ! -e $N"
+# A STOP in a song's first seconds makes a good song fail, so wait until one is 10 to 30 seconds in.
+ssh $H "cd $C/$O; for i in \$(seq 900); do a=\$(( \$(date +%s) - \$(stat -c %Y pilot-0.jsonl) )); if (( a >= 10 && a <= 30 )); then kill -0 $PID && touch STOP && date; exit; fi; sleep 1; done; exit 1"
 ssh -o ServerAliveInterval=30 $H "timeout 1200 tail --pid=$PID -s 2 -f /dev/null"
 HELD=$(ssh $H "cd $C/$O && python3 -B -" <<'Y'
 import json
@@ -39,7 +41,7 @@ cd ~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64
 [ "$(df --output=avail -BG . | tail -1 | tr -dc 0-9)" -ge 100 ]
 test "$(cd service/; find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)" = $TREE
 python3 -B /tmp/next-suffix.py . $O $N /tmp/stock-holds.json
-python3 -B /tmp/append-list.py . $N /tmp/stock-holds.json /tmp/next-$L.json
+python3 -B /tmp/append-list.py . $N /tmp/stock-holds.json /tmp/next-$L.json /tmp/popular-order.json
 cd $N; test "$(sha256sum *.mjs *.py launch.sh stage-batch.mjs | sha256sum | cut -d' ' -f1)" = $PIN; echo tree and pin ok; sha256sum assigned.json
 export IQ566_STAGE_BATCH=$L CHART_BUCKET=aerobeat-charts-843645575621
 bash launch.sh offline; bash launch.sh cleared "$(cat gpu-claim)"; date

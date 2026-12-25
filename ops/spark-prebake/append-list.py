@@ -1,6 +1,6 @@
-"""Add a prepared list to the end of a prepared, unlaunched phase.
+"""Merge a prepared list into a prepared, unlaunched phase, in popularity order.
 
-python3 append-list.py <continuous-64> <new phase> <holds.json> <next-list.json>
+python3 append-list.py <continuous-64> <new phase> <holds.json> <next-list.json> <popular-order.json>
 Run after next-suffix.py and before launch. It changes only the new phase's two list files.
 Later phases inherit the longer list through next-suffix.py.
 """
@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 
-def append(root, new, holds, ids):
+def append(root, new, holds, ids, order):
     root = Path(root)
     new = root / new
     if any((new / name).exists() for name in ('supervise.pid', 'supervise.log', 'pilot-0.jsonl', 'spool')):
@@ -28,7 +28,8 @@ def append(root, new, holds, ids):
     if used & set(ids):
         raise ValueError(f'{len(used & set(ids))} songs already used here')
     more = [{'mapId': i, 'status': 'active'} for i in ids if i not in holds]
-    rows += more
+    place = {i: n for n, i in enumerate(order)}
+    rows = sorted(rows + more, key=lambda row: place[row['mapId']])  # an unranked song stops here
     (new / 'eligible.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in rows))
     (new / 'assigned.json').write_text(
         json.dumps({'spark': assigned['spark'], 'mapIds': [row['mapId'] for row in rows]}) + '\n')
@@ -36,5 +37,6 @@ def append(root, new, holds, ids):
 
 
 if __name__ == '__main__':
-    root, new, holds, ids = sys.argv[1:]
-    print(json.dumps(append(root, new, set(json.loads(Path(holds).read_text())), json.loads(Path(ids).read_text()))))
+    root, new, *files = sys.argv[1:]
+    holds, ids, order = (json.loads(Path(name).read_text()) for name in files)
+    print(json.dumps(append(root, new, set(holds), ids, order)))
