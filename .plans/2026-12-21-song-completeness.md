@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 11:36 AM ET
+## Current decision — December 25, 12:07 PM ET
+
+**Both t7443 pilot writes are complete. Never replay either.** At 12:06:31 PM ET, D published 154ba Mixed 360° once in the locked gap after 1798217096. Package and catalog readback matched the dry run. The completion file (1798218391126 ms) and separate single rollback line match chart key `68ff6b5ad3078d1184f9b9fd680c04320c24b75119eec05f6f8adfe59eeadf51`, previous SHA `7ad8f4201074f11c196c812e342d4c2048b60af7c2ec3778c00fb891d2d1edff`, new SHA `b50ac767709030d07c8dc8a15d1bd53af7561d2c9b64fa8409bbb77b3f2b8de0`. Neither rollback was attempted. Both keys and hashes went to 5824 for off-Pico browser checks. Await results; no further selections authorized.
+
+**7,690 database checks (4,427 CPU, 3,263 GPU), 7,671 archive matches, 74 signed completions.** C17 matched 1798215296. D verified all 37 selections in 1798217096 with 19 records each and no errors. C18 matched; retry A19 when its memory guard permits.
+
+### December 25, 11:36 AM ET
 
 **133b2 published once. Never replay it.** At 11:36:11 AM ET, in the locked idle gap after 1798215296, the Mixed 90° knees replacement passed package and catalog readback. The completion file on D and the single rollback line match chart key `74e30d43587b2b4ccd543f811053264ecc3d05ef9021cdc0b72b586017181009`, previous SHA `fdc9342ffdf009c6b7c051ade99e6907e60bda4f1578d66f136f7604676962e2`, new SHA `61bfa87733e0e726427cb578d05303c71858a44e58d7087d7d919d43a7e9eaa1`. The tool reported lane fallback, one of 67 candidates accepted. No rollback attempted. Next: 154ba only, in a different verified locked idle gap at least 30 minutes after completion (1798216571259 ms). Require its own rollback record and readback. Then hand both to the pilot owner for off-Pico browser checks.
 
