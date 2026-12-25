@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the assigned live workouts on Cookie. Usage: launch-live.py DATE OUTPUT [WORKOUTS | --check-input]
+"""Run the assigned live workouts on Cookie. Usage: launch-live.py DATE OUTPUT [WORKOUTS [DIFFICULTY] | --check-input]
 
 POTD_ACCOUNT picks the assigned pool account (1-4, default 1).
 --check-input sends dummy values and never opens a browser or reads the account.
@@ -16,14 +16,23 @@ KEYS = [f'AEROBEAT_PRO_TEST_{ACCOUNT}_{part}' for part in ('EMAIL', 'PASSWORD')]
 date, output, *rest = sys.argv[1:]
 check = rest == ['--check-input']
 workouts = 'Boxing-off,Mixed-off,Mixed-90' if check or not rest else rest[0]
-if (not re.fullmatch(r'\d{4}-\d\d-\d\d', date) or not re.fullmatch(r'[\w-]+', output) or len(rest) > 1
+difficulty = rest[1] if len(rest) == 2 else 'Easy'
+if (not re.fullmatch(r'\d{4}-\d\d-\d\d', date) or not re.fullmatch(r'[\w-]+', output) or len(rest) > 2
+        or difficulty not in ('Easy', 'Normal', 'Hard', 'Expert', 'ExpertPlus')
         or not all(w in ('Flow-off', 'Boxing-off', 'Mixed-off', 'Mixed-90') for w in workouts.split(','))):
-    sys.exit('Expected DATE OUTPUT [WORKOUTS | --check-input]')
+    sys.exit('Expected DATE OUTPUT [WORKOUTS [DIFFICULTY] | --check-input]')
 
 REMOTE = r'''set -u; cd /mnt/dsh-scratch/potd-4a82-live || exit 2
-date=$1; out=$2; check=$3; workouts=$4; exec 3<&0 </dev/null
+date=$1; out=$2; check=$3; workouts=$4; difficulty=$5; exec 3<&0 </dev/null
 test ! -e "$out" || { echo "output exists"; exit 4; }
 if [ "$check" = 1 ]; then POTD_INPUT_CHECK=1 node ops/potd/run-live.mjs "$date" integration-check.js "$out" <&3; rc=$?; rmdir "$out"; exit $rc; fi
+page=https://www.aerobeat-workouts.com/review/latest-game/integration.html
+latest_age() {
+  local stamp; stamp=$(curl -fsSI --max-time 30 $page | tr -d '\r' | sed -n 's/^last-modified: //Ip')
+  [ -n "$stamp" ] || { echo "Latest gave no change time" >&2; return 1; }
+  echo $(( $(date +%s) - $(date -d "$stamp" +%s) ))
+}
+for n in $(seq 120); do age=$(latest_age) || exit 9; [ "$age" -ge 1800 ] && break; sleep 60; done
 exec 9>>/mnt/dsh-scratch/aerobeat-slot-2.lock
 for n in $(seq 30); do
   flock -w 3600 9 || { echo "slot 2 busy for an hour"; exit 7; }
@@ -31,11 +40,12 @@ for n in $(seq 30); do
   flock -u 9; load=; sleep 60
 done
 [ -n "$load" ] || { echo "load stayed at 20 or more"; exit 7; }
-build=$(curl -fsS --max-time 30 https://www.aerobeat-workouts.com/review/latest-game/integration.html | grep -oE "integration-[A-Za-z0-9_-]+\.js" | sort -u)
-echo "$(date) slot=2 load=$load build=$build"
+age=$(latest_age) || exit 9; [ "$age" -ge 1800 ] || { echo "Latest changed ${age}s ago"; exit 9; }
+build=$(curl -fsS --max-time 30 $page | grep -oE "integration-[A-Za-z0-9_-]+\.js" | sort -u)
+echo "$(date) slot=2 load=$load build=$build age=${age}s"
 run() { systemd-run --user --scope -q -p MemoryMax=4G taskset -c 8,10,12,14 nice -n 19 env TMPDIR="$PWD/tmp" POTD_XR_MEDIA="$PWD/feature-proof-media.mjs" node ops/potd/run-live.mjs "$date" "$build" "$@"; }
 run "$out-guest" setup || exit 8
-run "$out" "$workouts" <&3; rc=$?; date; exit $rc
+run "$out" "$workouts" "$difficulty" <&3; rc=$?; date; exit $rc
 '''
 
 def account():
@@ -60,6 +70,6 @@ with (ROOT / f'.standing-pro-{ACCOUNT}.lock').open('a') as lock:
     except BlockingIOError:
         sys.exit(f'Test account {ACCOUNT} is in use')
     pair = ['check@example.invalid', 'check'] if check else account()
-    command = ' '.join(['bash', '-c', shlex.quote(REMOTE), 'live', date, output, '1' if check else '0', workouts])
+    command = ' '.join(['bash', '-c', shlex.quote(REMOTE), 'live', date, output, '1' if check else '0', workouts, difficulty])
     sys.exit(subprocess.run(['ssh', '-T', '-oBatchMode=yes', '-oServerAliveInterval=30', 'derrick@cookie.tail613fcb.ts.net', command],
                             input=json.dumps(pair).encode()).returncode)

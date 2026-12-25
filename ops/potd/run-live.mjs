@@ -1,5 +1,5 @@
 // Assigned athlete workouts (default: Boxing-off, Mixed-off, Mixed-90) on production Latest with one test account.
-// Usage: node ops/potd/run-live.mjs DATE BUILD OUTPUT [setup | Flow-off,Boxing-off,Mixed-off,Mixed-90]
+// Usage: node ops/potd/run-live.mjs DATE BUILD OUTPUT [setup | Flow-off,Boxing-off,Mixed-off,Mixed-90] [DIFFICULTY]
 // `setup` checks the guest path only. launch-live.py supplies the account on stdin.
 import assert from 'node:assert/strict';
 import { readFileSync, appendFileSync, mkdirSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { chromium } from 'playwright';
 import { athleteWrite, onboardIwer, playJourney, signInPro, signOutPro } from './journey.mjs';
 import { shards } from './shards.mjs';
 
-const [date, build, output, action] = process.argv.slice(2);
+const [date, build, output, action, difficulty = 'Easy'] = process.argv.slice(2);
 assert(/^integration-[\w-]+\.js$/.test(build) && output, 'Expected date, build and output');
 const wanted = (!action || action === 'setup' ? 'Boxing-off,Mixed-off,Mixed-90' : action).split(',');
 const url = 'https://www.aerobeat-workouts.com/review/latest-game/integration.html';
@@ -17,7 +17,7 @@ const hosted = 'https://aerobeat-workouts.auth.us-east-1.amazoncognito.com';
 const api = 'https://api.aerobeat-workouts.com';
 const table = JSON.parse(readFileSync(new URL('./coverage.json', import.meta.url)));
 const journeys = shards({ build, playlists: table.playlists.filter(p => p.date === date) }, 1)[0].filter(([c]) =>
-  c.difficulty === 'Easy' && wanted.includes(`${c.mode}-${c.lane}`) &&
+  c.difficulty === difficulty && wanted.includes(`${c.mode}-${c.lane}`) &&
   ((c.lane === 'off' && !c.knees) || (c.mode === 'Mixed' && c.lane === '90' && c.knees)));
 assert.equal(journeys.length, wanted.length, 'Unknown or repeated workout');
 mkdirSync(output);
@@ -122,7 +122,7 @@ try {
         const { mode, lane, knees } = journey[0], pending = new Set(), writes = [];
         const profile = { profile: 'selected-v1', mode: mode.toLowerCase(), lane, knees };
         const live = { journey, pending, writes, stopped: undefined, delivered: id => delivered.has(mode === 'Flow' && lane === 'off' && !knees ? `base|${id}` : keyOf(profile, id)) };
-        const result = { date, build, mode, lane, knees, difficulty: 'Easy', live: true, hardware: hostname(), started: new Date().toISOString() };
+        const result = { date, build, mode, lane, knees, difficulty, live: true, hardware: hostname(), started: new Date().toISOString() };
         current = live;
         try {
           await open();
