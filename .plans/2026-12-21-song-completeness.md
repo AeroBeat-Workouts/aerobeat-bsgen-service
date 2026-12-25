@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 9:58 AM ET
+## Current decision — December 25, 10:27 AM ET
+
+**7,579 database checks and matching archives (4,427 CPU, 3,152 GPU); 74 signed completions.** Batch 1798209115 matched A18 and C19 by 10:03 AM ET. D verified 19 records per selection for all 37 in 1798210915 with empty error output. C18 matched at 10:20 AM ET and A19 at 10:27 AM ET. Neither Mixed write was attempted before the window closed. Continue the pilot below only after verifying the next actual batch and its idle gap.
+
+### December 25, 9:58 AM ET
 
 **7,542 database checks, 7,505 matched archives, 74 signed completions.** D verified all 19 chart records for each of the 37 selections in 1798209115. A18 and C19 archive comparisons deferred under memory guards at 9:57 AM ET. Keep them pending.
 
