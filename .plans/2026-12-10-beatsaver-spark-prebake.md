@@ -2,13 +2,32 @@
 
 **Date:** 2026-12-10
 
+## December 25 — 11:31 AM ET: live December 25 Daily passed four Normal workouts (4a82, ghj01 #1603)
+
+All four Normal workouts passed on production Latest: 16 of 16 songs in order, test account 2, 7:36–11:30 AM ET. All four Results screens were inspected: Christmas Morning, four songs, 15:16. Emulated headset on Cookie, so no Quest credit.
+
+| Workout | Latest build | Journey |
+| --- | --- | --- |
+| Flow, turns and knees off | `integration-DCO3_CNc.js` | `48s2Rm` |
+| Boxing, turns and knees off | `integration-D41lr-yT.js` | `W3Skpz` |
+| Mixed, turns and knees off | `integration-D41lr-yT.js` | `7ePdF1` |
+| Mixed 90° with knees | `integration-DPop3MnU.js` | `VbrwvV` |
+
+**Three builds.** Latest kept changing during the morning, and the runner refuses to start a workout on a changed build. bb75 chose one pass per workout, each with its exact build. No single build has all four.
+
+**History.** The service accepted all 16 `song_play` records (201). They were not read back from the account. App and hosted sign-out were verified after every completed run.
+
+**Test fix.** Latest now hides the Mouse choice behind "Show all options" on first setup. The runner handles that (`de5535b`).
+
+Evidence is in `advance/live25-normal/` on Pico. The Cookie kit is removed. **Next:** bb75 to assign the next live run.
+
 ## December 25 — 7:31 AM ET: daily ledger (4a82, qoawv #1530)
 
 The automatic run finished at 4:38 AM ET with exit 0. It read 1,492 pages and 146,210 maps, minus one takedown: 146,209 eligible = 12,546 ready + 133,508 remaining (121,222 missing and 12,286 queued or running) + 155 failed. Ready rose by 1,692 since December 24. No popular maps are missing.
 
 This is the first count against variant version 1.2.15. By that target, 12,142 bases need variants regenerated (12,094 analyzed and 48 unresolved). The December 24 figure of 10,325 used 1.2.8, so the two do not compare. No repair is approved, and these counts do not prove conversion order.
 
-**Open question for bb75.** `ops/spark-prebake/daily.sh` still copies the ledger to Spark B each morning, although Spark B is not for AeroBeat. No AeroBeat process was found running there. Whether another machine reads that copy is not known.
+**Spark B copy removed.** `ops/spark-prebake/daily.sh` no longer copies the ledger to Spark B (`5f066f6`). The first run without that copy is 4:00 AM ET December 26. Files already on Spark B were left alone.
 
 ## December 25 — 5:10 AM ET: live December 25 Daily passed four workouts (4a82, ghj01 #1603)
 
