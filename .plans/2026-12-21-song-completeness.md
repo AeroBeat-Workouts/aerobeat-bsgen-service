@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 8:29 AM ET
+## Current decision — December 25, 9:19 AM ET
+
+**7,505 database checks (4,427 CPU and 3,078 GPU), 7,449 paired archives, 74 signed completions.** The two outstanding producer checks below passed. D verified 37 songs each in batches 1798205514 and 1798207314, with 19 records per song and no stderr. The first matched A18. Memory guards deferred C19 from the first batch and A18/C19 from the second. Check these 56 archives next without replay.
+
+**Mixed pilot (t7443 #2288):** bb75 assigned Backend3 the only two writes: 133b2 then 154ba once each on D, in separate locked idle gaps at least 30 minutes apart. Stage only the tool, dependencies and two rows from Cookie. Match dry-run hashes before publishing. Keep separate durable rollback lines, verify each readback and stop on any hold, discrepancy or uncertain result. Neither attempted. After both checks, send chart keys and hashes to 5824 for the off-Pico browser check. No other selections or service changes.
+
+### December 25, 8:29 AM ET
 
 **7,431 database checks (4,427 CPU and 3,004 GPU), 7,394 paired archives, 74 signed completions.** Backend3 verified both producer archives for batch 1798200114, including the approved 4a624 and 2b4da replacements. The next two batches passed all 37 checks each on D with 19 chart records per song. Batch 1798201914 matched C19; A18 remains pending. Batch 1798203714 matched A18, including c37c (p41 held, p43 staged, sole archive and digest matched); C19 remains pending. Recheck these 37 producer archives when memory guards permit. Keep the sole writer unchanged. No replay or installed credit.
 
