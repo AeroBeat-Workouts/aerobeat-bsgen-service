@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 1:07 PM ET
+## Current decision — December 25, 1:42 PM ET
+
+**Resume with 1230b only in the next verified D gap.** Pico’s service hit its memory limit at 1:21:26 PM ET. It restarted automatically as PID 1598109 at 1:21:29 PM ET. The detached D uploader stayed active as PID 1050074. No pilot attempt in gap 1798222496. The minute watch resumed after a sampling gap from 1:21:16 to 1:39:41 PM ET. Alert at 4.5 GB anonymous memory or 2,800 MB heap, and immediately on emergencies. No manual restart.
+
+D verified and archived all 37 songs in 1798222496, with 19 records each and empty stderr. A18 and C19 comparisons deferred under memory guards. Keep the paired count at 7,764 until both match, including the approved C histories for fbfc and 16a0f.
+
+## December 25, 1:07 PM ET
 
 **10702 published once at 1:06:57 PM ET. Do not replay rows 1–3 or restage.** In gap 1798220696, the read-only check matched all eight unique published keys, expected report lines and hashes. The separate stage verified all eight files and pins. The 10702 dry run and publish matched 5002a032. Readback confirmed the package, pointer, completion at 1798222017541 and one rollback record (92c907a4 → 5002a032). No rollback attempted. Next: dry-check 1230b in a different verified gap after 1:36:57 PM ET, then publish only on exact match and report the pair to 5824 and bb75. Keep all 141 holds.
 
