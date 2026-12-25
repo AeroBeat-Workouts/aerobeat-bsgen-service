@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 4:29 AM ET
+## Current decision — December 25, 5:24 AM ET
+
+**7,244 paired songs with 19 charts each** (4,427 CPU + 2,817 GPU). Signed DONE remains 74. Batch 1798192859 archived seven before three PNG PUT connection resets in half a second stopped `321c7`. Shared Wi-Fi/NAT trouble is plausible, not proven. Both idle locks: two transactions showed the same lease, no tombstones or catalog rows. All 24 object checks returned 404 with no transport errors. This proves reads, not write stability. All 30 remaining inbox manifests matched and the last 29 had no journal. A’s 15 producer spools passed; C deferred on memory.
+
+Plan reviewer `e1996d23-94cb-46dd-ae40-6cf36c06bba8` (verified running) rejected multiplying nested retries. Coordinator gave conditional GO for scheduled GPU PNG only. Test coder `e2405e44-9d89-4399-95e2-32b7aee3746f` (verified running) supplied the wire regression. D isolated bundle `45e9b7754b21` passed 7/7 tests and 30/30 offline inputs, with deployed chart and KTX transport unchanged. Fresh reviewer `bebc1f8e-3aa7-4d9b-ad7c-0ec04f169bbb` verified running. No live change before GO. Then repin the bundle, verify frozen inputs and expired holder under both locks, preserve the journal, conditionally restore once and verify before one singleton restart. Stop on any drift or uncertainty. Check all 19 records and both archive copies.
+
+## Prior decision — December 25, 4:29 AM ET
 
 **7,200 songs verified in the database with all 19 charts** (4,427 CPU + 2,773 GPU). Signed DONE remains 74. The Wi-Fi outage interrupted 1798128059 after 27 verified songs. All 27 were archived. The next 32 scheduled cycles each added 37. Both archive copies match for all 7,200, including A43 replacements `28d0c`, `7d84`, `aebd` and C36 replacement `2dd2a`. The last 19 deferred comparisons from 1798189259 passed on A at 4:27 AM ET. Pico ran out of memory at 10:36 PM ET and restarted automatically. The detached uploader retained its lock and finished the batch.
 
