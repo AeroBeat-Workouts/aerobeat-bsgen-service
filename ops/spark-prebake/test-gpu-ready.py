@@ -1,0 +1,75 @@
+"""python3 -B test-gpu-ready.py rendered-reader.py popular-gpu.jsonl next-a.json next-c.json"""
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+def check(root, reader, spark, ids, rows, reject=False):
+    with TemporaryDirectory(dir=root) as phase:
+        cwd = Path(phase)
+        (cwd / 'stage-batch').write_text(spark + '\n')
+        (cwd / 'assigned.json').write_text(json.dumps(dict(spark=spark, mapIds=ids)))
+        expected = []
+        with (cwd / 'pilot-0.jsonl').open('w') as pilot:
+            for key in ids:
+                print(json.dumps(dict(mapId=key, status='staged')), file=pilot)
+                ready = cwd / 'spool' / (key + '.ready')
+                ready.mkdir(parents=True)
+                pin = dict(mapId=key, id='fixture-' + key, status='eligible')
+                body = json.dumps(dict(pin=pin))
+                digest = hashlib.sha256(body.encode()).hexdigest()
+                (ready / 'manifest').write_text(digest + '\n' + body)
+                expected.append((str(rows[key]['rank']), spark, key,
+                                 dict(spark=spark, manifest=digest, pin=pin)))
+        result = subprocess.run([sys.executable, '-B', '-', spark], cwd=cwd,
+                                input=reader, text=True, capture_output=True)
+        if reject:
+            if not result.returncode or result.stdout or not result.stderr.rstrip().endswith(f'KeyError: {ids[0]!r}'):
+                raise AssertionError((spark, ids, result))
+            print('rejected', spark, ids[0])
+            return
+        if result.returncode or result.stderr:
+            raise AssertionError((spark, ids, result.stderr))
+        actual = [(rank, host, key, json.loads(payload)) for rank, host, key, payload in
+                  (line.split(maxsplit=3) for line in result.stdout.splitlines())]
+        if actual != expected:
+            raise AssertionError((actual, expected))
+        print('verified rank, producer, manifest and pin', spark, [(r, k) for r, _, k, _ in actual])
+
+
+if __name__ == '__main__':
+    rendered, popular, a, c = map(Path, sys.argv[1:])
+    reader = rendered.read_text()
+    lists = {'a': json.loads(a.read_text()), 'c': json.loads(c.read_text())}
+    listed = set(lists['a'] + lists['c'])
+    with TemporaryDirectory() as root:
+        frozen = Path(root) / 'popular-gpu.jsonl'
+        frozen.write_bytes(popular.read_bytes())
+        with frozen.open() as source:
+            rows = {r['mapId']: r for r in map(json.loads, source) if r['tier'] == 'popular'}
+        # Avoid unrelated special-case replay and hold rules.
+        skip = {'7232', '349b3', '262f', '560f', '6e83'}
+        pool = [k for k in rows if k not in skip and re.fullmatch('[a-f0-9]{1,16}', k)]
+        foreign = next(k for k in pool if rows[k]['spark'] in ('b', 'd') and k not in listed)
+        for spark in 'acd':
+            ids = [k for k in pool if rows[k]['spark'] == spark][:3]
+            if len(ids) != 3:
+                raise ValueError(f'missing native samples for {spark}')
+            if spark in lists:
+                wrong = 'c' if spark == 'a' else 'a'
+                for origin in 'bd':
+                    sample = [k for k in lists[spark] if k not in skip and rows[k]['spark'] == origin][:3]
+                    # The frozen split sends all D rows to A. The swapped-host
+                    # check for D -> A above exercises rejection on C.
+                    if origin == 'd' and spark == 'c' and not sample:
+                        continue
+                    if len(sample) != 3:
+                        raise ValueError(f'missing samples for {origin} -> {spark}')
+                    ids.extend(sample)
+                    check(root, reader, wrong, sample[:1], rows, reject=True)
+                check(root, reader, spark, [foreign], rows, reject=True)
+            check(root, reader, spark, ids, rows)

@@ -4,7 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 5:43 PM ET
+## Current decision — December 25, 5:58 PM ET
+
+No new staging yet. Both lists matched 110f620. Guarded D dry-run of rendered reader 4e95e6525f55373a6420575604a3829ae10e3d040369b7fc9c8b9fd5b5ec782e on frozen 885cc336 passed 18 positive and five rejection cases. All 6,373 IDs are unique popular rows. A receives 251 B and 2,936 D; C receives 3,186 B. No overlap in 3,708 D journal files, 38 inbox and 3,669 archive manifests at check. This is metadata evidence, not publication. The first wrapper failed argument parsing; corrected it before testing. The test initially required nonexistent D-to-C samples; corrected the fixture expectation, not the reader. C hourly measurement deferred under guard.
+
+Coder 6b44c0a2-b83b-4f65-8110-2ff0c4413e89 (verified running, settled) wrote the stdin rank regression. Independent QA 1575da48-6615-4230-afca-475019b0065f (verified running, settled) reviewed routing and existing gates, GO for dry-run subject to list identity and rendered validation. Both checks passed. Fresh QA ff7cd4a7-0790-486c-b992-4b2563f8c58b (verified running, settled) reviewed the corrected test and dry-run evidence. GO for the rendered reader only after cross-host hashes and between complete cycles. C matched D; A deferred. The hour ending 5:50 PM ET measured A52 C51 D0 after C recovered guard headroom. No producer launch by Backend3.
+
+## Earlier decision — December 25, 5:47 PM ET
+
+bb75 approved the uploader rank change for xyquq.5. Backend3 owns the reader. Preserve the actual producer and frozen popularity rank. Limit B/D reassignment to the exact A/C lists from 110f620. Dry-run both destinations and wrong-host rejection against frozen metadata, get a fresh review, then switch only the reader between cycles. Keep the sole uploader running. Report to f979 and bb75 before staging. No music access. Batch 1798238696 selected A20/C17 including regenerated C 2e1ca; verify its history before credit.
+
+## Earlier decision — December 25, 5:43 PM ET
 
 **8,097 paired archives (4,427 CPU and 3,670 GPU), 74 signed completions.** Batches 1798235096 and 1798236896 each matched A18 and C19 with 37 verified on D and empty stderr. Resume at line 1750. For the hour ending 4:50:14 PM ET the deferred counts were A58 and C54 staged. Pending and unresolved counts reflect separate check times, not the hour boundary.
 
