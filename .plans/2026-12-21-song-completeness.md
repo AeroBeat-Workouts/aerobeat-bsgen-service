@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 12:42 PM ET
+## Current decision — December 25, 1:07 PM ET
+
+**10702 published once at 1:06:57 PM ET. Do not replay rows 1–3 or restage.** In gap 1798220696, the read-only check matched all eight unique published keys, expected report lines and hashes. The separate stage verified all eight files and pins. The 10702 dry run and publish matched 5002a032. Readback confirmed the package, pointer, completion at 1798222017541 and one rollback record (92c907a4 → 5002a032). No rollback attempted. Next: dry-check 1230b in a different verified gap after 1:36:57 PM ET, then publish only on exact match and report the pair to 5824 and bb75. Keep all 141 holds.
+
+D verified and archived 37 × 19 records without errors. A18 and C19 matched after memory deferrals. Total 7,764 paired (4,427 CPU, 3,337 GPU); 74 signed. No new playback proof.
+
+## Previous decision — December 25, 12:42 PM ET
 
 **bb75 cleared rows 3–10 after 5824 confirmed unchanged hashes and the report mapping.** The corrected adapter matches by unique published selection key in pilot order and checks the expected report line. Shell and D Python syntax passed. In the next verified locked gap run `t7443-next-stage.sh <run> validate` first. Require eight explicit ready matches before separate `stage`, then dry-check 10702. Keep the original one-per-gap, 30-minute, rollback, readback, hold and pair-report rules. No replay of rows 1–2.
 
