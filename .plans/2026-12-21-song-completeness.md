@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 9:36 AM ET
+## Current decision — December 25, 9:58 AM ET
+
+**7,542 database checks, 7,505 matched archives, 74 signed completions.** D verified all 19 chart records for each of the 37 selections in 1798209115. A18 and C19 archive comparisons deferred under memory guards at 9:57 AM ET. Keep them pending.
+
+**Mixed pilot:** Both guarded read-only checks on D matched the hashes below at 9:53 AM ET. Independent review cleared the unchanged adapter for 133b2 only. The idle window expired without a write. Next use the next verified locked idle gap for 133b2 once. Require explicit publication, package and catalog readback, a durable completion file and a rollback record. A successful shell exit alone can mean deferral. Stop on uncertainty; do not replay. Keep 154ba for a separate gap at least 30 minutes after verified completion. Browser proof remains with the pilot owner off Pico.
+
+### December 25, 9:36 AM ET
 
 **7,505 database checks and 7,505 matching archives; 74 signed completions.** At 9:33 AM ET, C19 from 1798205514 and A18/C19 from 1798207314 matched. Next verify batch 1798209115 (37 distinct selections, A18/C19, no known holds). This is not installed evidence.
 
