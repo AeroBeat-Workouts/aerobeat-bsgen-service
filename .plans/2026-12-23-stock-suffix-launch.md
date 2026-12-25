@@ -364,3 +364,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - 1.2.16 totals (p44 and p45): 37 staged, 3 held for late notes, 2 failed on lanes (890a, 29ee8). `../service-a74b30b-cg6at` stays on A but is not linked.
 - p46 launched 12:44:06 AM ET with 1,467 rows, first song 30b02 staged. `assigned.json` SHA-256 `ab87b0aa173668b7e05c6f0670d61ff5ebb5443869ee886544eca1c87cf4d0ec`. Pin `8003871c…`. Supervisor 1975692, worker 1975693. Plain watcher armed about 1 AM ET.
 - Next: 5824's converter 1.2.17 (marks lanes unavailable when no route fits), after review, at a phase end with the same guard.
+
+## Spark C p36: approved re-queues (Dec 25, 2:29 AM ET)
+
+- C p35 staged 174, held 5 (40574, 48b32, 1d9ee, 4dc11, 46e68), then failed on 40c6b (no eligible section anchor before the final 30 seconds). All six are held.
+- p36 launched 2:29:58 AM ET with 1,402 rows, starting with 2dd2a, 1310f, 3e591, 24550, 27b73, 2b4da, 2e1ca, 16a0f and 25561. Those nine were released from the holds file for this one try: 159 IDs. `assigned.json` SHA-256 `5147ca481467faf75561413996ffa8a898ccd729ad143383f098b65d77ece3d4`.
+- Converter 1.2.15, tree `8fd1cef5…`, pin `8003871c…`. Supervisor 994617, worker 994619. Plain watcher armed.
