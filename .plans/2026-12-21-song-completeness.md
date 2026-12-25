@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 6:03 PM ET
+## Current decision — December 25, 6:39 PM ET
+
+Backend3 verified all 37 families of 19 charts in batch 1798240496, with no uploader errors. All 24 C and 13 A archives matched after guard deferrals. The first 11 eligible reassigned C songs passed in rank order. Producer interruption 1d61a was excluded, not rejected by the reader. Total 8,171 paired (4,427 CPU, 3,744 GPU); 74 signed. Continue at log line 1902 and check the first reassigned A rows against f979’s list.
+
+Mixed pilot t7443: 8/10 published. Rows 112c1 (5:08:50 PM ET, 0c41db52 → 03e7e80b) and 140c8 (6:38:31 PM ET, 028c5d0e → 34e28ff8) matched pinned checks, body and pointer readbacks, separate rollback records and completion markers. Reported both to 5824 and bb75. Next 11eea after 7:08:31.019 PM ET in a verified D idle gap, then 11d4d in a separate gap at least 30 minutes later. Stop pilot writes on failure, hold or uncertainty. No installed credit.
+
+## December 25, 6:03 PM ET
 
 Reader 84d5528 is live. A matched C/D at 6:00:57 PM ET. At 6:02:47 PM ET Backend3 atomically replaced the reader during uploader sleep and verified rendered 4e95e652. The previous reader 27f36152 remains available as gpu-ready.before-84d5528. No restart. Notified bb75 and cleared f979 for the exact lists. Watch the next cycle and first reassigned rows. No live reassigned publication claimed yet.
 
