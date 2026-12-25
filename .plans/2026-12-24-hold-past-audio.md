@@ -259,3 +259,4 @@ aebd does not literally meet the "present in all variants" test. bb75 must be to
 - 1.2.17 rollback guard: section-anchor endings no longer count. It triggers only on lane failures, or on more than 3 other relaunches in an hour. The lane threshold is kept at more than 3 songs of 60–120 s, but every lane failure is reported to bb75 at once.
 - C: p39 runs 1c2fd's retry on 1.2.15 first. Switch C at the end of p39 if A then has about 100 staged songs on 1.2.17 with 0 lane failures and at most 3% losing lanes. Count was 66 staged after p48.
 - The rollback armed on A p49 was replaced with the plain watcher.
+- bb75 confirmed at 6:30 AM ET: more than 3 lane failures on 60–120 s songs, or more than 3 relaunches in an hour not counting section-anchor endings. Report each lane failure as it happens.
