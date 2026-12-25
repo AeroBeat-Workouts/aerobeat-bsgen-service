@@ -385,3 +385,5 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - Before relaunching: DynamoDB and BeatSaver each answered 6 of 6 requests from both Sparks, A kept staging, and there was no STOP or memory trip.
 - 1c2fd is on the holds file (162 IDs) although the song itself did nothing wrong. It is a candidate for one `:network` re-queue if bb75 approves.
 - p38 launched 4:31:02 AM ET with 1,318 rows, first song 24252 staged. `assigned.json` SHA-256 `d7d04370b39e7967e70335432f7cb8df23b6acba7ca8e9bbe039bbed2926890a`. Converter 1.2.15, tree `8fd1cef5…`, pin `8003871c…`. Supervisor 1592448, worker 1592453. Plain watcher armed.
+- 1c2fd: bb75 approved one retry at the start of C's next phase (4:35 AM ET). `requeue.py` now also accepts the exact message "Error [TimeoutError]: socket hang up" for `:network` (SHA-256 `6eb8247d…`; fresh review GO, bb75 GO 4:40 AM ET). `/tmp/requeue-launch.sh c p38 1592448 1c2fd=p37:network` is armed for p39. A second failure is permanent.
+- bb75's rule for a single network error: probe connectivity, relaunch without waiting, and report it in the hourly status.
