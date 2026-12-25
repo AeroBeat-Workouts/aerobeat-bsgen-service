@@ -322,3 +322,11 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - At 7:22:20 PM ET `service` was linked to `../service-a74b30b-allow`, tree `8fd1cef5cb5d4f71a75cb7a470508f64ceea926b41fde3ece513cf05438345ef`. `../service-a74b30b-thuah-nocut` is kept for rollback. A and C run the same code.
 - p34 launched by 7:22:28 PM ET with 1,782 rows; `assigned.json` SHA-256 `9e00e48b6bd1154e9b46961f80d54eb3bee9fe356e94ae73f13f9492ed5b47a8`. Phase pin `8003871c…`. Supervisor 3097303, worker 3097304. First song 25f87 staged 7:23:25 PM ET.
 - Armed for p34's end: `/tmp/requeue-launch.sh`, which launches p35 with 2dd2a, 1310f, 3e591, 24550, 27b73, 2b4da, 2e1ca, 16a0f and 25561 first. If it stops, check that those nine IDs are back on the holds file unless p35 launched.
+
+## Spark C p35: relaunched by hand (Dec 24, 11:15 PM ET)
+
+- C p34 staged 202, held 6 (4b5b8, 3debc, 293ea, 16aaa, 2898a, 1e60e), then failed on 53153 at 11:14:46 PM ET with "No unique queued job or intake closed". The watcher doesn't know that message, so it stopped without launching or changing holds.
+- Cause, checked read-only: the intake window was open (it closes Dec 25, 6:22 PM ET), and the queue has no job for 53153's current version. BeatSaver shows that version was published Dec 18, so the likely reason is that the song was updated after it was queued. The song staged just before it, 4394b, still has its one usable job.
+- 53153 and the six held songs were added to the holds file: 150 IDs. 53153 needs a new queue job before it could ever convert.
+- p35 launched by 11:15:56 PM ET with 1,573 rows, starting with 300d2 (staged). `assigned.json` SHA-256 `0948239a9bf6323cc2d050c393ac19d7876c13a05712afa00afae35036c9c331`. Service tree `8fd1cef5…`, phase pin `8003871c…`. Supervisor 53154, worker 53182.
+- The nine approved re-queues did not run in p35. `/tmp/requeue-launch.sh` is armed to launch them first in p36.
