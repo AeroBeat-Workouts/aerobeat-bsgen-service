@@ -324,7 +324,7 @@ test('a turn needs 4 original targets in its warning on the densest difficulty; 
   const moments = { sections: [moment(40), moment(60), moment(100), moment(140)], drops: [] };
   const dense = await run(b, moments), cut60 = dense.plan.transitions.find(c => c.cutTimeMs === 60000);
   assert.ok(cut60);
-  // A copy keeping only 3 targets between the 60 s cue and the turn swing, minus one note elsewhere.
+  // A copy trimmed to 3 targets in the 60 s warning.
   const thin = structuredClone(b.packages[0]), until = 60000 - 1100;
   for (const chart of thin.package.charts) {
     const inside = chart.beats.filter(beat => map(beat.start) >= cut60.cueTimeMs && map(beat.start) < until);
@@ -333,7 +333,7 @@ test('a turn needs 4 original targets in its warning on the densest difficulty; 
   // As a sparser Easy-like difficulty it does not veto the turn.
   const withEasy = structuredClone(b); withEasy.packages.push(structuredClone(thin));
   assert.ok((await run(withEasy, moments)).plan.transitions.some(c => c.cutTimeMs === 60000));
-  // As the densest difficulty (extra notes after the route) it does.
+  // Made the densest Flow difficulty (extra Flow notes after the route), it does.
   const flow = thin.package.charts.find(c => c.mode === 'flow');
   flow.beats.push(...Array.from({ length: 20 }, (_, i) => ({ ...flow.beats.at(-1), start: flow.beats.at(-1).start + 0.25 * (i + 1) })));
   const withDense = structuredClone(b); withDense.packages.push(thin);
