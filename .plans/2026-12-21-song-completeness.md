@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 11:15 AM ET
+## Current decision — December 25, 11:36 AM ET
+
+**133b2 published once. Never replay it.** At 11:36:11 AM ET, in the locked idle gap after 1798215296, the Mixed 90° knees replacement passed package and catalog readback. The completion file on D and the single rollback line match chart key `74e30d43587b2b4ccd543f811053264ecc3d05ef9021cdc0b72b586017181009`, previous SHA `fdc9342ffdf009c6b7c051ade99e6907e60bda4f1578d66f136f7604676962e2`, new SHA `61bfa87733e0e726427cb578d05303c71858a44e58d7087d7d919d43a7e9eaa1`. The tool reported lane fallback, one of 67 candidates accepted. No rollback attempted. Next: 154ba only, in a different verified locked idle gap at least 30 minutes after completion (1798216571259 ms). Require its own rollback record and readback. Then hand both to the pilot owner for off-Pico browser checks.
+
+**7,653 database checks (4,427 CPU, 3,226 GPU), 7,636 archive matches, 74 signed completions.** Both producers matched 1798212715. D verified all 37 selections in 1798215296 with 19 records each and empty error output. A20 matched. C17 remains memory-deferred. The Mixed replacement does not add a song.
+
+### December 25, 11:15 AM ET
 
 **7,616 database checks (4,427 CPU, 3,189 GPU), 7,579 archive matches, 74 signed completions.** D verified all 37 selections in 1798212715 with 19 records each and no errors. Memory guards deferred A18 and C19 comparisons again at 11:15 AM ET. Retry those checks when admitted.
 
