@@ -4,7 +4,21 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 1:42 PM ET
+## Current decision — December 25, 2:07 PM ET
+
+**Stop t7443 writes. Do not replay 1230b.** Three replacements verified, including 10702. Both owners notified. Await bb75’s decision on the other six. The standing uploader is independent. Batch 1798222496 paired at 1:46 PM ET including approved fbfc and 16a0f. Total 7,801 paired (4,427 CPU, 3,374 GPU), 74 signed. D verified all 37 in 1798224296 with empty stderr. A18 and C19 comparisons deferred at 2:06 PM ET; check the approved 1310f history before counting.
+
+- Problem: 1230b expected a verified replacement after both ready checks matched b690dddb.
+- Observed symptom: `Error: read ECONNRESET at TLSWrap.onStreamRead (node:internal/stream_base_commons:216:20)`; one SDK attempt, exit 1.
+- Root cause: TLS connection reset after the attempt marker and before rollback logging. A pre-upload read or uncommitted upload fits; a catalog switch does not.
+- Evidence: D run 1798224296 attempt at 2:06:48 PM ET; no rollback, pointer or done file. Locked reads at 2:07:25 PM ET verified old catalog key and hash, old body c6f581f1 and absent new body b690dddb.
+- Failed approaches: none retried. The prior PNG fix does not apply to this chart writer.
+- Corrective action: retain the attempt and previous version. No rollback or replay.
+- Verification test: reproduce only offline by injecting a reset before and during upload; expect no pointer change. No reliable live reproducer.
+- Related files/components: t7443-live.mjs and rerepair-mixed.mjs, runRows → evaluateRow → publishReady → rollback line → catalog switch.
+- Remaining uncertainty: exact failed request and reset source; request-stage logging would distinguish them.
+
+## Earlier decision — December 25, 1:42 PM ET
 
 **Resume with 1230b only in the next verified D gap.** Pico’s service hit its memory limit at 1:21:26 PM ET. It restarted automatically as PID 1598109 at 1:21:29 PM ET. The detached D uploader stayed active as PID 1050074. No pilot attempt in gap 1798222496. The minute watch resumed after a sampling gap from 1:21:16 to 1:39:41 PM ET. Alert at 4.5 GB anonymous memory or 2,800 MB heap, and immediately on emergencies. No manual restart.
 
