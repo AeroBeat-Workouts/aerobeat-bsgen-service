@@ -315,3 +315,10 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - p43 launched by 6:48:58 PM ET with 1,804 rows, starting with 28d0c, 7d84, aebd, c37c and 4a624. Those five were released from the holds file for this one try: 132 IDs. `assigned.json` SHA-256 `539d879af8fb93424ec54c190e5b750424e7aac27a569547026a84e6105d796f`.
 - Service tree `8fd1cef5…`, phase pin `8003871c…`. Supervisor 3561945, worker 3561962. The watcher is armed on p43 with the new tree.
 - 28d0c staged by 6:50:09 PM ET: last note 30.6 ms after the audio, present in all 18 variants (`late-proof.py`).
+
+## Spark C p34: 0.25 s allowance switch (Dec 24, 7:22 PM ET)
+
+- C p33 staged 241, held 10, then failed on 1dddd (no eligible section anchor before the final 30 seconds). All 11 are in the holds file: 143 IDs.
+- At 7:22:20 PM ET `service` was linked to `../service-a74b30b-allow`, tree `8fd1cef5cb5d4f71a75cb7a470508f64ceea926b41fde3ece513cf05438345ef`. `../service-a74b30b-thuah-nocut` is kept for rollback. A and C run the same code.
+- p34 launched by 7:22:28 PM ET with 1,782 rows; `assigned.json` SHA-256 `9e00e48b6bd1154e9b46961f80d54eb3bee9fe356e94ae73f13f9492ed5b47a8`. Phase pin `8003871c…`. Supervisor 3097303, worker 3097304. First song 25f87 staged 7:23:25 PM ET.
+- Armed for p34's end: `/tmp/requeue-launch.sh`, which launches p35 with 2dd2a, 1310f, 3e591, 24550, 27b73, 2b4da, 2e1ca, 16a0f and 25561 first. If it stops, check that those nine IDs are back on the holds file unless p35 launched.
