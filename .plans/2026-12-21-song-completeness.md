@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 7:29 AM ET
+## Current decision — December 25, 8:29 AM ET
+
+**7,431 database checks (4,427 CPU and 3,004 GPU), 7,394 paired archives, 74 signed completions.** Backend3 verified both producer archives for batch 1798200114, including the approved 4a624 and 2b4da replacements. The next two batches passed all 37 checks each on D with 19 chart records per song. Batch 1798201914 matched C19; A18 remains pending. Batch 1798203714 matched A18, including c37c (p41 held, p43 staged, sole archive and digest matched); C19 remains pending. Recheck these 37 producer archives when memory guards permit. Keep the sole writer unchanged. No replay or installed credit.
+
+## December 25, 7:29 AM ET
 
 **7,357 database checks, 7,320 paired archives, 74 signed completions.** Batch 1798198314 matched all 18 A and 19 C archives, including the approved 3e591 replacement from p36. Batch 1798200114 passed all 37 D archive checks with 19 records each. Producer checks deferred twice under memory safeguards. Backend3 will check A18 and C19, including 4a624 (p40 failed, p43 replacement) and 2b4da (p32 held, p37 replacement). The producer owner alone handles the approved single network retries for 1db11 and 1c2fd. Keep the existing writer. No recovery replay or installed credit.
 
