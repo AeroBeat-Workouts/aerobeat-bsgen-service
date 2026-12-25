@@ -319,19 +319,25 @@ test('first song note ignores bombs and the stream that is not playing', async (
   assert.ok(out.plan.transitions.every(c => c.cueTimeMs >= 40000));
 });
 
-test('a turn needs 4 original targets to play in its warning on every difficulty', async () => {
+test('a turn needs 4 original targets in its warning on the densest difficulty; a sparser one follows', async () => {
   const b = await fixture(), map = createAuthoredBeatToTimelineMs(b.packages[0].package.song.timing);
   const moments = { sections: [moment(40), moment(60), moment(100), moment(140)], drops: [] };
   const dense = await run(b, moments), cut60 = dense.plan.transitions.find(c => c.cutTimeMs === 60000);
   assert.ok(cut60);
-  // A second difficulty keeps only 3 targets between the 60 s cue and the turn swing.
-  const sparse = structuredClone(b.packages[0]), until = 60000 - 1100;
-  for (const chart of sparse.package.charts) {
+  // A copy keeping only 3 targets between the 60 s cue and the turn swing, minus one note elsewhere.
+  const thin = structuredClone(b.packages[0]), until = 60000 - 1100;
+  for (const chart of thin.package.charts) {
     const inside = chart.beats.filter(beat => map(beat.start) >= cut60.cueTimeMs && map(beat.start) < until);
     chart.beats = chart.beats.filter(beat => !inside.slice(3).includes(beat));
   }
-  b.packages.push(sparse);
-  const out = await run(b, moments);
+  // As a sparser Easy-like difficulty it does not veto the turn.
+  const withEasy = structuredClone(b); withEasy.packages.push(structuredClone(thin));
+  assert.ok((await run(withEasy, moments)).plan.transitions.some(c => c.cutTimeMs === 60000));
+  // As the densest difficulty (extra notes after the route) it does.
+  const flow = thin.package.charts.find(c => c.mode === 'flow');
+  flow.beats.push(...Array.from({ length: 20 }, (_, i) => ({ ...flow.beats.at(-1), start: flow.beats.at(-1).start + 0.25 * (i + 1) })));
+  const withDense = structuredClone(b); withDense.packages.push(thin);
+  const out = await run(withDense, moments);
   assert.ok(!out.plan.transitions.some(c => c.cutTimeMs === 60000));
   assert.ok(out.plan.transitions.length >= 2);
 });
@@ -341,14 +347,12 @@ test('Boxing guards in a warning are removed by the edit, so they do not count a
   const moments = { sections: [moment(40), moment(60), moment(100), moment(140)], drops: [] }, boxing = { selection: selection('90', 'boxing') };
   const cut60 = (await run(b, moments, boxing)).plan.transitions.find(c => c.cutTimeMs === 60000);
   assert.ok(cut60 && cut60.cueTimeMs + 1500 < 58000);
-  // A second difficulty whose warning holds 2 punches plus 2 guards (or, as a control, 4 punches).
+  // The only difficulty, so the densest: its warning holds 2 punches plus 2 guards (or, as a control, 4 punches).
   const withWarning = types => {
-    const bundle = structuredClone(b), extra = structuredClone(b.packages[0]);
-    const chart = extra.package.charts.find(c => c.mode === 'boxing');
+    const bundle = structuredClone(b), chart = bundle.packages[0].package.charts.find(c => c.mode === 'boxing');
     const { end, ...punch } = chart.beats.find(beat => /^(straight|hook|uppercut)_/.test(beat.type));
     chart.beats = chart.beats.filter(beat => map(beat.start) < cut60.cueTimeMs || map(beat.start) >= 60000);
     chart.beats.push(...types.map((type, i) => ({ ...punch, type: type ?? punch.type, start: rulebookGridPoint(b.packages[0].package.song.timing, cut60.cueTimeMs + 300 + i * 400).authoredBeat })));
-    bundle.packages.push(extra);
     return run(bundle, moments, boxing);
   };
   assert.ok((await withWarning([null, null, null, null])).plan.transitions.some(c => c.cutTimeMs === 60000));

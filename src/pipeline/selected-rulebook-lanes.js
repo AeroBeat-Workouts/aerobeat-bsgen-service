@@ -15,7 +15,7 @@ const jump = moment => moment.kind === 'drop' || moment.energy >= 0.75 ? 90 : mo
 const laneStartFloorMs = 30_000;
 // Minimum gap between a lane cue window (cue to cut) and any mode cue or stance switch.
 export const laneCueGapMs = 1500;
-// A turn's warning must keep this many original targets to play on every chart.
+// A turn's warning must keep this many original targets to play on the densest difficulty.
 const laneWarningTargets = 4;
 
 // Rehearse short sweeps on the same musical cuts. Count the homeward steps
@@ -115,6 +115,9 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
   const lastCut = durationMs - finalStretch;
   const startFloorMs = Math.max(laneStartFloorMs, firstSongNoteMs(bundle, selection, mixedPlan));
   const maps = bundle.packages.map(entry => createAuthoredBeatToTimelineMs(entry.package.song.timing));
+  // The difficulty with the most original hits sets the warning bar; sparser ones follow the shared route.
+  const hitCount = entry => entry.package.charts.reduce((sum, chart) => sum + chart.beats.filter(ordinary).length, 0);
+  const densest = bundle.packages.reduce((best, entry, index) => hitCount(entry) > hitCount(bundle.packages[best]) ? index : best, 0);
   const hooks = await Promise.all(bundle.packages.map(entry => entry.package.charts.some(chart => chart.mode === 'boxing') ? canonicalHookTemplates(entry.package) : null));
 
   function prepare(moment, direction, ordinal) {
@@ -150,8 +153,8 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
     if (window.startMs < startFloorMs) return null;
     // Keep laneCueGapMs between this cue..cut and every mode cue..cut.
     if ((mixedPlan?.transitions ?? []).some(cut => cut.cueTimeMs < cutTimeMs + laneCueGapMs && window.startMs < cut.cutTimeMs + laneCueGapMs)) return null;
-    if (bundle.packages.some((entry, index) => entry.package.charts.some(chart => chart.mode === mode &&
-      warningTargets(chart, maps[index], window.startMs, edits[index].ordinaryStartMs) < laneWarningTargets))) return null;
+    if (bundle.packages[densest].package.charts.some(chart => chart.mode === mode &&
+      warningTargets(chart, maps[densest], window.startMs, edits[densest].ordinaryStartMs) < laneWarningTargets)) return null;
     for (const [index, entry] of bundle.packages.entries()) {
       edits[index].windows = entry.package.charts.map(chart => ({ chartId: chart.chartId, ...window, ordinaryStartMs: edits[index].ordinaryStartMs }));
     }
