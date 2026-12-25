@@ -253,3 +253,9 @@ aebd does not literally meet the "present in all variants" test. bb75 must be to
 - Lost lanes = unique `lane-fallback` songs that staged, divided by staged songs. Songs too short for lanes log nothing; count them separately from the records (`laneChangesAvailable: false`) and say so.
 - The tree is on C as `service-a74b30b-cg17`, not linked. Scripts on Pico: `/tmp/auto-switch-cg17-c.sh c <phase> <pid>` and `/tmp/auto-rollback-cg17-c.sh c <phase> <pid>`. Not armed.
 - If C p38 ends first, p39 runs on 1.2.15 with 1c2fd first, and the switch waits for a later phase end.
+
+### Guard and Spark C plan, updated by bb75 (6:25 AM ET Dec 25)
+
+- 1.2.17 rollback guard: section-anchor endings no longer count. It triggers only on lane failures, or on more than 3 other relaunches in an hour. The lane threshold is kept at more than 3 songs of 60–120 s, but every lane failure is reported to bb75 at once.
+- C: p39 runs 1c2fd's retry on 1.2.15 first. Switch C at the end of p39 if A then has about 100 staged songs on 1.2.17 with 0 lane failures and at most 3% losing lanes. Count was 66 staged after p48.
+- The rollback armed on A p49 was replaced with the plain watcher.
