@@ -330,3 +330,16 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - 53153 and the six held songs were added to the holds file: 150 IDs. 53153 needs a new queue job before it could ever convert.
 - p35 launched by 11:15:56 PM ET with 1,573 rows, starting with 300d2 (staged). `assigned.json` SHA-256 `0948239a9bf6323cc2d050c393ac19d7876c13a05712afa00afae35036c9c331`. Service tree `8fd1cef5…`, phase pin `8003871c…`. Supervisor 53154, worker 53182.
 - The nine approved re-queues did not run in p35. `/tmp/requeue-launch.sh` is armed to launch them first in p36.
+
+## Watcher: "No unique queued job" case (Dec 24, 11:24 PM ET, reviewed, NOT yet installed)
+
+- bb75 approved adding this failure to `auto-relaunch.sh`: hold the song, relaunch, and run any armed re-queues. bb75 said to deploy between phases.
+- Patch: `ops/spark-prebake/auto-relaunch-nojob.patch`. Patched file SHA-256 `8579eee2b87fe46c25663a2fa01fcf0113ee5cf5c48d70269cd2e025d57a1c83`, at `/tmp/nojob/auto-relaunch.sh` on Pico. It accepts the message only if intake was still open when the phase ended.
+- A fresh reviewer gave GO after running old and new checks on all 35 C phases: only p34 is judged differently.
+- Install by rename, never in place. If this message ends two phases in a row, check the queue before re-arming, because a queue-wide fault gives the same message.
+
+### Songs with no queue job for their current version (bb75 decides on re-queuing)
+
+| Song | Spark, phase | Found | BeatSaver version published |
+|---|---|---|---|
+| 53153 | C p34 | Dec 24, 11:14 PM ET | Dec 18 (likely updated after it was queued) |
