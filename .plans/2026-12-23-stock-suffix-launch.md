@@ -377,3 +377,11 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - p37 launched automatically 2:33:58 AM ET with 1,397 rows, first song 2b4da. `assigned.json` SHA-256 `6a17f42e5bf3124e7d89431313e2887bcfc912cd56f8113980c7a9b7d3a284d3`. Converter 1.2.15, tree `8fd1cef5…`, pin `8003871c…`. Supervisor 1013507, worker 1013508. Plain watcher armed.
 - Re-queue result: seven staged (2dd2a, 1310f, 3e591 in p36; 2b4da, 2e1ca, 16a0f, 25561 in p37). `late-proof.py` found every late note in all 18 variants of the six late songs.
 - 24550 and 27b73 are now held permanently (second hold or failure). 24550's first hold message named only its boxing chart, 0.175 s late; its flow chart ends 0.67 s late, over the 0.25 s limit. A hold message may not name the latest chart, so check the `generated(...)` end times before listing a song for re-queue.
+
+## Spark C p38: relaunched by hand after a network error (Dec 25, 4:31 AM ET)
+
+- C p37 staged 78, held 0, then ended at 3:56:30 AM ET on 1c2fd with "socket hang up" (`ECONNRESET`, one attempt, AWS SDK error). Network errors are deliberately not on the watcher's list, so it stopped without launching.
+- C was idle for about 35 minutes: the watcher's exit notice reached the Lead only at the 4:30 AM ET scheduled wake. Scheduled waits are now 15 minutes or less.
+- Before relaunching: DynamoDB and BeatSaver each answered 6 of 6 requests from both Sparks, A kept staging, and there was no STOP or memory trip.
+- 1c2fd is on the holds file (162 IDs) although the song itself did nothing wrong. It is a candidate for one `:network` re-queue if bb75 approves.
+- p38 launched 4:31:02 AM ET with 1,318 rows, first song 24252 staged. `assigned.json` SHA-256 `d7d04370b39e7967e70335432f7cb8df23b6acba7ca8e9bbe039bbed2926890a`. Converter 1.2.15, tree `8fd1cef5…`, pin `8003871c…`. Supervisor 1592448, worker 1592453. Plain watcher armed.
