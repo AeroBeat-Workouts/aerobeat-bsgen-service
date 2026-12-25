@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 12:26 PM ET
+## Current decision — December 25, 12:37 PM ET
+
+**bb75 HOLD rows 3–10. No restaging, publishing or replay until explicit clearance.** Ordinary uploads continue. D batch 1798218896 verified all 37 × 19 records without errors. A19 and C18 matched, bringing totals to 7,727 paired (4,427 CPU, 3,300 GPU), 74 signed.
+
+Problem: staging stopped at generated Python line 36 with `AssertionError` before any file writes. The adapter expected the same selection at each line in both files. Comparing just line 4 reproduces it: pilot 1230b versus a held 10702 variant. The first diagnostic assumed a ready-only hash field and hit `KeyError: 'packageSha256'`; inspecting optional fields confirmed the mismatch. No fix or replay attempted. Source review and parsing could not test the data order.
+
+Root cause: the 10-row pilot is in publish order; the 60-row report is in archive order. All eight pilot IDs, selection keys and old hashes matched the supplied pins. No new row files existed. Owner 5824 confirmed the different orders; changed pilot pins are therefore unlikely. After clearance, verify the report by unique `published.chartKey` rather than position, retaining pilot order and all hold and hash checks. Expected report lines: 3, 30, 40, 58, 11, 47, 21, 18. Exact ready and new hash matches across all eight remain unverified on D.
+
+## Previous decision — December 25, 12:26 PM ET
 
 The eight owner pins arrived. Fresh QA `5d5b066d-a49b-4e89-84c5-353264489eac` (verified running, then finished) traced the staging and publish scripts for selection, spacing, holds, readback and rollback. Source-only GO. Named helpers could replace numbered snippets if reused. D parsed the assembled Python and JavaScript successfully. No new row staged or attempted yet. Wait for batch 1798218896 to archive, verify it, then stage metadata and check 10702 in the locked idle gap. Its earliest publish is 12:36:32 PM ET.
 
