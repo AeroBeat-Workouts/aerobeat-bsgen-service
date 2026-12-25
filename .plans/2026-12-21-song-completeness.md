@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 6:02 AM ET
+## Current decision — December 25, 6:23 AM ET
+
+**First recovery batch passed. No replay.** Backend3 verified the exact 35 remaining rows plus 25561 and 31b31 in 1798196514. All 37 journals showed 19 database records each before cutoff. D archive hashes matched all 19 A and 18 C producer archives, with no duplicate ready spools. C 25561 matched the approved p31 failure and p37 replacement. A 31b31 matched p40. The request order for 4f02b is consistent with PNG reuse, not evidence of a live retry. Coordinator notified. Total: 7,283 paired (4,427 CPU and 2,856 GPU); 74 signed completions. Next: monitor the existing singleton and verify its next batch; retain memory and hold safeguards.
+
+## December 25, 6:02 AM ET
 
 **One-time 4f02b recovery consumed. Do not replay.** Coordinator approved the reviewed module, launcher pin and frozen selection change. D matches `c00c3b8a`. Both prior archive pairs verified (7,246 paired); 18 A and 17 C spools matched. Ranked suffix: C 25561 (p31 failed, approved p37 staged), A 31b31 (p40 staged). Both locks and exact expired holder checked. The PNG matched, 23 objects were absent, and no catalog records or tombstones existed. One conditional restore verified queued with zero attempts. Journal preserved and retired. Singleton PID 1050074 started 1798196514 at 6:01:54 AM ET. Next: verify actual frozen selection, 19 records per song and paired archives; report to Coordinator. Stop on uncertainty.
 
