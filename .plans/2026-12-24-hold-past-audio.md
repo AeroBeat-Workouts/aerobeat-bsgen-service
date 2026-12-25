@@ -237,3 +237,12 @@ aebd does not literally meet the "present in all variants" test. bb75 must be to
 - How it is enforced: check both counts at every A phase end before arming the next watcher. Once 3 such songs have failed, or A has relaunched twice within the hour, arm a rollback at the next phase end instead of a plain relaunch.
 - 5824's 26-song rebake included five real songs of 59.6–90.1 s (560f, 356b, 1e4ea, 6100, 1a1b2); none failed. Send 5824 the switch time, verified pin and first-batch count of that error.
 - Heavy probes never run on Pico; reviewers use a claimed Spark (bb75).
+
+## Converter 1.2.17 on Spark A (armed 1:15 AM ET Dec 25)
+
+- 1.2.16 was rolled back after two lane failures in 42 songs. 1.2.17 marks lane changes unavailable when candidates exist but no complete route fits (fewer than two turns accepted). Zero candidates still fails the song, because that can mean broken music analysis. bb75 approved both rules.
+- Tree `ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd`, in `service-a74b30b-cg17` on A: the allow tree plus src diffs `0d595036…` and `32757498…` (branch `fix/cg6at-no-room-unavailable`, `275ff44`). An earlier build, `0d96232b…`, was never installed.
+- Tests: hold and allowance 26/26; converter 93/94 (the known preset mismatch); older pipeline suite identical to the live tree. Fresh reviewer: GO.
+- Switch: `/tmp/auto-switch-cg17.sh a p46 1975692` on Pico, at the end of p46. Rollback: `/tmp/auto-rollback-cg17.sh`, back to `service-a74b30b-allow`. Same guard as 1.2.16. C stays on 1.2.15.
+- To count songs that lost lanes: unique `mapId`s in `lane-fallback` lines of `supervise.log` that also have a `staged` row. The line is written per selection, not per song. Songs that are genuinely too short log nothing.
+- Follow-up for 5824: the message says "too short for lane changes" on longer songs too.
