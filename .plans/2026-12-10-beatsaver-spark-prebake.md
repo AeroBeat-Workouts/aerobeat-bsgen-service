@@ -2,6 +2,16 @@
 
 **Date:** 2026-12-10
 
+## December 24 — 10:46 PM ET: offline Normal passed 24 of 24 (4a82, ghj01 #1603)
+
+December 25–30 pass Flow, Boxing and Mixed with turns and knees off, plus Mixed 90° with knees, all on Normal. That is 96 of 96 songs in order, with all 24 Results screens inspected. Evidence is in `advance/normal/` on Pico. The last six are `VClBrj`, `FKKfJm`, `VuHTHj`, `8j9XQi`, `cdNC6e` and `pRmUgs`.
+
+**Chip failures.** Those last six first failed on Chip and then passed on Cookie with the same game copy and the same check. December 30 Mixed off/off had lost 1.2 seconds of audio on Chip at 225 seconds. On Cookie the lag there was under 0.01 seconds, and 0.27 seconds at most in any song. The Chip stall did not repeat; its cause was not proven.
+
+**Limits.** The game copy is `integration-DW6_s4uD.js`, and its 162 files matched their checksums after the runs. Production Latest has had newer builds since, and these passes do not cover them. Emulated headset, no login, stubbed writes: no live or Quest credit.
+
+The Cookie kit and the staged songs on Pico are removed. **Next:** bb75 to assign more dates, recipes or live runs.
+
 ## December 24 — 5:46 PM ET: offline Normal 18 of 24, stopped for publisher (4a82, ghj01 #1603)
 
 December 25–28 pass all four Normal workouts. December 29 passes Flow and Boxing. All 18 Results screens were inspected. Evidence is in `advance/normal/` on Pico. This is still the `integration-DW6_s4uD.js` copy, with no live or Quest credit.
