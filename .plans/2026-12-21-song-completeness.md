@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 5:58 PM ET
+## Current decision — December 25, 6:03 PM ET
+
+Reader 84d5528 is live. A matched C/D at 6:00:57 PM ET. At 6:02:47 PM ET Backend3 atomically replaced the reader during uploader sleep and verified rendered 4e95e652. The previous reader 27f36152 remains available as gpu-ready.before-84d5528. No restart. Notified bb75 and cleared f979 for the exact lists. Watch the next cycle and first reassigned rows. No live reassigned publication claimed yet.
+
+Batch 1798238696 verified 37 families of 19 charts with zero stderr. All 20 A and 17 C archives paired after guard deferral, including 2e1ca held in p33 and staged in p37. Total 8,134 paired (4,427 CPU, 3,707 GPU); 74 signed. Next log line 1826. Mixed row 140c8 awaits the approved gap.
+
+## Earlier decision — December 25, 5:58 PM ET
 
 No new staging yet. Both lists matched 110f620. Guarded D dry-run of rendered reader 4e95e6525f55373a6420575604a3829ae10e3d040369b7fc9c8b9fd5b5ec782e on frozen 885cc336 passed 18 positive and five rejection cases. All 6,373 IDs are unique popular rows. A receives 251 B and 2,936 D; C receives 3,186 B. No overlap in 3,708 D journal files, 38 inbox and 3,669 archive manifests at check. This is metadata evidence, not publication. The first wrapper failed argument parsing; corrected it before testing. The test initially required nonexistent D-to-C samples; corrected the fixture expectation, not the reader. C hourly measurement deferred under guard.
 
