@@ -399,3 +399,9 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - bb75 also approved automatic relaunch after a single network error: probe first, at most 2 an hour per Spark, armed re-queues included, fresh review off Pico, installed between phases, each one reported hourly. Patch: `ops/spark-prebake/auto-relaunch-network.patch` (patched file `a0f0eb72…`), in review, not installed. Its cap is stricter: it refuses if 2 phases of any kind started on that Spark in the past hour.
 - Network-error watcher `a0f0eb72…` installed about 5:11 AM ET, mid-phase with bb75's OK, after a fresh review GO. bb75 accepted the stricter cap. `/tmp/requeue-launch.sh` (`366458a8…`) now takes the service tree from `TREE`; set it for A.
 - Armed: A p47 with 1db11 first in p48 (tree `ca662122…`), and C p38 with 1c2fd first in p39.
+
+### Network check on A, C and D (Dec 25, 5:11 AM ET, read-only)
+
+- All three share one wifi network, one router (192.168.86.1) and one public IP.
+- D's resets are not new: every upload cycle since 10 PM ET Dec 23 logged some, usually 75–125 lines an hour, no rise tonight. D mostly survives by retrying; A and C make one attempt per AWS call, so one drop ends a phase.
+- Wifi reconnects (A about 25, C about 34 since 9 PM ET) don't line up with the two failures, and D gets resets without reconnecting. Cause unknown: router, provider, AWS or connection reuse.
