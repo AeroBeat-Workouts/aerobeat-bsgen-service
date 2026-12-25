@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 2:37 PM ET
+## Current decision — December 25, 3:13 PM ET
+
+**136dc is still next.** No check or write ran in the missed 3:07 PM ET window. Wait for the next verified D idle gap. Pico sampling gap 3:05:07–3:12:57 PM ET; same PID at both ends, no recorded restart or OOM. The independent writer remained active at the next check.
+
+Batch 1798227896: D verified all 37 with empty stderr, then A19 and C18 matched after both memory guards cleared. Total 7,912 paired archives (4,427 CPU and 3,485 GPU), 74 signed completions. Resume at log line 1370. For the hour ending 2:50:14 PM ET the deferred checks returned A52 and C56 staged, D0, against 74 verified. Pending at checks: 2,301; unresolved: 89.
+
+## Earlier decision — December 25, 2:37 PM ET
 
 **1230b retry succeeded. Do not replay.** Run 1798226096 completed at 1798227428827. The dry hash and published body matched b690dddb6c11d87ce2a518b3fac9bf27b59a8614db79b96f9c4539b9af632f04. Verified the catalog pointer, completion and a single rollback record from c6f581f1. No rollback attempted. Reported 10702 and 1230b to both owners. Next: 136dc in a separate locked D idle gap after 3:07:08.827 PM ET, then 15f24, 112c1, 140c8, 11eea and 11d4d under the same limits. Keep 141 holds untouched. Stop all pilot writes on failure, hold or mismatch.
 
