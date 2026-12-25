@@ -8,7 +8,7 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **bb75 cleared one retry of 1230b.** The pilot owner confirmed. Use the next verified locked D idle gap after 2:36:48.170 PM ET. Keep the original attempt. Adapter 7fc33492 passed syntax on D. It requires that exact first attempt, unchanged old catalog and body, absent new body and no later markers. Repeat all original gates and use an exclusive retry marker. Stop all pilot writes and notify both owners on any failure, hold or mismatch. Only after verified publish, readback and rollback record may 136dc through 11d4d follow, one per separate gap at least 30 minutes apart. Report each pair.
 
-A18 matched for 1798224296 at 2:08 PM ET. C19 still deferred. For future C batches, f979 reports approved 440ae p40 failed → p42 staged; verify that exact history if selected.
+At 2:34 PM ET, 7,838 paired archives (4,427 CPU and 3,411 GPU), still only 74 signed completions. Batch 1798224296 matched A18 and C19, including C 1310f p33 held → p36 staged. D verified all 37 in 1798226096 with empty stderr. A18 matched; defer the batch total until C19 clears the memory guard and matches. For future C batches, f979 reports approved 440ae p40 failed → p42 staged; verify that exact history if selected.
 
 ## Earlier decision — December 25, 2:07 PM ET
 
