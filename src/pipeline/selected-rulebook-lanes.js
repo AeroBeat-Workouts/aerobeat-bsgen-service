@@ -203,13 +203,13 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
     accepted.sort((a, b) => a.moment.timeMs - b.moment.timeMs);
   }
   if (accepted.length < 2) {
-    // Only chronological impossibility is unavailable. Dense source activity is
-    // deliberately not consulted; on a long song missing evidence/priority fit
-    // is an explicit producer error, never successful ON with zero turns.
+    // Too short, or no candidate survives the gates: lanes are unavailable, never ON with zero turns.
     const maxApproach = Math.max(...bundle.packages.map(entry => Math.max(entry.package.source.spawnTiming.reactionTimeMs, 180)));
     // A route can only start at the floor, so measure the song's length from there.
     if (durationMs - startFloorMs < finalStretch + 2 * (maxApproach + 1000 + configuration.lateJudgementMs + 4000 + recovery)) return empty('Song is too short for a safe outward lane change and return to 12.');
-    throw new RangeError(`Lane rulebook cannot fit an outward/return route around higher-priority windows and genuine moments: candidates=${candidates.length} accepted=${accepted.length}`);
+    // cg6at 1.2.17: the start floor, mode-cue gap and warning bar can leave no room on a real song.
+    // The song still ships, with lane changes unavailable, never ON with zero turns.
+    return empty(`No room for a safe outward lane change and return to 12: candidates=${candidates.length} accepted=${accepted.length}`);
   }
 
   const windows = [], editsByPackage = bundle.packages.map(() => ({ windows: [], additions: [] }));

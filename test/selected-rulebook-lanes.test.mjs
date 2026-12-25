@@ -255,11 +255,12 @@ test('higher-priority full windows win, Mixed mode cannot cross preparation, lon
   validate(b, out);
 });
 
-test('short is explicitly unavailable, lane off empty, long priority failure throws rather than ON zero', async () => {
+test('short is explicitly unavailable, lane off empty, long song with no room is unavailable rather than ON zero', async () => {
   const b = await fixture();
   const short = await run(b, { sections: [], drops: [] }, { durationMs: 10000 }); assert.match(short.unavailable, /too short/); assert.deepEqual(short.plan.transitions, []);
   assert.deepEqual((await run(b, { sections: [], drops: [] }, { selection: selection('off') })).plan.transitions, []);
-  await assert.rejects(run(b, { sections: [moment(30), moment(70)], drops: [] }, { blockedWindows: [{ startMs: 0, endMs: 270000 }] }), /cannot fit/);
+  const full = await run(b, { sections: [moment(30), moment(70)], drops: [] }, { blockedWindows: [{ startMs: 0, endMs: 270000 }] });
+  assert.match(full.unavailable, /No room/); assert.deepEqual(full.plan.transitions, []); assert.deepEqual(full.windows, []);
 });
 
 // cg6at: no lane turn before max(30 s, first song note); 1.5 s from mode cues.
