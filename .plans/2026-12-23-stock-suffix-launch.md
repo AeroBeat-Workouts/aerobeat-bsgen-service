@@ -531,3 +531,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p45 launched automatically 6:13:02 PM ET with 3,747 rows, first song 3aa0 staged. `assigned.json` SHA-256 `240fd402488943b975030bab431e4dcd3426605f333d8c9b590b8ce93a10beb3`. Tree `ca662122…`, pin `8003871c…`. Supervisor 1505931, worker 1505932. Watcher: `aero-watch-c-p45`.
 - Two phases started on C within the hour, so the watcher refuses another network error until 7:04 PM ET.
 - 1d61a: bb75 approved one `:network` retry, first in C's next phase; a second failure is permanent. `aero-watch-c-p45` now runs `/tmp/requeue-launch.sh c p45 1505931 1d61a=p44:network` with `TREE` set.
+
+## Spark A p52: next list live (Dec 25, 6:31 PM ET)
+
+- A p51 staged 56, held 0, failed 0. Planned stop at 6:31:28 PM ET, ended 6:31:51 PM ET. 28afe and 8d6a lost some lanes. Holds file: 203 IDs.
+- p52 launched about 6:31:57 PM ET with 3,679 rows (492 remaining, 3,187 new). First three new songs staged: 2cd3b, 7c6d, 24ded. `assigned.json` SHA-256 `f018d60dc5c5ffd1b5c5c07c5191eb6bdb2f4185177a6a01765671fae804320e`. Tree `ca662122…`, pin `8003871c…`. Supervisor 3018775, worker 3018777. Watcher: `aero-watch-a-p52`.
+- Both Sparks now carry their full lists. Do not run `extend-phase.sh` again with these files.
