@@ -14,6 +14,7 @@ C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
 ssh -o ServerAliveInterval=30 $H "tail --pid=$PID -s 5 -f /dev/null"
 BAD=$(ssh $H "cd $C/$O && test ! -e STOP && python3 -B - ${MIN_STAGED:-5}" <<'Y'
 import json,re,sys
+from datetime import datetime
 from pathlib import Path
 log=open('supervise.log').read().splitlines()
 assert '"event": "done"' in log[-1] and json.loads(log[-1])['reason']=='worker-failure', log[-1]
@@ -21,7 +22,8 @@ rows=[json.loads(l) for l in open('pilot-0.jsonl')]
 # Held rows are normal under hold-and-continue: the phase carried on by itself.
 held=[r['mapId'] for r in rows if r['status']=='held' and r['reason']=='notes_past_audio' and re.fullmatch('[0-9a-f]{1,16}',r['mapId'])]
 assert rows[-1]['status']=='failed' and sum(r['status']=='staged' for r in rows)+len(held)==len(rows)-1, 'unexpected rows: Lead must review'
-m=rows[-1]['mapId']; err=[l for l in log if l.startswith('Error: Stage ')]
+m=rows[-1]['mapId']; nojob='AssertionError [ERR_ASSERTION]: No unique queued job or intake closed'
+err=[l for l in log if l.startswith('Error: Stage ') or l==nojob]
 assert re.fullmatch('[0-9a-f]{1,16}',m) and len(err)==1, err
 known=[r'Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0',
        r'Lane rulebook cannot fit an outward/return route around higher-priority windows and genuine moments: candidates=\d+ accepted=\d+$',
@@ -31,7 +33,12 @@ if 'timingOnly' in Path('gpu-split.mjs').read_text(): known=known[:2]
 else:
  assert not held, 'held rows without hold-and-continue code'
  known.append(r'chart failed sanity: \w+/\w+: notes end at [\d.]+s, audio ends at [\d.]+s;')
-assert any(re.match(f'Error: Stage {m}: generation_failed: '+k,err[0]) for k in known), 'unknown failure: '+err[0]
+# The same message covers closed intake, so it counts as a single-song failure only while intake was open.
+# Usually the song was updated on BeatSaver after it was queued.
+if err[0]==nojob:
+ end=datetime.fromisoformat(json.loads(log[-1])['et']).timestamp()
+ assert end<json.load(open('window.json'))['intake']-60, 'intake closed: '+err[0]
+else: assert any(re.match(f'Error: Stage {m}: generation_failed: '+k,err[0]) for k in known), 'unknown failure: '+err[0]
 n=int(Path.cwd().name[1:])
 staged=[sum('"staged"' in l for l in open(f'../p{k}/pilot-0.jsonl')) for k in (n,n-1,n-2)]
 assert max(staged)>=int(sys.argv[1]), f'three short phases in a row: {staged}'
