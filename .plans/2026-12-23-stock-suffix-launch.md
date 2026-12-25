@@ -490,3 +490,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - If a unit failed late in a relaunch, first check the next phase folder, its supervisor, and `git status` for `stock-holds.json` or a leftover `index.lock`. Finish by hand.
 - A Pico reboot removes the units and `/tmp/requeue-launch.sh`: arm again by hand.
 - Known small gap: `requeue-launch.sh` doesn't take the lock `auto-relaunch.sh` uses, so A and C ending within seconds of each other could collide in Git. Add the lock in its next version.
+
+## Spark C p42: 440ae staged (Dec 25, 2:09 PM ET)
+
+- C p41 staged 77, held 3 (19496, 4636c, 18480), then ended at 2:07:14 PM ET on 4c6df (no eligible section anchor before the final 30 seconds). No lane failures; c0b4 lost Boxing lanes with knees. Holds file: 189 IDs.
+- First relaunch by a watcher running as its own service. p42 launched 2:07:24 PM ET with 784 rows, 440ae first. `assigned.json` SHA-256 `b2dbfa8fc13dbed77fc01b5d3512c5e6e0e1dae62b9c0a112f8cf0682d53ced3`. Tree `ca662122…`, pin `8003871c…`, `rhythm.py` `5b4e363c…`. Supervisor 304755, worker 304757.
+- 440ae staged, so its earlier crash is cleared by the generator fix. No retries are pending.
+- Plain watcher armed as `aero-watch-c-p42`.
