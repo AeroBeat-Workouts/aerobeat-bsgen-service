@@ -467,4 +467,4 @@ First check for a half-finished relaunch: a new phase folder, the live `rhythm.p
 - The generator fix was installed on C at 12:45:51 PM ET: live `rhythm.py` is `5b4e363c…`.
 - p41 launched 12:45:57 PM ET with 864 rows, fbfc and 19496 first. `assigned.json` SHA-256 `8702dee37273918a8dd840c90a8378b2a402017adbe336f8b5ed6bb9409688e6`. Tree `ca662122…`, pin `8003871c…`. Supervisor 4071242, worker 4071244. Plain watcher armed. C was idle 38 seconds.
 - Retries: fbfc staged. 19496 no longer crashes but was held for late notes, so it is now permanently held; add it to the holds file at the next relaunch.
-- 440ae: bb75 was asked whether it gets one `:generator` re-queue in p42.
+- 440ae: bb75 approved one `:generator` retry, first in p42; a second failure is permanent. Armed at 12:52 PM ET in place of the plain watcher: `TREE=ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd bash /tmp/requeue-launch.sh c p41 4071242 440ae=p40:generator`.
