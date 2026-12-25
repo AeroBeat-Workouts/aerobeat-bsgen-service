@@ -246,3 +246,10 @@ aebd does not literally meet the "present in all variants" test. bb75 must be to
 - Switch: `/tmp/auto-switch-cg17.sh a p46 1975692` on Pico, at the end of p46. Rollback: `/tmp/auto-rollback-cg17.sh`, back to `service-a74b30b-allow`. Same guard as 1.2.16. C stays on 1.2.15.
 - To count songs that lost lanes: unique `mapId`s in `lane-fallback` lines of `supervise.log` that also have a `staged` row. The line is written per selection, not per song. Songs that are genuinely too short log nothing.
 - Follow-up for 5824: the message says "too short for lane changes" on longer songs too.
+
+## Converter 1.2.17 on Spark C (conditional, 6:10 AM ET Dec 25)
+
+- bb75: after A p48 ends, switch C to `ca662122…` at C's next phase end if p48 had 0 lane failures and at most 3% of its songs lost lanes. Same guard and rollback as A. Tell bb75 when done. If p48 misses either condition, C stays on 1.2.15 and bb75 decides.
+- Lost lanes = unique `lane-fallback` songs that staged, divided by staged songs. Songs too short for lanes log nothing; count them separately from the records (`laneChangesAvailable: false`) and say so.
+- The tree is on C as `service-a74b30b-cg17`, not linked. Scripts on Pico: `/tmp/auto-switch-cg17-c.sh c <phase> <pid>` and `/tmp/auto-rollback-cg17-c.sh c <phase> <pid>`. Not armed.
+- If C p38 ends first, p39 runs on 1.2.15 with 1c2fd first, and the switch waits for a later phase end.
