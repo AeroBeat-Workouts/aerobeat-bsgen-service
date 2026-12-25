@@ -233,3 +233,7 @@ aebd does not literally meet the "present in all variants" test. bb75 must be to
 - Known risk: songs of roughly 56–90 s may fail more often with "Lane rulebook cannot fit…". Synthetic 75 s songs: 4 of 6 failed, against 0 of 6 before. Count these in the first batch.
 - Switch: `/tmp/auto-switch-cg6at.sh a p43 3561945` on Pico, at the end of p43. Rollback: link `service` back to `service-a74b30b-allow` (`8fd1cef5…`).
 - Pico's DSH service ran out of memory at 10:36 PM ET, very likely from the reviewer's 14 parallel probes. Producers were unaffected; both watchers were re-armed. Reviewers must keep heavy probes off Pico.
+- bb75's guard for 1.2.16 on A (11:01 PM ET): roll back to `service-a74b30b-allow` and send bb75 the song IDs if more than 3 songs of 60–120 s fail on "Lane rulebook cannot fit…", or if A relaunches more than twice in an hour. Under that, keep running and report the count.
+- How it is enforced: check both counts at every A phase end before arming the next watcher. Once 3 such songs have failed, or A has relaunched twice within the hour, arm a rollback at the next phase end instead of a plain relaunch.
+- 5824's 26-song rebake included five real songs of 59.6–90.1 s (560f, 356b, 1e4ea, 6100, 1a1b2); none failed. Send 5824 the switch time, verified pin and first-batch count of that error.
+- Heavy probes never run on Pico; reviewers use a claimed Spark (bb75).
