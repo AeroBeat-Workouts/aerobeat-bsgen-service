@@ -458,3 +458,13 @@ First check for a half-finished relaunch: a new phase folder, the live `rhythm.p
 
 - A, from `.e5-song-service`: `bash ops/spark-prebake/auto-relaunch.sh a p50 713370 8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977 ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd`
 - C: `TREE=ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd bash /tmp/requeue-launch.sh c p40 3135596 fbfc=p25:generator 19496=p38:generator`
+
+## Spark C p41: generator fix live, both retries done (Dec 25, 12:50 PM ET)
+
+- Pico's DSH restarted at 10:54 AM ET and killed both watchers. Both were re-armed at 11:10 AM ET; no phase had ended meanwhile.
+- C p40 staged 177, held 3 (28b71, 4c847, 392a4), then ended at 12:45:19 PM ET on 440ae: "bsgen run failed" inside `make_map`, still on the old generator. The visible stack matches fbfc's; the exception itself is cut off. No lane failures; 3de49 lost its lanes.
+- The launcher stopped on the unknown failure as designed. As bb75 agreed at 9:55 AM ET, 440ae was held and the same steps were run by hand (`/tmp/requeue-hand-p41.sh`: the launcher with only its ending check replaced by the known IDs). Holds file: 186 IDs.
+- The generator fix was installed on C at 12:45:51 PM ET: live `rhythm.py` is `5b4e363c…`.
+- p41 launched 12:45:57 PM ET with 864 rows, fbfc and 19496 first. `assigned.json` SHA-256 `8702dee37273918a8dd840c90a8378b2a402017adbe336f8b5ed6bb9409688e6`. Tree `ca662122…`, pin `8003871c…`. Supervisor 4071242, worker 4071244. Plain watcher armed. C was idle 38 seconds.
+- Retries: fbfc staged. 19496 no longer crashes but was held for late notes, so it is now permanently held; add it to the holds file at the next relaunch.
+- 440ae: bb75 was asked whether it gets one `:generator` re-queue in p42.
