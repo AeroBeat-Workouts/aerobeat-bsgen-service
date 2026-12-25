@@ -517,3 +517,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - **Do not run it before Backend3's clearance.** D's uploader cannot yet handle B or D songs made on A or C.
 - Run, per Spark: `systemctl --user stop aero-watch-<s>-<phase>`, then `bash ops/spark-prebake/extend-phase.sh <s> <phase> <pid> $PIN $TREE`, then arm the new watcher with the printed PID. On A, wait until at most one phase start falls within the past hour.
 - If it fails after STOP, the Spark is idle: finish the remaining steps by hand, don't rerun. If the current song failed for a known reason, remove STOP and restart the old watcher. "No unique queued job" right after STOP is not a song fault.
+
+## Spark C p44: next list live (Dec 25, 6:04 PM ET)
+
+- Backend3 cleared the uploader for both lists at 6:02 PM ET (its commit 84d5528).
+- C p43 staged 201, held 6 (175a8, 1c260, 4429b, 48d98, 513ce, 7361), 0 failed. Planned stop at 6:03:27 PM ET, ended 6:04:12 PM ET. 360c2 and 4147f lost some lanes. Holds file: 202 IDs.
+- p44 launched about 6:04:24 PM ET with 3,756 rows (570 remaining, 3,186 new). First three new songs staged: a020, 351d8, 335b4. `assigned.json` SHA-256 `3145e708bb1f36a1251dc95b51e1c2ca9d45501261561b4ce5a3f475bc4c632f`. Tree `ca662122…`, pin `8003871c…`, `rhythm.py` `5b4e363c…`. Supervisor 1470126, worker 1470128. Watcher: `aero-watch-c-p44`.
+- A gets the same step after 6:30 PM ET, so its watcher can still recover from one network error.
