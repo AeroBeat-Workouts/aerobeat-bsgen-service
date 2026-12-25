@@ -356,3 +356,11 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - A p44, the first 1.2.16 batch, staged 24, held 1 (ace1), then failed on 890a ("Lane rulebook cannot fit…", candidates=126 accepted=0). 890a is 146 s, outside bb75's 60–120 s count, which stays 0 of 3. Whether it also fails on 1.2.15 is untested. Holds file: 159 IDs.
 - p45 launched 12:28:38 AM ET with 1,483 rows, first song 1f095 (held, 0.5 s late). `assigned.json` SHA-256 `595680f23083547f6281c4949ce3f65d88d389ebf0d269c2a9d0118eab48617a`. Tree `f7c2dfcb…`, pin `8003871c…`. Supervisor 1908600, worker 1908602.
 - Two relaunches since 11:59:33 PM ET. `/tmp/auto-rollback-cg6at.sh a p45 1908600` is armed until 12:59:33 AM ET; after that, swap in the plain watcher with tree `f7c2dfcb…`.
+
+## Spark A p46: rolled back to converter 1.2.15 (Dec 25, 12:44 AM ET)
+
+- A p45 staged 13, held 2 (1f095, 1dbf7), then failed on 29ee8 at 12:43:57 AM ET ("Lane rulebook cannot fit…", candidates=77 accepted=0). Holds file: 162 IDs.
+- That would have been the third relaunch on 1.2.16 within an hour, so bb75's guard applied. `service` was linked back to `../service-a74b30b-allow` (tree `8fd1cef5…`) at 12:43:59 AM ET.
+- 1.2.16 totals (p44 and p45): 37 staged, 3 held for late notes, 2 failed on lanes (890a, 29ee8). `../service-a74b30b-cg6at` stays on A but is not linked.
+- p46 launched 12:44:06 AM ET with 1,467 rows, first song 30b02 staged. `assigned.json` SHA-256 `ab87b0aa173668b7e05c6f0670d61ff5ebb5443869ee886544eca1c87cf4d0ec`. Pin `8003871c…`. Supervisor 1975692, worker 1975693. Plain watcher armed about 1 AM ET.
+- Next: 5824's converter 1.2.17 (marks lanes unavailable when no route fits), after review, at a phase end with the same guard.
