@@ -530,4 +530,4 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - C p44 staged 8, held 0, then ended at 6:12:36 PM ET on 1d61a: "socket hang up", a dropped connection, not a song fault. The watcher's network check passed. Holds file: 203 IDs, including 1d61a.
 - p45 launched automatically 6:13:02 PM ET with 3,747 rows, first song 3aa0 staged. `assigned.json` SHA-256 `240fd402488943b975030bab431e4dcd3426605f333d8c9b590b8ce93a10beb3`. Tree `ca662122…`, pin `8003871c…`. Supervisor 1505931, worker 1505932. Watcher: `aero-watch-c-p45`.
 - Two phases started on C within the hour, so the watcher refuses another network error until 7:04 PM ET.
-- 1d61a: bb75 was asked whether it gets one `:network` re-queue.
+- 1d61a: bb75 approved one `:network` retry, first in C's next phase; a second failure is permanent. `aero-watch-c-p45` now runs `/tmp/requeue-launch.sh c p45 1505931 1d61a=p44:network` with `TREE` set.
