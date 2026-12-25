@@ -4,11 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 2:14 PM ET
+## Current decision — December 25, 2:37 PM ET
+
+**1230b retry succeeded. Do not replay.** Run 1798226096 completed at 1798227428827. The dry hash and published body matched b690dddb6c11d87ce2a518b3fac9bf27b59a8614db79b96f9c4539b9af632f04. Verified the catalog pointer, completion and a single rollback record from c6f581f1. No rollback attempted. Reported 10702 and 1230b to both owners. Next: 136dc in a separate locked D idle gap after 3:07:08.827 PM ET, then 15f24, 112c1, 140c8, 11eea and 11d4d under the same limits. Keep 141 holds untouched. Stop all pilot writes on failure, hold or mismatch.
+
+## Earlier decision — December 25, 2:14 PM ET
 
 **bb75 cleared one retry of 1230b.** The pilot owner confirmed. Use the next verified locked D idle gap after 2:36:48.170 PM ET. Keep the original attempt. Adapter 7fc33492 passed syntax on D. It requires that exact first attempt, unchanged old catalog and body, absent new body and no later markers. Repeat all original gates and use an exclusive retry marker. Stop all pilot writes and notify both owners on any failure, hold or mismatch. Only after verified publish, readback and rollback record may 136dc through 11d4d follow, one per separate gap at least 30 minutes apart. Report each pair.
 
-At 2:34 PM ET, 7,838 paired archives (4,427 CPU and 3,411 GPU), still only 74 signed completions. Batch 1798224296 matched A18 and C19, including C 1310f p33 held → p36 staged. D verified all 37 in 1798226096 with empty stderr. A18 matched; defer the batch total until C19 clears the memory guard and matches. For future C batches, f979 reports approved 440ae p40 failed → p42 staged; verify that exact history if selected.
+At 2:36 PM ET, 7,875 paired archives (4,427 CPU and 3,448 GPU), still only 74 signed completions. Batch 1798224296 matched A18 and C19, including C 1310f p33 held → p36 staged. D verified all 37 in 1798226096 with empty stderr. A18 and C19 both matched after the C memory guard cleared. For future C batches, f979 reports approved 440ae p40 failed → p42 staged; verify that exact history if selected.
 
 ## Earlier decision — December 25, 2:07 PM ET
 
