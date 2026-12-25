@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 12:07 PM ET
+## Current decision — December 25, 12:13 PM ET
+
+**bb75 approved t7443 rows 3–10 only, in order:** 10702, 1230b, 136dc, 15f24, 112c1, 140c8, 11eea, 11d4d. Keep all 141 held rows held. Compare Cookie pilot metadata to the owner’s hashes, then check each dry run on D. Publish at most one per verified locked D idle gap, at least 30 minutes after the previous completion. Require separate rollback records and readbacks. Stop on any hold, mismatch or uncertainty. Report each pair to 5824. Never repeat rows 1–2.
+
+A19 matched at 12:08 PM ET. All 7,690 database-verified selections now match producer archives. Signed completions remain 74.
+
+### December 25, 12:07 PM ET
 
 **Both t7443 pilot writes are complete. Never replay either.** At 12:06:31 PM ET, D published 154ba Mixed 360° once in the locked gap after 1798217096. Package and catalog readback matched the dry run. The completion file (1798218391126 ms) and separate single rollback line match chart key `68ff6b5ad3078d1184f9b9fd680c04320c24b75119eec05f6f8adfe59eeadf51`, previous SHA `7ad8f4201074f11c196c812e342d4c2048b60af7c2ec3778c00fb891d2d1edff`, new SHA `b50ac767709030d07c8dc8a15d1bd53af7561d2c9b64fa8409bbb77b3f2b8de0`. Neither rollback was attempted. Both keys and hashes went to 5824 for off-Pico browser checks. 5824 confirmed both hashes, zero available turns for 133b2 and ten turns starting at 32.7 seconds for 154ba. Browser playback remains unverified because no paid test token is available. Rows 3–10 are not authorized.
 
