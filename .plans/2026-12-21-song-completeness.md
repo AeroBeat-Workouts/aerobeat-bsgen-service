@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 9:19 AM ET
+## Current decision — December 25, 9:36 AM ET
+
+**7,505 database checks and 7,505 matching archives; 74 signed completions.** At 9:33 AM ET, C19 from 1798205514 and A18/C19 from 1798207314 matched. Next verify batch 1798209115 (37 distinct selections, A18/C19, no known holds). This is not installed evidence.
+
+**Mixed pilot:** Tool c2021cc and two rows staged on D. Both read-only dry runs matched Cookie at 9:25 AM ET: 133b2 `61bfa87733e0e726427cb578d05303c71858a44e58d7087d7d919d43a7e9eaa1`, 154ba `b50ac767709030d07c8dc8a15d1bd53af7561d2c9b64fa8409bbb77b3f2b8de0`. Neither publish attempted. Fresh QA child `64d78d54-07da-46d2-9eea-a35519fe7459` confirmed running to review the one-row adapter, its rollback and locked launcher. Bash syntax passed. Next run the reviewed adapter read-only under both locks on D before the first write. Keep the limits below.
+
+### December 25, 9:19 AM ET
 
 **7,505 database checks (4,427 CPU and 3,078 GPU), 7,449 paired archives, 74 signed completions.** The two outstanding producer checks below passed. D verified 37 songs each in batches 1798205514 and 1798207314, with 19 records per song and no stderr. The first matched A18. Memory guards deferred C19 from the first batch and A18/C19 from the second. Check these 56 archives next without replay.
 
