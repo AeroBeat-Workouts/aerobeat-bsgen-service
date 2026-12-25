@@ -1,5 +1,7 @@
 import { bsIntermediateKey, chartKey, converterFingerprint, normalizeRecipe, recipeConverterFingerprint } from './identity.js';
 
+import { chartSanity } from './chart-sanity.js';
+
 // Use the serving build's converter and selected preset, never a count of rows:
 // several generations of the same selection can coexist in the catalog.
 export function radioFamilies({ catalog, snapshot, removed, recipe, converter }) {
@@ -38,12 +40,14 @@ export function radioFamilies({ catalog, snapshot, removed, recipe, converter })
 export function radioDuration(bundle) {
   const entries = bundle?.packages;
   if (!Array.isArray(entries) || !entries.length) return null;
-  // Keep the package consistency check, but the last chart beat is not the audio end.
-  const chart = entries[0]?.package?.song?.durationSec;
-  if (!Number.isFinite(chart) || chart <= 0 || !entries.every(entry => entry?.package?.song?.durationSec === chart)) return null;
+  // Each difficulty can end on a different beat of the same recording.
+  for (const entry of entries) {
+    const length = entry?.package?.song?.durationSec;
+    if (!Number.isFinite(length) || length <= 0) return null;
+  }
   const source = bundle.audioManifest?.sourceDurationSeconds;
   const lead = bundle.audioManifest?.edits?.leadSeconds;
   if (!Number.isFinite(source) || source <= 0 || !Number.isFinite(lead) || lead < 0) return null;
   const end = source + lead;
-  return Number.isFinite(end) ? end : null;
+  return Number.isFinite(end) && chartSanity(bundle).ok ? end : null;
 }

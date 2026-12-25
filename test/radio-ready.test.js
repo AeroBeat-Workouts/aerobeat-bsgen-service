@@ -36,15 +36,32 @@ test('only the exact analyzed base and all 18 current selected keys qualify', ()
   assert.equal(radioFamilies(input).size, 0);
 });
 
-test('package timeline must exist and agree across difficulties', () => {
-  const bundle = (...times) => ({ packages: times.map(durationSec => ({ package: { song: { durationSec } } })),
-    audioManifest: { sourceDurationSeconds: 180, edits: { leadSeconds: 0.125 } } });
-  assert.equal(radioDuration(bundle(175, 175)), 180.125);
-  for (const b of [null, bundle(), bundle(0), bundle(NaN), bundle(180, 181)]) assert.equal(radioDuration(b), null);
+function bundle(...times) {
+  return { packages: times.map(durationSec => ({ package: { song: { durationSec },
+    charts: [{ beats: [{ start: durationSec * 2 }] }] } })),
+    audioManifest: { sourceDurationSeconds: 120, edits: { leadSeconds: 0 } } };
+}
+
+test('118 and 119 second charts share the same recording and lead', () => {
+  assert.equal(radioDuration(bundle(118, 118)), 120);
+  const song = bundle(118, 119);
+  assert.equal(radioDuration(song), 120);
+  song.audioManifest.edits.leadSeconds = 1.25;
+  assert.equal(radioDuration(song), 121.25);
+});
+
+test('every difficulty needs a positive finite length and safe notes', () => {
+  for (const invalid of [0, -1, NaN, Infinity, '119', null, undefined]) {
+    assert.equal(radioDuration(bundle(118, invalid)), null);
+  }
+  const missing = bundle(118, 119), empty = bundle(118, 119);
+  delete missing.packages[1].package.charts;
+  empty.packages[1].package.charts[0].beats = [];
+  for (const b of [null, bundle(), missing, empty, bundle(118, 121), bundle(121, 121)]) assert.equal(radioDuration(b), null);
 });
 
 test('missing or invalid audio timing never falls back to the chart', () => {
-  const packages = [{ package: { song: { durationSec: 91 } } }];
+  const { packages } = bundle(91);
   const duration = (sourceDurationSeconds, leadSeconds) => radioDuration({ packages,
     audioManifest: { sourceDurationSeconds, edits: { leadSeconds } } });
   assert.equal(radioDuration({ packages }), null);

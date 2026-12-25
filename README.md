@@ -12,7 +12,7 @@ Full, nonpartial BeatSaver and AeroBeat workout `song_play` events accept the sa
 
 ## Radio slot timing
 
-New broadcasts reserve the measured source audio duration plus the leading silence from the audio manifest. The last chart beat can precede the end of the recording. Missing or invalid audio timing excludes that song rather than falling back to a chart or catalog estimate. Existing broadcasts are not rewritten.
+New broadcasts reserve the measured source audio duration plus the leading silence from the audio manifest. Difficulties may end on different beats. Each needs a positive finite chart length and must pass the existing checks for missing charts, empty notes and notes beyond the audio. Missing or invalid audio timing excludes that song rather than falling back to a chart or catalog estimate. Existing broadcasts are not rewritten.
 
 ## Radio station stats
 
