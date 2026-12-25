@@ -4,7 +4,23 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 5:24 AM ET
+## Current decision — December 25, 5:49 AM ET
+
+Backend3 xyquq.5: stop remains in force. Both producers cleared the previous preflight. The one 321c7 restore and restart are consumed. Batch 1798194659 matched the frozen selection and archived 321c7 and 3f55e with 19 database records each. Total 7,246 database checks, 7,245 paired; C deferred on memory. Coordinator approved read-only inspection and offline fix with review only. Ask separately before any deployment or recovery.
+
+At 5:53 AM ET: test coder `66306f44-9e64-4f68-8b72-4ca880eae39f` verified running, then delivered seven GET cases. Isolated Spark D bundle `c00c3b8a4f9185c6b468e3d555e2e738f9b479a1dcb984e8237734eda351081e` passed 14/14 including four distinct sockets and one PUT. After creating the required empty offline journal, all 35 frozen inputs passed. Fresh foreground reviewer gave GO for requesting deployment. Source `09bbc3a` pushed. Await Coordinator decision; no live change, restore or restart. Next check C archive and both producer spool sets. Hour ending 5:50 AM ET: 44/53/0 staged, 999/954/0 pending, 40/31/14 unresolved on A/C/D. No unknown regenerated holds.
+
+### Debugging record — 4f02b
+
+- Problem / exact observed symptom: `Error: read ECONNRESET` at `TLSWrap.onStreamRead` during publish at 5:32:22 AM ET. The unit became inactive with result success despite reconciliation required.
+- Expected behavior / execution path: batch → scheduled cover → verifyPng → GET, conditional PUT, GET. Verify bytes before chart publication. Status-free resets should permit a fresh read, not another blind write.
+- Root cause / evidence: present() throws the first GET reset. The log ends with GET after PUT. Under both idle locks two matching transactions showed an expired first lease, no tombstones and zero catalog rows. The PNG alone matched SHA-256; 23 objects absent. Two archived, 35 frozen, 34 without journals.
+- Alternatives / remaining uncertainty: network or peer reset plausible; exact cause and whether headers arrived unknown. Missing write or corrupt bytes contradicted by readback. No HTTP throttle logged.
+- Failed approaches: prior retry addressed PUT resets only. Related files: gpu-png.mjs and gpu-png.offline.mjs.
+- Minimal reproduction / proposed verification: reset the GET after a successful PUT in the vendor loopback. Require a fresh GET, exact digest and one PUT only. Check exhaustion, HTTP stops and guards.
+- Corrective action: retry only status-free PNG GET resets with the existing jitter schedule and fresh admission. Leave write, chart and KTX paths unchanged. Verify isolated D artifact and seek fresh review.
+
+## Prior decision — December 25, 5:24 AM ET
 
 **7,244 paired songs with 19 charts each** (4,427 CPU + 2,817 GPU). Signed DONE remains 74. Batch 1798192859 archived seven before three PNG PUT connection resets in half a second stopped `321c7`. Shared Wi-Fi/NAT trouble is plausible, not proven. Both idle locks: two transactions showed the same lease, no tombstones or catalog rows. All 24 object checks returned 404 with no transport errors. This proves reads, not write stability. All 30 remaining inbox manifests matched and the last 29 had no journal. A’s 15 producer spools passed; C deferred on memory.
 
