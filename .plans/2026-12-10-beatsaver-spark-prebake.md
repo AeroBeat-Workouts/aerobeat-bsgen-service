@@ -2,6 +2,23 @@
 
 **Date:** 2026-12-10
 
+## December 25 — 5:10 AM ET: live December 25 Daily passed four workouts (4a82, ghj01 #1603)
+
+All four Easy workouts passed on production Latest: 16 of 16 songs in order, test account 2, 4:01–5:08 AM ET. All four Results screens were inspected: Christmas Morning, four songs, 15:16. Emulated headset on Cookie, so no Quest credit.
+
+| Workout | Latest build | Journey |
+| --- | --- | --- |
+| Flow, turns and knees off | `integration-ByHkqbV_.js` | `QCiXQY` |
+| Boxing, turns and knees off | `integration-ByHkqbV_.js` | `Ee4l4e` |
+| Mixed, turns and knees off | `integration-BV2X4tBQ.js` | `m2vgkW` |
+| Mixed 90° with knees | `integration-BV2X4tBQ.js` | `RMa877` |
+
+**Two builds.** Latest changed at 4:21 AM ET, during Boxing. The runner refused to start Mixed on a different build, so both Mixed workouts ran again at 4:35 AM ET. Neither build has all four workouts.
+
+**History.** The service accepted all 16 `song_play` and 8 `playlist_play` records (201). They were not read back from the account. All 12 picks returned 200 `done`, uncounted, with no conversion. App and hosted sign-out were verified after both runs. The runner still blocks movement captures and the read-only `/v1/charts/readiness` POST.
+
+Evidence is in `advance/live25/` on Pico. `launch-live.py` now takes `POTD_ACCOUNT` (1–4) and queues for Cookie slot 2 only. The Cookie kit is removed. **Next:** bb75 to assign the next live run.
+
 ## December 24 — 10:46 PM ET: offline Normal passed 24 of 24 (4a82, ghj01 #1603)
 
 December 25–30 pass Flow, Boxing and Mixed with turns and knees off, plus Mixed 90° with knees, all on Normal. That is 96 of 96 songs in order, with all 24 Results screens inspected. Evidence is in `advance/normal/` on Pico. The last six are `VClBrj`, `FKKfJm`, `VuHTHj`, `8j9XQi`, `cdNC6e` and `pRmUgs`.
