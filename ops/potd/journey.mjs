@@ -70,6 +70,16 @@ async function select(page, key) {
   return p.key;
 }
 
+// Newer builds list only the detected headset until Show all is pressed.
+async function chooseMouse(page) {
+  const shown = await page.waitForFunction(() => {
+    const keys = [...window.__integration.round5.kit.items].filter(p => p.alive && !p.removing).map(p => p.key ?? p.name);
+    return ['setup-mouse', 'setup-show-all'].find(k => keys.includes(k));
+  }, null, { timeout: 15000 });
+  if (await shown.jsonValue() === 'setup-show-all') await select(page, 'setup-show-all');
+  await select(page, 'setup-mouse');
+}
+
 // Mouse browsing ends on reload. The real hosted login returns to input setup,
 // where the athlete can choose and calibrate VR normally.
 export async function signInPro(page, url) {
@@ -79,7 +89,7 @@ export async function signInPro(page, url) {
   if (!email || !password) throw Error('Pro slot 1 unavailable');
   let stage = 'mouse setup';
   try {
-    await select(page, 'setup-mouse');
+    await chooseMouse(page);
     await select(page, 'mouse-next');
     await page.waitForFunction(() => window.__integration.round5.route === 'home');
     stage = 'account';
@@ -110,7 +120,7 @@ export async function signInPro(page, url) {
 export async function signOutPro(page, url) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__integration?.auth?.signedIn && window.__integration.round5?.route === 'setup');
-  await select(page, 'setup-mouse');
+  await chooseMouse(page);
   await select(page, 'mouse-next');
   await page.waitForFunction(() => window.__integration.round5.route === 'home');
   await select(page, 'v2-top-bar');
