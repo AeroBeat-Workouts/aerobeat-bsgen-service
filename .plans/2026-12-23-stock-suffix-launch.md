@@ -370,3 +370,10 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - C p35 staged 174, held 5 (40574, 48b32, 1d9ee, 4dc11, 46e68), then failed on 40c6b (no eligible section anchor before the final 30 seconds). All six are held.
 - p36 launched 2:29:58 AM ET with 1,402 rows, starting with 2dd2a, 1310f, 3e591, 24550, 27b73, 2b4da, 2e1ca, 16a0f and 25561. Those nine were released from the holds file for this one try: 159 IDs. `assigned.json` SHA-256 `5147ca481467faf75561413996ffa8a898ccd729ad143383f098b65d77ece3d4`.
 - Converter 1.2.15, tree `8fd1cef5…`, pin `8003871c…`. Supervisor 994617, worker 994619. Plain watcher armed.
+
+## Spark C p37 and the nine re-queues (Dec 25, 2:33 AM ET)
+
+- C p36 staged 3, held 1 (24550), then failed on 27b73 at 2:33:46 AM ET (no eligible section anchor before the final 30 seconds). Holds file: 161 IDs.
+- p37 launched automatically 2:33:58 AM ET with 1,397 rows, first song 2b4da. `assigned.json` SHA-256 `6a17f42e5bf3124e7d89431313e2887bcfc912cd56f8113980c7a9b7d3a284d3`. Converter 1.2.15, tree `8fd1cef5…`, pin `8003871c…`. Supervisor 1013507, worker 1013508. Plain watcher armed.
+- Re-queue result: seven staged (2dd2a, 1310f, 3e591 in p36; 2b4da, 2e1ca, 16a0f, 25561 in p37). `late-proof.py` found every late note in all 18 variants of the six late songs.
+- 24550 and 27b73 are now held permanently (second hold or failure). 24550's first hold message named only its boxing chart, 0.175 s late; its flow chart ends 0.67 s late, over the 0.25 s limit. A hold message may not name the latest chart, so check the `generated(...)` end times before listing a song for re-queue.
