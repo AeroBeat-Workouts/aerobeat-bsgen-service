@@ -417,3 +417,10 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - p49 launched automatically 6:11:19 AM ET with 1,173 rows, first song 41c8c staged. `assigned.json` SHA-256 `0c1583fc02a60dc26812be63415ac45d054c0b879ca3d7f98005c72532c71574`. Converter 1.2.17, tree `ca662122…`, pin `8003871c…`. Supervisor 3600652, worker 3600653.
 - Launches at 6:02:54 and 6:11:19 AM ET, so another before 7:02:54 would break bb75's guard. `/tmp/auto-rollback-cg17.sh a p49 3600652` is armed until then; after that, swap in the plain watcher.
 - C's 1.2.17 switch is not armed: bb75 was asked whether a 10-song p48 is enough.
+
+## Spark C stopped: second generator crash (Dec 25, 9:22 AM ET)
+
+- C p38 staged 268, held 5 (35a91, aaf6, 72d8, 20fff, 32262), then ended at 9:22:33 AM ET on 19496: "bsgen run failed", inside `make_map`. The visible stack matches fbfc (C p25), but both logs are cut off before the exception.
+- The launcher stopped on an unknown failure; nothing was launched and the holds file is unchanged. bb75's rule for a second generator crash is to stop C and ask. C is waiting for bb75.
+- Asked: relaunch as p39 (19496 held, 1c2fd first, 1.2.15), and run the approved private fbfc generator-only rerun first.
+- To add to the holds file on relaunch: 19496 and the five held songs. Release 1c2fd.
