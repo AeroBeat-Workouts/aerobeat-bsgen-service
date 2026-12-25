@@ -209,7 +209,11 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
     if (durationMs - startFloorMs < finalStretch + 2 * (maxApproach + 1000 + configuration.lateJudgementMs + 4000 + recovery)) return empty('Song is too short for a safe outward lane change and return to 12.');
     // cg6at 1.2.17: the start floor, mode-cue gap and warning bar can leave no room on a real song.
     // The song still ships, with lane changes unavailable, never ON with zero turns.
-    return empty(`No room for a safe outward lane change and return to 12: candidates=${candidates.length} accepted=${accepted.length}`);
+    const reason = `No room for a safe outward lane change and return to 12: candidates=${candidates.length} accepted=${accepted.length}`;
+    // One line per fallback so producers can count songs that lose lanes.
+    const source = bundle.packages[0].package.source;
+    console.warn(`lane-fallback ${JSON.stringify({ mapId: source?.sourceId ?? null, selection: { mode: selection.mode, lane: selection.lane, knees: Boolean(selection.knees) }, durationMs: Math.round(durationMs), candidates: candidates.length, accepted: accepted.length })}`);
+    return empty(reason);
   }
 
   const windows = [], editsByPackage = bundle.packages.map(() => ({ windows: [], additions: [] }));

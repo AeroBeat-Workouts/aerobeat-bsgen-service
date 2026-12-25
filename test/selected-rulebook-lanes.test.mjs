@@ -263,6 +263,20 @@ test('short is explicitly unavailable, lane off empty, long song with no room is
   assert.match(full.unavailable, /No room/); assert.deepEqual(full.plan.transitions, []); assert.deepEqual(full.windows, []);
 });
 
+// cg6at 1.2.17 regression (real song 890a, 146 s, candidates=126 accepted=0 on 1.2.16):
+// a long song whose every candidate fails the gates ships with lanes unavailable and logs one fallback line.
+test('146 s song with 126 candidates and none accepted falls back to lanes unavailable', async () => {
+  const b = await fixture();
+  const sections = Array.from({ length: 126 }, (_, i) => moment(1 + i * 0.22));
+  const lines = [], warn = console.warn; console.warn = line => lines.push(String(line));
+  let out; try { out = await run(b, { sections, drops: [] }, { durationMs: 146000, blockedWindows: [{ startMs: 30000, endMs: 146000 }] }); } finally { console.warn = warn; }
+  assert.match(out.unavailable, /No room .*accepted=0/);
+  assert.deepEqual(out.plan.transitions, []); assert.deepEqual(out.windows, []);
+  assert.ok(out.editsByPackage.every(edit => !edit.windows.length && !edit.additions.length), 'no authored note is cut or added');
+  const logged = lines.filter(line => line.startsWith('lane-fallback ')).map(line => JSON.parse(line.slice(14)));
+  assert.equal(logged.length, 1); assert.equal(logged[0].accepted, 0); assert.ok(logged[0].candidates >= 126); assert.equal(logged[0].durationMs, 146000);
+});
+
 // cg6at: no lane turn before max(30 s, first song note); 1.5 s from mode cues.
 test('a section at 5 s gets no turn before 30 s', async () => {
   const b = await fixture(), out = await run(b, { sections: [moment(5, .9), moment(50), moment(90), moment(140)], drops: [] });
