@@ -343,3 +343,10 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 | Song | Spark, phase | Found | BeatSaver version published |
 |---|---|---|---|
 | 53153 | C p34 | Dec 24, 11:14 PM ET | Dec 18 (likely updated after it was queued) |
+
+## Spark A p44: converter 1.2.16 (Dec 24, 11:59 PM ET)
+
+- A p43 staged 288, held 6 (8a5b, 6f2a, 3b2ad, 3f862, 1e295, 21798), then failed on 2565f (no eligible section anchor before the final 30 seconds). All seven are in the holds file: 157 IDs.
+- At 11:59:23 PM ET `service` was linked to `../service-a74b30b-cg6at`, tree `f7c2dfcb9a764d913cc5100559fb351bca62e448f5148093807adc2bc89f9b22`. Rollback: `../service-a74b30b-allow` (`8fd1cef5…`) with `/tmp/auto-rollback-cg6at.sh`. C stays on the allow tree.
+- p44 launched 11:59:33 PM ET with 1,509 rows; `assigned.json` SHA-256 `ce2de91acbf396319599f4b0c87d509b709cc0a21766147a14626b7b672fe6bd`. Phase pin `8003871c…`. Supervisor 1788806, worker 1788807. First song 35b8b staged 12:01:00 AM ET.
+- bb75's guard applies from p44: see the end of `2026-12-24-hold-past-audio.md`.
