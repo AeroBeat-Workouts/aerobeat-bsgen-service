@@ -87,7 +87,7 @@ async function publish(batch,row,out,publishOne,catalog) {
     const root = await open('gpu-journal','r');
     try { await root.sync(); } finally { await root.close(); }
     admit(batch);
-    const result = await publishOne(inboxPath(mapId),pin,recipe,batch.start,batch.cutoff);
+    const result = await publishOne(inboxPath(mapId),pin,recipe,batch.start,batch.cutoff,()=>admit(batch));
     assert.equal(result.mapId,mapId);
     if (result.status === 'unclaimed') {
       await log('unclaimed');

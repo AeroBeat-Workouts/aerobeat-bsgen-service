@@ -9,7 +9,7 @@ import {meterQueue} from './pilot-worker.mjs';
 // Caller holds the host upload lock across this call and journals the outcome.
 // Pass the frozen assignment (not the received pin) and epoch milliseconds.
 // A rejection can follow a successful write. Reconcile it; never replay here.
-export async function publishOne(dir,row,recipe,start,cutoff) {
+export async function publishOne(dir,row,recipe,start,cutoff,admitPng) {
   const env = process.env;
   assert(env.SPARK === 'd' || env.SPARK === 'a');
   assert.equal(env.GPU_PUBLISH_LIVE, `iq566-${env.SPARK}-GO`);
@@ -40,6 +40,10 @@ export async function publishOne(dir,row,recipe,start,cutoff) {
   const metered = meterQueue(doc,sdk,log);
   const queue = createDynamoQueueStore({table:tables.queue,doc:metered});
   return publishEligible(dir,{row,recipe,start,cutoff,log,
+    scheduledPng:admitPng && (async (object,checkLease)=>{
+      const {publishPng} = await import('./gpu-png.mjs');
+      await publishPng(env.CHART_BUCKET,object,()=>{ admitPng(); checkLease(); },log);
+    }),
     catalog:stores.catalog,takedowns:stores.takedowns,blobs:stores.blobs,publishFamily:stores.publishFamily,
     queue:{complete:(id,lease)=>queue.complete(id,lease)},
     update(command) {

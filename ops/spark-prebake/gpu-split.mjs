@@ -140,7 +140,7 @@ async function validate(family,row) {
 // Not connected to the CPU uploader. After a claim, any exception requires
 // reconciliation; never fail, reclaim or resubmit an uncertain transaction here.
 export async function publishEligible(dir,{row,recipe,update,start,cutoff,now=Date.now,
-  catalog,takedowns,sourceDetail,blobs,publishFamily,queue,log}) {
+  catalog,takedowns,sourceDetail,blobs,publishFamily,queue,log,scheduledPng}) {
   const family = await readReady(dir);
   const out = await validate(family,row);
   const {records,previous,objects} = family;
@@ -158,7 +158,11 @@ export async function publishEligible(dir,{row,recipe,update,start,cutoff,now=Da
   const checkLease = () => assert(now()<Math.min(cutoff,job.leaseExpiresAt),'Publication window expired');
   for (const object of objects) {
     checkLease();
-    await verifyObject(blobs,{key:object.key,digest:object.sha256,object,mapId:row.mapId},log);
+    if (scheduledPng && object.key === `playlist-covers/${row.mapId}-${row.sourceVersionHash}.256.png`) {
+      await scheduledPng(object,checkLease);
+    } else {
+      await verifyObject(blobs,{key:object.key,digest:object.sha256,object,mapId:row.mapId},log);
+    }
   }
   await checkSource();
   checkLease();
