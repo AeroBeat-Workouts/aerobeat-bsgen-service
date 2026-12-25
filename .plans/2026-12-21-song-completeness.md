@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 5:09 PM ET
+## Current decision — December 25, 5:43 PM ET
+
+**8,097 paired archives (4,427 CPU and 3,670 GPU), 74 signed completions.** Batches 1798235096 and 1798236896 each matched A18 and C19 with 37 verified on D and empty stderr. Resume at line 1750. For the hour ending 4:50:14 PM ET the deferred counts were A58 and C54 staged. Pending and unresolved counts reflect separate check times, not the hour boundary.
+
+Seven Mixed replacements verified. No check or write for 140c8 during the missed gap. Pico sampling resumed at 5:42:04 PM ET after 5:33:06 PM ET, same PID and no new OOM observed. Use only the next verified idle gap. Proposed B/D reassignment would fail the producer-specific rank lookup. No change or launch approved.
+
+## Earlier decision — December 25, 5:09 PM ET
 
 **Seven of ten Mixed replacements verified.** At 5:08:50.580 PM ET, 112c1 published in gap 1798235096. Report line 11 matched published key 7eb3d5ff. Dry run, body and catalog readback matched 03e7e80b. The completion record and single rollback line agree (0c41db52 → 03e7e80b). No rollback attempt. Next: 140c8 only in a separate verified gap after 5:38:50.580 PM ET. Report the pair to both owners. No replay or playback credit.
 
