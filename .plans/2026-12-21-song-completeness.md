@@ -4,7 +4,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 12:13 PM ET
+## Current decision — December 25, 12:26 PM ET
+
+The eight owner pins arrived. Fresh QA `5d5b066d-a49b-4e89-84c5-353264489eac` (verified running, then finished) traced the staging and publish scripts for selection, spacing, holds, readback and rollback. Source-only GO. Named helpers could replace numbered snippets if reused. D parsed the assembled Python and JavaScript successfully. No new row staged or attempted yet. Wait for batch 1798218896 to archive, verify it, then stage metadata and check 10702 in the locked idle gap. Its earliest publish is 12:36:32 PM ET.
 
 **bb75 approved t7443 rows 3–10 only, in order:** 10702, 1230b, 136dc, 15f24, 112c1, 140c8, 11eea, 11d4d. Keep all 141 held rows held. Compare Cookie pilot metadata to the owner’s hashes, then check each dry run on D. Publish at most one per verified locked D idle gap, at least 30 minutes after the previous completion. Require separate rollback records and readbacks. Stop on any hold, mismatch or uncertainty. Report each pair to 5824. Never repeat rows 1–2.
 
