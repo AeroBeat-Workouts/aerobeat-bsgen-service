@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 10:27 AM ET
+## Current decision — December 25, 11:15 AM ET
+
+**7,616 database checks (4,427 CPU, 3,189 GPU), 7,579 archive matches, 74 signed completions.** D verified all 37 selections in 1798212715 with 19 records each and no errors. Memory guards deferred A18 and C19 comparisons again at 11:15 AM ET. Retry those checks when admitted.
+
+The detached controller paused between batches at 10:52 AM ET for Pico R7.23. Following the restart and Coordinator clearance, Backend3 checked the owner lock, both D locks, guard and code pin. The same controller resumed at 11:14:56 AM ET with batch 1798215296. Verify that batch before using its idle gap. Neither Mixed publish has been attempted. Monitor Pico PID 1411309 from a new baseline.
+
+### December 25, 10:27 AM ET
 
 **7,579 database checks and matching archives (4,427 CPU, 3,152 GPU); 74 signed completions.** Batch 1798209115 matched A18 and C19 by 10:03 AM ET. D verified 19 records per selection for all 37 in 1798210915 with empty error output. C18 matched at 10:20 AM ET and A19 at 10:27 AM ET. Neither Mixed write was attempted before the window closed. Continue the pilot below only after verifying the next actual batch and its idle gap.
 
