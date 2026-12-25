@@ -468,3 +468,25 @@ First check for a half-finished relaunch: a new phase folder, the live `rhythm.p
 - p41 launched 12:45:57 PM ET with 864 rows, fbfc and 19496 first. `assigned.json` SHA-256 `8702dee37273918a8dd840c90a8378b2a402017adbe336f8b5ed6bb9409688e6`. Tree `ca662122…`, pin `8003871c…`. Supervisor 4071242, worker 4071244. Plain watcher armed. C was idle 38 seconds.
 - Retries: fbfc staged. 19496 no longer crashes but was held for late notes, so it is now permanently held; add it to the holds file at the next relaunch.
 - 440ae: bb75 approved one `:generator` retry, first in p42; a second failure is permanent. Armed at 12:52 PM ET in place of the plain watcher: `TREE=ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd bash /tmp/requeue-launch.sh c p41 4071242 440ae=p40:generator`.
+
+## Watchers run as their own services on Pico (Dec 25, 1:50 PM ET)
+
+Pico's DSH restarted again at 1:21 PM ET and killed both watchers (re-armed 1:39 PM ET, no phase had ended). bb75 approved moving them out of the DSH service. The scripts are unchanged; a fresh review said GO.
+
+Run from the `.e5-song-service` root in bash. This is now the way to arm every watcher:
+
+```bash
+PIN=8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977 TREE=ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd
+OPTS="-p Restart=on-abnormal -p RestartSec=10 -p StartLimitIntervalSec=600 -p StartLimitBurst=3 -p MemoryMax=256M -p MemorySwapMax=0"
+# plain watcher
+systemd-run --user --unit=aero-watch-a-p50 --working-directory=$PWD $OPTS bash $PWD/ops/spark-prebake/auto-relaunch.sh a p50 713370 $PIN $TREE
+# with an approved retry
+systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TREE=$TREE $OPTS bash /tmp/requeue-launch.sh c p41 4071242 440ae=p40:generator
+```
+
+- Check: `systemctl --user status 'aero-watch-*'`. Output: `journalctl --user -u aero-watch-a-p50 -o cat`. Stop: `systemctl --user stop <unit>`.
+- Tested in `dry` mode: `kill -9` restarts the watcher after 10 seconds; a refusal (exit 1) stays stopped; Git, SSH and scp work inside a unit.
+- A successful watcher's unit disappears; a refusal shows as `failed`. Run `systemctl --user reset-failed <unit>` before reusing its name.
+- If a unit failed late in a relaunch, first check the next phase folder, its supervisor, and `git status` for `stock-holds.json` or a leftover `index.lock`. Finish by hand.
+- A Pico reboot removes the units and `/tmp/requeue-launch.sh`: arm again by hand.
+- Known small gap: `requeue-launch.sh` doesn't take the lock `auto-relaunch.sh` uses, so A and C ending within seconds of each other could collide in Git. Add the lock in its next version.
