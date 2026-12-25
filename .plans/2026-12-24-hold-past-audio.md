@@ -208,3 +208,12 @@ All five re-queued songs staged in A p43 on tree `8fd1cef5…`. None was held or
 aebd's wall starts at about 195.7 s, inside a knee strike's window that ends at 195.8 s. The normal knee edit
 removes a whole wall that overlaps its window, so this looks unrelated to lateness. The reviewer is checking that.
 aebd does not literally meet the "present in all variants" test. bb75 must be told before deciding on Spark C.
+
+## Independent review of the Spark A proof: GO for Spark C (7:10 PM ET)
+
+- aebd's missing wall is the normal knee edit: with the audio 1 s longer, the same wall is removed from the same 9 variants. Read the test as "present unless a normal edit window removes it".
+- All removals in all 72 variants of the four late songs are explained by normal edit windows.
+- Condition met: shared packages on C match A (web-content `8dbabbf6…`, web-content-authoring `44193480…`, web-contracts `e14a36ed…`, web-hash `0827643a…`). These sit outside the service tree hash, so check them before any future switch.
+- C's staged folder `service-a74b30b-allow` matches `8fd1cef5…`.
+- Not covered: a real note that starts late (synthetic only), and in-game playback past the audio.
+- Waiting for bb75's GO. C stays on `b3bc271d…` until then.
