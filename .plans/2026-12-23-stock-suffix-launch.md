@@ -451,3 +451,10 @@ Likely cause of `flow_content_hash_mismatch` (7626, 3f7c1, 22891, 534b, 21592): 
 - A p49 staged 242, held 6 (3d98, 31e04, 1a4b5, 42d0c, 176bc, 37f6b), then failed on 24990 at 10:39:37 AM ET (no eligible section anchor before the final 30 seconds). No lane failures; 1aac7 and 4999b lost some lanes. Holds file: 184 IDs.
 - The generator fix was installed at 10:39:40 AM ET: live `rhythm.py` is `5b4e363c…`. Old file kept as `~/aerobeat-worker/rhythm.py.34d3b175`.
 - p50 launched 10:39:49 AM ET with 924 rows, first song 29dfe staged. `assigned.json` SHA-256 `58943278b652619e715e06e70d3feb099d35b2d424c667ef0f0fda487515c67b`. Converter 1.2.17, tree `ca662122…`, pin `8003871c…`. Supervisor 713370, worker 713397. Plain watcher armed.
+
+### Re-arm after Pico's DSH restart (announced Dec 25, 10:51 AM ET)
+
+First check for a half-finished relaunch: a new phase folder, the live `rhythm.py` hash, and the last holds commit. Don't rerun a script after its holds commit is pushed; finish by hand.
+
+- A, from `.e5-song-service`: `bash ops/spark-prebake/auto-relaunch.sh a p50 713370 8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977 ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd`
+- C: `TREE=ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd bash /tmp/requeue-launch.sh c p40 3135596 fbfc=p25:generator 19496=p38:generator`
