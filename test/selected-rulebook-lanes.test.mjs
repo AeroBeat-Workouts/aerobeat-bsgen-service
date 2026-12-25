@@ -61,9 +61,12 @@ test('stored Flow360 distinguishes route and authored failures before any write'
   }
 });
 
-test('route error distinguishes a blocked pair from missing candidates', async () => {
-  await assert.rejects(run(await fixture(), { sections: [moment(50), moment(70)], drops: [] },
-    { blockedWindows: [{ startMs: 69000, endMs: 71000 }] }), /candidates=2 accepted=1/);
+test('a blocked pair falls back to lanes unavailable; missing candidates still throw', async () => {
+  const b = await fixture();
+  const out = await run(b, { sections: [moment(50), moment(70)], drops: [] }, { blockedWindows: [{ startMs: 69000, endMs: 71000 }] });
+  assert.match(out.unavailable, /No room .*candidates=2 accepted=1/); assert.deepEqual(out.plan.transitions, []);
+  assert.ok(out.editsByPackage.every(edit => !edit.windows.length && !edit.additions.length));
+  await assert.rejects(run(b, { sections: [], drops: [] }), /candidates=0 accepted=0/);
 });
 test('sparse sections use only safe local RMS peaks; flat bins cannot force a route', async () => {
   const b = await fixture(), analysis = b.audioManifest.musicalAnalysis;
@@ -80,7 +83,8 @@ test('sparse sections use only safe local RMS peaks; flat bins cannot force a ro
   const complete = { sections: [moment(90), moment(140)], drops: [] };
   assert.deepEqual((await run(b, complete)).plan.transitions.map(c => c.cutTimeMs), [90000, 140000]);
   for (const bin of analysis.energy.bins) bin.rmsRelative = .5;
-  await assert.rejects(run(b, moments), /candidates=2 accepted=0/);
+  const flat = await run(b, moments);
+  assert.match(flat.unavailable, /No room .*candidates=2 accepted=0/); assert.deepEqual(flat.plan.transitions, []);
 });
 
 test('360 balances signed turns including wraps and home return without long runs', async () => {

@@ -203,12 +203,14 @@ export async function bakeRulebookLanes({ bundle, selection, configuration, mome
     accepted.sort((a, b) => a.moment.timeMs - b.moment.timeMs);
   }
   if (accepted.length < 2) {
-    // Too short, or no candidate survives the gates: lanes are unavailable, never ON with zero turns.
+    // Too short, or candidates exist but none survives the gates: lanes are unavailable, never ON with zero turns.
     const maxApproach = Math.max(...bundle.packages.map(entry => Math.max(entry.package.source.spawnTiming.reactionTimeMs, 180)));
     // A route can only start at the floor, so measure the song's length from there.
     if (durationMs - startFloorMs < finalStretch + 2 * (maxApproach + 1000 + configuration.lateJudgementMs + 4000 + recovery)) return empty('Song is too short for a safe outward lane change and return to 12.');
     // cg6at 1.2.17: the start floor, mode-cue gap and warning bar can leave no room on a real song.
     // The song still ships, with lane changes unavailable, never ON with zero turns.
+    // No candidate at all means missing or broken music analysis: keep that a producer error.
+    if (!candidates.length) throw new RangeError(`Lane rulebook cannot fit an outward/return route around higher-priority windows and genuine moments: candidates=0 accepted=0`);
     const reason = `No room for a safe outward lane change and return to 12: candidates=${candidates.length} accepted=${accepted.length}`;
     // One line per fallback so producers can count songs that lose lanes.
     const source = bundle.packages[0].package.source;
