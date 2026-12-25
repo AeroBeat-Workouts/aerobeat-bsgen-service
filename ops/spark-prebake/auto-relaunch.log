@@ -22,3 +22,4 @@
 2026-12-25 10:39:49 AM ET dgx-spark-a p49 -> p50 held 24990 (held earlier: 3d98,31e04,1a4b5,42d0c,176bc,37f6b): Error: Stage 24990: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
 2026-12-25 2:14:23 PM ET dgx-spark-c p42 -> p43 held 29999 (held earlier: -): Error: Stage 29999: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
 2026-12-25 5:29:12 PM ET dgx-spark-a p50 -> p51 held 34a48 (held earlier: 2a494,2f076,42031,46e1c,454b8): Error: Stage 34a48: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
+2026-12-25 6:13:02 PM ET dgx-spark-c p44 -> p45 held 1d61a (held earlier: -): Network error: Error [TimeoutError]: socket hang up
