@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 5:49 AM ET
+## Current decision — December 25, 6:02 AM ET
+
+**One-time 4f02b recovery consumed. Do not replay.** Coordinator approved the reviewed module, launcher pin and frozen selection change. D matches `c00c3b8a`. Both prior archive pairs verified (7,246 paired); 18 A and 17 C spools matched. Ranked suffix: C 25561 (p31 failed, approved p37 staged), A 31b31 (p40 staged). Both locks and exact expired holder checked. The PNG matched, 23 objects were absent, and no catalog records or tombstones existed. One conditional restore verified queued with zero attempts. Journal preserved and retired. Singleton PID 1050074 started 1798196514 at 6:01:54 AM ET. Next: verify actual frozen selection, 19 records per song and paired archives; report to Coordinator. Stop on uncertainty.
+
+## Prior decision — December 25, 5:49 AM ET
 
 Backend3 xyquq.5: stop remains in force. Both producers cleared the previous preflight. The one 321c7 restore and restart are consumed. Batch 1798194659 matched the frozen selection and archived 321c7 and 3f55e with 19 database records each. Total 7,246 database checks, 7,245 paired; C deferred on memory. Coordinator approved read-only inspection and offline fix with review only. Ask separately before any deployment or recovery.
 
