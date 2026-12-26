@@ -56,6 +56,23 @@ async function harness(){
  const query=selection=>({bsgenVersion:base.bsgenVersion,weightsHash:base.weightsHash,stars:'3',musicalVariants:JSON.stringify(selection)});
  return{root,deps,pipeline,api,pickApi,request,query,calls,blobs,catalog,queue,picks,close:()=>rm(root,{recursive:true,force:true})};
 }
+test('selected completion and poll responses preserve explicit availability and omit unknown flags', async t => {
+  const h = await harness();
+  t.after(h.close);
+  for (const value of [true, false, undefined]) {
+    const record = { selectedMusicalProfile: A, kneeStrikesAvailable: value, modeSwitchesAvailable: value };
+    h.pipeline.submit = h.pipeline.jobStatus = async () => ({ state: 'done', record });
+    for (const request of [h.request(A), { method: 'GET', path: '/v1/requests/fixture', query: h.query(A) }]) {
+      const reply = await h.api.handle({ headers: { authorization: 'Bearer paid' }, ...request });
+      assert.equal(reply.status, 200);
+      for (const key of ['kneeStrikesAvailable', 'modeSwitchesAvailable']) {
+        assert.equal(Object.hasOwn(reply.body, key), value !== undefined);
+        assert.equal(reply.body[key], value);
+      }
+    }
+  }
+});
+
 test('BeatSaver bases index measured audio plus lead once; reconversion replaces stale timing', async t => {
   const h = await harness();
   t.after(h.close);
