@@ -152,6 +152,15 @@ try {
           result.outcome = 'pass';
         } catch (error) {
           result.outcome = 'fail'; result.error = error.message.split('\n')[0]; process.exitCode = 1;
+          // Say which step stalled and what the athlete would have seen. No account details.
+          result.at = error.stack?.match(/(?:journey|run-live)\.mjs:\d+:\d+/g) ?? [];
+          result.state = await Promise.race([page.evaluate(() => {
+            const i = window.__integration, body = i?.game?.getBodyCalibrationSnapshot?.();
+            return { route: i?.round5?.route, signedIn: !!i?.auth?.signedIn, tier: i?.state?.athleteTier, xr: !!i?.menu?.xr?.active,
+              xrAvailable: !!i?.menu?.xr?.available, frame: i?.menu?.app?.frame, visible: document.visibilityState,
+              body: body && { source: body.source, status: body.status, fresh: body.fresh, tracking: body.tracking } };
+          }), new Promise(done => setTimeout(done, 5000, 'page did not answer'))]).catch(e => e.name);
+          await page.screenshot({ path: join(output, `${mode}-${lane}-fail.png`), timeout: 10000 }).catch(() => {});
         }
         current = null;
         result.writes = writes; result.finished = new Date().toISOString();
