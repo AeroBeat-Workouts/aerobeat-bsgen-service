@@ -4,11 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 4:35 PM ET
+## Current decision — December 26, 4:52 PM ET
+
+1798321369 matched all 37 offline rows (A19 C18, 492e9 through 1236c). All 481 assignments distinct; no held IDs in this batch. Next verify D and both archives, then compare timings. Hour ending 4:50:14 PM ET: 74 verified, one started, no uncertain songs. C producer count deferred. Pico samples missing 4:43:08–4:51:23 PM ET. PIDs unchanged, no OOM. Heap 2,872.9 MB fell to 2,467.6 MB at 4:52 PM ET.
 
 Do not switch yet. After the slowdown bb75 asked to compare the next batch on the original schedule (4:42:49 PM ET). If slow again with no browser on D, keep waiting and report the likely cause. D had zero browser candidates at 4:30:58 PM ET. Batch 1798319569 finished in 19m50s versus 17m26s previously. Startup rose from 94s to 143s. The first 34 songs had a median 27.3s before catalog switch versus 23.8s previously; readback stayed near 1s. Payload grew 4.9%. This points to transfer and publication time, not proof of a particular network cause.
 
-D verified 37 archived journals with 19 charts each, ending 3f898 at 4:32:39 PM ET, log line 936. No stderr. A matched 18 with clean history. C deferred three times for memory; retry C19 only before counting 9,761 paired. Single writer continues unchanged.
+D verified 37 archived journals with 19 charts each, ending 3f898 at 4:32:39 PM ET, log line 936. No stderr. A matched 18 with clean history. After six memory deferrals, C matched all 19 with clean histories at 4:43 PM ET. Total 9,761 paired (4,427 CPU and 5,334 GPU); 74 signed. Single writer began 1798321369 automatically at 4:42:49 PM ET, log line 937, without a schedule change.
 
 ### Earlier intake authorization — December 26, 4:21 PM ET
 
