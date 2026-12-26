@@ -2,6 +2,29 @@
 
 **Date:** 2026-12-10
 
+## December 26 — 5:09 AM ET: live December 26 Daily passed four Easy workouts (4a82, ghj01 #1603)
+
+All four Easy workouts passed on production Latest: 16 of 16 songs in order, test account 2, 4:01–5:09 AM ET. All four Results screens were inspected: Wild Ride, four songs, 15:44. Emulated headset on Cookie, so no Quest credit.
+
+| Workout | Latest build | Journey |
+| --- | --- | --- |
+| Flow, turns and knees off | `integration-l5MnSABB.js` | `VWdZGy` |
+| Boxing, turns and knees off | `integration-l5MnSABB.js` | `YbS1Cg` |
+| Mixed, turns and knees off | `integration-DMTsAWj4.js` | `XdBifv` |
+| Mixed 90° with knees | `integration-DMTsAWj4.js` | `5DXM2v` |
+
+**Two builds.** Latest changed at 4:24 AM ET, during Boxing, so both Mixed workouts ran on the new build. Neither build has all four.
+
+**History.** The service accepted all 16 `song_play` records (201). They were not read back from the account. App and hosted sign-out were verified after both runs.
+
+Evidence is in `advance/live26/` on Pico. The kit stays on Cookie. **Next:** bb75 to assign the next live run.
+
+## December 26 — 4:39 AM ET: daily ledger (4a82, qoawv #1530)
+
+The automatic run finished at 4:39 AM ET with exit 0, the first without the Spark B copy. It read 1,493 pages and 146,280 maps, minus one takedown: 146,279 eligible = 14,243 ready + 131,881 remaining (121,293 missing and 10,588 queued or running) + 155 failed. Ready rose by 1,697 since December 25. No popular maps are missing.
+
+Variants at 1.2.15 are pending for 12,890 bases (12,844 analyzed and 46 unresolved), up 748. These counts do not prove conversion order. "Ready" means catalog output exists, not that it is current or cleared from a hold.
+
 ## December 25 — 1:51 PM ET: live December 25 Daily passed four Hard workouts (4a82, ghj01 #1603)
 
 All four Hard workouts passed on production Latest: 16 of 16 songs in order, test account 2, 11:49 AM–1:51 PM ET. All four Results screens were inspected: Christmas Morning, four songs, 15:16. Emulated headset on Cookie, so no Quest credit.
