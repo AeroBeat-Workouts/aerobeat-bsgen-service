@@ -1,6 +1,6 @@
 // Assigned athlete workouts (default: Boxing-off, Mixed-off, Mixed-90) on production Latest with one test account.
-// Usage: node ops/potd/run-live.mjs DATE BUILD OUTPUT [setup | Flow-off,Boxing-off,Mixed-off,Mixed-90] [DIFFICULTY]
-// `setup` checks the guest path only. launch-live.py supplies the account on stdin.
+// Usage: node ops/potd/run-live.mjs DATE BUILD OUTPUT [setup | login | Flow-off,Boxing-off,Mixed-off,Mixed-90] [DIFFICULTY]
+// `setup` checks the guest path only. `login` signs in and out without playing. launch-live.py supplies the account on stdin.
 import assert from 'node:assert/strict';
 import { readFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { hostname, loadavg } from 'node:os';
@@ -19,7 +19,7 @@ const table = JSON.parse(readFileSync(new URL('./coverage.json', import.meta.url
 const journeys = shards({ build, playlists: table.playlists.filter(p => p.date === date) }, 1)[0].filter(([c]) =>
   c.difficulty === difficulty && wanted.includes(`${c.mode}-${c.lane}`) &&
   ((c.lane === 'off' && !c.knees) || (c.mode === 'Mixed' && c.lane === '90' && c.knees)));
-assert.equal(journeys.length, wanted.length, 'Unknown or repeated workout');
+if (action !== 'login') assert.equal(journeys.length, wanted.length, 'Unknown or repeated workout');
 mkdirSync(output);
 if (action !== 'setup') {
   // Private handoff: a JSON pair on stdin. Never argv, disk or logs.

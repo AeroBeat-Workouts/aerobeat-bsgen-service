@@ -19,7 +19,7 @@ workouts = 'Boxing-off,Mixed-off,Mixed-90' if check or not rest else rest[0]
 difficulty = rest[1] if len(rest) == 2 else 'Easy'
 if (not re.fullmatch(r'\d{4}-\d\d-\d\d', date) or not re.fullmatch(r'[\w-]+', output) or len(rest) > 2
         or difficulty not in ('Easy', 'Normal', 'Hard', 'Expert', 'ExpertPlus')
-        or not all(w in ('Flow-off', 'Boxing-off', 'Mixed-off', 'Mixed-90') for w in workouts.split(','))):
+        or workouts != 'login' and not all(w in ('Flow-off', 'Boxing-off', 'Mixed-off', 'Mixed-90') for w in workouts.split(','))):
     sys.exit('Expected DATE OUTPUT [WORKOUTS [DIFFICULTY] | --check-input]')
 
 # Seconds Latest must be unchanged before a run starts. 0 skips the wait.
