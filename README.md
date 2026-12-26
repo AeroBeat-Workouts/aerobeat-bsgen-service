@@ -1,5 +1,11 @@
 # aerobeat-bsgen-service
 
+## Workout and chart delivery (source review only)
+
+A single song counts as a one-song workout. Retried completions with the same ID do not earn duplicate credit. Personal history can retain a private workout without sharing it in Friends or community rankings.
+
+BeatSaver packages carry verified source instructions, not hosted audio. Use `readOnly=1` for stored BeatSaver metadata or package reads without a write. For stored original charts, use `charts=beatsaver` with `difficulty=2` through `5`. The package response hash covers the bytes returned, including score metadata.
+
 ## Account export and deletion (source review only)
 
 `GET /v1/me/data` exports the signed-in athlete’s data. `DELETE /v1/me` removes that athlete’s account. Neither accepts an admin token as a substitute for sign-in. If deletion returns `202` with `deletionPending`, the nightly job retries unfinished work. Stripe cancellation runs before the billing reference is removed.
