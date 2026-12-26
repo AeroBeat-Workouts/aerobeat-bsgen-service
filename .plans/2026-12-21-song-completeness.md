@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 11:04 AM ET
+## Current decision — December 26, 11:31 AM ET
+
+Batch 1798301569 finished at log line 156. D verified all 37 journals and archived manifests, each with 19 charts. After a memory deferral, A matched 19 archives and C matched 18, with no repeated histories. Total: 9,391 paired (4,427 CPU and 4,964 GPU), 74 signed. Keep the single writer and exclude 1ddf2. Next verify the automatic batch due at 11:42 AM ET and report hourly at 11:50 AM ET.
+
+Pico sampling was interrupted from 11:08:09 to 11:15:21 AM ET. Heap reached 3,269 MB on return and fell to 2,262 MB by 11:16 AM ET. No restart or out-of-memory event was recorded.
+
+## December 26, 11:04 AM ET
 
 Batch 1798299769 finished at log line 78. D verified all 37 journals, 19 charts per song and matching archived manifests with no errors. A matched 18 archives and C matched 19. The only repeat history was the expected C recovery for 31355 (p46 failed, p48 staged). Total: 9,354 paired (4,427 CPU and 4,927 GPU), 74 signed. Backend3 continues the single writer. Next verify the next batch and report hourly at 11:50 AM ET. Keep 1ddf2 excluded.
 
