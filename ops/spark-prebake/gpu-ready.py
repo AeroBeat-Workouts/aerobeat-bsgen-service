@@ -26,6 +26,8 @@ for i,line in enumerate(open('pilot-0.jsonl')):
  daily={('a','11d4d','6af8f605-26ea-42a8-af01-fa9084b99db5'):-4,
         ('c','8872','95215fb3-e3ae-48c0-8888-927e9d6d4e9a'):-3,
         ('d','76a8','5dd313da-97f0-4ca7-a152-db6fdbb8ec12'):-2}
+ if m=='1ddf2':
+  continue  # 1798287296: uncertain after ECONNRESET; no replay without clearance
  if m=='262f':
   assert s=='a' and Path.cwd().name=='p16' and pin.get('id')=='1af3321d-d967-472e-92a0-2636d6ebda3e' and digest=='4f6a9432d021d5bc667215a066cafbd0312c05b002da624c77805e32f56a8d8a'
   continue  # xki2r: immutable cover mismatch, no replay

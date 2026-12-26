@@ -23,6 +23,8 @@ def check(root, reader, spark, ids, rows, reject=False):
                 body = json.dumps(dict(pin=pin))
                 digest = hashlib.sha256(body.encode()).hexdigest()
                 (ready / 'manifest').write_text(digest + '\n' + body)
+                if key == '1ddf2':
+                    continue
                 expected.append((str(rows[key]['rank']), spark, key,
                                  dict(spark=spark, manifest=digest, pin=pin)))
         result = subprocess.run([sys.executable, '-B', '-', spark], cwd=cwd,
@@ -52,7 +54,8 @@ if __name__ == '__main__':
         with frozen.open() as source:
             rows = {r['mapId']: r for r in map(json.loads, source) if r['tier'] == 'popular'}
         # Avoid unrelated special-case replay and hold rules.
-        skip = {'7232', '349b3', '262f', '560f', '6e83'}
+        skip = {'7232', '349b3', '262f', '560f', '6e83', '1ddf2'}
+        check(root, reader, 'a', ['1ddf2', next(k for k in lists['a'] if k not in skip)], rows)
         pool = [k for k in rows if k not in skip and re.fullmatch('[a-f0-9]{1,16}', k)]
         foreign = next(k for k in pool if rows[k]['spark'] in ('b', 'd') and k not in listed)
         for spark in 'acd':

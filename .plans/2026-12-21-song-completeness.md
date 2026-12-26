@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 7:40 AM ET
+## Current decision — December 26, 7:47 AM ET
+
+9,132 paired songs (4,427 CPU and 4,705 GPU), 74 signed. Recovery 1798288939 exited zero with no stderr. All five had 19 charts verified. Across both batches A matched 17 and C matched 19 archives. No replay of the first 31. Leave 1ddf2 held after its uncertain ECONNRESET.
+
+QA 6862b900-bfee-406e-b3ca-29e2f1a814f3 (verified running, then finished) reviewed the exclusion and successor test. The template passed source review; the old rendered reader must not restart. The new rendered reader 5baa5ca6 passed D fixture tests and live A p54 dry selection: 32 emitted, zero 1ddf2. Removing just the two exclusion lines reproduces the previous reader hash.
+
+Next: install that tested reader and restart one recurring writer (1 GiB, nice 19). Keep internal GET retries unchanged. One song-level retry only for clean queued state without lease, journal or archive. Hold uncertain songs, make a second failure permanent, stop and report three failed songs in an hour. Count 1ddf2 once at 7:29 AM ET.
+
+## December 26, 7:40 AM ET
 
 Batch 1798287296 stopped after 31 archives. Three consecutive object reads failed with ECONNRESET after the queue claim for 1ddf2 but before its catalog transaction. The journal says uncertain (OBJECT_UNRESOLVED). Preserve it and the 31 archives. The old uploader exited with no automatic restart.
 
