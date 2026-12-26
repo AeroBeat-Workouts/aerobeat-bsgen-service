@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   "recommended.count": 3,
   "recommended.size": 10,
   "youtube.paidPerHour": 10,
+  "conversion.restartsPerDay": 3,
 });
 
 /** @param {string} file */
@@ -111,6 +112,8 @@ export function createLocalPlaylistStore({ root }) {
 /** Local ActivityStore + song-info cache. @param {{root: string}} o */
 export function createLocalActivityStore({ root }) {
   const f = loader(join(root, "activity.json"));
+  const history = loader(join(root, "for-you.json"));
+  let writing = Promise.resolve();
   return {
     /** @param {any} e */
     async add(e) { const d = await f.load(); (d.events ??= []).push(e); await f.save(d); },
@@ -128,6 +131,20 @@ export function createLocalActivityStore({ root }) {
     async getSongInfo(song) { return (await f.load()).info?.[song] ?? null; },
     /** @param {string} song @param {any} info */
     async putSongInfo(song, info) { const d = await f.load(); (d.info ??= {})[song] = info; await f.save(d); },
+    /** @param {string} athlete */
+    async getMixes(athlete) { return (await history.load())[`mix:${athlete}`] ?? []; },
+    /** @param {string} athlete @param {any[]} mixes @param {string | undefined} previous */
+    async saveMixes(athlete, mixes, previous) {
+      const save = writing.then(async () => {
+        const data = await history.load(), key = `mix:${athlete}`;
+        if (data[key]?.[0]?.date !== previous) return false;
+        data[key] = mixes;
+        await history.save(data);
+        return true;
+      });
+      writing = save.then(() => {}, () => {});
+      return save;
+    },
   };
 }
 
@@ -205,6 +222,22 @@ export function createLocalSocialStore({ root }) {
     async release(k) { const d = await f.load(); delete d.keys?.[k]; await f.save(d); },
     /** @param {string} k */
     async owner(k) { return (await f.load()).keys?.[k] ?? null; },
+    async recordSong(board, athleteId, completionId, points, achievedAt, epoch, details = {}) {
+      const x = await f.load();
+      const items = x.items ??= {};
+      const finishes = items[`song-finish#${athleteId}`] ??= {};
+      const finish = `run#${completionId}`;
+      if (finishes[finish]) return false;
+      finishes[finish] = {};
+      const scores = items[board] ??= {};
+      const best = `best#${athleteId}`, latest = `latest#${athleteId}`, global = `global#${athleteId}`;
+      const row = sk => ({ d: { athleteId, points, achievedAt, epoch, sk, ...(sk === best ? details : {}) } });
+      if (!scores[best] || points > scores[best].d.points) scores[best] = row(best);
+      if (!scores[latest] || achievedAt >= scores[latest].d.achievedAt) scores[latest] = row(latest);
+      if (epoch && (scores[global]?.d.epoch !== epoch || points > scores[global].d.points)) scores[global] = row(global);
+      await f.save(x);
+      return true;
+    },
     async recordGlobal(board, athleteId, completionId, points, epoch) {
       const x = await f.load();
       const items = x.items ??= {};
@@ -242,7 +275,7 @@ export function createLocalSocialStore({ root }) {
   // HTTP decisions have the same conditional-claim behavior as the Dynamo store,
   // without losing items or racing the temporary-file rename.
   let tail = Promise.resolve();
-  for (const name of ["putProfile", "deleteProfile", "saveHandle", "claim", "release", "put", "putIfAbsent", "recordGlobal", "del", "bump", "clearCounters"]) {
+  for (const name of ["putProfile", "deleteProfile", "saveHandle", "claim", "release", "put", "putIfAbsent", "recordSong", "recordGlobal", "del", "bump", "clearCounters"]) {
     const operation = store[name];
     store[name] = (...args) => {
       const result = tail.then(() => operation(...args));

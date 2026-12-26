@@ -20,7 +20,7 @@
 //   ath#<friend> / mshare#<owner>#<id>   a playlist shared with this friend
 //   ath#<a> / rights               the account-level rights promise
 
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { getFriendsModeration } from "./friends-moderation.js";
 import { checkSongVideo } from "./playlists.js";
 
@@ -129,6 +129,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     const out = { ...e, ...next, ...(next.state !== "failed" ? { error: undefined } : {}) };
     if (out.state !== "generating") delete out.jobId;
     if (out.error === undefined) delete out.error;
+    if (!out.songId) out.songId = await scoreId(a, out);
     await putEntry(a, out);
     return out;
   }
@@ -188,6 +189,42 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
   const playlists = async (a) => (await social.query(P(a), "mpl#")).map(({ sk: _s, ...p }) => p);
   const getPlaylist = async (/** @type {string} */ a, /** @type {string} */ id) => social.get(P(a), `mpl#${id}`);
   const friends = async (/** @type {string} */ a, /** @type {string} */ b) => Boolean(await social.get(P(a), `friend#${b}`));
+  // Legacy entries also need a stable ID without rewriting their current job or removal state.
+  const scoreClaim = (/** @type {string} */ owner, /** @type {any} */ e) => `upload-id#${owner}#${e.sha}#${e.addedAt}`;
+  /** @param {string} owner @param {any} e */
+  async function scoreId(owner, e) {
+    if (e.songId) return e.songId;
+    const key = scoreClaim(owner, e);
+    const proposed = `upload-${randomUUID()}`;
+    const id = await social.claim(key, proposed) ? proposed : await social.owner(key);
+    if (!id) throw err('input_stale', 'Song was removed.');
+    await social.put(`score#${id}`, 'upload', { owner, sha: e.sha, addedAt: e.addedAt });
+    return id;
+  }
+  const includesUpload = (/** @type {any} */ p, /** @type {string} */ sha) => p.songs.some((/** @type {any} */ s) => s.provider === 'upload' && s.mapId === sha);
+  /** @param {string} id @param {string|null} viewer */
+  async function uploadAccess(id, viewer) {
+    const ref = await social.get(`score#${id}`, 'upload');
+    if (!ref) return null;
+    const { owner, sha } = ref;
+    const e = await entry(owner, sha);
+    if (!e || e.state !== 'ready' || e.removed || e.retainedObjectKey || e.addedAt !== ref.addedAt ||
+        (e.songId ?? await social.owner(scoreClaim(owner, e))) !== id || await isTombstoned('upload', sha) ||
+        (e.youtubeId && await isTombstoned('youtube', e.youtubeId))) return null;
+    // Normal score consent applies only after the viewer has access to the song.
+    if (viewer === owner) return 'public';
+    const containing = (await playlists(owner)).filter(p => includesUpload(p, sha));
+    if (containing.some(p => p.visibility === 'public')) return 'public';
+    if (!viewer) return null;
+    for (const p of containing) {
+      if (p.shares?.includes(viewer) && await friends(viewer, owner) && await social.get(P(viewer), `mshare#${owner}#${p.id}`)) return 'public';
+      if (p.visibility === 'unlisted') {
+        const link = await social.get(P(viewer), `mlink#${owner}#${p.id}`);
+        if (link?.visibility === 'unlisted' && link.updatedAt === p.updatedAt) return 'public';
+      }
+    }
+    return null;
+  }
   // Filter read views, not stored membership: put-back keeps the original order.
   const visiblePlaylist = async (/** @type {any} */ p) => {
     const visible = [];
@@ -195,12 +232,41 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       if (await isTombstoned(s.provider, s.mapId)) continue;
       if (s.provider === "upload") {
         const e = await entry(p.owner, s.mapId);
-        if (e?.removed || e?.retainedObjectKey) continue;
-      }
-      visible.push(s);
+        if (!e || e.removed || e.retainedObjectKey || ["uploading", "missing"].includes(e.state)) continue;
+        visible.push({ ...s, songId: await scoreId(p.owner, e), title: e.title, artist: e.artist, visibility: p.visibility ?? 'private' });
+      } else visible.push(s);
     }
-    return { ...p, songs: visible };
+    return { ...p, visibility: p.visibility ?? "private", songs: visible };
   };
+
+  const linked = (/** @type {any} */ p) => p?.visibility === "public" || p?.visibility === "unlisted";
+  const directory = "music#public";
+  /** @param {any} p @param {any} lim @param {any} [previous] */
+  async function savePlaylist(p, lim, previous) {
+    if (!linked(p) && p.visibility !== "private") bad("visibility must be private, unlisted or public");
+    if (linked(p)) {
+      if (lim.maxShareFriends <= 0 || (await getFriendsModeration(social, p.owner)).restricted) throw err("forbidden_tier", "Playlist sharing is unavailable.");
+      if (p.songs.some((/** @type {any} */ s) => !["upload", "beatsaver"].includes(s.provider))) bad("Only uploads and BeatSaver songs can be linked.");
+    }
+    const key = `mpl#${p.owner}#${p.id}`;
+    // Index only pointers. Every read rechecks the owner's current record.
+    if (p.visibility === "public") await social.put(directory, key, { owner: p.owner, id: p.id });
+    await social.put(P(p.owner), `mpl#${p.id}`, p);
+    if (previous?.visibility === "public" && p.visibility !== "public") await social.del(directory, key);
+    return visiblePlaylist(p);
+  }
+
+  /** @param {string} a @param {string} song */
+  async function playbackOwner(a, song) {
+    for (const p of await sharedWith(a)) if (p.songs.some((/** @type {any} */ s) => songKeyOf(s) === song)) return p.owner;
+    for (const link of await social.query(P(a), "mlink#")) {
+      const p = await getPlaylist(link.owner, link.id);
+      if (!linked(p) || p.visibility !== link.visibility || p.updatedAt !== link.updatedAt) continue;
+      if (p.songs.some((/** @type {any} */ s) => songKeyOf(s) === song) &&
+          (await visiblePlaylist(p)).songs.some(s => songKeyOf(s) === song)) return p.owner;
+    }
+    return null;
+  }
 
   /** Playlists shared with this athlete, still valid (the owner is still a friend). @param {string} a */
   async function sharedWith(a) {
@@ -252,11 +318,16 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
     return touched;
   }
 
-  const publicSong = (/** @type {any} */ s) => ({ sha: s.sha, song: s.song, provider: "upload", mapId: s.sha, title: s.title, artist: s.artist, bytes: s.bytes, source: s.source,
-    ...(s.youtubeId ? { youtubeId: s.youtubeId } : {}), state: s.removed || s.retainedObjectKey ? "removed" : s.state, ...(s.error ? { error: s.error } : {}), addedAt: s.addedAt, attestedAt: s.attestedAt, ...(s.removed ? { removed: s.removed } : {}) });
+  /** @param {string} a @param {any} s @param {any[]} [owned] */
+  async function publicSong(a, s, owned) {
+    const matches = (owned ?? await playlists(a)).filter(p => includesUpload(p, s.sha));
+    const visibility = matches.some(p => p.visibility === 'public') ? 'public' : matches.some(linked) ? 'unlisted' : 'private';
+    return { songId: await scoreId(a, s), visibility, sha: s.sha, song: s.song, provider: "upload", mapId: s.sha, title: s.title, artist: s.artist, bytes: s.bytes, source: s.source,
+    ...(s.youtubeId ? { youtubeId: s.youtubeId } : {}), state: s.removed || s.retainedObjectKey ? "removed" : s.state, ...(s.error ? { error: s.error } : {}), addedAt: s.addedAt, attestedAt: s.attestedAt, ...(s.removed ? { removed: s.removed } : {}) };
+  }
 
   return {
-    limitsFor,
+    limitsFor, uploadAccess,
 
     /** PUT /v1/me/rights. @param {string} a */
     async acceptRights(a) { const at = iso(); await social.put(P(a), "rights", { at }); return { rightsAcceptedAt: at }; },
@@ -269,9 +340,11 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       const lim = await limitsFor(tier);
       const list = (await songs(a)).filter((s) => s.state !== "uploading" || s.removed);
       const pending = (await social.query(P(a), "ytreq#")).map((r) => ({ youtubeId: r.videoId, title: r.title || null, state: r.state === "failed" ? "failed" : "fetching", ...(r.error ? { error: r.error } : {}), addedAt: r.requestedAt }));
+      const owned = await playlists(a);
+      const library = await Promise.all(list.map(s => publicSong(a, s, owned)));
       return { tier, limits: lim, usage: await usage(a), rightsAcceptedAt: await this.rightsAcceptedAt(a),
-        songs: [...list.map(publicSong), ...pending].sort((x, y) => String(y.addedAt).localeCompare(String(x.addedAt))),
-        playlists: await Promise.all((await playlists(a)).map(visiblePlaylist)), sharedWithMe: await sharedWith(a) };
+        songs: [...library, ...pending].sort((x, y) => String(y.addedAt).localeCompare(String(x.addedAt))),
+        playlists: await Promise.all(owned.map(visiblePlaylist)), sharedWithMe: await sharedWith(a) };
     },
 
     /** POST /v1/music/uploads {sha256, bytes, ext, title, artist, attest}. @param {string} a @param {string} tier @param {any} body @param {any} [dmca] */
@@ -300,14 +373,14 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       const e = await entry(a, String(sha).toLowerCase());
       if (!e) throw err("provider_not_found", "no upload in progress for that file");
       if (e.removed || e.retainedObjectKey || await isTombstoned("upload", e.sha)) throw err("taken_down", "Removed after a copyright notice.");
-      if (e.state !== "uploading") return publicSong(e);
+      if (e.state !== "uploading") return publicSong(a, e);
       const bytes = await blobs.get(e.objectKey);
       if (!bytes) throw err("provider_not_found", "the file has not arrived yet; upload it to uploadUrl first");
       const fail = async (/** @type {string} */ m) => { await blobs.delete(e.objectKey).catch(() => {}); await social.del(P(a), `music#${e.sha}`); await social.del(`music#${e.sha}`, `own#${a}`); return bad(m); };
       if (bytes.byteLength !== e.bytes || sha256(bytes) !== e.sha) return fail("the uploaded file does not match its SHA-256; try again");
       if (!sniffAudio(bytes)) return fail("that file is not a recognised audio file");
       await writeMeta(e);
-      return publicSong(await generate(a, { ...e, state: "generating" }, priority));
+      return publicSong(a, await generate(a, { ...e, state: "generating" }, priority));
     },
 
     /** POST /v1/music/youtube {url, title?, artist?, attest}. @param {string} a @param {string} tier @param {any} body @param {number} priority @param {any} [dmca] */
@@ -321,7 +394,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       const r = { videoId, title: clean(body.title), artist: clean(body.artist), attestedAt: iso(), requestedAt: iso(), state: "fetching" };
       await social.put(P(a), `ytreq#${videoId}`, r);
       const done = await finishYouTube(a, tier, r, priority);
-      return done ? publicSong(done) : { youtubeId: videoId, state: "fetching" };
+      return done ? publicSong(a, done) : { youtubeId: videoId, state: "fetching" };
     },
 
     /** POST /v1/music/:sha/retry: make the maps again after a failure (no new daily slot). @param {string} a @param {string} sha @param {number} priority */
@@ -329,10 +402,10 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       const e = await entry(a, String(sha).toLowerCase());
       if (!e || e.removed || e.retainedObjectKey) throw err("provider_not_found", "that song is not in your library");
       if (await isTombstoned("upload", e.sha)) throw err("taken_down", "Removed after a copyright notice.");
-      if (e.state !== "failed") return publicSong(e);
+      if (e.state !== "failed") return publicSong(a, e);
       if (!(await blobs.has(e.objectKey))) throw err("audio_unavailable", "The file is missing; remove the song and add it again.");
       await writeMeta(e);
-      return publicSong(await generate(a, { ...e, state: "generating", error: undefined }, priority));
+      return publicSong(a, await generate(a, { ...e, state: "generating", error: undefined }, priority));
     },
 
     /** DELETE /v1/music/:sha (or a pending YouTube id). @param {string} a @param {string} id */
@@ -343,6 +416,12 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       await blobs.delete(e.objectKey).catch(() => {});
       await social.del(P(a), `music#${e.sha}`);
       await social.del(`music#${e.sha}`, `own#${a}`);
+      const idKey = scoreClaim(a, e);
+      const songId = e.songId ?? await social.owner(idKey);
+      if (songId) {
+        await social.del(`score#${songId}`, 'upload');
+        await social.release(idKey);
+      }
       await dropFromPlaylists(a, `upload:${e.sha}`);
       // Keep the generator's pointer on a copy that still exists (charts stay resolvable).
       for (const o of await social.query(`music#${e.sha}`, "own#")) {
@@ -358,9 +437,8 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       if (lim.maxPlaylists !== null && (await playlists(a)).length >= lim.maxPlaylists) throw err("quota_exhausted", `You can keep up to ${lim.maxPlaylists} playlists.`);
       const title = clean(body?.title, 60);
       if (!title) bad("a playlist needs a title");
-      const p = { id: randomBytes(6).toString("hex"), owner: a, title, songs: await checkSongs(a, body?.songs ?? [], lim.maxPlaylistSongs), shares: [], createdAt: iso(), updatedAt: iso() };
-      await social.put(P(a), `mpl#${p.id}`, p);
-      return p;
+      const p = { id: randomBytes(16).toString("hex"), owner: a, title, visibility: body.visibility === undefined ? "private" : body.visibility, songs: await checkSongs(a, body?.songs ?? [], lim.maxPlaylistSongs), shares: [], createdAt: iso(), updatedAt: iso() };
+      return savePlaylist(p, lim);
     },
 
     /** PUT /v1/music/playlists/:id {title?, songs?}. @param {string} a @param {string} tier @param {string} id @param {any} body */
@@ -371,8 +449,8 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       const next = { ...p, updatedAt: iso() };
       if (body?.title !== undefined) { next.title = clean(body.title, 60); if (!next.title) bad("a playlist needs a title"); }
       if (body?.songs !== undefined) next.songs = await checkSongs(a, body.songs, lim.maxPlaylistSongs);
-      await social.put(P(a), `mpl#${id}`, next);
-      return next;
+      next.visibility = body?.visibility === undefined ? p.visibility ?? "private" : body.visibility;
+      return savePlaylist(next, lim, p);
     },
 
     /** DELETE /v1/music/playlists/:id. @param {string} a @param {string} id */
@@ -381,6 +459,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       if (!p) throw err("provider_not_found", "no such playlist");
       for (const f of p.shares ?? []) await social.del(P(f), `mshare#${a}#${id}`);
       await social.del(P(a), `mpl#${id}`);
+      if (p.visibility === "public") await social.del(directory, `mpl#${a}#${id}`);
       return { deleted: id };
     },
 
@@ -401,20 +480,32 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       for (const f of added) await social.put(P(f), `mshare#${a}#${id}`, { at: iso(), ownerHandle });
       const next = { ...p, shares: want, updatedAt: iso() };
       await social.put(P(a), `mpl#${id}`, next);
-      return { playlist: next, added };
+      return { playlist: await visiblePlaylist(next), added };
+    },
+
+    async discover() {
+      const out = [];
+      for (const { owner, id } of await social.query(directory, "mpl#")) {
+        const p = await getPlaylist(owner, id);
+        if (p?.visibility === "public") out.push({ ...await visiblePlaylist(p), shares: undefined });
+      }
+      return { playlists: out };
     },
 
     /** GET /v1/music/shared/:owner/:id. @param {string} a @param {string} owner @param {string} id */
     async shared(a, owner, id) {
       const p = await getPlaylist(owner, id);
-      if (!p || !(p.shares ?? []).includes(a) || !(await friends(a, owner)) || !(await social.get(P(a), `mshare#${owner}#${id}`))) throw err("provider_not_found", "no such shared playlist");
+      if (linked(p)) {
+        await social.put(P(a), `mlink#${owner}#${id}`, { owner, id, visibility: p.visibility, updatedAt: p.updatedAt }, Math.floor(now() / 1000) + 3600);
+      } else if (!p || !(p.shares ?? []).includes(a) || !(await friends(a, owner)) || !(await social.get(P(a), `mshare#${owner}#${id}`))) {
+        throw err("provider_not_found", "no such shared playlist");
+      }
       return { ...await visiblePlaylist(p), shares: undefined };
     },
 
-    /** Is this song in a playlist a friend shared with this athlete? (Free play of shared songs.) @param {string} a @param {string} song */
+    /** @param {string} a @param {string} song */
     async sharedHas(a, song) {
-      for (const p of await sharedWith(a)) if ((p.songs ?? []).some((/** @type {any} */ s) => songKeyOf(s) === song)) return true;
-      return false;
+      return Boolean(await playbackOwner(a, song));
     },
 
     /** A short-lived URL for this athlete's copy, or a sharing friend's copy. @param {string} a @param {string} sha */
@@ -422,9 +513,9 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       if (await isTombstoned("upload", sha)) throw err("taken_down", "Removed after a copyright notice.");
       const own = await entry(a, sha);
       if (own && !own.removed && !own.retainedObjectKey && own.state !== "uploading" && own.state !== "missing") return files.presignGet(own.objectKey);
-      for (const p of await sharedWith(a)) {
-        if (!(p.songs ?? []).some((/** @type {any} */ s) => s.provider === "upload" && s.mapId === sha)) continue;
-        const o = await entry(p.owner, sha);
+      const owner = await playbackOwner(a, `upload:${sha}`);
+      if (owner) {
+        const o = await entry(owner, sha);
         if (o && !o.removed && !o.retainedObjectKey && o.state !== "uploading" && o.state !== "missing") return files.presignGet(o.objectKey);
       }
       if (own?.removed || own?.retainedObjectKey) throw err("taken_down", "Removed after a copyright notice.");

@@ -26,8 +26,9 @@
  * @property {number | null} durationSeconds
  * @property {string[]} difficulties
  * @property {string} archiveDigest   sha256 of the provider archive; part of cache identity
- * @property {Uint8Array} [archiveBytes] Request-local BeatSaver ZIP for manual selection only.
- * @property {string} [sourceVersionHash]
+ * @property {string|null} [sourceVersionHash]
+ * @property {string} [sourceDownloadUrl]
+ * @property {string} [sourceVersionVerifiedAt]
  */
 
 /**
@@ -39,13 +40,22 @@
  *   itself (YouTube in a browser). The pipeline then keeps the audio, under a 24 h
  *   expiry, so it can be sent once alongside the charts.
  * @property {string} sha256
+ * @property {string} [audioSha256]
+ * @property {string} [entry]
+ * @property {string} [sourceVersionHash]
+ * @property {string} [sourceDownloadUrl]
+ * @property {string} [sourceVersionVerifiedAt]
  * @property {() => Promise<void>} dispose  Caller must dispose when the job ends.
  */
 
 /**
+ * @typedef {SongRef & {inputDigest?:string, archiveDigest?:string, sourceVersionHash?:string, sourceDownloadUrl?:string, sourceVersionVerifiedAt?:string}} KnownArchive
+ * @typedef {{archiveSha256:string, audioSha256:string, entry:string, knownArchives?:KnownArchive[], sourceVersionHash?:string, sourceDownloadUrl?:string}} SourceRequest
+ * @typedef {{sourceVersionHash:string, sourceDownloadUrl:string, sourceVersionVerifiedAt:string, entry:string}} VerifiedSource
  * @typedef {object} Provider
- * @property {(ref: SongRef, options?: {includeArchive?:boolean}) => Promise<SongMetadata>} resolve
- * @property {(ref: SongRef) => Promise<AudioHandle>} audio
+ * @property {(ref: SongRef, options?: {knownArchives?:KnownArchive[]}) => Promise<SongMetadata>} resolve
+ * @property {(ref: SongRef, options: SourceRequest) => Promise<VerifiedSource>} [resolveSource]
+ * @property {(ref: SongRef, metadata?: SongMetadata) => Promise<AudioHandle>} audio
  */
 
 /**

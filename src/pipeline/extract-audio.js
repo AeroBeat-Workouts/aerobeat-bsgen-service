@@ -9,13 +9,9 @@
 // `audio_unavailable` - a map that exists but cannot supply audio is a different
 // situation for the athlete than a structurally broken archive.
 
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join, basename } from "node:path";
 import { unzipSync } from "fflate";
-
-const run = promisify(execFile);
 
 /**
  * @param {string} archivePath
@@ -23,23 +19,17 @@ const run = promisify(execFile);
  * @returns {Promise<string>}
  */
 export async function extractAudio(archivePath, outDir) {
-  // Info.dat may be "Info.dat" or "info.dat" depending on the era of the map.
-  /** @type {string | null} */
+  // Lambda has no system unzip. Use the same JS ZIP reader as the audio entry,
+  // preserving Info.dat precedence, lowercase support and the existing8MiB cap.
+  let archiveBytes = new Uint8Array();
   let infoRaw = null;
-  /** @type {string | null} */
-  let infoEntry = null;
-  for (const candidate of ["Info.dat", "info.dat"]) {
-    try {
-      const { stdout } = await run("unzip", ["-p", archivePath, candidate], {
-        encoding: "buffer",
-        maxBuffer: 8 * 1024 * 1024,
-      });
-      infoRaw = stdout.toString("utf8");
-      infoEntry = candidate;
-      break;
-    } catch {
-      /* try the next casing */
-    }
+  try {
+    archiveBytes = new Uint8Array(await readFile(archivePath));
+    const headers = unzipSync(archiveBytes, { filter: f => (f.name === "Info.dat" || f.name === "info.dat") && f.originalSize <= 8 * 1024 * 1024 });
+    const infoBytes = headers["Info.dat"] ?? headers["info.dat"];
+    if (infoBytes) infoRaw = Buffer.from(infoBytes).toString("utf8");
+  } catch {
+    // Keep the existing provider_payload response for unreadable/broken ZIPs.
   }
   if (!infoRaw) {
     throw Object.assign(new Error("archive has no Info.dat"), { code: "provider_payload" });
@@ -65,7 +55,7 @@ export async function extractAudio(archivePath, outDir) {
   const dest = join(outDir, safeName);
   // Read the entry in memory: `unzip` treats [] * ? in names as wildcards, so songs
   // like "Bangarang [Official Audio].egg" were reported missing.
-  const entries = unzipSync(new Uint8Array(await readFile(archivePath)), { filter: (f) => f.name === declared });
+  const entries = unzipSync(archiveBytes, { filter: (f) => f.name === declared });
   if (!entries[declared]) {
     throw Object.assign(new Error(`declared audio "${declared}" is missing from the archive`), {
       code: "audio_unavailable",

@@ -15,6 +15,8 @@
 import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { admitRestart } from "../domain/restart-limit.js";
+import { mutateStore } from "./store-mutation.js";
 
 /**
  * @typedef {import("../seams/contracts.js").WorkItem} WorkItem
@@ -44,9 +46,21 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
     await rename(tmp, file);
   }
 
-  return {
+  async function promote(data, item, priority) {
+    if (item && (item.state === "leased" || (item.state === "queued" && !item.leaseId)) && priority > item.priority) {
+      item.priority = priority;
+      await save(data);
+    }
+    return item ?? null;
+  }
+
+  const store = {
+    async joinLive(existing, priority) {
+      const data = await load();
+      return promote(data, data[existing.id], priority);
+    },
     /**
-     * @param {{intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number, payload?: Record<string, unknown>}} spec
+     * @param {{intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number, payload?: Record<string, unknown>, restartLimit?: () => Promise<number>}} spec
      * @returns {Promise<WorkItem>}
      */
     async enqueue(spec) {
@@ -57,8 +71,11 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       // Join live work. Finished work is only re-queued when asked for again, which
       // means its result is gone (taken down and restored, or lost) or it failed:
       // returning the old finished item would strand the request forever.
-      if (existing && (existing.state === "queued" || existing.state === "leased")) return existing;
+      if (existing && (existing.state === "queued" || existing.state === "leased")) {
+        return promote(data, existing, spec.priority);
+      }
       if (existing) {
+        if (spec.restartLimit) existing.restarts = admitRestart(existing, await spec.restartLimit());
         existing.state = "queued";
         existing.leaseId = null;
         existing.leaseExpiresAt = 0;
@@ -92,17 +109,18 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
     },
 
     /**
-     * @param {{leaseMs?: number, now?: number}} [options]
+     * @param {{leaseMs?: number, now?: number, minPriority?: number, maxPriority?: number, provider?: string, purpose?: string}} [options]
      * @returns {Promise<WorkItem | null>}
      */
-    async claim({ leaseMs = defaultLeaseMs, now = Date.now(), minPriority = -Infinity } = {}) {
+    async claim({ leaseMs = defaultLeaseMs, now = Date.now(), minPriority = -Infinity, maxPriority = Infinity, provider, purpose } = {}) {
       const data = await load();
       /** @type {WorkItem[]} */
       const eligible = Object.values(data).filter(
         (i) =>
           (i.state === "queued" && i.leaseId === null) ||
           (i.state === "leased" && i.leaseExpiresAt <= now),
-      ).filter((i) => (i.priority ?? 0) >= minPriority);
+      ).filter((i) => (i.priority ?? 0) >= minPriority && (i.priority ?? 0) <= maxPriority &&
+        (provider === undefined || i.provider === provider) && (purpose === undefined || i.payload?.purpose === purpose));
       if (eligible.length === 0) return null;
 
       // Highest priority first, then oldest. Ties on priority resolve to whoever
@@ -168,6 +186,15 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       return item;
     },
 
+    /** Forget a job's restarts, e.g. after an outage. Does not start it. @param {string} id */
+    async resetRestarts(id) {
+      const data = await load();
+      if (!data[id]) return null;
+      delete data[id].restarts;
+      await save(data);
+      return data[id];
+    },
+
     /** @param {string} intermediateKey */
     async findByKey(intermediateKey) {
       const data = await load();
@@ -185,4 +212,9 @@ export function createLocalQueueStore({ root, defaultLeaseMs = 120_000 }) {
       return Object.values(data);
     },
   };
+  for (const method of ["enqueue", "joinLive", "claim", "complete", "fail", "heartbeat", "resetRestarts"]) {
+    const action = store[method];
+    store[method] = (...args) => mutateStore(file, () => action(...args));
+  }
+  return store;
 }

@@ -1,6 +1,8 @@
 // @ts-check
 // Song-level recommendations over the existing chart catalog. No audio or playlist writes.
+import { randomUUID } from "node:crypto";
 import { composeForYouWorkout } from "./for-you-workout.js";
+import { allowsForYouRating } from "./for-you-safety.js";
 
 const DAY = 86_400_000;
 const MAX_CANDIDATES = 24;
@@ -10,13 +12,45 @@ const key = (ref) => `${ref.provider}:${String(ref.mapId).toLowerCase()}`;
  * Catalog membership means a chart passed intake, not permission to bypass normal
  * package/playback checks. Removal eligibility is rechecked on every request.
  * @param {{catalogMaps: Function, activity: any, picks?: any, pipeline: any,
- * fetchSongInfo: Function, popular: Function, chartReadiness: Function, now?: () => number}} deps
+ * fetchSongInfo: Function, popular: Function, chartReadiness: Function, today?: Function, now?: () => number}} deps
  */
-export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular, chartReadiness, now = Date.now }) {
-  return {
-    /** @param {string | null} athleteId */
-    async get(athleteId) {
-      const at = now();
+export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular, chartReadiness, today, now = Date.now }) {
+  const opening = new Map();
+  async function daily(athleteId, date, at) {
+    const history = await activity.getMixes(athleteId);
+    const previous = history[0];
+    let saved = history;
+    let basis = previous?.basis ?? 'popular-fallback';
+    if (!previous || previous.date < date) {
+      const excluded = new Set(previous?.songs.map(key));
+      const result = await generate(athleteId, at, excluded);
+      basis = result.basis;
+      if (result.workout) {
+        const mix = { ...result.workout, id: `for-you-${randomUUID()}`, date, basis };
+        saved = [mix, ...history.slice(0, 6)];
+        // Across Lambda instances only the first open wins. Return that snapshot.
+        if (!await activity.saveMixes(athleteId, saved, previous?.date)) saved = await activity.getMixes(athleteId);
+      }
+    }
+    const mixes = (await Promise.all(saved.map(replay))).filter(Boolean);
+    const workout = mixes.find(mix => mix.date === date) ?? null;
+    return { state: workout ? 'ready' : 'insufficient_catalog', basis: workout?.basis ?? basis, workout, mixes };
+  }
+
+  async function replay(mix) {
+    const songs = await Promise.all(mix.songs.map(async ({ cover, coverVariants, ...song }) => {
+      if (await pipeline.isTakenDown(song)) return null;
+      const info = await activity.getSongInfo(key(song));
+      if (info?.available === false || (info && !allowsForYouRating(info))) return null;
+      const hash = info?.sourceVersionHash?.toLowerCase();
+      return hash && cover?.endsWith(`-${hash}.256.png`) ? { ...song, cover, coverVariants } : song;
+    }));
+    if (songs.includes(null)) return null;
+    const { cover, coverVariants, ...plain } = mix;
+    return { ...plain, songs, ...(songs[0].cover ? { cover: songs[0].cover, coverVariants: songs[0].coverVariants } : {}) };
+  }
+
+  async function generate(athleteId, at, excluded) {
       const [catalog, events, library, popularity] = await Promise.all([
         catalogMaps(),
         athleteId ? activity.recent(athleteId, new Date(at - 30 * DAY).toISOString()) : [],
@@ -25,7 +59,7 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, f
       ]);
       // Prioritize real personal and community signals before a stable neutral fill.
       // Only catalog members can enter; private/shared/upload identities never do.
-      const known = new Map(catalog.filter((ref) => ref.provider === "beatsaver" && /^[0-9a-f]+$/i.test(String(ref.mapId)))
+      const known = new Map(catalog.filter((ref) => ref.provider === "beatsaver" && !excluded.has(key(ref)) && /^[0-9a-f]+$/i.test(String(ref.mapId)))
         .map((ref) => [key(ref), { provider: "beatsaver", mapId: String(ref.mapId).toLowerCase() }]));
       const seeds = [
         events.filter((event) => event.kind === "song_play" && event.completed === true
@@ -61,7 +95,7 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, f
               cacheWrites.push([song, info]);
             }
           }
-          if (!info || info.available !== true || info.nsfw === true) return null;
+          if (info?.available !== true || !allowsForYouRating(info)) return null;
           return { ...ref, ...info, eligible: true, visibility: "public",
             charts: [{ characteristic: "Standard", difficulty: info.npsDifficulty, nps: info.nps }] };
         }));
@@ -82,6 +116,16 @@ export function createForYouWorkouts({ catalogMaps, activity, picks, pipeline, f
       Object.assign(result.workout, covers[0]);
       result.workout.songs.forEach((song, i) => Object.assign(song, covers[i]));
       return result;
+  }
+
+  return {
+    /** @param {string} athleteId */
+    async get(athleteId) {
+      const at = now();
+      const date = today ? await today() : new Date(at).toISOString().slice(0, 10);
+      const id = `${athleteId}:${date}`;
+      if (!opening.has(id)) opening.set(id, daily(athleteId, date, at).finally(() => opening.delete(id)));
+      return opening.get(id);
     },
   };
 }

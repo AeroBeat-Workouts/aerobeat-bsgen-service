@@ -53,7 +53,8 @@ const titleKey = (v) => norm(text(v).replace(/\([^)]*\)|\[[^\]]*\]/g, "")
  *
  * Search all sequences of 3–4 in the top 24 ranked unique identities (at most
  * 24*23*22*21 four-song leaves). Duration/curve validity precedes preference.
- * Maximize mean affinity, fresh fraction, mean AeroBeat popularity, mean provider
+ * Prefer a sequence with an unfamiliar artist matching a top tag, then maximize
+ * mean affinity, fresh fraction, mean AeroBeat popularity, mean provider
  * plays, mean downloads, then count; sequence identity breaks ties. This bounded
  * pool may miss a valid workout outside it. insufficient_catalog means none in this search, not proof
  * that no possible combination exists in the full provider catalog.
@@ -73,7 +74,8 @@ export function composeForYouWorkout({ candidates, events = [], library = [], po
     const artist = norm(c.artist), title = titleKey(c.title);
     const standard = list(c.charts).filter((d) => d?.characteristic === "Standard");
     const expert = standard.filter((d) => d.difficulty === "Expert");
-    const chosen = expert.length ? expert : standard.filter((d) => d.difficulty === "Hard");
+    const hard = standard.filter((d) => d.difficulty === "Hard");
+    const chosen = expert.length ? expert : hard.length ? hard : standard.filter((d) => d.difficulty === "ExpertPlus");
     // Ambiguous duplicate difficulty metadata fails closed, rather than picking a row.
     if (!id || !artist || !title || !number(c.seconds) || c.seconds <= 0 || c.seconds > 1500
       || chosen.length !== 1 || !number(chosen[0].nps) || chosen[0].nps > 6) continue;
@@ -115,7 +117,9 @@ export function composeForYouWorkout({ candidates, events = [], library = [], po
   for (const p of list(popular)) if (p?.kind === "song" && identity(p.id) && number(p.athletes))
     popularity.set(identity(p.id), Math.max(popularity.get(identity(p.id)) ?? 0, p.athletes));
   const basis = weight ? "taste" : "popular-fallback";
+  const favoriteWeight = Math.max(0, ...tagCounts.values());
   for (const c of catalog) {
+    c.discovery = !artists.has(c.artistKey) && c.tags.some(tag => tagCounts.get(tag) === favoriteWeight);
     const affinity = weight ? (2 * (artists.get(c.artistKey) ?? 0)
       + (c.tags.reduce((sum, t) => sum + (tagCounts.get(t) ?? 0), 0) / Math.max(1, c.tags.length))) / weight : 0;
     c.preference = [affinity, recent.has(c.id) ? 0 : 1, popularity.get(c.id) ?? 0, c.plays, c.downloads];
@@ -131,6 +135,8 @@ export function composeForYouWorkout({ candidates, events = [], library = [], po
       const values = sequence.map((c) => c.song.nps);
       if (values.filter((n) => n < values[0]).length <= 1 && values.at(-1) < Math.max(...values)) {
         const score = [0, 1, 2, 3, 4].map((i) => sequence.reduce((sum, c) => sum + c.preference[i], 0) / sequence.length);
+        // Reserve one spot only when the whole workout fits. No bonus for more.
+        score.unshift(sequence.some(c => c.discovery) ? 1 : 0);
         score.push(sequence.length);
         const key = sequence.map((c) => c.id).join("|");
         const cmp = bestScore ? tupleCompare(score, bestScore) : 1;

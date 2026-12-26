@@ -62,6 +62,14 @@ async function harness(gate = createPermissiveGate()) {
     queue: createLocalQueueStore({ root: join(root, "q") }),
     providers: { beatsaver: {
       async resolve(r) { return { ref: r, archiveDigest, sourceVersionHash, title: "Fixture" }; },
+      async resolveSource(_ref, proof) {
+        assert.equal(proof.archiveSha256, archiveDigest);
+        assert.equal(proof.audioSha256, archiveDigest);
+        return {
+          sourceVersionHash, sourceDownloadUrl: "https://fixture.invalid/source.zip",
+          sourceVersionVerifiedAt: "2026-01-01T00:00:00Z", entry: "song.ogg",
+        };
+      },
       async audio() { return { kind: "audio", path: audioPath, sha256: archiveDigest, async dispose() {} }; },
     } },
     compute: {
@@ -99,7 +107,10 @@ test("bakes nonzero lead exactly once into raw manifest, converted and cached re
     assert.equal(m.musicalAnalysis.drops[0].beat, null);
     const raw = unzipSync(await h.deps.blobs.get(first.record.rawChartsKey));
     assert.ok(!raw[bundle.songFilename], "stored raw zip must not retain a song master");
-    assert.deepEqual(JSON.parse(new TextDecoder().decode(raw[MANIFEST_ENTRY])), m);
+    const originalManifest = JSON.parse(new TextDecoder().decode(raw[MANIFEST_ENTRY]));
+    // Delivery replaces the work path with the verified archive entry and URL only.
+    assert.deepEqual(m, { ...originalManifest, source: { ...originalManifest.source,
+      entry: "song.ogg", sourceDownloadUrl: "https://fixture.invalid/source.zip" } });
     const second = await h.pipeline.generate(ref, recipe);
     assert.equal(second.skipped, true);
     assert.deepEqual(h.events, ["analyze-original", "generate"]);
@@ -336,7 +347,9 @@ test('actual selected handler/pipeline uses REAL natural baker, then toggles90/3
   h.deps.compute.analyzeAudio = async () => {
     h.events.push('analyze-original');
     const point = chartSeconds => ({ sourceSeconds: chartSeconds, chartSeconds, beat: null });
-    return { ...emptyEvidence(), sections: Array.from({ length: 16 }, (_, index) => ({ id: `selected-${index}`, start: point(10 + index * 10), end: point(11 + index * 10), strength: 1, confidence: 1, reasons: ['energy_change'] })), drops: [{ id: 'selected-knee', ...point(180), strength: 1, confidence: 1, reasons: ['sustained_energy_release'] }] };
+    return { ...emptyEvidence(), sections: Array.from({ length: 16 }, (_, index) => ({ id: `selected-${index}`, start: point(10 + index * 10), end: point(11 + index * 10), strength: 1, confidence: 1, reasons: ['energy_change'] })), drops: [55, 115, 180].map(seconds => ({
+      id: `selected-knee-${seconds}`, ...point(seconds), strength: 1, confidence: 1, reasons: ['sustained_energy_release'],
+    })) };
   };
   h.deps.compute.run = async request => {
     h.events.push('generate');
@@ -376,31 +389,42 @@ test('actual selected handler/pipeline uses REAL natural baker, then toggles90/3
       assert.deepEqual(status.body.selectedMusicalProfile, profile);
       if (profile === profiles[0]) assert.equal(status.body.chartKey, queued.body.chartKey);
       if (profile === profiles[2]) assert.equal(status.body.chartKey, joined.body.chartKey);
-      const unavailable = profile.lane === '360' && profile.mode === 'mixed';
-      if (profile.lane !== 'off') assert.equal(status.body.laneChangesAvailable, !unavailable, JSON.stringify(status));
-      if (unavailable) assert.equal(status.body.message, 'no lane changes available for this song');
+      if (profile.lane !== 'off') assert.equal(status.body.laneChangesAvailable, true, JSON.stringify(status));
+      if (profile.knees) assert.equal(status.body.kneeStrikesAvailable, true);
+      if (profile.mode === 'mixed') assert.equal(status.body.modeSwitchesAvailable, true);
       const reply = await api.handle({ method: 'GET', headers: { authorization: 'Bearer local-paid' }, path: `/v1/maps/beatsaver/${ref.mapId}/package`, query: query(profile) });
       assert.equal(reply.status, 200, JSON.stringify(reply));
       const packet = JSON.parse(new TextDecoder().decode(reply.body)); packets.push(packet);
       const a = packet.musicalVariants;
-      assert.equal(a.schemaVersion, profile.lane === '90' ? 4 : 3);
+      assert.equal(a.schemaVersion, profile.lane !== 'off' ? 4 : 3);
       assert.equal(Object.hasOwn(a, 'kneePlans'), profile.knees);
-      if (profile.knees) assert.deepEqual(a.kneePlans.map(plan => plan.cues.length), [1, 1, 1], 'real selected handler retains positive full knee profiles');
-      if (profile.lane === '90') assert.ok(a.plans.at(-1).transitions.every(cut => cut.cutTimeMs - cut.cueTimeMs === 4500));
-      if (unavailable) {
-        assert.deepEqual(a.plans.at(-1).transitions, []);
-        assert.ok(a.plans[0].transitions.length > 0, 'negative lane preserves real accepted Mixed transitions');
-      } else if (profile.lane === '360') {
-        assert.ok(a.plans[0].transitions.length >= 12);
-        assert.equal(a.plans[0].transitions.length % 12, 0);
+      if (profile.knees) assert.deepEqual(a.kneePlans.map(plan => plan.cues.length), [3, 3, 3], 'real selected handler retains positive full knee profiles');
+      if (profile.lane === '90') {
+        const turns = a.plans.at(-1).transitions;
+        assert.ok(turns.length >= 2);
+        for (const cut of turns) {
+          assert.ok(cut.cueTimeMs >= 0 && cut.cueTimeMs < cut.cutTimeMs, 'preparation precedes each turn');
+          assert.ok(Math.min(cut.state.headingDegrees, 360 - cut.state.headingDegrees) <= 90);
+        }
+        assert.equal(turns.at(-1).state.clockPosition, 12);
+      }
+      if (profile.mode === 'mixed') assert.ok(a.plans[0].transitions.length > 0, 'Mixed mode switches survive lane planning');
+      if (profile.lane === '360') {
+        const turns = a.plans.at(-1).transitions;
+        assert.ok(turns.length >= 2);
+        assert.notEqual(turns[0].state.headingDegrees, 0);
+        assert.equal(turns.at(-1).state.headingDegrees, 0, 'lane route returns to 12');
       }
       if (profile.lane === 'off') assert.deepEqual(a.plans[0].transitions, [], 'unselected knee carrier is NOT a360 success');
     }
     assert.deepEqual(h.events, ['analyze-original', 'generate'], 'all selected toggles reuse one analyzed model base');
     assert.deepEqual(await h.deps.blobs.get(baseResult.record.rawChartsKey), rawBefore);
     assert.deepEqual(await h.pipeline.fetchPackage(baseResult.record), baseBefore);
-    assert.deepEqual(packets[0].packages, packets[2].packages, 'both30degree360 selections leave ordinary packages exact');
-    assert.notDeepEqual(packets[1].packages, packets[0].packages, 'true90 window preparation changes only its final family');
+    // Lane preparation inserts mode-specific swings or hooks in the selected family only.
+    assert.notDeepEqual(packets[0].packages, packets[2].packages, 'Mixed and Boxing prepare different turns');
+    for (const packet of packets) {
+      assert.deepEqual(packet.packages.map(p => p.package.song.timing), packets[0].packages.map(p => p.package.song.timing));
+    }
     assert.deepEqual(packets[0].audioManifest, packets[1].audioManifest);
   } finally { await rm(h.root, { recursive: true, force: true }); }
 });

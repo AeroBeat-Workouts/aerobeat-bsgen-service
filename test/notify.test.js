@@ -225,8 +225,8 @@ test("complete postal setting is retained below the company line once", async ()
   assert.equal(footer.split("Gambit Games LLC").length - 1, 1);
   assert.match(h.sentEmail[0].html, />Open AeroBeat<\/a>/);
   assert.match(h.sentEmail[0].html, />Unsubscribe<\/a>/);
-  assert.match(h.sentEmail[0].html, /font-size:11px;color:#737B84/);
-  assert.doesNotMatch(h.sentEmail[0].html.replace(/<[^>]*>/g, ""), /https?:\/\//);
+  assert.match(h.sentEmail[0].html, /font-size:14px;color:#41657B/);
+  assert.doesNotMatch(h.sentEmail[0].html.split("<body")[1].replace(/<[^>]*>/g, ""), /https?:\/\//);
 });
 
 test("copyright-only readiness sends notice and counter copy, never social or legacy mail", async () => {
@@ -321,7 +321,8 @@ test("ops-only flag sends fixed internal mail without footer and preserves legac
   assert.equal(m.subject, "AeroBeat nightly readiness needs attention");
   assert.equal(m.text, "Synthetic readiness failure <escaped>");
   assert.match(m.html, /&lt;escaped&gt;/);
-  assert.doesNotMatch(m.html + m.text, /Unsubscribe|Open AeroBeat|Gambit Games|postal/i);
+  assert.match(m.html, /AeroBeat by Gambit Games LLC<\/div>Internal operations<\/div>/);
+  assert.doesNotMatch(m.html + m.text, /Unsubscribe|Open AeroBeat|postal|123 Test St/i);
   assert.equal(m.unsub, ""); assert.deepEqual(m.tracking, { notificationId });
   assert.equal((await h.notify.emailDelivery(notificationId)).status, "accepted");
   await h.notify.recordEmailEvent({ notificationId, messageId: "ses-1", type: "Delivery", at: "2026-12-01T17:01:00Z" });

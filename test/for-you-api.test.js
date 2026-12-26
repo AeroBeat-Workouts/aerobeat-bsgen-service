@@ -32,7 +32,16 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
     nps: [2, 3, 4, 2.5][i % 4], npsDifficulty: "Expert", available: true, nsfw: false,
     beatSaverDownloads: i < 4 ? 10 : 100,
   }]));
-  const identities = { free: { subject: "free", tier: "free", verified: true }, paid: { subject: "paid", tier: "paid", verified: true }, terminated: { subject: "terminated", tier: "paid", verified: true } };
+  let now = Date.parse("2026-12-06T12:00:00Z");
+  const nextDay = () => { now += 86_400_000; };
+  const identities = {
+    free: { subject: "free", tier: "free", verified: true },
+    dev: { subject: "dev", tier: "free", roles: ["dev"], verified: true },
+    paid: { subject: "paid", tier: "paid", verified: true },
+    admin: { subject: "admin", tier: "admin", verified: true },
+    service: { subject: "admin-token", tier: "admin", verified: true },
+    terminated: { subject: "terminated", tier: "paid", verified: true },
+  };
   const pipeline = /** @type {any} */ ({
     async isTakenDown(ref) { return blocked.has(ref.mapId); },
     async storedBeatSaverChart(id, hash) {
@@ -59,7 +68,7 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
     isKnownPublicSong,
   });
   const api = createApi({
-    pipeline, activity, picks, settings, music, playlists, isKnownPublicSong,
+    pipeline, activity, picks, settings, music, playlists, isKnownPublicSong, forYouNow: () => now,
     catalogMaps: async () => [...catalog, { provider: "upload", mapId: "private" }, { provider: "youtube", mapId: "private" }],
     fetchSongInfo: async (song) => { calls.push(song); return invalid.has(song.slice(10)) ? { ...info.get(song), nps: null } : info.get(song); },
     resolveIdentity: async (token) => identities[token] ?? null,
@@ -82,12 +91,51 @@ async function withServer(run, { blocked = new Set(), invalid = new Set(), count
       return { status: response.status, cache: response.headers.get("cache-control"), body: await response.json() };
     };
     const get = (token) => call("GET", "/v1/workouts/for-you", token);
-    await run({ get, call, activity, picks, info, calls, playlists, settings });
+    await run({ get, call, activity, picks, info, calls, playlists, settings, nextDay });
   } finally {
     server.closeAllConnections();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     await rm(root, { recursive: true, force: true });
   }
+}
+
+for (const [label, flags] of Object.entries({ legacy: {}, defaulted: { nsfw: false }, unknown: { explicit: 'unknown' } })) {
+  test(`v1 generates and reopens ${label} mixes unless either explicit flag is true`, async () => {
+    await withServer(async ({ get, info, activity }) => {
+      for (const song of info.values()) {
+        delete song.nsfw;
+        Object.assign(song, flags);
+      }
+      const { workout } = (await get('paid')).body;
+      valid(workout);
+      assert.equal((await get('paid')).body.workout.id, workout.id);
+      const id = `beatsaver:${workout.songs[0].mapId}`;
+      const row = await activity.getSongInfo(id);
+      await activity.putSongInfo(id, flags);
+      assert.equal((await get('paid')).body.workout.id, workout.id);
+      for (const flag of [{ explicit: true }, { nsfw: true }, { available: false }]) {
+        await activity.putSongInfo(id, { ...row, ...flag });
+        const hidden = (await get('paid')).body;
+        assert.equal(hidden.workout, null);
+        assert.deepEqual(hidden.mixes, []);
+        await activity.putSongInfo(id, row);
+        assert.equal((await get('paid')).body.workout.id, workout.id);
+      }
+    });
+  });
+}
+
+for (const flag of ['explicit', 'nsfw']) {
+  test(`v1 rejects ${flag} on cold and warm generation`, async () => {
+    await withServer(async ({ get, info, activity, calls }) => {
+      for (const song of info.values()) song[flag] = true;
+      for (let i = 0; i < 2; i++) {
+        assert.equal((await get('paid')).body.state, 'insufficient_catalog');
+        assert.equal((await activity.getMixes('paid')).length, 0);
+        assert.equal(calls.length, info.size);
+      }
+    });
+  });
 }
 
 function valid(workout) {
@@ -132,7 +180,7 @@ test("guest archive, released projection, legacy For You and public Library isol
 test('For You mirrors only exact opener covers and preserves ordering on a version miss', async () => {
   await withServer(async ({ get, activity, info }) => {
     for (const row of info.values()) row.sourceVersionHash = 'A'.repeat(40);
-    const first = (await get()).body.workout;
+    const first = (await get("paid")).body.workout;
     for (const song of first.songs) {
       const base = `https://api.aerobeat-workouts.com/v1/song-covers/beatsaver/${song.mapId}-${'a'.repeat(40)}`;
       assert.equal(song.cover, `${base}.256.png`);
@@ -141,61 +189,87 @@ test('For You mirrors only exact opener covers and preserves ordering on a versi
     assert.equal(first.cover, first.songs[0].cover);
     assert.deepEqual(first.coverVariants, first.songs[0].coverVariants);
     const opener = `beatsaver:${first.songs[0].mapId}`;
-    await activity.putSongInfo(opener, { ...await activity.getSongInfo(opener), sourceVersionHash: 'b'.repeat(40) });
-    const next = (await get()).body.workout;
-    assert.equal(next.cover, undefined);
-    assert.equal(next.coverVariants, undefined);
     const { cover, coverVariants, ...plain } = first.songs[0];
-    assert.deepEqual(next.songs, [plain, ...first.songs.slice(1)]);
+    for (const sourceVersionHash of ['b'.repeat(40), undefined]) {
+      await activity.putSongInfo(opener, { ...await activity.getSongInfo(opener), sourceVersionHash });
+      const { workout: next, mixes } = (await get("paid")).body;
+      assert.equal(next.id, first.id);
+      assert.equal(next.cover, undefined);
+      assert.equal(next.coverVariants, undefined);
+      assert.deepEqual(next.songs, [plain, ...first.songs.slice(1)]);
+      assert.deepEqual(mixes, [next]);
+    }
   });
 });
 
-test("guest, free and paid get a valid public workout; warm reads use provider cache", async () => {
+test("For You requires Pro or admin; private mixes share only the provider cache", async () => {
   await withServer(async ({ get, calls }) => {
-    for (const token of [undefined, "free", "paid"]) {
+    assert.equal((await get()).status, 401);
+    assert.equal((await get("service")).status, 401);
+    for (const token of ["free", "dev"]) assert.equal((await get(token)).status, 403);
+    assert.equal(calls.length, 0);
+    const ids = new Set();
+    for (const token of ["paid", "admin"]) {
       const r = await get(token);
       assert.equal(r.status, 200);
       assert.equal(r.cache, "private, no-store");
       assert.equal(r.body.state, "ready");
       assert.equal(r.body.basis, "popular-fallback");
       valid(r.body.workout);
+      assert.deepEqual(r.body.mixes, [r.body.workout]);
+      assert.equal(r.body.workout.date, "2026-12-06");
+      assert.ok(typeof r.body.workout.id === "string" && r.body.workout.id.length > 0);
+      assert.ok(!r.body.workout.id.includes(token));
+      ids.add(r.body.workout.id);
     }
+    assert.equal(ids.size, 2);
     assert.equal(calls.length, 8, "one fresh metadata fetch per known map, not per athlete");
     assert.ok(calls.every((song) => song.startsWith("beatsaver:")));
   });
 });
 
-test("more completed plays change personal taste without changing guest fallback", async () => {
-  await withServer(async ({ get, activity }) => {
-    const before = await get("free");
-    const guest = await get();
-    await activity.add({ athleteId: "free", at: new Date().toISOString(), id: "owned-play", schema: 3, kind: "song_play", song: "beatsaver:1", completed: true });
-    const after = await get("free");
-    assert.equal(before.body.basis, "popular-fallback");
-    assert.equal(after.body.basis, "taste");
-    assert.notDeepEqual(after.body.workout.songs, before.body.workout.songs);
-    assert.deepEqual((await get()).body, guest.body, "private taste cannot influence a guest response");
-  });
+test("first open fixes the daily mix; only the latest seven opened mixes replay newest first", async () => {
+  await withServer(async ({ get, activity, nextDay }) => {
+    const opened = [];
+    for (const day of [6, 7, 9, 10, 11, 12, 13, 14]) {
+      if (day === 9) nextDay(); // No open on the eighth, so no backfilled mix.
+      const { body } = await get("paid");
+      assert.equal(body.state, "ready");
+      valid(body.workout);
+      assert.equal(body.workout.date, `2026-12-${String(day).padStart(2, "0")}`);
+      assert.ok(!opened.some(mix => mix.id === body.workout.id));
+      const previous = new Set(opened[0]?.songs.map(song => song.mapId));
+      assert.ok(body.workout.songs.every(song => !previous.has(song.mapId)));
+      opened.unshift(body.workout);
+      assert.deepEqual(body.mixes, opened.slice(0, 7));
+      if (day === 6) {
+        await activity.add({ athleteId: "paid", at: "2026-12-06T11:59:00Z", id: "owned-play", schema: 3, kind: "song_play", song: "beatsaver:1", completed: true });
+        assert.deepEqual((await get("paid")).body, body);
+      }
+      nextDay();
+    }
+    assert.equal((await activity.getMixes("paid")).length, 7);
+  }, { count: 40 });
 });
 
-test("generated free workout saves a private ordered snapshot independent of later taste", async () => {
-  await withServer(async ({ get, call, activity, picks }) => {
-    const generated = await get("free");
+test("generated Pro workout saves a private ordered snapshot independent of later mixes", async () => {
+  await withServer(async ({ get, call, nextDay, picks }) => {
+    const generated = await get("paid");
     assert.equal(generated.body.state, "ready");
     const refs = generated.body.workout.songs.map(({ provider, mapId }) => ({ provider, mapId }));
-    const saved = await call("POST", "/v1/music/playlists", "free", { title: generated.body.workout.title, songs: refs });
+    const saved = await call("POST", "/v1/music/playlists", "paid", { title: generated.body.workout.title, songs: refs });
     assert.equal(saved.status, 201);
     assert.deepEqual(saved.body.songs, refs);
     assert.deepEqual(saved.body.shares, []);
-    await activity.add({ athleteId: "free", at: new Date().toISOString(), id: "new-private-taste", schema: 3, kind: "song_play", song: "beatsaver:1", completed: true });
-    assert.notDeepEqual((await get("free")).body.workout.songs, generated.body.workout.songs);
-    const library = await call("GET", "/v1/music", "free");
+    nextDay();
+    assert.notDeepEqual((await get("paid")).body.workout.songs, generated.body.workout.songs);
+    const library = await call("GET", "/v1/music", "paid");
     assert.equal(library.status, 200);
     assert.deepEqual(library.body.playlists[0].songs, refs);
     assert.equal(library.body.playlists[0].id, saved.body.id);
-    assert.deepEqual((await call("GET", "/v1/music", "paid")).body.playlists, []);
-    assert.deepEqual(await picks.list("free"), []);
-    assert.equal(await picks.countedToday("free"), 0);
+    assert.deepEqual((await call("GET", "/v1/music", "free")).body.playlists, []);
+    assert.deepEqual(await picks.list("paid"), []);
+    assert.equal(await picks.countedToday("paid"), 0);
     assert.equal((await call("POST", "/v1/music/playlists", undefined, { title: "For You", songs: refs })).status, 401);
   });
 });
@@ -203,7 +277,7 @@ test("generated free workout saves a private ordered snapshot independent of lat
 test("public BeatSaver chart packages and picks are guest/free; private delivery stays gated", async () => {
   const blocked = new Set();
   await withServer(async ({ get, call, activity, picks, info }) => {
-    const workout = (await get()).body.workout;
+    const workout = (await get("paid")).body.workout;
     const song = workout.songs[0];
     for (const token of [undefined, "free", "paid"]) {
       const chart = await call("GET", `/v1/maps/beatsaver/${song.mapId.toUpperCase()}/package`, token);
@@ -240,41 +314,59 @@ test("current account standing and removed/unknown metrics remain enforced", asy
   const blocked = new Set(["1"]);
   await withServer(async ({ get }) => {
     assert.equal((await get("terminated")).status, 403);
-    const ready = await get("free");
+    const ready = await get("paid");
     assert.equal(ready.status, 200);
     assert.ok(ready.body.workout.songs.every((song) => !["1", "2"].includes(song.mapId)));
     for (const id of ["3", "4", "5", "6", "7", "8"]) blocked.add(id);
-    const empty = await get("free");
+    const empty = await get("paid");
     assert.equal(empty.body.state, "insufficient_catalog");
     assert.equal(empty.body.workout, null);
+    assert.deepEqual(empty.body.mixes, []);
   }, { blocked, invalid: new Set(["2"]) });
+});
+
+test("a takedown hides the entire prior mix without changing today's mix", async () => {
+  const blocked = new Set();
+  await withServer(async ({ get, nextDay }) => {
+    const first = (await get("paid")).body.workout;
+    nextDay();
+    const { workout, mixes } = (await get("paid")).body;
+    assert.deepEqual(mixes, [workout, first]);
+    blocked.add(first.songs[1].mapId);
+    const replay = await get("paid");
+    assert.deepEqual(replay.body.workout, workout);
+    assert.deepEqual(replay.body.mixes, [workout]);
+  }, { blocked });
 });
 
 test("old plays cannot crowd valid popular fallback out of the probe pool", async () => {
   await withServer(async ({ get, activity, info }) => {
-    const oldAt = new Date(Date.now() - 90 * 86_400_000).toISOString();
+    const oldAt = "2026-09-06T12:00:00Z";
     for (let i = 1; i <= 24; i++) {
       const song = `beatsaver:${i.toString(16)}`;
       info.get(song).nps = null;
-      await activity.add({ athleteId: "free", at: oldAt, id: `old-${i}`, schema: 3, kind: "song_play", song, completed: true });
+      await activity.add({ athleteId: "paid", at: oldAt, id: `old-${i}`, schema: 3, kind: "song_play", song, completed: true });
     }
     await activity.putPopularity("30d", [25, 26, 27, 28].map((i) => ({ kind: "song", id: `beatsaver:${i.toString(16)}`, athletes: 100 })));
-    const guest = await get();
-    const athlete = await get("free");
-    assert.equal(guest.body.state, "ready");
+    const baseline = await get("admin");
+    const athlete = await get("paid");
+    assert.equal(baseline.body.state, "ready");
     assert.equal(athlete.body.state, "ready");
-    assert.deepEqual(athlete.body.workout, guest.body.workout);
+    assert.equal(athlete.body.basis, "popular-fallback");
+    assert.deepEqual(athlete.body.workout.songs, baseline.body.workout.songs);
   }, { count: 28 });
 });
 
 test("a full library cannot hide subsequent completed-play taste", async () => {
-  await withServer(async ({ get, activity, picks, calls }) => {
-    for (let i = 1; i <= 24; i++) await picks.add("free", `beatsaver:${i.toString(16)}`, "pick");
-    const before = await get("free");
-    for (let i = 0; i < 10; i++) await activity.add({ athleteId: "free", at: new Date().toISOString(), id: `new-${i}`, schema: 3, kind: "song_play", song: "beatsaver:19", completed: true });
-    const after = await get("free");
+  await withServer(async ({ get, activity, picks, calls, nextDay }) => {
+    for (let i = 1; i <= 24; i++) await picks.add("paid", `beatsaver:${i.toString(16)}`, "pick");
+    const before = await get("paid");
+    for (let i = 0; i < 10; i++) await activity.add({ athleteId: "paid", at: "2026-12-06T12:01:00Z", id: `new-${i}`, schema: 3, kind: "song_play", song: "beatsaver:19", completed: true });
+    nextDay();
+    const after = await get("paid");
     assert.equal(after.body.state, "ready");
-    assert.ok(calls.includes("beatsaver:19"), "recent-play identity competes before the24-probe cap");
+    assert.equal(after.body.basis, "taste");
+    assert.ok(calls.includes("beatsaver:19"), "recent-play identity competes before the 24-probe cap");
     assert.notDeepEqual(after.body.workout.songs, before.body.workout.songs);
     assert.ok(after.body.workout.songs.some((song) => song.mapId === "19"));
   }, { count: 28 });
@@ -304,7 +396,7 @@ test("signed-in public picks remain in paid and free personal Library without so
 
 test("metadata lookups are bounded on a large known catalog", async () => {
   await withServer(async ({ get, calls }) => {
-    assert.equal((await get()).status, 200);
+    assert.equal((await get("paid")).status, 200);
     assert.equal(calls.length, 24);
   }, { count: 80 });
 });

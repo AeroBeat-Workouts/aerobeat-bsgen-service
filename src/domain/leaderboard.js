@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { isTestAccount } from "./activity.js";
+import { BEATSAVER_MAP_ID, canonicalMapId, isTestAccount } from "./activity.js";
 import { checkHandleName, currentBand } from "./friends.js";
 import { getFriendsModeration } from "./friends-moderation.js";
 import { ServiceError } from "./errors.js";
+import { publicAppearance } from "./profile-appearance.js";
+import { stationTotals, stationRows } from './radio-stats.js';
 
 // Uniform selections have one canonical spelling, even when sent once per song.
 function selection(value, allowed, count) {
@@ -12,7 +14,30 @@ function selection(value, allowed, count) {
   return new Set(parts).size === 1 ? parts[0] : value;
 }
 
-export function createLeaderboard({ social, athletes, playlists, now = Date.now }) {
+const validSong = id => typeof id === "string" && /^[A-Za-z0-9_:-][A-Za-z0-9_.:-]{0,127}$/.test(id);
+const byPoints = (a, b) => b.points - a.points || a.sk.localeCompare(b.sk);
+
+function songDetails({ grade, accuracy, feverKept }) {
+  return {
+    ...(grade !== undefined ? { grade } : {}),
+    ...(accuracy !== undefined ? { accuracy } : {}),
+    ...(feverKept !== undefined ? { feverKept } : {}),
+  };
+}
+
+function addRow(rows, handle, { points, achievedAt }, athlete) {
+  const previous = rows.at(-1);
+  const rank = previous?.points === points ? previous.rank : rows.length + 1;
+  rows.push({ rank, handle, points, ...(achievedAt ? { achievedAt } : {}), ...publicAppearance(athlete) });
+}
+
+export function createLeaderboard({ social, athletes, playlists, uploadAccess, now = Date.now }) {
+  async function access(id, viewer) {
+    if (/[a-f0-9]{64}/i.test(id) || /^upload:/i.test(id)) return null;
+    if (!/^upload-/i.test(id)) return "catalog";
+    return await uploadAccess?.(id, viewer) === "public" ? "upload" : null;
+  }
+
   async function board(id, choices) {
     const p = await playlists.get(id);
     if (p?.status !== "scheduled" || !p.date || p.date > await playlists.today() || !p.songs?.length)
@@ -33,10 +58,120 @@ export function createLeaderboard({ social, athletes, playlists, now = Date.now 
     if (eligible) {
       try { checkHandleName(profile.handle); } catch { eligible = false; }
     }
-    return { profile, eligible, enabled: eligible && Boolean(profile.globalEpoch) };
+    return { profile, athlete, eligible, enabled: eligible && Boolean(profile.globalEpoch) };
+  }
+
+  async function globalTop(keys, prefix) {
+    const rows = [], shown = new Set();
+    const boards = await Promise.all(keys.map(key => social.query(key, prefix)));
+    for (const best of boards.flat().sort((a, b) => byPoints(a, b) || (a.achievedAt ?? '').localeCompare(b.achievedAt ?? ''))) {
+      if (shown.has(best.athleteId)) continue;
+      const { profile, athlete, enabled } = await current(best.athleteId);
+      if (!enabled || profile.globalEpoch !== best.epoch) continue;
+      shown.add(best.athleteId);
+      addRow(rows, `${profile.handle}#${profile.number}`, best, athlete);
+      if (rows.length === 10) break;
+    }
+    return { rows };
+  }
+
+  async function activeFriend(id) {
+    const p = await social.getProfile(id);
+    if (!p?.enabled || !["teen", "adult"].includes(currentBand(p, now())) ||
+        (await getFriendsModeration(social, id)).restricted) return null;
+    return p;
   }
 
   return {
+    async recordStation(event) {
+      const { athleteId, stationId, completionId, at, durationSec, completed, feverSec, score } = event;
+      if (athleteId === 'admin-token' || !completionId || !(durationSec > 0)) return;
+      const { profile, enabled } = await current(athleteId);
+      // checkRadioPlay supplies the canonical station/date/slot ID, even on retries.
+      await social.putIfAbsent(`station#${stationId}`, `play#${athleteId}#${completionId}`, {
+        athleteId, at, durationSec, completed, points: score?.points ?? 0,
+        ...(score?.accuracy !== undefined ? { accuracy: score.accuracy } : {}),
+        ...(feverSec !== undefined ? { feverSec } : {}),
+        ...(enabled && !isTestAccount(event) ? { epoch: profile.globalEpoch } : {}),
+      });
+    },
+
+    async station(id, viewer, tz) {
+      const time = now(), plays = new Map();
+      for (const play of await social.query(`station#${id}`, 'play#')) {
+        if (!plays.has(play.athleteId)) plays.set(play.athleteId, []);
+        plays.get(play.athleteId).push(play);
+      }
+      const mine = stationTotals(plays.get(viewer) ?? [], time, tz);
+      const friends = [], global = [];
+      const edges = await activeFriend(viewer) ? await social.query(`ath#${viewer}`, 'friend#') : null;
+      const contacts = new Set(edges?.map(edge => edge.sk.slice(7)));
+      for (const [athleteId, records] of plays) {
+        const self = edges && athleteId === viewer;
+        const shared = records.some(play => play.epoch);
+        if (!self && !shared && !contacts.has(athleteId)) continue;
+        if (athleteId !== viewer && (await social.get(`ath#${viewer}`, `block#${athleteId}`) ||
+            await social.get(`ath#${athleteId}`, `block#${viewer}`))) continue;
+        let friendName = self ? 'You' : null;
+        if (!self && contacts.has(athleteId)) {
+          const p = await activeFriend(athleteId);
+          if (p?.share?.bests && p.handle && p.number && await social.get(`ath#${athleteId}`, `friend#${viewer}`)) {
+            friendName = `${p.handle}#${p.number}`;
+          }
+        }
+        if (!friendName && !shared) continue;
+        const state = shared ? await current(athleteId) : null;
+        const athlete = state ? state.athlete : await athletes.get(athleteId);
+        const { profileIconId } = publicAppearance(athlete);
+        if (friendName) friends.push({ athleteId, name: friendName, profileIconId, ...(self ? mine : stationTotals(records, time, tz)) });
+        if (state?.enabled) {
+          const { profile } = state;
+          const visible = records.filter(play => play.epoch === profile.globalEpoch);
+          if (visible.length) global.push({ athleteId, name: `${profile.handle}#${profile.number}`, profileIconId, ...stationTotals(visible, time, tz) });
+        }
+      }
+      return { ...mine, leaderboards: { friends: stationRows(friends, viewer), global: stationRows(global, viewer) } };
+    },
+
+    async song(id, audience, viewer) {
+      if (!validSong(id)) throw new ServiceError("invalid_request", "invalid song ID");
+      if (!await access(id, viewer ?? null))
+        throw new ServiceError("provider_not_found", "song unavailable");
+      // Search previously wrote uppercase hex IDs while readiness used lowercase.
+      const aliases = BEATSAVER_MAP_ID.test(id) ? new Set([id.toLowerCase(), id.toUpperCase(), id]) : [id];
+      const keys = Array.from(aliases, alias => `song#${alias}`);
+      if (audience === "global") return globalTop(keys, "global#");
+      async function score(owner, kind) {
+        const records = await Promise.all(keys.map(key => social.get(key, `${kind}#${owner}`)));
+        return records.filter(Boolean).sort((a, b) => kind === 'latest'
+          ? b.achievedAt.localeCompare(a.achievedAt)
+          : b.points - a.points || a.achievedAt.localeCompare(b.achievedAt))[0];
+      }
+      const rows = [];
+      if (audience === "personal") {
+        const [best, latest] = await Promise.all([score(viewer, 'best'), score(viewer, 'latest')]);
+        if (best) {
+          addRow(rows, "Best", best);
+          Object.assign(rows[0], songDetails(best));
+        }
+        if (latest) addRow(rows, "Latest", latest);
+        return { rows };
+      }
+      if (audience !== "friends" || !await activeFriend(viewer)) throw new ServiceError("forbidden_tier", "Friends must be enabled and unrestricted");
+      const edges = await social.query(`ath#${viewer}`, "friend#");
+      const bests = await Promise.all([viewer, ...edges.map(e => e.sk.slice(7))].map(async owner => {
+        const best = await score(owner, 'best');
+        if (!best) return null;
+        if (owner === viewer) return { ...best, handle: "You", athlete: await athletes.get(owner) };
+        const p = await activeFriend(owner);
+        if (!p?.share?.bests || !p.handle || !p.number || !await social.get(`ath#${owner}`, `friend#${viewer}`) ||
+            await social.get(`ath#${owner}`, `block#${viewer}`) || await social.get(`ath#${viewer}`, `block#${owner}`)) return null;
+        return { ...best, handle: `${p.handle}#${p.number}`, athlete: await athletes.get(owner) };
+      }));
+      for (const best of bests.filter(Boolean).sort(byPoints)) addRow(rows, best.handle, best, best.athlete);
+      return { rows };
+    },
+
     async preference(id, update) {
       const { profile, eligible, enabled } = await current(id);
       if (update === undefined) return { enabled, eligible };
@@ -54,8 +189,20 @@ export function createLeaderboard({ social, athletes, playlists, now = Date.now 
 
     async record(event, body) {
       const run = body.leaderboard;
-      if (!run || event.kind !== "playlist_play" || !event.completionId || body.completed !== true || body.partial !== false ||
-          event.playlist !== body.playlist || isTestAccount(event) || (event.context && event.context !== "workout")) return false;
+      if (!run || !event.completionId || body.completed !== true || body.partial !== false ||
+          isTestAccount(event) || (event.context && event.context !== "workout")) return false;
+      if (event.kind === "song_play") {
+        const points = event.score?.points;
+        if (event.athleteId === "admin-token" || !validSong(run.id) || !Number.isInteger(points) || !event.song) return false;
+        const id = event.song.startsWith('beatsaver:') ? canonicalMapId(run.id) : run.id;
+        if (event.song !== id && event.song.slice(event.song.indexOf(":") + 1) !== id) return false;
+        const scope = await access(id, event.athleteId);
+        if (!scope || (scope === "catalog" && /^upload:/i.test(event.song))) return false;
+        const { profile, enabled } = await current(event.athleteId);
+        const details = /^(beatsaver|aerobeat):/.test(event.song) ? songDetails(event.score) : {};
+        return social.recordSong(`song#${id}`, event.athleteId, event.completionId, points, event.at, enabled ? profile.globalEpoch : null, details);
+      }
+      if (event.kind !== "playlist_play" || event.playlist !== body.playlist) return false;
       const { profile, enabled } = await current(event.athleteId);
       if (!enabled) return false;
       const { key, songs, levels } = await board(event.playlist, run);
@@ -75,17 +222,7 @@ export function createLeaderboard({ social, athletes, playlists, now = Date.now 
 
     async top(id, choices) {
       const { key } = await board(id, choices);
-      const bests = await social.query(key, "best#");
-      const rows = [];
-      for (const best of bests.sort((a, b) => b.points - a.points || a.sk.localeCompare(b.sk))) {
-        const { profile, enabled } = await current(best.athleteId);
-        if (!enabled || profile.globalEpoch !== best.epoch) continue;
-        const previous = rows.at(-1);
-        const rank = previous?.points === best.points ? previous.rank : rows.length + 1;
-        rows.push({ rank, handle: `${profile.handle}#${profile.number}`, points: best.points });
-        if (rows.length === 10) break;
-      }
-      return { rows };
+      return globalTop([key], "best#");
     },
   };
 }

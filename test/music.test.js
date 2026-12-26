@@ -95,6 +95,24 @@ test("paid upload: attest, presign, complete, charts generate, owner-only playba
   const bundle = JSON.parse(new TextDecoder().decode(/** @type {Uint8Array} */ (pkg.body)));
   assert.equal(bundle.audioManifest.source.serverDelivered, true);
   assert.equal(bundle.audioManifest.verify.sha256, sha(bytes));
+  assert.ok(bundle.packages.length);
+  const { validateAuthoredPackage } = await import('@aerobeat/web-content-authoring');
+  for (const { scoreMetadata, package: authored, packageHash } of bundle.packages) {
+    assert.deepEqual(authored.song.audio, { filePath: bundle.songFilename, contentHash: `sha256:${sha(bytes)}` });
+    const checked = await validateAuthoredPackage(authored);
+    assert.ok(checked.valid);
+    assert.equal(checked.packageHash, packageHash);
+    for (const binding of bundle.musicalVariants?.chartBindings ?? []) {
+      if (binding.packageId === authored.packageId) assert.equal(binding.packageHash, packageHash);
+    }
+    for (const input of ['xr', 'camera']) {
+      const flow = scoreMetadata[input], boxing = scoreMetadata.boxing[input];
+      assert.ok(flow.forward > 0 && boxing.selected > 0);
+      assert.deepEqual(flow.selectedMs, flow.forwardMs);
+      assert.deepEqual(boxing.forwardMs, flow.forwardMs);
+      assert.equal(boxing.selectedMs.length, boxing.selected);
+    }
+  }
   assert.equal((await h.blobs.list("transient-audio/")).length, 0, "no 24 h transient copy for library songs");
   const a = await h.call("GET", `/v1/maps/upload/${sha(bytes)}/audio`, "paid");
   assert.equal(a.status, 302);
@@ -164,6 +182,66 @@ test("share with a free friend: they see it, get the package and the owner's aud
   await h.call("PUT", `/v1/music/playlists/${p.id}/shares`, "paid", { friends: ["free"] });
   await h.social.del("ath#free", "friend#paid"); await h.social.del("ath#paid", "friend#free");
   assert.equal(/** @type {any} */ ((await h.call("GET", "/v1/music", "free")).body).sharedWithMe.length, 0, "no longer friends: the share is gone");
+});
+
+test("signed discovery, link playback and revocation use current owner visibility", async () => {
+  const h = await harness(), bytes = await tone(h.root, 650);
+  await h.upload("paid", bytes);
+  assert.equal((await h.pipeline.processNext({ leaseMs: 60000 }))?.ok, true);
+  const path = "/v1/music/playlists", song = { provider: "upload", mapId: sha(bytes) };
+  const p = /** @type {any} */ ((await h.call("POST", path, "paid", { title: "Test", songs: [song] })).body);
+  const link = `/v1/music/shared/paid/${p.id}`, edit = `${path}/${p.id}`;
+  const browse = async () => /** @type {any} */ ((await h.call("GET", "/v1/music/public", "free")).body).playlists;
+  const play = async (/** @type {string} */ athlete, /** @type {boolean} */ allowed) => {
+    const map = `/v1/maps/upload/${song.mapId}`;
+    assert.equal((await h.call("GET", `${map}/audio`, athlete)).status, allowed ? 302 : 403);
+    assert.equal((await h.call("GET", `${map}/package`, athlete, undefined, RECIPE)).status, allowed ? 200 : 403);
+  };
+  assert.equal(p.visibility, "private");
+  const library = /** @type {any} */ ((await h.call('GET', '/v1/music', 'paid')).body);
+  const { songId } = library.songs[0];
+  assert.match(songId, /^upload-[0-9a-f-]{36}$/);
+  assert.equal(library.songs[0].visibility, 'private');
+  assert.equal(p.songs[0].songId, songId);
+  const access = (/** @type {string|null} */ viewer) => h.music.uploadAccess(songId, viewer);
+  assert.equal(await access('paid'), 'public');
+  assert.equal(await access(null), null);
+  assert.equal(await h.music.uploadAccess(song.mapId, null), null);
+  const copy = /** @type {any} */ ((await h.upload('paid2', bytes)).body);
+  assert.notEqual(copy.songId, songId);
+  assert.equal(await access('paid2'), null);
+  assert.equal((await h.call("GET", "/v1/music/public", null)).status, 401);
+  assert.equal((await h.call("GET", link, "free")).status, 404);
+  assert.equal((await h.call("PUT", edit, "paid", { visibility: "other" })).status, 400);
+  assert.equal((await h.call("PUT", edit, "paid2", { visibility: "public" })).status, 404);
+  assert.equal((await h.call("PUT", edit, "paid", { visibility: "unlisted" })).status, 200);
+  assert.deepEqual(await browse(), []);
+  await play("free", false);
+  const opened = /** @type {any} */ ((await h.call("GET", link, "free")).body);
+  assert.equal(opened.visibility, "unlisted");
+  assert.deepEqual(opened.songs[0], { ...song, songId, title: 'Song', artist: 'Me', visibility: 'unlisted' });
+  assert.equal(await access('free'), 'public');
+  assert.equal(await access('stranger'), null);
+  assert.equal(opened.shares, undefined);
+  await play("free", true);
+  await play("stranger", false);
+  await h.call("PUT", edit, "paid", { visibility: "private" });
+  await play("free", false);
+  assert.equal(await access('free'), null);
+  await h.call("PUT", edit, "paid", { visibility: "public" });
+  assert.equal(await access(null), 'public');
+  assert.equal(await h.music.uploadAccess(copy.songId, null), null);
+  assert.deepEqual((await browse()).map((/** @type {any} */ row) => row.id), [p.id]);
+  assert.equal((await h.call("GET", link, "stranger")).status, 200);
+  await play("stranger", true);
+  await h.call("DELETE", edit, "paid");
+  assert.deepEqual(await browse(), []);
+  await play("stranger", false);
+  assert.equal(await access(null), null);
+  assert.equal(await access('paid'), 'public');
+  await h.music.remove('paid', song.mapId);
+  assert.equal(await access('paid'), null);
+  assert.equal(await h.music.uploadAccess(copy.songId, 'paid2'), 'public');
 });
 
 test("YouTube link: relay fetch, then stored and generated like an upload", async () => {

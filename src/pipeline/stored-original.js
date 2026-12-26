@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
+import { cachedScores } from './score-package.js';
 
 // Published only after the private conversion batch verifies each object.
 const prefix = 'beatsaver-original/4e37959e4ead';
@@ -30,6 +31,8 @@ export function storedOriginals(blobs) {
       const source = selected?.package.source;
       if (source?.provider !== 'beatsaver' || source.sourceId !== id || source.sourceVersionHash !== row.hash ||
           !/^sha256:[a-f0-9]{64}$/.test(bundle.audioContentHash)) return null;
+      const scores = await cachedScores(blobs, row.sha);
+      if (scores?.[selected.difficulty]) selected.scoreMetadata = scores[selected.difficulty];
       const { songFilename } = bundle;
       const audioManifest = {
         schema: 'aerobeat/generated-audio-manifest', version: 1,
