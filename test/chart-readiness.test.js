@@ -45,13 +45,55 @@ function fixture() {
       return [{ ...map, provider, packageBlobKey: 'converted/base.json.gz', difficulties: ['Easy'] }];
     } },
     blobs: { async get() { return null; }, async has(key) {
+      if (key.endsWith('.128.ktx2')) return state.smallCover === true;
       if (key.startsWith('playlist-covers/')) return state.covers === true;
       assert.equal(key, 'converted/base.json.gz'); state.heads++; return state.exists;
     } }
   });
   const api = createApi({ pipeline });
-  return { state, post: maps => api.handle({ method: 'POST', path: '/v1/charts/readiness', body: { maps } }) };
+  return { state, search: query => api.handle({ method: 'GET', path: '/v1/beatsaver/search', query }),
+    post: maps => api.handle({ method: 'POST', path: '/v1/charts/readiness', body: { maps } }) };
 }
+
+test('Guest combined Search refreshes pages while warm readiness still respects takedowns', async t => {
+  const { state, search } = fixture();
+  const requests = [];
+  const doc = { id: map.mapId.toUpperCase(), versions: [{ hash: map.sourceVersionHash.toUpperCase() }] };
+  const wrong = { ...doc, versions: [{ hash: '0'.repeat(40) }, ...doc.versions] };
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push({ url, options });
+    return Response.json({ docs: [doc, wrong, doc], info: { total: requests.length } });
+  });
+  const query = { q: 'a & b', tags: 'pop,dance', order: 'Rating' };
+  const first = await search(query);
+  assert.equal(first.status, 200);
+  assert.equal(first.headers['cache-control'], 'no-store');
+  assert.deepEqual(first.body.docs, [doc, wrong, doc]);
+  assert.deepEqual(first.body.readiness.map(r => r.ready), [true, false, true]);
+  assert.deepEqual(first.body.readiness[0], { ...map, ready: true, beatsaverDifficulties: [] });
+  assert.equal(requests[0].url, 'https://api.beatsaver.com/search/text/0?q=a+%26+b&pageSize=20&order=Rating&tags=pop%2Cdance');
+  assert.equal(requests[0].options.headers, undefined);
+  assert.equal((await search({ ...query, tags: 'rock' })).body.info.total, 2);
+  assert.match(requests[1].url, /text\/0\?.*tags=rock$/);
+  assert.equal(state.reads, 2);
+  state.denied = true;
+  assert.deepEqual((await search({ ...query, page: '1' })).body.readiness.map(r => r.ready), [false, false, false]);
+  assert.match(requests[2].url, /text\/1\?/);
+});
+
+test('Combined Search validates before fetch, keeps unknown rows distinct and rejects upstream failures', async t => {
+  const api = createApi({ pipeline: { storedBeatSaverChart: async () => { throw new Error('offline'); } } });
+  const search = query => api.handle({ method: 'GET', path: '/v1/beatsaver/search', query });
+  const docs = [{ id: map.mapId, versions: [{ hash: map.sourceVersionHash }] }];
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ docs }));
+  for (const query of [{ page: '../' }, { q: 'x'.repeat(257) }, { pageSize: '100' }, { order: 'bad' }]) {
+    assert.equal((await search(query)).status, 400);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.deepEqual((await search()).body, { docs, readiness: [] });
+  fetch.mock.mockImplementation(async () => new Response('', { status: 429 }));
+  assert.equal((await search()).status, 502);
+});
 
 test('Guest Search checks stored versions only, in order, with duplicate and warm cache hits', async () => {
   const { state, post } = fixture();
@@ -76,6 +118,8 @@ test('Search only links stored siblings of a ready version and honors takedowns 
   const base = `https://api.aerobeat-workouts.com/v1/song-covers/beatsaver/${map.mapId}-${map.sourceVersionHash}`;
   assert.deepEqual(hit.coverVariants, { png: `${base}.256.png`, ktx256: `${base}.256.ktx2`, ktx512: `${base}.512.ktx2` });
   assert.equal(miss.coverVariants, undefined);
+  state.smallCover = true;
+  assert.equal((await post([map])).body.maps[0].coverVariants.ktx128, `${base}.128.ktx2`);
   state.denied = true;
   assert.equal((await post([map])).body.maps[0].coverVariants, undefined);
 });

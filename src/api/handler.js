@@ -14,6 +14,7 @@
 // Status codes come straight from the error taxonomy, so the client has one rule set.
 
 import { ServiceError, toClientError } from "../domain/errors.js";
+import { searchBeatSaver } from '../providers/beatsaver.js';
 import { appearanceUpdate, friendResponse, publicAppearance } from "../domain/profile-appearance.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
 import { normalizeEvent, popularity, forYou, communityTotals, isTestAccount, isSongWorkout, canonicalSongKey } from "../domain/activity.js";
@@ -187,6 +188,18 @@ function normalizeMapId(r) {
     const small = await pipeline.hasSongCover128?.(stem).catch(() => false);
     return { ...chart, coverVariants: { png: `${base}.256.png`, ...(small ? { ktx128: `${base}.128.ktx2` } : {}), ktx256: `${base}.256.ktx2`, ktx512: `${base}.512.ktx2` } };
   }
+  async function readinessBatch(maps, allowUnknown = false) {
+    const pending = new Map();
+    for (let i = 0; i < maps.length; i += 8) {
+      await Promise.all(maps.slice(i, i + 8).map(async m => {
+        const key = `${m.mapId}:${m.sourceVersionHash}`;
+        if (!pending.has(key)) pending.set(key, chartReadiness(m.mapId, m.sourceVersionHash));
+        try { Object.assign(m, await pending.get(key)); }
+        catch (error) { if (!allowUnknown) throw error; }
+      }));
+    }
+    return allowUnknown ? maps.filter(m => typeof m.ready === 'boolean') : maps;
+  }
   async function verifiedCoverMetadata(record) {
     const hash = record.sourceVersionHash?.toLowerCase();
     if (!/^[a-f0-9]{40}$/.test(hash ?? '')) return {};
@@ -247,7 +260,8 @@ function normalizeMapId(r) {
       const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
       // Consult current stored standing on every authenticated service path, including
       // stale bearer claims. Billing access remains available to manage/cancel payment.
-      const readOnly = request.method === 'GET' && parts[1] === 'maps' && parts[2] === 'beatsaver' &&
+      const searchRequest = request.method === 'GET' && request.path === '/v1/beatsaver/search';
+      const readOnly = searchRequest || request.method === 'GET' && parts[1] === 'maps' && parts[2] === 'beatsaver' &&
         (parts.length === 4 || (parts.length === 5 && parts[4] === 'package')) && request.query?.readOnly === '1';
       let identityRead;
       const checkedIdentity = async (/** @type {string | undefined} */ t) => {
@@ -276,6 +290,19 @@ function normalizeMapId(r) {
         return { status: 200, headers, body: await readRadio(config, now(), parts[2]) };
       }
 
+      if (searchRequest) {
+        const result = await searchBeatSaver(request.query);
+        const maps = [];
+        for (const doc of result.docs) {
+          const id = doc?.id, hash = doc?.versions?.[0]?.hash;
+          if (typeof id === 'string' && /^[a-f0-9]{1,16}$/i.test(id) &&
+              typeof hash === 'string' && /^[a-f0-9]{40}$/i.test(hash)) {
+            maps.push({ mapId: id.toLowerCase(), sourceVersionHash: hash.toLowerCase() });
+          }
+        }
+        return { status: 200, headers: { 'cache-control': 'no-store' },
+          body: { ...result, readiness: await readinessBatch(maps, true) } };
+      }
       if (request.method === 'POST' && request.path === '/v1/charts/readiness') {
         const input = /** @type {any} */ (request.body)?.maps;
         if (!Array.isArray(input) || !input.length || input.length > 50 || input.some(m =>
@@ -284,15 +311,7 @@ function normalizeMapId(r) {
           throw new ServiceError('invalid_request', 'Expected 1–50 BeatSaver map IDs with source version hashes');
         }
         const maps = input.map(m => ({ mapId: m.mapId.toLowerCase(), sourceVersionHash: m.sourceVersionHash.toLowerCase() }));
-        const pending = new Map();
-        for (let i = 0; i < maps.length; i += 8) {
-          await Promise.all(maps.slice(i, i + 8).map(async m => {
-            const key = `${m.mapId}:${m.sourceVersionHash}`;
-            if (!pending.has(key)) pending.set(key, chartReadiness(m.mapId, m.sourceVersionHash));
-            Object.assign(m, await pending.get(key));
-          }));
-        }
-        return { status: 200, body: { maps } };
+        return { status: 200, body: { maps: await readinessBatch(maps) } };
       }
 
       const checkPublicEligibility = async (ref, cached = null) => {

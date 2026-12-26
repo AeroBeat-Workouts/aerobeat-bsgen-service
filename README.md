@@ -1,5 +1,11 @@
 # aerobeat-bsgen-service
 
+## Guest Search
+
+`GET /v1/beatsaver/search?page=0&q=beat&order=Relevance&tags=dance,pop&pageSize=20` needs no credentials or custom headers. Use a fresh page zero after each text, order or tag change. Pages start at zero and contain up to 20 maps. The response keeps BeatSaver’s `docs` and `info` and adds `readiness`, an array using the same row format as `POST /v1/charts/readiness`. Match the lowercase map ID and the hash of `versions[0]`, not the array position. A missing row means unknown, not unavailable. An upstream failure returns 502.
+
+Search never requests audio or starts conversion. Only the generated readiness bit is reused for 30 seconds per map and version; takedowns are checked first on every lookup. Treat the response as non-cacheable.
+
 ## Admin access
 
 A stored admin role includes Pro features, including premium profile icons and selected charts. A free account with that role sees `paid` in `/v1/me` without changing its billing record. Removing the role restores the stored tier. A developer role alone does not grant Pro.

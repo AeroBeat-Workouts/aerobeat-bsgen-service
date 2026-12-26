@@ -15,7 +15,36 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 
+import { ServiceError } from '../domain/errors.js';
+
 const API = "https://api.beatsaver.com";
+
+/** Fresh metadata only. Never forward client headers, arbitrary filters or URLs.
+ * @param {Record<string,string>} query */
+export async function searchBeatSaver({ page = '0', q = '', order, tags, pageSize = '20' } = {}) {
+  if (!/^(0|[1-9]\d{0,5})$/.test(page) || pageSize !== '20' || q.length > 256 ||
+      (order !== undefined && !['Relevance', 'Rating', 'Latest', 'Curated', 'Duration', 'Random'].includes(order)) ||
+      (tags && (tags.split(',').length > 16 || tags.split(',').some(tag => !tag || tag.length > 64)))) {
+    throw new ServiceError('invalid_request', 'Invalid BeatSaver search parameters');
+  }
+  const params = new URLSearchParams({ q, pageSize });
+  if (order) params.set('order', order);
+  if (tags) params.set('tags', tags);
+  try {
+    const response = await fetch(`${API}/search/text/${page}?${params}`, {
+      signal: AbortSignal.timeout(5000), redirect: 'error', cache: 'no-store',
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error('Search failed');
+    }
+    const result = await response.json();
+    if (!Array.isArray(result?.docs) || result.docs.length > 20) throw new Error('Invalid search page');
+    return result;
+  } catch {
+    throw new ServiceError('provider_unavailable', 'BeatSaver search unavailable');
+  }
+}
 
 /**
  * @typedef {import("../seams/provider.js").SongRef} SongRef
