@@ -542,4 +542,5 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - C p45 staged 150, held 5 (22dbf, 22e11, 46f, 6ec7, 40ae7), then ended at 9:05:52 PM ET on 3ccd: "socket hang up", a dropped connection, not a song fault. Network check passed. 24a32 lost some lanes. Holds file: 208 IDs, including 3ccd.
 - p46 launched 9:06:30 PM ET with 3,592 rows. 1d61a, first in the list, staged on its one retry. `assigned.json` SHA-256 `db0b320482eebebd95d7aa5f1ad1f18a44636070c1e8f67338b86bad6fe563e6`. Tree `ca662122…`, pin `8003871c…`. Supervisor 2352321, worker 2352323. Plain watcher `aero-watch-c-p46`, armed 9:17 PM ET.
-- 3ccd: bb75 was asked whether it gets one `:network` retry.
+- 3ccd: bb75 approved one `:network` retry, first in C's next phase; a second failure is permanent. `aero-watch-c-p46` now runs `/tmp/requeue-launch.sh c p46 2352321 3ccd=p45:network` with `TREE` set.
+- bb75: if C gets more than 3 dropped connections in an hour, tell bb75 and probe the network.
