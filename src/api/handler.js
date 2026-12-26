@@ -131,7 +131,8 @@ function publicPlaylist(p) {
     theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, recordings, ghosts, isKnownPublicSong, accountData, options = {} }) {
+export function createApi({ leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, recordings, ghosts, isKnownPublicSong, accountData, queueEstimate, options = {} }) {
+  const queueFields = async (job) => (queueEstimate && (await queueEstimate.estimate(job))) || {};
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -295,7 +296,7 @@ function normalizeMapId(r) {
           if (who && picks) await picks.add(who.subject, songKey(ref), ["daily", "playlist", "recommended"].includes(body.via) ? body.via : "pick");
           if (submitted.state === "done") return { status: 200, body: { state: "done", counted: false, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars, ...selectedResult(submitted.record) } };
           if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
-          return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted: false, jobId: submitted.jobId, chartKey: submitted.chartKey } };
+          return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted: false, jobId: submitted.jobId, chartKey: submitted.chartKey, ...(await queueFields({ ...submitted, wait: false })) } };
         }
         if (ref.provider !== "upload") throw new ServiceError("invalid_request", "unsupported public song reference");
       }
@@ -755,7 +756,7 @@ function normalizeMapId(r) {
           return { status: 200, body: { state: "done", counted, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars, ...selectedResult(submitted.record) } };
         }
         if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
-        return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted, jobId: submitted.jobId, chartKey: submitted.chartKey } };
+        return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted, jobId: submitted.jobId, chartKey: submitted.chartKey, ...(await queueFields({ ...submitted, wait: false })) } };
       }
 
       // Account-owned readback only; awards enter through validated workout activity.
@@ -1281,7 +1282,7 @@ function normalizeMapId(r) {
         return {
           status: 202,
           headers: { location: pollLocation(submitted.jobId, body.recipe) },
-          body: { state: submitted.state, jobId: submitted.jobId, chartKey: submitted.chartKey },
+          body: { state: submitted.state, jobId: submitted.jobId, chartKey: submitted.chartKey, ...(await queueFields({ ...submitted, wait: false })) },
         };
       }
 
@@ -1293,6 +1294,7 @@ function normalizeMapId(r) {
           status: 200,
           body: {
             jobId: status.jobId, state: status.state, attempts: status.attempts,
+            ...(await queueFields(status)),
             ...(status.state === "failed" ? { error: status.error } : {}),
             ...(status.record ? { chartKey: status.record.chartKey, packageSha256: status.record.packageSha256, stars: status.record.stars, ...selectedResult(status.record) } : {}),
           },
