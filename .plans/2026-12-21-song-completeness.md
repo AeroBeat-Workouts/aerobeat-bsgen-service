@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 10:10 AM ET
+## Current decision — December 26, 10:43 AM ET
+
+Backend3 resumed one writer at 10:42:49 AM ET after all three guards passed. Supervisor 1798299769 (PID 3453313) owns the lock, with 1 GiB, nice 19 and no automatic restart. C reconfirmed all 19 prior archives. Batch 1798299769 selected 37 distinct songs (A 18, C 19), excluding 1ddf2, 262f and 8f8f563e. Keep 1ddf2 held after the uncertain reset. Next verify journals and both archive copies before adding to 9,317 paired. Report hourly.
+
+Pico restarted as PID 3425409 during the 10:18:08–10:39:18 AM ET sampling gap. The 5 GB heap setting is confirmed. Hold between batches at heap 4,600 MB or RSS 6,000 MB. Stop and report three failed song uploads in a rolling hour. Retry once only if queued without lease, journal or archive. A second failure is permanent.
+
+## December 26, 10:10 AM ET
 
 Uploads paused for Pico R7.24. Batch 1798296504 ended at log line 390. D verified all 37 journals, 19 charts per song and matching archived manifests with no errors. A matched 18 archives and C matched 19, each staged once. Total: 9,317 paired (4,427 CPU and 4,890 GPU), 74 signed. The five batches since recovery contain 185 distinct songs.
 
