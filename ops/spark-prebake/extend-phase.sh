@@ -8,7 +8,7 @@ L=$1 O=$2 PID=$3 PIN=$4 TREE=$5
 [[ $L =~ ^[ac]$ && $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ && $PIN =~ ^[0-9a-f]{64}$ && $TREE =~ ^[0-9a-f]{64}$ ]]
 H=dgx-spark-$L N=p$(( ${O#p} + 1 )); cd "$(dirname "$(readlink -f "$0")")"
 C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
-if systemctl --user is-active --quiet aero-watch-$L-$O; then echo "stop the watcher first" >&2; exit 1; fi
+if systemctl --user is-active --quiet aero-watch-$L-$O || systemctl --user is-active --quiet aero-chain-$L; then echo "stop the watcher first" >&2; exit 1; fi
 exec 9>"$XDG_RUNTIME_DIR/aerobeat-relaunch.lock"; flock 9
 git pull -q --ff-only; git diff --quiet f01afca -- next-suffix.py; git diff --quiet HEAD -- .
 scp -q next-suffix.py append-list.py next-$L.json popular-order.json $H:/tmp/
