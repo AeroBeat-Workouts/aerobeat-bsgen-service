@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 5:38 PM ET
+## Current decision — December 26, 6:24 PM ET
+
+Keep the single writer running. In the first hour ending 6:12:49 PM ET, 118 distinct songs reached 19 verified charts each (59 A, 59 C), versus 74 under the previous cadence. One more C song had started. Start intervals were 18m41s, 18m37s and 18m11s. Estimated incremental cost at that pace is $0.91–1.02/day, not a billing measurement. The overlapping regular hour ending 5:50:14 PM ET had 98 verified (49 each). No uncertain uploads, nonempty error logs or observed throttles in the five runs checked. Both windows reported late after a monitoring gap from 5:39:58 to 6:21:32 PM ET. Heap 2,571→2,549 MB, unchanged PIDs, no OOM or restarts. Intervening peaks unknown. Both leads notified.
+
+C19 cleared at 5:39 PM ET: 9,835 paired through 1798323169. Runs 1798324290 and 1798325407 passed D archive checks and A37 history checks. Retry C37 and both producer windows when memory permits. Line 1249 starts 1798326498 (A19 C18); 29 verified at 6:22 PM ET. Last three assignments match all 111 offline rows, none held; 629 distinct across 17 runs. No reinstall or restart.
+
+### First interval — December 26, 5:38 PM ET
 
 Early intake is active. The sole writer loaded c4c2002d at 5:12:49 PM ET (1798323169, line 1015). All 37 songs reached 19 verified charts by 5:30:24.792 PM ET. D archives matched, stderr empty. A18 matched with clean histories. Retry the C19 read only once memory permits; keep the paired count at 9,798 until then. All 37 moves logged through line 1092.
 
