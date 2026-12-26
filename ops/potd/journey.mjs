@@ -539,6 +539,8 @@ async function playQueue({ page, url, journey, packages, evidenceDir, offlineFix
     const entryFrame = await page.evaluate(() => window.__integration.menu.app.frame);
     await page.waitForFunction(start => window.__integration.menu.app.frame >= start + 12,
       entryFrame, { timeout: 15000 });
+    // On a fast machine 12 frames is a fifth of a second, before the song rows appear.
+    await page.waitForTimeout(3000);
     evidence.last = await observer.evaluate(o => o.read());
     verifyFrame(journey, tracks, evidence.last);
     assert(evidence.last.results, 'Results disappeared after entry');
