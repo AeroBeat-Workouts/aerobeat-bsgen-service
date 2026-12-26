@@ -24,7 +24,7 @@ const financiallyApplied = r => Boolean(r.firstPaidAt || r.creditedAt || (r.log 
  * removeAccount is the existing identity-removal composition, called LAST.
  * files.presignGet uses the existing one-hour private download convention.
  */
-export function createAccountData({ athletes, social, activity, ratings, picks, usage, kv, blobs, files, friends, graph, friendActivity, achievements, ghosts, removeAccount, now = Date.now }) {
+export function createAccountData({ athletes, social, activity, ratings, picks, usage, kv, blobs, files, friends, graph, friendActivity, achievements, ghosts, recordings, removeAccount, now = Date.now }) {
   for (const [name, fn] of Object.entries({ athleteGet: athletes?.get, query: social?.query, scan: social?.scan, keysFor: social?.keysFor, clearCounters: social?.clearCounters, activityRemove: activity?.remove, ratingRemove: ratings?.remove, pickRemove: picks?.remove, usageExport: usage?.export, usageRemove: usage?.remove, deviceRemove: kv?.removeAccount, listKeys: blobs?.listKeys, presignGet: files?.presignGet, friendsForget: friends?.forget, graphForget: graph?.forget, activityForget: friendActivity?.forget, achievementsForget: achievements?.forget, ghostsForget: ghosts?.forget, removeAccount })) {
     if (typeof fn !== "function") throw new Error(`account data requires ${name}`);
   }
@@ -72,6 +72,12 @@ export function createAccountData({ athletes, social, activity, ratings, picks, 
       });
       data.files = [];
       for (const f of await ownedFiles(a)) data.files.push({ kind: f.kind, key: f.key, ...(f.bytes === undefined ? {} : { bytes: f.bytes }), downloadUrl: await files.presignGet(f.key), expiresIn: 3600 });
+      if (recordings) {
+        const recordingData = await recordings.export(a);
+        data.recordings = { sessions: sanitizeAccountData(recordingData.sessions) };
+        // Grants are freshly issued by the private recording adapter, not chart files.
+        data.files.push(...recordingData.files);
+      }
       return data;
     },
 
