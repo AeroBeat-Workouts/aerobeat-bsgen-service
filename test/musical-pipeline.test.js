@@ -62,6 +62,14 @@ async function harness(gate = createPermissiveGate()) {
     queue: createLocalQueueStore({ root: join(root, "q") }),
     providers: { beatsaver: {
       async resolve(r) { return { ref: r, archiveDigest, sourceVersionHash, title: "Fixture" }; },
+      async resolveSource(_ref, proof) {
+        assert.equal(proof.archiveSha256, archiveDigest);
+        assert.equal(proof.audioSha256, archiveDigest);
+        return {
+          sourceVersionHash, sourceDownloadUrl: "https://fixture.invalid/source.zip",
+          sourceVersionVerifiedAt: "2026-01-01T00:00:00Z", entry: "song.ogg",
+        };
+      },
       async audio() { return { kind: "audio", path: audioPath, sha256: archiveDigest, async dispose() {} }; },
     } },
     compute: {
@@ -99,7 +107,10 @@ test("bakes nonzero lead exactly once into raw manifest, converted and cached re
     assert.equal(m.musicalAnalysis.drops[0].beat, null);
     const raw = unzipSync(await h.deps.blobs.get(first.record.rawChartsKey));
     assert.ok(!raw[bundle.songFilename], "stored raw zip must not retain a song master");
-    assert.deepEqual(JSON.parse(new TextDecoder().decode(raw[MANIFEST_ENTRY])), m);
+    const originalManifest = JSON.parse(new TextDecoder().decode(raw[MANIFEST_ENTRY]));
+    // Delivery replaces the work path with the verified archive entry and URL only.
+    assert.deepEqual(m, { ...originalManifest, source: { ...originalManifest.source,
+      entry: "song.ogg", sourceDownloadUrl: "https://fixture.invalid/source.zip" } });
     const second = await h.pipeline.generate(ref, recipe);
     assert.equal(second.skipped, true);
     assert.deepEqual(h.events, ["analyze-original", "generate"]);

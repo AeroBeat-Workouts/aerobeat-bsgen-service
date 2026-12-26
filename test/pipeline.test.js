@@ -47,6 +47,14 @@ async function harness(options = {}) {
         sourceVersionHash: 'f'.repeat(40),
       };
     },
+    async resolveSource(_ref, proof) {
+      assert.equal(proof.archiveSha256, digest);
+      assert.match(proof.entry, /(?:^|[\\/])song\.egg$/);
+      return {
+        sourceVersionHash: "f".repeat(40), sourceDownloadUrl: "https://fixture.invalid/source.zip",
+        sourceVersionVerifiedAt: "2026-01-01T00:00:00Z", entry: "song.egg",
+      };
+    },
     async audio(ref) {
       const dir = join(root, "audio");
       await mkdir(dir, { recursive: true });
