@@ -11,13 +11,12 @@ const message = {
   postalAddress: "Gambit Games LLC, 123 Placeholder Street, Sample City, ZZ 00000",
 };
 suite("notification email");
-const visibleText = (html) => html.replace(/<[^>]*>/g, "");
+const visibleText = (html) => html.split('<body')[1].replace(/<[^>]*>/g, '');
 
 check("branded inline HTML has one labelled CTA, unsubscribe and no visible raw URLs", () => {
   const { html, text } = renderNotificationEmail(message);
-  const wordmark = html.match(/<div style="font-size:30px[^>]*>.*?<\/div>/)?.[0];
-  assert.equal(wordmark, '<div style="font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-1px;color:#1E5BD6">AeroBeat</div>');
-  assert.doesNotMatch(wordmark, /<span|#0B3470|#1BC6C6/);
+  assert.match(html, /AeroBeat Michroma[^>]*skewX\(-12deg\)[^>]*>AEROBEAT<\/span>/);
+  assert.match(html, /trace\.png/);
   assert.match(html, /#1E5BD6/);
   assert.match(html, /#1BC6C6/);
   assert.match(html, /#F7FBFF/);
@@ -28,6 +27,20 @@ check("branded inline HTML has one labelled CTA, unsubscribe and no visible raw 
   assert.ok(text.startsWith(message.text));
   assert.ok(text.includes("Open AeroBeat: https://www.aerobeat-workouts.com/"));
   assert.ok(text.includes(`Unsubscribe: ${message.unsubscribeUrl}`));
+});
+
+check("only nightly HTML folds escaped diagnostics after the first exact heading", () => {
+  const marker = "\n\nTechnical details:\n";
+  const text = `Check <queue>${marker}</pre> & https://example.test/log${marker}second`;
+  const nightly = renderNotificationEmail({ ...message, text, opsNightly: true });
+  assert.equal(nightly.text, text);
+  assert.ok(nightly.html.includes("<div>Check &lt;queue&gt;</div><details><summary>Technical details</summary>"));
+  assert.ok(nightly.html.includes(`&lt;/pre&gt; &amp; https://example.test/log${marker}second</pre></details>`));
+  assert.match(nightly.html, /Internal operations/);
+  assert.doesNotMatch(nightly.html, /Open AeroBeat|Unsubscribe|Placeholder Street/);
+  assert.doesNotMatch(renderNotificationEmail({ ...message, text }).html, /<details/);
+  const legacy = renderNotificationEmail({ ...message, opsNightly: true, text: "Check\nTechnical details:\nvisible" });
+  assert.ok(legacy.html.includes("<div>Check<br>Technical details:<br>visible</div>"));
 });
 
 const company = "AeroBeat by Gambit Games LLC";
@@ -47,7 +60,7 @@ for (const prefix of ["", "Gambit Games LLC, ", "Gambit Games, L.L.C.\n", "AeroB
     assert.equal((text.match(/123 Placeholder Street/g) ?? []).length, 1);
     assert.ok(text.endsWith(`${company}\n${address}`));
     assert.doesNotMatch(foot, /<br| · /);
-    assert.match(foot, /font-size:11px;color:#737B84/);
+    assert.match(foot, /font-size:14px;color:#41657B/);
     assert.equal((foot.match(/>Unsubscribe<\/a>/g) ?? []).length, 1);
   });
 }
@@ -85,7 +98,8 @@ check("escapes subject, notice body, postal details and unsubscribe attributes",
   assert.ok(result.html.includes("&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; &#39;notice&#39;"));
   assert.ok(result.html.includes("&lt;street&gt; &amp; &quot;city&quot;"));
   assert.ok(result.html.includes("token=&quot; onclick=&quot;alert(1)&amp;x=&lt;tag&gt;"));
-  assert.doesNotMatch(result.html, /<script|<img| href="[^"]*" onclick=/);
+  assert.doesNotMatch(result.html, /<script|<img src=x| href="[^"]*" onclick=/);
+  assert.equal(result.html.match(/<img/g)?.length, 1);
   assert.ok(result.text.startsWith(text));
 });
 
@@ -99,9 +113,11 @@ check("notice URLs remain intact in plain text and become labelled HTML links", 
   assert.doesNotMatch(visibleText(result.html), /https?:\/\//);
 });
 
-check("no remote assets or tracking and unsafe unsubscribe schemes are not linked", () => {
+check("only fixed shared brand assets; no tracking or unsafe unsubscribe links", () => {
   const { html } = renderNotificationEmail({ ...message, unsubscribeUrl: 'javascript:alert("test")' });
-  assert.doesNotMatch(html, /<img|<script|<iframe|<link|@import|url\(|javascript:|>Unsubscribe<\/a>/i);
+  assert.deepEqual([...html.matchAll(/(?:src="|url\(')([^'"]+)/g)].map(m => m[1]),
+    ['michroma.ttf','exo2.ttf','barlow.ttf','trace.png'].map(name => `https://www.aerobeat-workouts.com/email/v1/${name}`));
+  assert.doesNotMatch(html, /<script|<iframe|<link|@import|javascript:|>Unsubscribe<\/a>/i);
   assert.match(html, /role="presentation"/);
   assert.match(html, /style=/);
 });
