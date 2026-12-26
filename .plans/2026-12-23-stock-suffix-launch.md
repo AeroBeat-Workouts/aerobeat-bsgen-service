@@ -544,3 +544,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p46 launched 9:06:30 PM ET with 3,592 rows. 1d61a, first in the list, staged on its one retry. `assigned.json` SHA-256 `db0b320482eebebd95d7aa5f1ad1f18a44636070c1e8f67338b86bad6fe563e6`. Tree `ca662122…`, pin `8003871c…`. Supervisor 2352321, worker 2352323. Plain watcher `aero-watch-c-p46`, armed 9:17 PM ET.
 - 3ccd: bb75 approved one `:network` retry, first in C's next phase; a second failure is permanent. `aero-watch-c-p46` now runs `/tmp/requeue-launch.sh c p46 2352321 3ccd=p45:network` with `TREE` set.
 - bb75: if C gets more than 3 dropped connections in an hour, tell bb75 and probe the network.
+
+## Spark A p53 after an unreadable cover (Dec 25, 11:47 PM ET)
+
+- A p52 staged 266, held 11 (c165, 36084, 148f8, 779b, 18d20, 294a0, 8041, 35a6b, 6902, 11259, 3ce85), then ended at 11:40:38 PM ET on 1a96d: `bake-cover.py` crashed. The watcher refused the unknown failure. No lane failures; f51f and 355fa lost some lanes. Holds file: 220 IDs.
+- bb75 approved holding 1a96d and a hand relaunch. p53 launched 11:47:29 PM ET with 3,401 rows, first song a2e3 staged. `assigned.json` SHA-256 `251909ef1bade0c60fdd02114ab0dbd93c630ee712b2bdfb9546c36c5a127a09`. Tree `ca662122…`, pin `8003871c…`. Supervisor 304767, worker 304768. Watcher: `aero-watch-a-p53`. A was idle 6 minutes 51 seconds.
+- Cause, from an approved cover-only rerun on C (one download, deleted, nothing staged): `PIL.UnidentifiedImageError`. The song's `cover.png` (1,257,973 bytes) is not an image format the worker's Pillow can read. A song fault, not a Spark A fault.
+- bb75: a second song failing at the cover step means stop that Spark and ask.
