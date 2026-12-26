@@ -573,3 +573,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p54 launched automatically 2:07:59 AM ET with 3,268 rows, first song 4633 staged. `assigned.json` SHA-256 `0868d4eb9626f307506836aa2d2047f8ea533e66c9e6781e9c80a4aeb5117aea`. Tree `ca662122…`, pin `8003871c…`. Supervisor 1023027, worker 1023028.
 - `aero-watch-a-p54` runs the repo's `requeue-launch.sh a p54 1023027 400f9=p53:network` with `TREE` set: 400f9's one retry under bb75's standing rule, first in p55.
 - When A moves to the continuous watcher, `watch-a.retried` must list 1db11 and 400f9.
+
+## Continuous watcher on Spark A (Dec 26, 2:17 AM ET)
+
+- bb75 said to switch A now instead of waiting for C's phase change. `aero-chain-a` replaces `aero-watch-a-p54`, started the same way as `aero-chain-c`.
+- `watch-a` = `p54 1023027 400f9=p53:network`; `watch-a.retried` = 1db11, 400f9. Same fallback: per-phase units, and tell bb75.
