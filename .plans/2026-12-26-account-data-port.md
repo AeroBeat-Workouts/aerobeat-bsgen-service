@@ -14,3 +14,11 @@ Read-only Lambda check: Active/Successful ff060302-21b1-46e2-8166-7b518e3ad123, 
 2. Port only account rights and necessary storage, identity and billing wiring onto isolated review/bfbg22-account-data branches. AWS coder f6e8a576-fab8-44d2-9370-727a79e94d2b verified running: adapters, composition and focused offline tests. Parent owns service and integration.
 3. Exercise anonymous denial, self-only export, deletion, Stripe scope and retry using synthetic stores and HTTP. Review the paired local build independently. Document evidence and exclusions here.
 4. Push only review branches and report hashes and verdict to bb75 for GO. No main changes.
+
+## Offline result — ready for Coordinator decision
+
+Reviewed service 7ad2654, AWS f58824d and Cognito a296182 (base 1709821; only e4f234c and aa5f21c). Cognito checks that the user still exists and is enabled before an old token can recreate an account. Stripe 64852a9 is unchanged. Recording support, family enrollment, CSP and the other exclusions above remain outside this port.
+
+Fresh reviewer b322e969-d281-485b-ac4a-0051804353ae: GO for source review only. The existing test runner passed 66/66 focused tests (22 service, 20 AWS, 11 Cognito, 13 Stripe). The separate loopback HTTP flow exported only the caller’s data, ignored a different target in the delete body, invalidated private links, preserved the second account and finished a pending deletion without cancelling twice. Synthetic billing and identity tests covered cancellation scope, failure recovery and stale tokens.
+
+Local Node 22 Lambda bundle SHA256 87c267ad4655afc265a2e1eb31a5f46d30d69f4c8b904f1cf136fd9df79a365b: both routes returned 401 with no token and with a synthetic admin token (4/4). No live account operations. Next: await bb75’s source integration decision. Resolve recording parity separately before considering any deployment.

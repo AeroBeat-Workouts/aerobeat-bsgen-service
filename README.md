@@ -1,5 +1,11 @@
 # aerobeat-bsgen-service
 
+## Account export and deletion (source review only)
+
+`GET /v1/me/data` exports the signed-in athlete’s data. `DELETE /v1/me` removes that athlete’s account. Neither accepts an admin token as a substitute for sign-in. If deletion returns `202` with `deletionPending`, the nightly job retries unfinished work. Stripe cancellation runs before the billing reference is removed.
+
+Use the matching AWS and Cognito changes on `review/bfbg22-account-data`. This port does not include the installed recording export and deletion hooks. Do not deploy it as a replacement for the live API.
+
 ## Menu covers (API installed December 18; worker deployment pending)
 
 Released playlist songs and version-matched `POST /v1/charts/readiness` maps can include `coverVariants` with HTTPS links `png` (256), `ktx256` and `ktx512`. A playlist uses its first song’s variants. Keep `cover` and `coverLarge` as existing fallbacks. Use the PNG if KTX2 decoding fails. The cover route checks released playlist membership or exact chart availability and honors takedowns. No image conversion runs on menu reads.
