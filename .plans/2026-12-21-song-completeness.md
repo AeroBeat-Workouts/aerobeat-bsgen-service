@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 4:21 PM ET
+## Current decision — December 26, 4:35 PM ET
+
+Do not switch yet. After the slowdown bb75 asked to compare the next batch on the original schedule (4:42:49 PM ET). If slow again with no browser on D, keep waiting and report the likely cause. D had zero browser candidates at 4:30:58 PM ET. Batch 1798319569 finished in 19m50s versus 17m26s previously. Startup rose from 94s to 143s. The first 34 songs had a median 27.3s before catalog switch versus 23.8s previously; readback stayed near 1s. Payload grew 4.9%. This points to transfer and publication time, not proof of a particular network cause.
+
+D verified 37 archived journals with 19 charts each, ending 3f898 at 4:32:39 PM ET, log line 936. No stderr. A matched 18 with clean history. C deferred three times for memory; retry C19 only before counting 9,761 paired. Single writer continues unchanged.
+
+### Earlier intake authorization — December 26, 4:21 PM ET
 
 bb75 GO received 4:21 PM ET (question f33f0dfc-3941-447a-94d6-61a4abd2f00b). Switch atomically during verified idle, no second writer or service restart. Stop and alert bb75 and a647 on any 429/503 or incremental cost above $3/day. Report first hour. Not switched yet. Next verify 1798319569 on D and producers A18 C19; all 37 offline rows matched, 444 distinct across 12 batches, no held IDs. Monitoring gap 4:13:07–4:17:10 PM ET during compaction reported; heap 2822→2481 MB, no restart or OOM recorded.
 
