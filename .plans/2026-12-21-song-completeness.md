@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 1:17 PM ET
+## Current decision — December 26, 1:31 PM ET
+
+Batch 1798308769 finished at log line 468. D verified 37 archived manifests and journals with 19 charts each. A matched 19 and C matched 18 after its memory guard cleared. Both staging histories were clean. Total: 9,539 paired (4,427 CPU and 5,112 GPU), 74 signed. Keep one writer and exclude 1ddf2. Next verify the automatic batch due at 1:42 PM ET.
+
+## December 26, 1:17 PM ET
 
 Keep the single writer running with 1ddf2 excluded. Batch 1798306969 finished at log line 390. D verified all 37 archived manifests and journals with 19 charts each. A matched 19 and C matched 18 after its memory guard cleared. Both staging histories were clean. Total: 9,502 paired (4,427 CPU and 5,075 GPU), 74 signed. The next automatic batch, 1798308769, passed all 37 offline checks. Verify its database results and archives next.
 
