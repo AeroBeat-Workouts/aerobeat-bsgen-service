@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 3:49 AM ET
+## Current decision — December 26, 4:33 AM ET
+
+8,874 songs have matching database records and archives in completed batches (4,427 CPU, 4,447 GPU). Signed checks remain at 74. No new installed evidence. Batch 1798274696 matched all 37 through line 3345 (A 18, C 19).
+
+Batch 1798276496 passed 37 database checks for 19 charts each through line 3421 with no uploader errors. C matched 19 archives. Check only A’s remaining 18 when memory permits. Continue with the existing writer. A’s 400f9 failed in phase 53 and staged in phase 55 on the approved single connection retry. Check that exact history when selected.
+
+## December 26, 3:49 AM ET
 
 8,837 songs have matching database records and archives (4,427 CPU, 4,410 GPU). Signed checks remain at 74. No new installed evidence. Batch 1798272896 passed all 37 database checks for 19 charts each, with no uploader errors. A matched 19 archives and C matched 18 through line 3269. C held 3faa because notes extend past the audio.
 
