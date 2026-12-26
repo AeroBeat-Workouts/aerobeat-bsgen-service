@@ -2,6 +2,23 @@
 
 **Date:** 2026-12-10
 
+## December 26 — 7:51 AM ET: live December 26 Daily passed Normal and Hard (4a82, ghj01 #1603)
+
+All eight workouts passed on production Latest: 32 of 32 songs in order, test account 2. All eight Results screens were inspected: Wild Ride, four songs, 15:44. Emulated headset on Cookie, so no Quest credit.
+
+| Workout | Normal journey | Hard journey |
+| --- | --- | --- |
+| Flow, turns and knees off | `yzlaHu` | `Ogiagc` |
+| Boxing, turns and knees off | `sVXDnw` | `lP1r4i` |
+| Mixed, turns and knees off | `AQgAtu` | `oY8Lwk` |
+| Mixed 90° with knees | `a8GAyf` | `JLDyBa` |
+
+**One build per difficulty.** All four Normal workouts ran on `integration-DMTsAWj4.js`, 5:15–6:22 AM ET. All four Hard workouts ran on `integration-DCFUh1-K.js`, 6:44–7:51 AM ET.
+
+**History.** The service accepted all 32 `song_play` records (201). They were not read back from the account. App and hosted sign-out were verified after both runs.
+
+Evidence is in `advance/live26-normal/` and `advance/live26-hard/` on Pico. The kit stays on Cookie. **Next:** bb75 to assign the next live run.
+
 ## December 26 — 5:09 AM ET: live December 26 Daily passed four Easy workouts (4a82, ghj01 #1603)
 
 All four Easy workouts passed on production Latest: 16 of 16 songs in order, test account 2, 4:01–5:09 AM ET. All four Results screens were inspected: Wild Ride, four songs, 15:44. Emulated headset on Cookie, so no Quest credit.
