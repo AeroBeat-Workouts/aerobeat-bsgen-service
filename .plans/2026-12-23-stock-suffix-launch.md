@@ -558,3 +558,11 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p47 launched 12:01:53 AM ET with 3,434 rows. 3ccd, first in the list, staged on its one retry. `assigned.json` SHA-256 `5943655b4d189f9de4e17b335a3039e64a4051110c6a4b5f255aeec00797e846`. Tree `ca662122…`, pin `8003871c…`. Supervisor 3188211, worker 3188213. Plain watcher `aero-watch-c-p47`, armed 12:05 AM ET.
 - 31355: bb75 approved one `:network` retry, first in C's next phase. `aero-watch-c-p47` now runs `/tmp/requeue-launch.sh c p47 3188211 31355=p46:network` with `TREE` set.
 - bb75 standing rule (12:07 AM ET): every song that fails on a dropped connection gets one automatic retry; a second failure is permanent. Report each in the hourly status. The limit of 3 drops an hour stays.
+
+## Continuous watcher on Spark C (Dec 26, 12:17 AM ET)
+
+- bb75 GO: `watch-chain.sh` (5c75e73, two reviews) replaces the per-phase watcher. C first; A only after C's next phase launches cleanly under it. If it misbehaves, go back to the per-phase units and tell bb75.
+- Unit `aero-chain-c`, same limits as before: `systemd-run --user --unit=aero-chain-c --working-directory=$PWD $OPTS bash $PWD/ops/spark-prebake/watch-chain.sh c`.
+- State in `~/.local/state/aerobeat` on Pico: `watch-c` (phase, PID, pending retry), `watch-c.retried` (songs that used their one retry), `watch-c.out` (last watcher output). Lists need a newline at the end.
+- It arms itself for each new phase. A `failed` unit means it refused to launch: Lead reviews, fixes the state file, runs `systemctl --user reset-failed aero-chain-c`, then starts it again.
+- For A later: `watch-a` = current phase and PID, `watch-a.retried` = 1db11.
