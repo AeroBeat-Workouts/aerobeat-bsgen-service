@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 5:01 PM ET
+## Current decision — December 26, 5:38 PM ET
+
+Early intake is active. The sole writer loaded c4c2002d at 5:12:49 PM ET (1798323169, line 1015). All 37 songs reached 19 verified charts by 5:30:24.792 PM ET. D archives matched, stderr empty. A18 matched with clean histories. Retry the C19 read only once memory permits; keep the paired count at 9,798 until then. All 37 moves logged through line 1092.
+
+The next batch began at 5:31:30 PM ET, 18m41s after the previous start instead of 30 minutes. Same writer and lock. Line 1093: 1798324290, A19 C18, 3bbb2 through 46562, exact offline match, no held IDs, 555 distinct assignments. At 5:38 PM ET 12 verified and one started. Report the first hour through 6:12:49 PM ET. Pico monitoring gap 5:29:13–5:36:55 PM ET reported to both leads. Heap 2,437→2,441 MB, no restart or OOM. No intervening samples.
+
+### Installation — December 26, 5:01 PM ET
 
 Early intake installed at 5:01:31 PM ET during verified idle. Same owner lock, PID 3453313, one sleeping child. No relaunch. Original 816a1454 retained privately as standing55/pre-early-1798321369.sh; atomic replacement c4c2002d mode 600. Confirm the existing writer loads it at 5:12:49 PM ET (expected line 1015). Report the first hour from actual activation. Keep all stops, including 429/503 and incremental cost above $3/day.
 
