@@ -44,6 +44,16 @@ export function createLocalCatalogStore({ root }) {
       await save(data);
     },
 
+    /** @param {string} chartKey @param {{inputDigest:string, sourceVersionHash:string, sourceDownloadUrl:string, sourceVersionVerifiedAt:string}} association */
+    async associateSourceVersion(chartKey, { inputDigest, sourceVersionHash, sourceDownloadUrl, sourceVersionVerifiedAt }) {
+      const data = await load();
+      const record = data[chartKey];
+      if (!record || record.inputDigest !== inputDigest) return null;
+      Object.assign(record, { sourceVersionHash, sourceDownloadUrl, sourceVersionVerifiedAt });
+      await save(data);
+      return record;
+    },
+
     /** @param {string} intermediateKey */
     async listByIntermediate(intermediateKey) {
       const data = await load();

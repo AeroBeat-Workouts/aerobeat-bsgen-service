@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
-import { annotateMusicalVariants } from "./musical-variants.js";
+import { annotateScorePackage, attachScores, cachedScores } from "./score-package.js";
 import { createBeatSaverSourceDelivery } from "./source-audio-delivery.js";
 import { compatibleCandidates, isProducerPinned, recipeForStoredGeneration } from "../domain/ready-chart.js";
 import { gzipSync, gunzipSync } from "node:zlib";
@@ -73,7 +73,7 @@ import {
  */
 export function createPipeline(deps) {
   const { blobs, catalog, queue, compute, providers, gate, workDir, converter, takedowns, versions } = deps;
-  const annotate = deps.annotateMusicalVariants ?? annotateMusicalVariants;
+  const annotate = deps.annotateMusicalVariants ?? annotateScorePackage;
   const sourceAudio = createBeatSaverSourceDelivery({ blobs, catalog, providers });
   const isSelected = recipe => recipe?.musicalVariants?.profile === "selected-v1";
   let selectedConversionTail = Promise.resolve();
@@ -758,7 +758,14 @@ export function createPipeline(deps) {
       if (!readOnly) record = await sourceAudio.ensure(record);
       const bytes = await blobs.get(record.packageBlobKey);
       if (!bytes) return null;
-      return record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;
+      const plain = record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;
+      if (!record.packageSha256 || sha256Hex(bytes) !== record.packageSha256) return plain;
+      const scores = await cachedScores(blobs, record.packageSha256,
+        record.selectedMusicalProfile ?? record.recipe?.musicalVariants, record.basePackageSha256);
+      if (!scores) return plain;
+      const bundle = JSON.parse(Buffer.from(plain).toString());
+      attachScores(bundle, scores);
+      return Buffer.from(JSON.stringify(bundle));
     },
   };
 }
@@ -772,7 +779,7 @@ function safeRecipe(input) {
   return normalizeRecipe(input);
 }
 
-/** @param {string} text */
+/** @param {string | Uint8Array} text */
 export function sha256Hex(text) {
   return createHash("sha256").update(text).digest("hex");
 }
