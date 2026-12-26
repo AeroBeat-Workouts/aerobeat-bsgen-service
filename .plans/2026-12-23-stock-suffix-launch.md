@@ -537,3 +537,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - A p51 staged 56, held 0, failed 0. Planned stop at 6:31:28 PM ET, ended 6:31:51 PM ET. 28afe and 8d6a lost some lanes. Holds file: 203 IDs.
 - p52 launched about 6:31:57 PM ET with 3,679 rows (492 remaining, 3,187 new). First three new songs staged: 2cd3b, 7c6d, 24ded. `assigned.json` SHA-256 `f018d60dc5c5ffd1b5c5c07c5191eb6bdb2f4185177a6a01765671fae804320e`. Tree `ca662122…`, pin `8003871c…`. Supervisor 3018775, worker 3018777. Watcher: `aero-watch-a-p52`.
 - Both Sparks now carry their full lists. Do not run `extend-phase.sh` again with these files.
+
+## Spark C p46: 1d61a staged (Dec 25, 9:06 PM ET)
+
+- C p45 staged 150, held 5 (22dbf, 22e11, 46f, 6ec7, 40ae7), then ended at 9:05:52 PM ET on 3ccd: "socket hang up", a dropped connection, not a song fault. Network check passed. 24a32 lost some lanes. Holds file: 208 IDs, including 3ccd.
+- p46 launched 9:06:30 PM ET with 3,592 rows. 1d61a, first in the list, staged on its one retry. `assigned.json` SHA-256 `db0b320482eebebd95d7aa5f1ad1f18a44636070c1e8f67338b86bad6fe563e6`. Tree `ca662122…`, pin `8003871c…`. Supervisor 2352321, worker 2352323. Plain watcher `aero-watch-c-p46`, armed 9:17 PM ET.
+- 3ccd: bb75 was asked whether it gets one `:network` retry.
