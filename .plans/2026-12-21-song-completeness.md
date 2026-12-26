@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 8:41 AM ET
+## Current decision — December 26, 9:06 AM ET
+
+9,243 paired songs (4,427 CPU and 4,816 GPU), 74 signed. D verified all 19 charts per song and 37 archive manifests for 1798292904 with empty stderr. A matched 19 producer archives and C matched 18. Each song was staged once. No new upload failures. Keep 1ddf2 excluded after the uncertain connection reset.
+
+Next: check the existing supervisor around 9:18 AM ET after log line 234. Report hourly. Do not launch another writer.
+
+## December 26, 8:41 AM ET
 
 9,206 paired songs (4,427 CPU and 4,779 GPU), 74 signed. D verified 19 charts per song and all 37 archive manifests for 1798291104 with empty stderr. C matched 20 producer archives and A matched 17 after memory clearance. Each was staged once. No new upload failures. Keep 1ddf2 excluded.
 
