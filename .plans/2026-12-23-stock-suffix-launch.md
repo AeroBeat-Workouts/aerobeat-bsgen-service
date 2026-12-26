@@ -551,3 +551,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - bb75 approved holding 1a96d and a hand relaunch. p53 launched 11:47:29 PM ET with 3,401 rows, first song a2e3 staged. `assigned.json` SHA-256 `251909ef1bade0c60fdd02114ab0dbd93c630ee712b2bdfb9546c36c5a127a09`. Tree `ca662122…`, pin `8003871c…`. Supervisor 304767, worker 304768. Watcher: `aero-watch-a-p53`. A was idle 6 minutes 51 seconds.
 - Cause, from an approved cover-only rerun on C (one download, deleted, nothing staged): `PIL.UnidentifiedImageError`. The song's `cover.png` (1,257,973 bytes) is not an image format the worker's Pillow can read. A song fault, not a Spark A fault.
 - bb75: a second song failing at the cover step means stop that Spark and ask.
+
+## Spark C p47: 3ccd staged (Dec 26, 12:01 AM ET)
+
+- C p46 staged 157, held 1 (2d82a), then ended at 12:01:21 AM ET on 31355: "socket hang up", a dropped connection, not a song fault. Network check passed. No lane failures. Holds file: 221 IDs, including 31355.
+- p47 launched 12:01:53 AM ET with 3,434 rows. 3ccd, first in the list, staged on its one retry. `assigned.json` SHA-256 `5943655b4d189f9de4e17b335a3039e64a4051110c6a4b5f255aeec00797e846`. Tree `ca662122…`, pin `8003871c…`. Supervisor 3188211, worker 3188213. Plain watcher `aero-watch-c-p47`, armed 12:05 AM ET.
+- 31355: bb75 was asked whether it gets one `:network` retry.
