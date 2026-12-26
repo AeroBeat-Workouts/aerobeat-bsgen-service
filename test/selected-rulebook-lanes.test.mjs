@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { convertDifficulty, deriveBeatSaberSpawnTiming, validateMusicalVariantAnnotations } from '@aerobeat/web-content-authoring';
+import { createAuthoredBeatToTimelineMs } from '@aerobeat/web-contracts/authored-timing';
+import { readRulebookMoments, rulebookGridPoint } from '../src/pipeline/selected-rulebook-moments.js';
+import { bakeRulebookLanes, createFlowTurnSwing } from '../src/pipeline/selected-rulebook-lanes.js';
+import { selectedPresentationSpan } from '../src/pipeline/selected-musical-windows.js';
+
+// Producer fixtures are not an assertion about installed music or client visuals.
+const configuration = { policy: { recoveryMs: 1000, minimumSpacingMs: 0, maximumShiftMs: 2000, beatStep: 0.25 }, lateJudgementMs: 1000, activityIntervalsMs: [] };
+const selection = (lane = '90', mode = 'flow') => ({ lane, mode, knees: false, profile: 'selected-v1' });
+const moment = (s, energy = 0.2, kind = 'section') => ({ id: `${kind}-${s}`, kind, timeMs: s * 1000, authoredBeat: s * 2, energy });
+async function fixture() {
+  const converted = await convertDifficulty({ colorNotes: Array.from({ length: 500 }, (_, i) => ({ start: 2 + i, cell: i % 4, hand: i % 2 ? 'left' : 'right', direction: 1, sourceIndex: i })), bombNotes: [], obstacles: [], sliders: [], burstSliders: [] }, {
+    difficulty: 'Hard', songToken: 'rulebook-lane-test', songName: 'Owned synthetic lane fixture', bpm: 120,
+    noteJumpMovementSpeed: 10, noteJumpStartBeatOffset: 1, spawnTiming: deriveBeatSaberSpawnTiming(120, 10, 1),
+    sourceProvider: 'synthetic', sourceId: 'rulebook-lanes', sourceVersionHash: 'test-v1', sourceInfoFormat: 'v2', sourceInfoVersion: '2.1.0', sourceInfoHash: `sha256:${'7'.repeat(64)}`, sourceDifficultyPath: 'Hard.dat', sourceBeatmapFormat: 'v3', sourceBeatmapVersion: '3.3.0', sourceDifficultyHash: `sha256:${'7'.repeat(64)}`, notePalette: null,
+  });
+  const pkg = structuredClone(converted.package);
+  pkg.song.durationSec = 270;
+  return { packages: [{ package: pkg, packageId: pkg.packageId, packageHash: `sha256:${'a'.repeat(64)}` }], audioManifest: { edits: { leadSeconds: 0.6 }, musicalAnalysis: { schema: 'bsgen.musical-analysis', schemaVersion: 1, algorithmVersion: '1.0.0', timing: { audioLeadInSeconds: 0.6 }, sections: [], drops: [], energy: { bins: [] } } } };
+}
+const run = (bundle, moments, extra = {}) => bakeRulebookLanes({ bundle, selection: selection(), configuration, moments, durationMs: 270000, blockedWindows: [], ...extra });
+const overlap = (a, b) => a.startMs <= b.endMs && b.startMs <= a.endMs;
+function angles(plan) {
+  let previous = 0;
+  return plan.transitions.map(cut => { const delta = (cut.state.headingDegrees - previous + 540) % 360 - 180; previous = cut.state.headingDegrees; return Math.abs(delta); });
+}
+function validate(bundle, out, durationMs = 270000) {
+  validateMusicalVariantAnnotations({ schema: 'aerobeat.musical-variants', schemaVersion: 4, plannerVersion: '4.0.0', durationMs, policy: configuration.policy, lateJudgementMs: 1000, activityIntervalsMs: [], stanceActions: [], chartBindings: bundle.packages.map(entry => ({ packageId: entry.packageId, packageHash: entry.packageHash, chartIds: entry.package.charts.map(chart => chart.chartId).sort() })), plans: [out.plan] });
+}
+
+test('moments use real RMS/strength and quarter-grid canonical timing; aligned lead is never added twice', async () => {
+  const b = await fixture(), a = b.audioManifest.musicalAnalysis;
+  a.sections = [{ id: 'calm', start: { sourceSeconds: 19.4, chartSeconds: 20 }, strength: 0.1 }, { id: 'medium', start: { sourceSeconds: 39.4 }, strength: 0.5 }];
+  a.drops = [{ id: 'drop', sourceSeconds: 59.4, chartSeconds: 60, strength: 0.8 }];
+  a.energy.bins = [{ start: { chartSeconds: 19 }, end: { chartSeconds: 21 }, rmsRelative: 0.3 }, { start: { chartSeconds: 39 }, end: { chartSeconds: 41 }, rmsRelative: 0.2 }];
+  const before = structuredClone(b), m = readRulebookMoments(b, 270000);
+  assert.deepEqual(m.sections.map(x => [x.timeMs, x.authoredBeat, x.energy]), [[20000, 40, 0.3], [40000, 80, 0.2]]);
+  assert.equal(m.drops[0].energy, 0.8); assert.equal(m.drops[0].timeMs, 60000);
+  assert.deepEqual(b, before);
+  const timing = structuredClone(b.packages[0].package.song.timing); timing.stopSegments = [{ startBeat: 4, durationMs: 1000 }];
+  const snapped = rulebookGridPoint(timing, 2500), map = createAuthoredBeatToTimelineMs(timing);
+  assert.equal(snapped.authoredBeat * 4 % 1, 0); assert.equal(snapped.timeMs, map(snapped.authoredBeat));
+  assert.ok(snapped.timeMs < 2000 || snapped.timeMs >= 3000, 'never interpolates inside the stop');
+  b.audioManifest.musicalAnalysis.algorithmVersion = 'invented'; assert.throws(() => readRulebookMoments(b, 270000), /genuine/);
+});
+
+test('quiet current RMS overrides strong boundary change; strength is fallback only when energy bin is absent', async () => {
+  const b = await fixture(), a = b.audioManifest.musicalAnalysis;
+  a.sections = [20, 40, 60, 100].map(seconds => ({ id: `quiet-${seconds}`, start: { chartSeconds: seconds }, strength: 0.95 }));
+  a.energy.bins = [{ start: { chartSeconds: 0 }, end: { chartSeconds: 50 }, rmsRelative: 0.2 }];
+  const moments = readRulebookMoments(b, 270000);
+  assert.deepEqual(moments.sections.map(m => m.energy), [0.2, 0.2, 0.95, 0.95]);
+  const out = await run(b, moments);
+  assert.deepEqual(angles(out.plan).slice(0, 2), [30, 30], 'strong transitions INTO calm audio must not become high-energy90 jumps');
+  validate(b, out);
+});
+
+test('both lane profiles use closed v4 energy-sized jumps; start/end12 and final stretch; dense source remains immutable', async () => {
+  const b = await fixture(), before = structuredClone(b);
+  const moments = { sections: [moment(20, 0.2), moment(40, 0.5), moment(60, 0.9), moment(100, 0.2), moment(140, 0.5), moment(200, 0.8)], drops: [] };
+  for (const lane of ['90', '360']) {
+    const out = await run(b, moments, { selection: selection(lane) });
+    assert.equal(out.unavailable, null); validate(b, out);
+    assert.deepEqual(out.plan.initialState, { clockPosition: 12, headingDegrees: 0 });
+    assert.deepEqual(angles(out.plan).slice(0, 4), [30, 60, 90, 30]);
+    assert.equal(out.plan.transitions.at(-1).state.clockPosition, 12);
+    assert.ok(out.plan.transitions.at(-1).cutTimeMs <= 260000);
+    if (lane === '90') assert.ok(out.plan.transitions.every(cut => [9, 10, 11, 12, 1, 2, 3].includes(cut.state.clockPosition)));
+    assert.ok(out.editsByPackage[0].windows.length > 0, 'dense notes did not suppress ON');
+  }
+  assert.deepEqual(b, before);
+});
+
+test('Flow preparation is one same-beat four-note swing before cut with real incoming pivot grace', async () => {
+  const b = await fixture(), out = await run(b, { sections: [moment(30), moment(70), moment(110)], drops: [] });
+  const pkg = b.packages[0].package;
+  for (const [index, cut] of out.plan.transitions.entries()) {
+    const w = out.windows[index]; assert.equal(cut.cueTimeMs, w.startMs); assert.ok(w.endMs >= cut.cutTimeMs + 1000);
+    const additions = out.editsByPackage[0].additions.filter(add => add.chartId === pkg.charts.find(c => c.mode === 'flow').chartId && selectedPresentationSpan(add.beat, pkg, configuration).startMs >= w.startMs && selectedPresentationSpan(add.beat, pkg, configuration).endMs < cut.cutTimeMs);
+    assert.equal(additions.length, 4); assert.equal(new Set(additions.map(add => add.beat.start)).size, 1);
+    assert.equal(additions[0].beat.start, rulebookGridPoint(pkg.song.timing, cut.cutTimeMs - configuration.lateJudgementMs - 100, 'floor').authoredBeat);
+    assert.deepEqual(['left', 'right'].map(hand => additions.filter(add => add.beat.hand === hand).length), [2, 2]);
+    for (const add of additions) { const span = selectedPresentationSpan(add.beat, pkg, configuration); assert.ok(span.startMs >= w.startMs); assert.ok(span.endMs < cut.cutTimeMs); }
+  }
+});
+
+test('four-note helper keeps exact native geometry and a complete two-note chain per hand', () => {
+  for (const direction of ['left', 'right']) {
+    const notes = createFlowTurnSwing({ direction, beat: 2.25 });
+    assert.deepEqual(notes.map(n => [n.hand, n.placement]), direction === 'left'
+      ? [['left', 5], ['right', 9], ['left', 4], ['right', 8]]
+      : [['right', 6], ['left', 10], ['right', 7], ['left', 11]]);
+    assert.ok(notes.every(n => n.type === 'note' && n.start === 2.25 && n.requiresDirection && n.angleOffset === 0 && n.direction === (direction === 'left' ? 2 : 3)));
+    for (const hand of ['left', 'right']) {
+      const chain = notes.filter(n => n.hand === hand).map(n => ({ cell: n.placement, direction: n.direction }));
+      assert.equal(chain.length, 2);
+      assert.equal(Math.floor(chain[0].cell / 4), Math.floor(chain[1].cell / 4));
+      assert.equal(chain[1].cell - chain[0].cell, direction === 'left' ? -1 : 1);
+    }
+  }
+  assert.throws(() => createFlowTurnSwing({ direction: 'up', beat: 2 }), /direction/i);
+  assert.throws(() => createFlowTurnSwing({ direction: 'left', beat: -1 }), /beat/i);
+});
+
+test('single swing accepts a safe final cue before beat6 without the old four-swing minimum', async () => {
+  const b = await fixture();
+  const out = await run(b, { sections: [moment(4), moment(40), moment(100)], drops: [] });
+  assert.equal(out.plan.transitions[0].cutTimeMs, 4000);
+  assert.ok(out.editsByPackage[0].additions.some(add => add.beat.start < 6));
+  validate(b, out);
+});
+
+test('Boxing uses canonical inward hook with rest and all native timing before turn', async () => {
+  const b = await fixture(), out = await run(b, { sections: [moment(30), moment(70), moment(110)], drops: [] }, { selection: selection('90', 'boxing') });
+  validate(b, out);
+  assert.equal(out.editsByPackage[0].additions.length, out.plan.transitions.length * b.packages[0].package.charts.filter(c => c.mode === 'boxing').length);
+  for (const add of out.editsByPackage[0].additions) {
+    assert.match(add.beat.type, /^hook_(left|right)$/);
+    const span = selectedPresentationSpan(add.beat, b.packages[0].package, configuration);
+    const w = out.windows.find(w => span.startMs >= w.startMs && span.endMs < w.endMs);
+    assert.ok(w); assert.ok(span.startMs - w.startMs >= 600);
+  }
+});
+
+test('pre-drop buildup uses local calm/medium RMS, final lead stays90, then holds through drop', async () => {
+  const b = await fixture();
+  // Source-only bins include exactly one0.6s lead; the final lead is deliberately
+  // quiet to distinguish approved drop policy from local early buildup energy.
+  b.audioManifest.musicalAnalysis.energy.bins = [
+    { start: { sourceSeconds: 75.35 }, end: { sourceSeconds: 75.45 }, rmsRelative: .2 },
+    { start: { sourceSeconds: 83.35 }, end: { sourceSeconds: 83.45 }, rmsRelative: .5 },
+    { start: { sourceSeconds: 91.35 }, end: { sourceSeconds: 91.45 }, rmsRelative: .1 },
+  ];
+  const before = structuredClone(b), moments = { sections: [moment(20, .2), moment(160, .3), moment(200, .4)], drops: [moment(100, .95, 'drop')] };
+  for (const lane of ['90', '360']) {
+    const out = await run(b, moments, { selection: selection(lane) });
+    const buildup = out.plan.transitions.filter(c => c.sourceCandidateId.startsWith('drop-100:build'));
+    assert.equal(buildup.length, 3);
+    assert.deepEqual(buildup.map(c => c.cutTimeMs), [76000, 84000, 92000]);
+    assert.deepEqual(out.plan.transitions.flatMap((cut, i) => buildup.includes(cut) ? [angles(out.plan)[i]] : []), [30, 60, 90]);
+    assert.ok(buildup.every(c => c.sourceCandidateKind === 'authored'));
+    assert.ok(buildup.some(c => ![12, 3, 6, 9].includes(c.state.clockPosition)), 'actual early buildup reaches an intermediate bearing');
+    assert.ok(out.windows.every(w => !overlap(w, { startMs: 100000, endMs: 104000 })));
+    validate(b, out);
+  }
+  assert.deepEqual(b, before);
+});
+
+test('missing early buildup RMS never borrows the future drop peak', async () => {
+  const b = await fixture();
+  const out = await run(b, { sections: [moment(20), moment(160), moment(200)], drops: [moment(100, .99, 'drop')] }, { selection: selection('360') });
+  const steps = angles(out.plan);
+  assert.deepEqual(out.plan.transitions.flatMap((cut, i) => cut.sourceCandidateId.startsWith('drop-100:build') ? [steps[i]] : []), [30, 30, 90]);
+  validate(b, out);
+});
+
+test('higher-priority full windows win, Mixed mode cannot cross preparation, long approach extends cue instead of clipping', async () => {
+  const b = await fixture(); b.packages[0].package.source.spawnTiming = deriveBeatSaberSpawnTiming(120, 10, 10);
+  const moments = { sections: [moment(30), moment(60), moment(90), moment(120), moment(170), moment(220)], drops: [] };
+  const blocked = [{ startMs: 21000, endMs: 31000 }, { startMs: 58000, endMs: 61000 }];
+  const mixedPlan = { transitions: [{ cutTimeMs: 125000, state: { mode: 'boxing' } }] };
+  const out = await run(b, moments, { selection: selection('360', 'mixed'), blockedWindows: blocked, mixedPlan });
+  assert.ok(out.windows.every(w => !blocked.some(span => overlap(w, span))));
+  assert.ok(out.plan.transitions.every(c => c.cutTimeMs !== 30000 && c.cutTimeMs !== 60000));
+  const approachAndPrelude = b.packages[0].package.source.spawnTiming.reactionTimeMs + 1000;
+  assert.ok(out.plan.transitions.some(c => c.cutTimeMs - c.cueTimeMs > approachAndPrelude), 'full real approach/prelude plus native timing remains, without the removed repeated swings');
+  assert.ok(out.windows.every(w => !(w.startMs <= 125000 && w.endMs >= 125000)));
+  validate(b, out);
+});
+
+test('short is explicitly unavailable, lane off empty, long priority failure throws rather than ON zero', async () => {
+  const b = await fixture();
+  const short = await run(b, { sections: [], drops: [] }, { durationMs: 10000 }); assert.match(short.unavailable, /too short/); assert.deepEqual(short.plan.transitions, []);
+  assert.deepEqual((await run(b, { sections: [], drops: [] }, { selection: selection('off') })).plan.transitions, []);
+  await assert.rejects(run(b, { sections: [moment(30), moment(70)], drops: [] }, { blockedWindows: [{ startMs: 0, endMs: 270000 }] }), /cannot fit/);
+});

@@ -17,7 +17,7 @@ const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
  * full active span, including tempo changes/stops and long obstacles/knees.
  * The caller explicitly supplies late judgement and all other scheduled activity.
  * @param {any} bundle
- * @param {{activityIntervalsMs: {startMs:number,endMs:number}[],lateJudgementMs:number}} selection
+ * @param {{activityIntervalsMs: {startMs:number,endMs:number}[],lateJudgementMs:number,useAudioEndpoint?:boolean}} selection
  * @param {{presentationPreludeMs?:number,nativeEarlyMs?:number}} [presentation]
  */
 export function collectMusicalVariantReservations(bundle, selection, presentation = {}) {
@@ -41,7 +41,7 @@ export function collectMusicalVariantReservations(bundle, selection, presentatio
     if (canonicalJson(pkg.song.timing) !== timingIdentity) throw new TypeError("Musical variants require identical canonical timing across all difficulties");
     const songDurationMs = pkg.song.durationSec * 1000;
     if (!Number.isFinite(songDurationMs) || songDurationMs <= 0 || songDurationMs > maximumAuthoredTimelineMs) throw new RangeError("Invalid authored song duration");
-    durationMs = Math.min(durationMs, songDurationMs);
+    if (!selection.useAudioEndpoint) durationMs = Math.min(durationMs, songDurationMs);
     const spawnTiming = verifyBeatSaberSpawnTiming(pkg.source.spawnTiming);
     const reactionTimeMs = Number(spawnTiming.reactionTimeMs);
     if (!Array.isArray(pkg.charts) || !pkg.charts.length) throw new TypeError("Musical variants require complete chart reservations");
