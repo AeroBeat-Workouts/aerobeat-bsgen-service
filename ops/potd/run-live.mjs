@@ -39,7 +39,7 @@ assert(maxLoad > 0, 'Bad load limit');
 // `gpu` draws with the machine's own graphics chip. Software drawing alone can exceed a small machine's load limit.
 const renderer = process.env.POTD_RENDERER === 'gpu' ? ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu']
   : ['--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-const browser = await chromium.launch({ headless: true, env, ...(process.env.POTD_RENDERER === 'gpu' ? { channel: 'chromium' } : {}), args: [...renderer,
+const browser = await chromium.launch({ headless: true, env, ...(process.env.POTD_CHROMIUM ? { executablePath: process.env.POTD_CHROMIUM } : {}), ...(process.env.POTD_RENDERER === 'gpu' ? { channel: 'chromium' } : {}), args: [...renderer,
   '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--disable-background-networking'] });
 let phase = 'guest', signedIn = false, current = null;
 const stop = reason => { console.error('Stopping:', reason); process.exitCode = 1; if (current) current.stopped ??= reason; stopped ??= reason; };
