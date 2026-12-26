@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 6:39 PM ET
+## Current decision — December 25, 7:14 PM ET
+
+All 37 reassigned songs in 1798242296 passed the 19-chart database check and matched their archives (A 11, C 26). A’s first eligible rows followed the frozen order. The producers held c165, 22dbf and 22e11 for notes past the audio; none were uploaded. Total 8,208 paired (4,427 CPU, 3,781 GPU), 74 signed. Continue from log line 1978.
+
+Mixed remains 8/10. The 7:05:06–7:13:47 PM ET sampling gap covered the eligible window. No 11eea check or write ran. Next: 11eea in the next verified D idle gap, then 11d4d at least 30 minutes later in another gap.
+
+## December 25, 6:39 PM ET
 
 Backend3 verified all 37 families of 19 charts in batch 1798240496, with no uploader errors. All 24 C and 13 A archives matched after guard deferrals. The first 11 eligible reassigned C songs passed in rank order. Producer interruption 1d61a was excluded, not rejected by the reader. Total 8,171 paired (4,427 CPU, 3,744 GPU); 74 signed. Continue at log line 1902 and check the first reassigned A rows against f979’s list.
 
