@@ -591,3 +591,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p48 launched 9:56:51 AM ET with 2,884 rows. 31355, first in the list, staged on its one retry (4 lane options lost). `assigned.json` SHA-256 `2cbcadf28a0b2f567b920fdf5ac58fc2eb45c5ac11f5d0970c2a91c89d1304f7`. Tree and pin ok. Supervisor 1947810, worker 1947812.
 - `aero-chain-c` moved to p48 by itself. No retry pending on either Spark. The per-phase units are no longer needed.
 - Spark D's uploader stopped on 1ddf2 (staged in A p54) after dropped connections on D, and resumed by 8:01 AM ET. Backend3 excludes 1ddf2; never restage it or touch its files.
+
+## Spark A p56 (Dec 26, 12:59 PM ET)
+
+- A p55 staged 458, held 11 (45284, 1f1a4, 14194, 31979, 35080, 21489, 3b110, 38002, 40745, 2044, 6c4), then ended at 12:59:39 PM ET on 26ddd (no eligible section anchor before the final 30 seconds). Holds file: 247 IDs.
+- p56 launched automatically 12:59:56 PM ET with 2,676 rows, first song 2ef2f staged. `assigned.json` SHA-256 `ef0fb6e260b13d49d6ced09dc2dbd1719aff7649b6724cdeeabf9a8758504e63`. Tree `ca662122…`, pin `8003871c…`. Supervisor 4074278, worker 4074279. No retry pending.
+- The Lead's phase-change notifier jobs were found not running at 1:17 PM ET, so bb75 heard of this launch about 18 minutes late. The watcher itself was unaffected.
