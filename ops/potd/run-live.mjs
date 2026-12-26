@@ -148,8 +148,16 @@ try {
   } finally {
     if (signedIn) {
       phase = 'logout';
-      try { await signOutPro(page, url); console.log('App and hosted sign-out verified'); }
-      catch (error) { console.error('Sign-out unverified', error.stack?.match(/journey\.mjs:\d+:\d+/g) ?? []); process.exitCode = 1; }
+      // A busy machine can time out the menu. Each try starts from a fresh page load.
+      for (let tries = 1; ; tries++) {
+        try { await signOutPro(page, url); console.log('App and hosted sign-out verified'); break; }
+        catch (error) {
+          const lines = error.stack?.match(/journey\.mjs:\d+:\d+/g) ?? [];
+          if (tries === 4) { console.error('Sign-out unverified', lines); process.exitCode = 1; break; }
+          console.error('Sign-out try failed, retrying', lines);
+          await new Promise(done => setTimeout(done, 30000));
+        }
+      }
     }
   }
 } catch (error) {
