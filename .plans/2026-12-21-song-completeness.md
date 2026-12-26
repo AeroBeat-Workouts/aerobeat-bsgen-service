@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 3:16 AM ET
+## Current decision — December 26, 3:49 AM ET
+
+8,837 songs have matching database records and archives (4,427 CPU, 4,410 GPU). Signed checks remain at 74. No new installed evidence. Batch 1798272896 passed all 37 database checks for 19 charts each, with no uploader errors. A matched 19 archives and C matched 18 through line 3269. C held 3faa because notes extend past the audio.
+
+Continue with the existing writer only. Batch 1798274696 starts at line 3270. All 37 distinct selections passed offline checks. A skipped holds 210a3 and 4ade1. Verify D, then match 18 archives on A and 19 on C.
+
+## December 26, 3:16 AM ET
 
 8,800 songs have matching database records and archives (4,427 CPU, 4,373 GPU). Signed checks remain at 74. No new installed evidence. Continue with the existing writer only at line 3194, batch 1798272896. It selected 37 unique songs, none on the hold list. Check why C skipped 3faa at index 335.
 
