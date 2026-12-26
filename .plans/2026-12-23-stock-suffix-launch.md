@@ -566,3 +566,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - State in `~/.local/state/aerobeat` on Pico: `watch-c` (phase, PID, pending retry), `watch-c.retried` (songs that used their one retry), `watch-c.out` (last watcher output). Lists need a newline at the end.
 - It arms itself for each new phase. A `failed` unit means it refused to launch: Lead reviews, fixes the state file, runs `systemctl --user reset-failed aero-chain-c`, then starts it again.
 - For A later: `watch-a` = current phase and PID, `watch-a.retried` = 1db11.
+
+## Spark A p54 (Dec 26, 2:07 AM ET)
+
+- A p53 staged 126, held 6 (9422, 4b7e, 40558, 210a3, 4ade1, 2adfe), then ended at 2:07:35 AM ET on 400f9: "socket hang up", a dropped connection. Network check passed. No lane failures. Holds file: 228 IDs, including 400f9.
+- p54 launched automatically 2:07:59 AM ET with 3,268 rows, first song 4633 staged. `assigned.json` SHA-256 `0868d4eb9626f307506836aa2d2047f8ea533e66c9e6781e9c80a4aeb5117aea`. Tree `ca662122…`, pin `8003871c…`. Supervisor 1023027, worker 1023028.
+- `aero-watch-a-p54` runs the repo's `requeue-launch.sh a p54 1023027 400f9=p53:network` with `TREE` set: 400f9's one retry under bb75's standing rule, first in p55.
+- When A moves to the continuous watcher, `watch-a.retried` must list 1db11 and 400f9.
