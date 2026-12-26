@@ -481,6 +481,15 @@ function normalizeMapId(r) {
         if (parts[2] === "calendar" && playlists && request.method === "GET") {
           return { status: 200, body: { today: await playlists.today(), bufferDays: await playlists.bufferDays() } };
         }
+        // POST /v1/admin/requests/:jobId/reset-restarts {reason}: let players retry a job again
+        if (parts[2] === "requests" && parts[4] === "reset-restarts" && parts.length === 5 && request.method === "POST") {
+          const reason = /** @type {any} */ (request.body)?.reason;
+          if (typeof reason !== "string" || !reason.trim()) throw new ServiceError("invalid_request", "a reason is required");
+          const reset = await pipeline.resetRestarts(parts[3]);
+          if (!reset) throw new ServiceError("provider_not_found", "no such request");
+          console.log(JSON.stringify({ restartsReset: reset.jobId, by: principal.subject, reason: reason.trim().slice(0, 200) }));
+          return { status: 200, body: reset };
+        }
         // GET/PUT /v1/admin/settings  — server-side knobs (no code change needed)
         if (parts[2] === "settings" && settings) {
           if (request.method === "GET") return { status: 200, body: await settings.all() };

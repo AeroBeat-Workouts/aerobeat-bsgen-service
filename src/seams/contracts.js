@@ -82,6 +82,7 @@
  * @property {string} enqueuedAt         ISO 8601
  * @property {string | null} lastError
  * @property {Record<string, unknown>} [payload]  What the worker needs: recipe, chartKey, purpose.
+ * @property {number[]} [restarts]     When players started this finished job again (epoch ms).
  */
 
 /**
@@ -89,8 +90,10 @@
  * so a worker can die mid-run and the item must be recoverable without two workers
  * both publishing a result.
  * @typedef {object} QueueStore
- * @property {(item: {intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number}) => Promise<WorkItem>} enqueue
- * @property {(options: {leaseMs: number, now?: number}) => Promise<WorkItem | null>} claim
+ * @property {(existing: WorkItem, priority: number) => Promise<WorkItem | null>} joinLive Raise priority only; never replace a lease or requeue a terminal row.
+ * @property {(item: {intermediateKey: string, provider: string, mapId: string, inputDigest: string, priority: number, restartLimit?: () => Promise<number>}) => Promise<WorkItem>} enqueue With restartLimit, starting a finished row again is counted atomically and can throw restart_limited. Joining live work never counts.
+ * @property {(id: string) => Promise<WorkItem | null>} resetRestarts Forget the restart count; does not start the job.
+ * @property {(options: {leaseMs?: number, now?: number, minPriority?: number, maxPriority?: number, provider?: string, purpose?: string}) => Promise<WorkItem | null>} claim
  * @property {(id: string, leaseId: string) => Promise<void>} complete
  * @property {(id: string, leaseId: string, error: string) => Promise<void>} fail
  * @property {(id: string, leaseMs: number, now?: number) => Promise<WorkItem | null>} heartbeat
