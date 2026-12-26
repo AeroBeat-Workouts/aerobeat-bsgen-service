@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 4:52 PM ET
+## Current decision — December 26, 5:01 PM ET
+
+Early intake installed at 5:01:31 PM ET during verified idle. Same owner lock, PID 3453313, one sleeping child. No relaunch. Original 816a1454 retained privately as standing55/pre-early-1798321369.sh; atomic replacement c4c2002d mode 600. Confirm the existing writer loads it at 5:12:49 PM ET (expected line 1015). Report the first hour from actual activation. Keep all stops, including 429/503 and incremental cost above $3/day.
+
+1798321369 finished 5:00:23 PM ET in 17m34s, back near 17m26s. D had no browsers. Against the slow batch, payload was nearly unchanged (250.0 vs 250.9 MB), startup 88 vs 143s, median pre-switch 24.58 vs 27.10s and readback 1.04 vs 1.08s. D verified 37 archived journals, no stderr, log through 1014. C18 and A19 matched with clean histories after one A deferral. Total 9,798 paired (4,427 CPU and 5,371 GPU); 74 signed. Deferred hourly count resolved: 101 staged (48/53/0), 3,195 pending, 96 unresolved.
+
+### Comparison hold — December 26, 4:52 PM ET (resolved)
 
 1798321369 matched all 37 offline rows (A19 C18, 492e9 through 1236c). All 481 assignments distinct; no held IDs in this batch. Next verify D and both archives, then compare timings. Hour ending 4:50:14 PM ET: 74 verified, one started, no uncertain songs. C producer count deferred. Pico samples missing 4:43:08–4:51:23 PM ET. PIDs unchanged, no OOM. Heap 2,872.9 MB fell to 2,467.6 MB at 4:52 PM ET.
 
