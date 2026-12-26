@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 10:35 PM ET
+## Current decision — December 25, 11:40 PM ET
+
+8,541 songs have matching database records and archives (4,427 CPU, 4,114 GPU). The signed count remains 74. Continue at log line 2662 with the existing writer only. No new installed evidence.
+
+Batches 1798256696 and 1798258496 each passed 37 database checks for 19 charts per song without uploader errors. Both matched 19 A and 18 C archives. A’s final check passed after its memory guard cleared. C skipped 3ccd after a producer failure and held 2d82a because notes extend past the audio.
+
+## December 25, 10:35 PM ET
 
 8,467 songs have matching database records and archives (4,427 CPU, 4,040 GPU). The signed count remains 74. Continue at log line 2510 with the existing writer only. No new installed evidence.
 
