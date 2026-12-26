@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 25, 7:36 PM ET
+## Current decision — December 25, 8:07 PM ET
+
+Batch 1798245896 passed all 37 database checks for 19 charts each. All 22 A and 15 C archives matched, with no uploader error. Total 8,282 paired (4,427 CPU, 3,855 GPU), 74 signed. Continue from log line 2130 with the existing writer only.
+
+Mixed t7443 pilot finished: 10/10 verified. In a separate idle gap, 11d4d published at 8:06:43.105 PM ET (1726a4bb → 6a94245b). The pinned check, package and catalog readbacks, completion marker and one rollback record matched. Reported the final pair to 5824 and bb75. No more pilot writes or retries. All 141 held rows remain untouched. No installed credit.
+
+## December 25, 7:36 PM ET
 
 Batch 1798244096 passed the database check for all 37 families of 19 charts, with no uploader errors. All 29 A and 8 C archives matched. A held 36084 for notes past the audio; the uploader did not reject it. Total 8,245 paired (4,427 CPU, 3,818 GPU), 74 signed. Continue from log line 2054.
 
