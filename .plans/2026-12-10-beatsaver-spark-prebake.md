@@ -2,6 +2,27 @@
 
 **Date:** 2026-12-10
 
+## December 26 — 4:33 PM ET: live December 26 Daily passed Expert (4a82, ghj01 #1603)
+
+All four Expert workouts passed on production Latest: 16 of 16 songs in order, test account 2. All four Results screens were inspected: Wild Ride, four songs, 15:44. Emulated headset, so no Quest credit.
+
+| Workout | Machine | Latest build | Journey |
+| --- | --- | --- | --- |
+| Flow, turns and knees off | Cookie | `integration-DCFUh1-K.js` | `zD01UR` |
+| Boxing, turns and knees off | Chip | `integration-tHogg2ub.js` | `DqFR71` |
+| Mixed, turns and knees off | Chip | `integration-DuY9Xsfq.js` | `O3rYnt` |
+| Mixed 90° with knees (second try) | Chip | `integration-DuY9Xsfq.js` | `oZRpkU` |
+
+**Unexplained failure.** Mixed 90° first stalled during startup at 4:16 PM ET, before any song played. A 30-second page wait timed out. Load was under 1, Latest had not changed and the request log shows no server errors. The retry in a fresh browser session passed. The cause is not known. The runner now saves the stalled step, page state and a screenshot on failure.
+
+**Move to Chip.** The load limit of 20 stopped Cookie runs three times. Cookie's two USB drives then stopped responding at about 11:11 AM ET, and Cookie is down until at least Sunday. Chip draws with its own graphics chip and stayed well under its load limit of 5.6.
+
+**Results pictures.** Boxing's picture shows only the first song's row, most likely because it was taken too early on the faster machine. The runner now waits three seconds longer, and both Mixed pictures show three rows.
+
+**History.** The service accepted all 16 `song_play` records (201). They were not read back from the account. Sign-out was verified after each run that passed a workout.
+
+Evidence is in `advance/live26-expert/` on Pico. The kit is on Chip at `/mnt/dsh-volume/potd-4a82-live`. **Next:** ExpertPlus on Chip slot 1, after the Search timing by session 5ba9.
+
 ## December 26 — 7:51 AM ET: live December 26 Daily passed Normal and Hard (4a82, ghj01 #1603)
 
 All eight workouts passed on production Latest: 32 of 32 songs in order, test account 2. All eight Results screens were inspected: Wild Ride, four songs, 15:44. Emulated headset on Cookie, so no Quest credit.
