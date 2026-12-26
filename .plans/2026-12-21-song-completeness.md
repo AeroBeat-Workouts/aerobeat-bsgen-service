@@ -4,7 +4,19 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 4:01 PM ET
+## Current decision — December 26, 4:21 PM ET
+
+bb75 GO received 4:21 PM ET (question f33f0dfc-3941-447a-94d6-61a4abd2f00b). Switch atomically during verified idle, no second writer or service restart. Stop and alert bb75 and a647 on any 429/503 or incremental cost above $3/day. Report first hour. Not switched yet. Next verify 1798319569 on D and producers A18 C19; all 37 offline rows matched, 444 distinct across 12 batches, no held IDs. Monitoring gap 4:13:07–4:17:10 PM ET during compaction reported; heap 2822→2481 MB, no restart or OOM recorded.
+
+D offline: rendered scheduling suffix 4b58c53b passed 11/11 with test e089d31c. Historical archive replay a2e1b67a reduced 754s idle to 60s. CPU, partial and foreign phase kept 754s; duplicate and late errors stopped. Fixed CPU mock argument position and ran the suffix at shell top level. QA child db94c44c-ab9c-4770-9d5c-9554fd90700b (verified running, finished) inspected renderer, cycle, helper and replay. No blocking issue. Applied its duplicate and foreign-phase test suggestions without changing the payload. Mock HTTP failures prove scheduler propagation only. Deployed PNG module passed 12/12 offline cases including GET and PUT 429/503 with no retry. No real throttling induced or notification latency tested. Boundary wait is capped at 60s, not extended near cutoff.
+
+Cost research finished. At +1,104/day, D sample 1798317769 averaged 6.17 MiB per song (888 objects, 666 digest variants). Estimated paid outbound $0.66/day plus requests and database $0.28–0.39/day. Allow $1.36/day for larger songs and $5–7/month additional storage run-rate after 30 days. Estimates, not billing. No installed credit.
+
+### Preparation — December 26, 4:11 PM ET
+
+Backend3, xyquq.5: prepare and test earlier intake offline only. Skip idle time only after a complete verified 37-song cycle with all producer moves successful. Preserve one writer, the 30-minute safety window, failure stops, exclusions, locks and resource limits. Check partial, failed, throttled and full runs. Report tests and extra daily AWS cost to bb75 before any live change; wait for GO. Stop and notify bb75 and a647 on any 429 or 503. Research child 9e7215ba-312f-4675-bda6-efb358e6cf8a (verified running) estimates incremental request, transfer and storage costs from source and public pricing. Document results here. The existing writer continues unchanged.
+
+## Previous checkpoint — December 26, 4:01 PM ET
 
 9,724 songs matched their archives (4,427 CPU and 5,297 GPU); 74 signed. Batch 1798317769 finished in 17 minutes 26 seconds, 24 seconds slower than the previous batch. D verified 37 families of 19 charts through log line 858 with no errors. A matched 18 and C matched 19 after its memory guard cleared. Both staging histories were clean. Keep one writer, exclude 1ddf2 and verify the automatic batch due at 4:12:49 PM ET.
 
