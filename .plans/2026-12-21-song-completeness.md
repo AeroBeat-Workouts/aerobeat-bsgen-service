@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 7:23 AM ET
+## Current decision — December 26, 7:40 AM ET
+
+Batch 1798287296 stopped after 31 archives. Three consecutive object reads failed with ECONNRESET after the queue claim for 1ddf2 but before its catalog transaction. The journal says uncertain (OBJECT_UNRESOLVED). Preserve it and the 31 archives. The old uploader exited with no automatic restart.
+
+D verified the first 31 archived journals and manifests. C matched 16 producer archives. A’s 15 await memory clearance. The other five had zero queue attempts, no leases, no journals or archives, and no catalog entries across 95 charts. The first restart preparation stopped before publishing because the timestamp expression was grouped incorrectly. After Coordinator clearance, Backend3 corrected it, printed the exact selection without writing, and removed only the confirmed empty assignment. At 7:42 AM ET, batch 1798288939 passed offline checks for 2a4bf, 2f3ed, 3998c, 3c1bc and 4cbd1. D started PID 292310 with 1 GiB and nice 19.
+
+Next: verify those five and pair A’s two and C’s three producer archives. Stop and report any error. Do not resume recurring selection with 1ddf2 in the spool.
+
+## December 26, 7:23 AM ET
 
 9,096 songs have matching database records and archives (4,427 CPU, 4,669 GPU). Batches 1798283696 and 1798285496 through line 3801 passed 19 chart checks per song. A matched 18 then 19 archives. C matched 19 then 18 after memory checks allowed the reads. A skipped 338a4 because its notes extend past the audio. No uploader errors. Signed checks remain at 74. No new installed evidence.
 
