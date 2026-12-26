@@ -29,6 +29,39 @@ test('server-owned test status follows both sign-ins and excludes plays before a
 });
 import { createPlaylists } from '../src/domain/playlists.js';
 
+test('shared stats omit private keys from new and previously cached results without losing aggregate credit', async () => {
+  const playlist = 'for-you-mine', song = 'upload:upload-mine';
+  const events = [{ playlist, song }, { playlist: 'winner', song: 'beatsaver:123' }]
+    .map(row => ({ ...row, athleteId: 'owner', kind: 'song_play', durationSec: 60 }));
+  const cache = new Map();
+  const activity = { since: async () => events, getPopularity: async key => cache.get(key),
+    putPopularity: async (key, rows) => cache.set(key, { at: new Date().toISOString(), rows }) };
+  const api = createApi({ activity, playlists, resolveIdentity: async () => ({ subject: 'viewer', tier: 'paid' }) });
+  const get = async (path, query) => {
+    const result = await api.handle({ method: 'GET', path, query, headers: { authorization: 'Bearer viewer' } });
+    assert.equal(result.status, 200);
+    return result.body;
+  };
+  for (const legacy of [false, true]) {
+    if (legacy) {
+      cache.get('30d').rows.unshift({ kind: 'song', id: song }, { kind: 'playlist', id: playlist });
+      const t = cache.get('community7d').rows;
+      t.songs[song] = t.playlists[playlist] = { plays: 1 };
+    }
+    const stats = await get('/v1/stats/popular');
+    assert.deepEqual(stats.playlists.map(r => r.id), ['winner']);
+    assert.deepEqual(stats.songs.map(r => r.id), ['beatsaver:123']);
+    const totals = await get('/v1/community', { playlist, song });
+    assert.equal(totals.global.minutes, 2);
+    assert.equal(totals.playlist, undefined);
+    assert.equal(totals.song, undefined);
+    const visible = await get('/v1/community', { playlist: 'winner', song: 'beatsaver:123' });
+    assert.equal(visible.playlist.plays, 1);
+    assert.equal(visible.song.plays, 1);
+    if (!legacy) assert.doesNotMatch(JSON.stringify([...cache.values()]), /for-you-|upload:/);
+  }
+});
+
 const request = { method: 'GET', path: '/v1/playlists/popular' };
 const now = Date.parse('2026-12-15T12:00:00Z');
 const card = (id, day) => ({ id, title: id, date: `2026-12-${day}`, theme: 'Sky', songs: [{ provider: 'beatsaver', mapId: '123' }] });

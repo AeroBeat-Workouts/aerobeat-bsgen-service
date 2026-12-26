@@ -12,6 +12,11 @@
 export const REACTIONS = ["thumbs_up", "hundred", "high_five", "heart", "fire"]; // 👍 💯 🙌 ❤️ 🔥
 import { createHash } from "node:crypto";
 import { getFriendsModeration } from "./friends-moderation.js";
+import { isPrivateActivityKey } from "./activity.js";
+
+// Filter on read: older summaries and the owner's own history retain private keys.
+const shareableWorkout = (/** @type {any} */ r) => !isPrivateActivityKey(r.playlist) && !isPrivateActivityKey(r.song);
+const sharedBests = (/** @type {any} */ s) => Object.entries(s?.bests ?? {}).filter(([key]) => !isPrivateActivityKey(key));
 
 // Activity ids start with the exact timestamp, so friends get an opaque workout id instead.
 export const workoutId = (/** @type {string} */ eventId) => createHash("sha256").update(String(eventId)).digest("base64url").slice(0, 12);
@@ -77,8 +82,8 @@ export function sharedView(s, profile, now, score) {
   return {
     ...(sh.streak ? { streakDays: liveStreak(s, now) } : {}),
     ...(sh.week ? { week: { minutes: s?.weeks?.[wk]?.minutes ?? 0, songs: s?.weeks?.[wk]?.songs ?? 0 } } : {}),
-    ...(sh.bests ? { bests: Object.fromEntries(Object.entries(s?.bests ?? {}).map(([p, b]) => [p, { points: /** @type {any} */ (b).points, when: when(/** @type {any} */ (b).day, now) }])) } : {}),
-    ...(sh.workouts ? { workouts: (s?.recent ?? []).map((/** @type {any} */ r) => ({ id: r.id, ...(r.playlist ? { playlist: r.playlist } : { song: r.song }), minutes: r.minutes, points: r.points, when: when(r.day, now) })) } : {}),
+    ...(sh.bests ? { bests: Object.fromEntries(sharedBests(s).map(([p, b]) => [p, { points: /** @type {any} */ (b).points, when: when(/** @type {any} */ (b).day, now) }])) } : {}),
+    ...(sh.workouts ? { workouts: (s?.recent ?? []).filter(shareableWorkout).map((/** @type {any} */ r) => ({ id: r.id, ...(r.playlist ? { playlist: r.playlist } : { song: r.song }), minutes: r.minutes, points: r.points, when: when(r.day, now) })) } : {}),
     ...(sh.score && score !== null ? { score } : {}),
   };
 }
@@ -144,7 +149,7 @@ export function createFriendActivity({ social, score, playlistTitle, now = Date.
     async playlist(a, playlist) {
       await mustBeActive(a); const t = now();
       const mine = (await getSummary(a))?.bests?.[playlist] ?? null;
-      const friends = (await circle(a)).filter((f) => f.p.share?.bests && f.s?.bests?.[playlist])
+      const friends = isPrivateActivityKey(playlist) ? [] : (await circle(a)).filter((f) => f.p.share?.bests && f.s?.bests?.[playlist])
         .map((f) => ({ athleteId: f.id, handle: f.handle, points: f.s.bests[playlist].points, day: f.s.bests[playlist].day }))
         .sort((x, y) => y.day.localeCompare(x.day)).map(({ day, ...r }) => ({ ...r, when: when(day, t) }));
       return { playlist, mine: mine ? { points: mine.points, when: when(mine.day, t) } : null, friends };
@@ -166,6 +171,7 @@ export function createFriendActivity({ social, score, playlistTitle, now = Date.
         if (!f.p.share?.workouts) continue;
         const rx = await reactionsOn(f.id);
         for (const r of f.s?.recent ?? []) {
+          if (!shareableWorkout(r)) continue;
           const rs = (rx.get(r.id) ?? []).filter((x) => x.from === a || handles.has(x.from));
           const counts = Object.fromEntries(REACTIONS.map((k) => [k, rs.filter((x) => x.emoji === k).length]).filter(([, n]) => n));
           items.push({ athleteId: f.id, handle: f.handle, ...r, counts, mine: rs.find((x) => x.from === a)?.emoji ?? null });
@@ -183,7 +189,7 @@ export function createFriendActivity({ social, score, playlistTitle, now = Date.
       if (owner === a) throw err("invalid_request", "you can't react to your own workout");
       if (!(await social.get(P(a), `friend#${owner}`))) throw err("provider_not_found", "no such workout");
       const op = await social.getProfile(owner); const s = await getSummary(owner);
-      if (!op?.enabled || !op?.share?.workouts || (await getFriendsModeration(social, owner)).restricted || !(s?.recent ?? []).some((/** @type {any} */ r) => r.id === eventId)) throw err("provider_not_found", "no such workout");
+      if (!op?.enabled || !op?.share?.workouts || (await getFriendsModeration(social, owner)).restricted || !(s?.recent ?? []).some((/** @type {any} */ r) => r.id === eventId && shareableWorkout(r))) throw err("provider_not_found", "no such workout");
       if (!REACTIONS.includes(emoji)) throw err("invalid_request", `reaction must be one of ${REACTIONS.join(", ")}`);
       const n = await social.bump(`reacts#${a}#${dayOf(now())}`, 2 * 86_400);
       if (n > 200) throw err("rate_limited", "too many reactions today");
@@ -199,7 +205,7 @@ export function createFriendActivity({ social, score, playlistTitle, now = Date.
       const title = async (/** @type {string} */ id) => (playlistTitle ? await playlistTitle(id).catch(() => null) : null);
       for (const f of c) {
         if (!f.p.share?.bests) continue;
-        for (const [pl, b] of Object.entries(f.s?.bests ?? {})) {
+        for (const [pl, b] of sharedBests(f.s)) {
           const mb = myBests[pl]; if (!mb) continue;
           const fb = /** @type {any} */ (b);
           if (fb.points > mb.points && weekOf(fb.day) === week) out.push({ kind: "friend_beat_your_best", handle: f.handle, playlist: pl, title: await title(pl), day: fb.day });

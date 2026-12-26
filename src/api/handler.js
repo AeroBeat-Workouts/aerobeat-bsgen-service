@@ -14,29 +14,53 @@
 // Status codes come straight from the error taxonomy, so the client has one rule set.
 
 import { ServiceError, toClientError } from "../domain/errors.js";
+import { normalizeBodyMetrics } from "../domain/body-metrics.js";
+import { appearanceUpdate, friendResponse, publicAppearance } from "../domain/profile-appearance.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
-import { normalizeEvent, popularity, forYou, communityTotals, isTestAccount } from "../domain/activity.js";
+import { normalizeEvent, popularity, forYou, communityTotals, isPrivateActivityKey, isTestAccount, isSongWorkout, canonicalSongKey } from "../domain/activity.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
 import { createForYouWorkouts } from "../domain/for-you-service.js";
+import { readRadio, radioServes, checkRadioPlay } from "../domain/radio-read.js";
 import { summarizeReviewQueue } from "../domain/dmca-review.js";
 import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
 import { randomUUID, createHash } from "node:crypto";
 import { normalizeMusicalVariants } from "../domain/musical-variants.js";
 import { normalizeRecipe } from "../domain/identity.js";
+import { lifetimeProgress } from "../domain/levels.js";
 import { normalizeSelectedMusicalProfile } from "../domain/selected-musical-profile.js";
 
 /** @param {number} days */
 const validGoalDays = (days) => Number.isInteger(days) && days >= 1 && days <= 7;
 
+/** Keep the first eligible server time, independent of storage read order.
+ * @template {{at: string}} T
+ * @param {Map<string | T, T>} rows
+ * @param {string | undefined} completionId
+ * @param {T} row
+ */
+function keepEarliest(rows, completionId, row) {
+  const key = completionId || row; // Unidentified plays are distinct.
+  const previous = rows.get(key);
+  if (!previous || row.at < previous.at) rows.set(key, row);
+}
+
 /** @param {Array<import('../domain/activity.js').ActivityEvent>} events */
 function lifetimeWorkoutTotals(events) {
   let seconds = null, calories = null;
+  const timed = new Set(), estimated = new Set();
   for (const event of events) {
     // Playlist summaries cover the same songs. Older song producers omit context.
-    if (event.kind !== 'song_play' || (event.context && event.context !== 'workout')) continue;
-    const { durationSec, calories: estimate } = event;
-    if (typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec >= 0) seconds = (seconds ?? 0) + durationSec;
-    if (typeof estimate === 'number' && Number.isFinite(estimate) && estimate >= 0) calories = (calories ?? 0) + estimate;
+    if (event.kind !== 'song_play' || (event.context && event.context !== 'workout' && event.context !== 'radio')) continue;
+    const { durationSec, calories: estimate, completionId } = event;
+    // A retry may supply a missing metric. Legacy plays without IDs remain separate.
+    if (typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec >= 0 && !timed.has(completionId)) {
+      seconds = (seconds ?? 0) + durationSec;
+      if (completionId) timed.add(completionId);
+    }
+    if (typeof estimate === 'number' && Number.isFinite(estimate) && estimate >= 0 && !estimated.has(completionId)) {
+      calories = (calories ?? 0) + estimate;
+      if (completionId) estimated.add(completionId);
+    }
   }
   return { lifetimeWorkoutMinutes: seconds === null ? null : seconds / 60, lifetimeEstimatedCalories: calories };
 }
@@ -89,7 +113,7 @@ function selectedResult(record) {
 /**
  * @param {object} deps
  * @param {ReturnType<typeof import("../pipeline/generate.js").createPipeline>} deps.pipeline
- * @param {(token: string | undefined) => Promise<{subject: string, tier: string, verified: boolean} | null>} deps.resolveIdentity
+ * @param {(token: string | undefined, options?: {readOnly?: boolean}) => Promise<{subject: string, tier: string, verified: boolean} | null>} deps.resolveIdentity
  * @param {{read: (subject: string) => Promise<{coldToday: number, youtubeThisHour: number}>, charge: (subject: string, cost: {cold: number, youtube: number}) => Promise<void>}} [deps.usage]
  * @param {(subject: string) => Promise<number>} [deps.usedToday]  Deprecated: read-only stand-in for usage.
  * @param {{stage: (bytes: Uint8Array, meta?: {title?: string, artist?: string}) => Promise<{mapId: string, bytes: number, format: string}>}} [deps.uploads]
@@ -102,6 +126,9 @@ function selectedResult(record) {
  * @param {{get: (a: string) => Promise<any>, put: (a: string, rec: any) => Promise<void>}} [deps.ratings]  Athlete rating records.
  * @param {{presignPut: (key: string, maxBytes: number) => Promise<string>, presignGet: (key: string) => Promise<string>}} [deps.captures]  Capture file storage.
  * @param {ReturnType<typeof import("../domain/device-auth.js").createDeviceAuth>} [deps.deviceAuth]  Device-code sign-in (headsets).
+ * @param {() => number} [deps.forYouNow]
+ * @param {() => number} [deps.now] Server clock in milliseconds for radio and time.
+ * @param {import("../domain/radio-read.js").Radio} [deps.radio]
  * @param {() => Promise<Array<{provider: string, mapId: string}>>} [deps.catalogMaps]  Maps with stored charts (for the offline mirror).
  * @param {ReturnType<typeof import("../domain/dmca.js").createDmca>} [deps.dmca]  DMCA notices, strikes, inbox.
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
@@ -131,7 +158,7 @@ function publicPlaylist(p) {
     theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, recordings, ghosts, isKnownPublicSong, accountData, queueEstimate, options = {} }) {
+export function createApi({ forYouNow, radio, now = Date.now, leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, recordings, ghosts, isKnownPublicSong, accountData, queueEstimate, options = {} }) {
   const queueFields = async (job) => (queueEstimate && (await queueEstimate.estimate(job))) || {};
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
@@ -151,7 +178,7 @@ function normalizeMapId(r) {
   async function popularRows() {
     if (!activity) return [];
     const cur = await activity.getPopularity("30d");
-    if (cur && Date.now() - Date.parse(cur.at) < 86_400_000) return cur.rows;
+    if (cur && Date.now() - Date.parse(cur.at) < 86_400_000) return cur.rows.filter((/** @type {any} */ row) => !isPrivateActivityKey(row.id));
     const rows = popularity(await realActivity(30));
     await activity.putPopularity("30d", rows);
     return rows;
@@ -161,11 +188,31 @@ function normalizeMapId(r) {
     const stem = `${mapId}-${sourceVersionHash}`;
     if ((!chart.ready && !chart.beatsaverDifficulties.length) || !await pipeline.hasSongCovers(stem).catch(() => false)) return chart;
     const base = `https://api.aerobeat-workouts.com/v1/song-covers/beatsaver/${stem}`;
-    return { ...chart, coverVariants: { png: `${base}.256.png`, ktx256: `${base}.256.ktx2`, ktx512: `${base}.512.ktx2` } };
+    const small = await pipeline.hasSongCover128?.(stem).catch(() => false);
+    return { ...chart, coverVariants: { png: `${base}.256.png`, ...(small ? { ktx128: `${base}.128.ktx2` } : {}), ktx256: `${base}.256.ktx2`, ktx512: `${base}.512.ktx2` } };
+  }
+  async function verifiedCoverMetadata(record) {
+    const hash = record.sourceVersionHash?.toLowerCase();
+    if (!/^[a-f0-9]{40}$/.test(hash ?? '')) return {};
+    const { coverVariants } = await chartReadiness(record.mapId.toLowerCase(), hash);
+    return coverVariants ? { coverVariants } : {};
   }
   const forYouWorkouts = catalogMaps && activity && fetchSongInfo
-    ? createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular: popularRows, chartReadiness }) : null;
-  const isServed = (/** @type {string} */ song, /** @type {string | null} */ who, /** @type {string} */ via, /** @type {string | undefined} */ tier) => playlists ? playlists.isServed(song, who, via, tier) : Promise.resolve(false);
+    ? createForYouWorkouts({ catalogMaps, activity, picks, pipeline, fetchSongInfo, popular: popularRows, chartReadiness,
+      now: forYouNow, today: forYouNow ? undefined : playlists?.today }) : null;
+  const radioFor = async (/** @type {string | undefined} */ tier) => {
+    if (tier !== 'paid' && tier !== 'admin') throw new ServiceError('forbidden_tier', 'Radio Stations requires Pro');
+    if (!radio) throw new ServiceError('provider_not_found', 'Radio Stations unavailable');
+    const releaseHourUtc = radio.releaseHourUtc ?? Number((await settings?.all())?.['daily.releaseHourUtc'] ?? 5);
+    return { ...radio, releaseHourUtc };
+  };
+  const isServed = async (/** @type {string} */ song, /** @type {string | null} */ who, /** @type {string} */ via, /** @type {string | undefined} */ tier) => {
+    if (via !== 'radio' && await playlists?.isServed(song, who, via, tier)) return true;
+    if (via === 'radio' || (via === 'any' && radio && (tier === 'paid' || tier === 'admin') && song.startsWith('beatsaver:'))) {
+      return radioServes(await radioFor(tier), now(), song);
+    }
+    return false;
+  };
   const inline = options.inline ?? !usage;
   /** Delete every friends record for an athlete (self-service or admin). @param {string} id */
   async function forgetSocial(id, keepAge = false) {
@@ -197,6 +244,8 @@ function normalizeMapId(r) {
    * @returns {Promise<ApiResponse>}
    */
   async function handle(request) {
+    const timeRequest = request.method === "GET" && request.path === "/v1/time";
+    const stationRequest = request.method === "GET" && /^\/v1\/stations(?:\/[^/]+\/(?:schedule|stats))?$/.test(request.path);
     try {
       const parts = request.path.split("/").filter(Boolean);
       const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
@@ -206,9 +255,11 @@ function normalizeMapId(r) {
          (parts.length === 2 && request.method === "DELETE"));
       // Consult current stored standing on every authenticated service path, including
       // stale bearer claims. Billing access remains available to manage/cancel payment.
+      const readOnly = request.method === 'GET' && parts[1] === 'maps' && parts[2] === 'beatsaver' &&
+        (parts.length === 4 || (parts.length === 5 && parts[4] === 'package')) && request.query?.readOnly === '1';
       let identityRead;
       const checkedIdentity = async (/** @type {string | undefined} */ t) => {
-        identityRead ??= resolveIdentity(t);
+        identityRead ??= resolveIdentity(t, { readOnly });
         const identity = await identityRead;
         if (identity && parts[1] !== "billing" && !accountDataRequest && dmca?.accountStatus && (await dmca.accountStatus(identity.subject)).terminated) throw new ServiceError("forbidden_tier", "This AeroBeat account and service access were terminated after human copyright review. Contact copyright support to dispute the decision.");
         return identity;
@@ -216,6 +267,22 @@ function normalizeMapId(r) {
       // Even guest-readable service routes must not accept a terminated bearer.
       // Anonymous legal submission/locator and payment management stay available.
       if (token && parts[1] !== "dmca" && parts[1] !== "billing" && dmca?.accountStatus) await checkedIdentity(token);
+
+      if (timeRequest) return { status: 200, headers: { "cache-control": "no-store" }, body: { serverMs: now() } };
+      if (stationRequest) {
+        const principal = principalFromClaims(await checkedIdentity(token));
+        const config = await radioFor(principal?.tier);
+        const headers = { 'cache-control': 'private, no-store' };
+        if (parts[3] === 'stats') {
+          if (!principal || principal.subject === 'admin-token') throw new ServiceError('unauthenticated', 'Athlete sign-in required');
+          if (!leaderboard || !config.stations.some(s => s.id === parts[2])) throw new ServiceError('provider_not_found', 'Station stats unavailable');
+          const tz = request.query?.tz ?? 'UTC';
+          try { new Intl.DateTimeFormat('en', { timeZone: tz }); }
+          catch { throw new ServiceError('invalid_request', 'Invalid time zone'); }
+          return { status: 200, headers, body: await leaderboard.station(parts[2], principal.subject, tz) };
+        }
+        return { status: 200, headers, body: await readRadio(config, now(), parts[2]) };
+      }
 
       if (request.method === 'POST' && request.path === '/v1/charts/readiness') {
         const input = /** @type {any} */ (request.body)?.maps;
@@ -289,11 +356,14 @@ function normalizeMapId(r) {
           await checkPublicEligibility(ref);
           // Ordinary Flow has normal priority for every tier, cached or uncached.
           const who = token ? principalFromClaims(await checkedIdentity(token)) : null;
+          if (body.via === 'radio' && !(await isServed(songKey(ref), who?.subject ?? null, 'radio', who?.tier))) {
+            throw new ServiceError('invalid_request', 'Song is not on the current radio schedule');
+          }
           const priority = premium ? (who?.tier === "admin" ? 3 : 2) : 1;
           const submitted = await pipeline.submit(ref, body.recipe ?? {}, { priority });
           // Preserve authenticated Library history, not a song-admission quota.
           // Anonymous selection never reads or writes account picks.
-          if (who && picks) await picks.add(who.subject, songKey(ref), ["daily", "playlist", "recommended"].includes(body.via) ? body.via : "pick");
+          if (who && picks) await picks.add(who.subject, songKey(ref), ["daily", "playlist", "recommended", "radio"].includes(body.via) ? body.via : "pick");
           if (submitted.state === "done") return { status: 200, body: { state: "done", counted: false, chartKey: submitted.record.chartKey, packageSha256: submitted.record.packageSha256, stars: submitted.record.stars, ...selectedResult(submitted.record) } };
           if (onQueued && submitted.state === "queued") await onQueued().catch(() => {});
           return { status: 202, headers: { location: pollLocation(submitted.jobId, body.recipe) }, body: { state: submitted.state, counted: false, jobId: submitted.jobId, chartKey: submitted.chartKey, ...(await queueFields({ ...submitted, wait: false })) } };
@@ -301,6 +371,59 @@ function normalizeMapId(r) {
         if (ref.provider !== "upload") throw new ServiceError("invalid_request", "unsupported public song reference");
       }
 
+      if (activity && parts.length === 4 && parts.slice(0, 3).join("/") === "v1/leaderboards/playlists" && request.method === "GET") {
+        if (request.query?.audience !== "personal") throw new ServiceError("invalid_request", "invalid playlist audience");
+        const me = await checkedIdentity(token);
+        if (!me?.subject || me.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        let id;
+        try { id = canonicalSongKey(decodeURIComponent(parts[3])); } catch { throw new ServiceError("invalid_request", "invalid playlist ID"); }
+        let mine = null, last = null;
+        const standalone = isSongWorkout(id), scores = new Map(), completions = new Set();
+        for (const event of await activity.recent(me.subject, "0")) {
+          if (event.kind !== "playlist_play" || canonicalSongKey(event.playlist) !== id || event.completed !== true || event.partial !== false) continue;
+          if (standalone && event.context && event.context !== 'workout') continue;
+          completions.add(event.completionId || event);
+          const points = event.score?.points;
+          if (typeof points !== "number" || !Number.isFinite(points) || points < 0) continue;
+          keepEarliest(scores, standalone ? event.completionId : undefined, { points, at: event.at, event });
+        }
+        for (const { points, at, event } of scores.values()) {
+          if (!mine || points > mine.points || (points === mine.points && at < mine.achievedAt)) {
+            const { grade, accuracy, feverKept } = event.score;
+            mine = { points, achievedAt: at,
+              ...(grade !== undefined ? { grade } : {}),
+              ...(event.finishAccuracy === true ? { accuracy } : {}),
+              ...(feverKept !== undefined ? { feverKept } : {}) };
+          }
+          if (!last || at > last.achievedAt) last = { points, achievedAt: at };
+        }
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { mine, last, completionCount: completions.size } };
+      }
+      if (leaderboard && parts.length === 4 && parts.slice(0, 3).join("/") === "v1/leaderboards/songs" && request.method === "GET") {
+        const audience = request.query?.audience;
+        if (!["global", "personal", "friends"].includes(audience)) throw new ServiceError("invalid_request", "invalid song audience");
+        const me = token ? await checkedIdentity(token) : null;
+        if (audience !== "global" && (!me?.subject || me.subject === "admin-token")) throw new ServiceError("unauthenticated", "not signed in");
+        let id;
+        try { id = decodeURIComponent(parts[3]); } catch { throw new ServiceError("invalid_request", "invalid song ID"); }
+        const board = await leaderboard.song(id, audience, me?.subject);
+        const provider = request.query?.provider;
+        let body = board;
+        if (audience === 'personal' && activity?.recent && ['beatsaver', 'upload', 'aerobeat'].includes(provider)) {
+          const key = canonicalSongKey(`${provider}:${id}`);
+          const events = await activity.recent(me.subject, '0').catch(() => null);
+          if (events) {
+            const completions = new Set();
+            for (const event of events) {
+              if (event.kind === 'song_play' && canonicalSongKey(event.song) === key && event.completed === true && event.partial !== true) {
+                completions.add(event.completionId || event);
+              }
+            }
+            body = { ...board, completionCount: completions.size };
+          }
+        }
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body };
+      }
       if (leaderboard && parts.length === 3 && parts[1] === "leaderboards" && request.method === "GET") {
         return { status: 200, headers: { "cache-control": "no-store" }, body: await leaderboard.top(parts[2], request.query) };
       }
@@ -364,16 +487,20 @@ function normalizeMapId(r) {
         if (!me) throw new ServiceError("unauthenticated", "not signed in");
         const roles = me.roles ?? [];
         // devMode: the game shows its dev settings (hidden stats) for admin and dev accounts.
-        const prefs = me.prefs ?? {};
+        const { profileIconId, avatar, ...otherPrefs } = me.prefs ?? {};
+        const prefs = { ...otherPrefs, ...publicAppearance(me) };
         // capture: recording is on for every signed-in athlete unless they opted out (Derrick, 2026-12-01).
         // ageRequired: the game shows the birth month/year step before anything else.
         const social = friends && me.subject !== "admin-token" ? await friends.get(me.subject) : null;
         const tz = request.query?.tz;
         const progress = achievements && me.subject !== "admin-token" && tz
           ? await achievements.progress(me.subject, tz).catch(() => null) : null;
-        const totals = progress && activity?.recent
-          ? await activity.recent(me.subject, "0").then(lifetimeWorkoutTotals).catch(() => lifetimeWorkoutTotals([]))
-          : lifetimeWorkoutTotals([]);
+        const events = progress && activity?.recent ? await activity.recent(me.subject, "0").catch(() => null) : null;
+        const totals = lifetimeWorkoutTotals(events ?? []);
+        if (events) {
+          const { level, points } = lifetimeProgress(events);
+          Object.assign(progress, { level, points });
+        }
         return { status: 200, headers: { "cache-control": "private, no-store" }, body: { ...(progress ? { progress: { ...progress, ...totals, goalDays: validGoalDays(prefs.goalDays) ? prefs.goalDays : null } } : {}), athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
           ...(friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
       }
@@ -604,7 +731,7 @@ function normalizeMapId(r) {
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
 
         const recipe = recipeFromQuery(request.query ?? {});
-        const result = await pipeline.lookup(ref, recipe);
+        const result = await pipeline.lookup(ref, recipe, readOnly ? { readOnly } : undefined);
         if (!result.hit) {
           // A cache miss is not an error for a reader; the caller may then POST a
           // generation request. 404 with a cache indicator keeps that clear.
@@ -622,6 +749,7 @@ function normalizeMapId(r) {
             bsgenVersion: result.record.bsgenVersion,
             packageSha256: result.record.packageSha256,
             createdAt: result.record.createdAt,
+            ...(readOnly && !recipe.musicalVariants ? await verifiedCoverMetadata(result.record) : {}),
             ...selectedResult(result.record),
           },
         };
@@ -654,16 +782,15 @@ function normalizeMapId(r) {
           if (request.query?.as === "url") return { status: 200, body: { url, expiresIn: 3600 } };
           return { status: 302, body: null, headers: { location: url, "cache-control": "no-store" } };
         }
+        await checkPublicEligibility(ref);
+        if (ref.provider === "beatsaver") throw new ServiceError("audio_unavailable", "BeatSaver audio is not hosted here; fetch the verified source from BeatSaver using the package audio manifest");
         const result = await pipeline.lookup(ref, recipeFromQuery(request.query ?? {}));
         if (!result.hit) throw new ServiceError("provider_not_found", "no charts are cached for this map");
-        // Public provider audio keeps its existing delivery/expiry behavior.
-        // Upload audio above remains owner/current-share protected.
         if (picks && !publicRef(ref)) {
           const who = principalFromClaims(await checkedIdentity(token));
           if (!who) throw new ServiceError("unauthenticated", "Sign in to get this song's audio.");
           if (who.tier !== "admin" && !(await picks.has(who.subject, songKey(ref)))) throw new ServiceError("forbidden_tier", "Only the athlete who requested this song can download its audio.");
         }
-        await checkPublicEligibility(ref);
         const bytes = await pipeline.fetchDeliveredAudio(result.record);
         if (!bytes) {
           throw new ServiceError("audio_unavailable", "the service does not hold audio for this map (fetch it from the source, or it has expired)");
@@ -688,13 +815,8 @@ function normalizeMapId(r) {
             'content-type': 'application/json', 'x-aerobeat-sha256': createHash('sha256').update(bytes).digest('hex')
           } };
         }
-        const difficulty = request.query?.originalDifficulty;
-        const manual = difficulty !== undefined;
-        if (manual && (ref.provider !== 'beatsaver' || !['Normal', 'Hard', 'Expert', 'ExpertPlus'].includes(difficulty) ||
-            (recipe.musicalVariants && !selectedProfile(recipe)))) {
-          throw new ServiceError('invalid_request', 'originalDifficulty requires BeatSaver Normal, Hard, Expert or ExpertPlus and baseline or selected-v1');
-        }
-        const result = await pipeline.lookup(ref, recipe, { includeArchive: manual });
+        const result = await pipeline.lookup(ref, recipe, readOnly ? { readOnly } : undefined);
+        await checkPublicEligibility(ref, result.record ?? {});
         if (!result.hit) {
           throw new ServiceError("provider_not_found", "no package is cached for this map");
         }
@@ -708,22 +830,15 @@ function normalizeMapId(r) {
               && await isKnownPublicSong({ provider: "beatsaver", mapId: normalizeMapId(ref) }));
           if (!ok) throw new ServiceError("forbidden_tier", "Pick this song first (POST /v1/picks), or play it from a playlist.");
         }
-        await checkPublicEligibility(ref, result.record);
-        let bytes = await pipeline.fetchPackage(result.record);
+        const bytes = await pipeline.fetchPackage(result.record, readOnly ? { readOnly } : undefined);
         if (!bytes) throw new ServiceError("internal", "artifact record exists but its package is missing");
-        if (manual) {
-          const { originalPackage } = await import('../pipeline/original-package.js');
-          const bundle = await originalPackage(JSON.parse(Buffer.from(bytes).toString()), result.original, difficulty, recipe.musicalVariants);
-          bytes = Buffer.from(JSON.stringify(bundle));
-        }
         return {
           status: 200,
           body: bytes,
           headers: {
             "content-type": "application/json",
-            // Converted Flow/Boxing packages + audio manifest. No song: the client
-            // attaches its own audio and exports AEROPKG1.
-            "x-aerobeat-sha256": manual ? createHash('sha256').update(bytes).digest('hex') : result.record.packageSha256,
+            // Score metadata can change the response without changing stored chart bytes.
+            "x-aerobeat-sha256": createHash('sha256').update(bytes).digest('hex'),
           },
         };
       }
@@ -739,6 +854,7 @@ function normalizeMapId(r) {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "Sign in to pick songs. The daily playlist works without an account.");
         const song = songKey(ref);
+        if (body.via === 'radio') throw new ServiceError('invalid_request', 'Radio requires a public BeatSaver song');
         const via = ["daily", "playlist", "recommended"].includes(body.via) ? body.via : "pick";
         selectedProfile(body.recipe); // Reject malformed selected DTO before charging a pick.
         const cfg = await settings.all();
@@ -772,7 +888,9 @@ function normalizeMapId(r) {
       if (request.method === "GET" && parts.join("/") === "v1/me/achievements" && achievements) {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
-        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await achievements.view(principal.subject, principal.tier) };
+        const events = activity?.recent ? await activity.recent(principal.subject, "0").catch(() => []) : [];
+        const { earnedAt } = lifetimeProgress(events);
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await achievements.view(principal.subject, principal.tier, earnedAt) };
       }
 
       // POST /v1/activity  — record what the athlete did (song/playlist play; extensible)
@@ -780,7 +898,8 @@ function normalizeMapId(r) {
         const me = /** @type {any} */ (await checkedIdentity(token));
         const principal = principalFromClaims(me);
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
-        let e; try { e = normalizeEvent(request.body, principal.subject, Date.now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+        let e; try { e = normalizeEvent(request.body, principal.subject, now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+        if (e.context === 'radio') await checkRadioPlay(await radioFor(principal.tier), Date.parse(e.at), e);
         if (isTestAccount(me)) e.testAccount = true;
         const fixed = e.difficulty?.mode === "fixed";
         if (fixed && me.tier !== "paid") throw new ServiceError("forbidden_tier", "Fixed difficulty is part of AeroBeat Premium.");
@@ -798,9 +917,15 @@ function normalizeMapId(r) {
           rating = ratingView(out.record);
         }
         await activity.add(e);
-        // Global is optional; malformed runs or storage failures cannot undo private activity.
-        if (leaderboard && request.body?.leaderboard) await leaderboard.record(e, request.body).catch(() => {});
-        const achievementUpdate = achievements && principal.subject !== "admin-token" ? await achievements.onActivity(principal.subject, e) : null;
+        if (e.loadFailed) return { status: 201, body: { id: e.id } };
+        // Leaderboards are optional; malformed runs or storage failures cannot undo private activity.
+        // Standalone summaries count for goals, but only the native song has a rankable score.
+        if (leaderboard && e.context === 'radio') {
+          await leaderboard.recordStation(e).catch(() => {});
+        } else if (leaderboard && request.body?.leaderboard && !(e.kind === 'playlist_play' && isSongWorkout(e.playlist))) {
+          await leaderboard.record(e, request.body).catch(() => {});
+        }
+        const achievementUpdate = achievements && principal.subject !== "admin-token" ? await achievements.onActivity(principal.subject, e, request.query?.tz) : null;
         // Friends: fold the play into the athlete's summary (a failure here never loses the play).
         if (friendActivity) await friendActivity.onActivity(e).catch(() => {});
         return { status: 201, body: { id: e.id, ...(rating ? { rating } : {}), ...(achievementUpdate ? { achievements: achievementUpdate } : {}) } };
@@ -830,14 +955,16 @@ function normalizeMapId(r) {
         return { status: 200, body: { window: `${days}d`, updatedAt: cur.at, global: t.global,
           // Countries under the privacy floor are not reported (hidden: true).
           ...(rg ? { region: t.regions[rg] ? { code: rg, ...t.regions[rg] } : { code: rg, hidden: true } } : {}),
-          ...(sg ? { song: { id: sg, ...((t.songs ?? {})[sg] ?? zero) } } : {}),
-          ...(pl ? { playlist: { id: pl, ...(t.playlists[pl] ?? zero) } } : {}) } };
+          ...(sg && !isPrivateActivityKey(sg) ? { song: { id: sg, ...((t.songs ?? {})[sg] ?? zero) } } : {}),
+          ...(pl && !isPrivateActivityKey(pl) ? { playlist: { id: pl, ...(t.playlists[pl] ?? zero) } } : {}) } };
       }
 
-      // Free algorithmic workout; legacy daily/archive routes remain unchanged.
+      // Daily mixes are private to the Pro athlete; archive routes remain unchanged.
       if (request.method === "GET" && parts[1] === "workouts" && parts[2] === "for-you" && parts.length === 3 && forYouWorkouts) {
         const me = await checkedIdentity(token);
-        const result = await forYouWorkouts.get(me?.subject ?? null);
+        if (!me?.subject || me.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        if (me.tier !== "paid" && me.tier !== "admin") throw new ServiceError("forbidden_tier", "For You requires Pro");
+        const result = await forYouWorkouts.get(me.subject);
         return { status: 200, body: result, headers: { "cache-control": "private, no-store" } };
       }
 
@@ -960,13 +1087,11 @@ function normalizeMapId(r) {
           }
           if (parts[2] === "requests" && m === "POST" && parts[4] === "decline") return { status: 200, body: await graph.decline(a, decodeURIComponent(parts[3])) };
           if (parts[2] === "invites" && m === "POST") return { status: 201, body: await graph.invite(a) };
-          if (!parts[2] && m === "GET") return { status: 200, body: await graph.list(a) };
-          // Slice 4: GET /v1/friends/view (cards + weekly card), /v1/friends/feed, /v1/friends/news,
-          // /v1/friends/playlist/:id; PUT|DELETE /v1/friends/feed/:athlete/:eventId/reaction {emoji}.
-          if (friendActivity && m === "GET" && parts[2] === "view") return { status: 200, body: await friendActivity.friendsView(a) };
-          if (friendActivity && m === "GET" && parts[2] === "feed") return { status: 200, body: await friendActivity.feed(a) };
+          if (!parts[2] && m === "GET") return await friendResponse(await graph.list(a), tiers);
+          if (friendActivity && m === "GET" && parts[2] === "view") return await friendResponse(await friendActivity.friendsView(a), tiers);
+          if (friendActivity && m === "GET" && parts[2] === "feed") return await friendResponse(await friendActivity.feed(a), tiers);
           if (friendActivity && m === "GET" && parts[2] === "news") return { status: 200, body: await friendActivity.news(a) };
-          if (friendActivity && m === "GET" && parts[2] === "playlist" && parts[3]) return { status: 200, body: await friendActivity.playlist(a, decodeURIComponent(parts[3])) };
+          if (friendActivity && m === "GET" && parts[2] === "playlist" && parts[3]) return await friendResponse(await friendActivity.playlist(a, decodeURIComponent(parts[3])), tiers);
           if (friendActivity && parts[2] === "feed" && parts[3] && parts[4] && parts[5] === "reaction" && (m === "PUT" || m === "DELETE"))
             return { status: 200, body: await friendActivity.react(a, decodeURIComponent(parts[3]), decodeURIComponent(parts[4]), m === "DELETE" ? null : b.emoji) };
           if (target && parts[3] === "block" && m === "POST") { const r = await graph.block(a, target); if (friendActivity) await friendActivity.unreact(a, target); return { status: 200, body: r }; }
@@ -1031,16 +1156,29 @@ function normalizeMapId(r) {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const b = /** @type {any} */ (request.body) ?? {};
-        const prefs = {};
+        const prefs = appearanceUpdate(b, principal.tier);
         if (typeof b.captureOptOut === "boolean") prefs.captureOptOut = b.captureOptOut;
         if (typeof b.regionOptOut === "boolean") prefs.regionOptOut = b.regionOptOut;
         if (Object.hasOwn(b, "goalDays")) {
           if (!validGoalDays(b.goalDays)) throw new ServiceError("invalid_request", "goalDays must be an integer from 1 to 7");
           prefs.goalDays = b.goalDays;
         }
-        if (Object.keys(prefs).length === 0) throw new ServiceError("invalid_request", "known prefs: captureOptOut, regionOptOut (booleans), goalDays (integer 1–7)");
+        if (Object.hasOwn(b, 'bodyMetrics')) {
+          prefs.bodyMetrics = normalizeBodyMetrics(b.bodyMetrics);
+          const me = await checkedIdentity(token);
+          if (prefs.bodyMetrics !== null && me.prefs?.bodyMetrics) {
+            const current = normalizeBodyMetrics(me.prefs.bodyMetrics);
+            prefs.bodyMetrics = normalizeBodyMetrics({ schemaVersion: 1, profiles: { ...current?.profiles, ...prefs.bodyMetrics.profiles } });
+          }
+          if (prefs.bodyMetrics !== null && friends) {
+            const profile = await friends.get(principal.subject);
+            if (!profile?.ageBand) throw new ServiceError('age_required', 'age is required before saving body measurements');
+            if (!['teen', 'adult'].includes(friends.view(profile).ageBand)) throw new ServiceError('forbidden_tier', 'Account is not eligible to save body measurements');
+          }
+        }
+        if (Object.keys(prefs).length === 0) throw new ServiceError("invalid_request", "known prefs: captureOptOut, regionOptOut (booleans), bodyMetrics, goalDays (integer 1–7), profileIconId, avatar");
         await tiers.setPrefs(principal.subject, prefs);
-        return { status: 200, body: { prefs } };
+        return { status: 200, headers: { 'cache-control': 'private, no-store' }, body: { prefs } };
       }
 
       // Captures: POST /v1/captures (presigned upload), POST /v1/captures/:id/complete (idempotent),
@@ -1096,6 +1234,7 @@ function normalizeMapId(r) {
             return { status: 200, body: await music.acceptRights(a) };
           }
           if (m === "GET" && !parts[2]) return { status: 200, body: await music.view(a, tier, priority) };
+          if (m === "GET" && parts[2] === "public" && !parts[3]) return { status: 200, headers: { "cache-control": "private, no-store" }, body: await music.discover() };
           if (parts[2] === "uploads" && m === "POST" && !parts[3]) return { status: 201, body: await music.startUpload(a, tier, b, dmca) };
           if (parts[2] === "uploads" && m === "POST" && parts[4] === "complete") return { status: 200, body: await music.completeUpload(a, id, priority) };
           if (parts[2] === "youtube" && m === "POST") {
@@ -1106,7 +1245,7 @@ function normalizeMapId(r) {
             if (usage) await usage.charge(a, { cold: 0, youtube: 1 });
             return { status: out.state === "fetching" ? 202 : 201, body: out };
           }
-          if (parts[2] === "shared" && m === "GET" && parts[3] && parts[4]) return { status: 200, body: await music.shared(a, id, decodeURIComponent(parts[4])) };
+          if (parts[2] === "shared" && m === "GET" && parts[3] && parts[4]) return { status: 200, headers: { "cache-control": "private, no-store" }, body: await music.shared(a, id, decodeURIComponent(parts[4])) };
           if (parts[2] === "playlists") {
             if (m === "POST" && !parts[3]) return { status: 201, body: await music.createPlaylist(a, tier, b) };
             if (m === "PUT" && parts[3] && !parts[4]) return { status: 200, body: await music.updatePlaylist(a, tier, id, b) };
@@ -1122,6 +1261,29 @@ function normalizeMapId(r) {
           if (m === "DELETE" && parts[2] && !parts[3]) return { status: 200, body: await music.remove(a, decodeURIComponent(parts[2])) };
         } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
         throw new ServiceError("invalid_request", `no My Music route for ${m} ${request.path}`);
+      }
+
+      if (request.method === "GET" && parts.join("/") === "v1/library/recent") {
+        const principal = principalFromClaims(await checkedIdentity(token));
+        if (!principal?.subject || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        const plays = [], standalone = new Map();
+        for (const event of await activity.recent(principal.subject, "0")) {
+          if (event.completed !== true || event.partial) continue;
+          const { kind, at, completionId } = event;
+          const song = canonicalSongKey(event.song), playlist = canonicalSongKey(event.playlist);
+          // Either half can arrive first. A retry must not move an old workout to the top.
+          if (isSongWorkout(playlist) && (kind === 'playlist_play' || (kind === 'song_play' && song === playlist))) {
+            if (event.context && event.context !== 'workout') continue;
+            keepEarliest(standalone, completionId, { kind: 'song_play', song: playlist, at });
+          } else if (kind === "song_play" && typeof song === "string" && /^(beatsaver|upload):[^:\s]+$/.test(song)) {
+            plays.push({ kind, song, at });
+          } else if (kind === "playlist_play" && typeof playlist === "string" && playlist.trim()) {
+            plays.push({ kind, playlist, at });
+          }
+        }
+        for (const play of standalone.values()) plays.push(play);
+        plays.sort((a, b) => b.at.localeCompare(a.at));
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { plays } };
       }
 
       // Signed-in history stays private; guests see only eligible public catalog songs.
@@ -1156,7 +1318,7 @@ function normalizeMapId(r) {
       // Playlist artwork is pinned to a released song. Search uses its own exact chart version.
       if (request.method === 'GET' && parts[0] === 'v1' && parts[1] === 'song-covers') {
         const file = parts[3];
-        const match = parts.length === 4 && /^([a-f0-9]{1,16})-([a-f0-9]{40})\.(256\.png|256\.ktx2|512\.ktx2)$/.exec(file);
+        const match = parts.length === 4 && /^([a-f0-9]{1,16})-([a-f0-9]{40})\.(256\.png|128\.ktx2|256\.ktx2|512\.ktx2)$/.exec(file);
         const missing = () => new ServiceError('provider_not_found', 'no such song cover');
         if (!match) throw missing();
         const [, mapId, hash, suffix] = match;
@@ -1165,7 +1327,7 @@ function normalizeMapId(r) {
           if (!chart.ready && !chart.beatsaverDifficulties.length) throw missing();
         } else {
           const p = (await playlists?.archive())?.find(row => row.id === parts[2] && row.status === 'scheduled');
-          const field = suffix === '256.png' ? 'png' : suffix === '256.ktx2' ? 'ktx256' : 'ktx512';
+          const field = suffix === '256.png' ? 'png' : `ktx${suffix.split('.')[0]}`;
           const song = p?.songs.find(s => s.provider === 'beatsaver' && s.mapId === mapId &&
             s.coverVariants?.[field] === `https://api.aerobeat-workouts.com/v1/song-covers/${p.id}/${file}`);
           if (!song || await pipeline.isTakenDown(song)) throw missing();
@@ -1321,6 +1483,7 @@ function normalizeMapId(r) {
       }
       return {
         status: client.httpStatus,
+        ...(timeRequest || stationRequest ? { headers: { "cache-control": "no-store" } } : {}),
         body: {
           code: client.code,
           message: client.message,

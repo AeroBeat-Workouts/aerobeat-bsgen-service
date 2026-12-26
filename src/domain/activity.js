@@ -18,13 +18,30 @@ export function isTestAccount(record) {
 }
 const KINDS = new Set(["song_play", "playlist_play", "capture"]);
 export const RATING_KEYS = ["flow-webcam", "flow-vr", "boxing-webcam", "boxing-vr"];
-const MODES = new Set(["flow", "boxing"]);
+const MODES = new Set(["flow", "boxing", "mixed"]);
+
+export const BEATSAVER_MAP_ID = /^[0-9a-f]{1,16}$/i;
+/** @param {string} id */
+export function canonicalMapId(id) {
+  return BEATSAVER_MAP_ID.test(id) ? id.toLowerCase() : id;
+}
+
+/** @param {string | undefined} key */
+export function canonicalSongKey(key) {
+  return key?.startsWith('beatsaver:') ? `beatsaver:${canonicalMapId(key.slice(10))}` : key;
+}
+
+/** Stable playlist key of a standalone workout, never a versioned chart ID. @param {unknown} key */
+export function isSongWorkout(key) {
+  return typeof key === 'string' && /^(?:beatsaver:[a-z0-9]+|upload:upload-[a-z0-9-]+)$/.test(key);
+}
 const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]);
 
 /**
  * @typedef {{athleteId: string, at: string, id: string, schema: number, kind: string, testAccount?: boolean|string, song?: string, playlist?: string,
- *   durationSec?: number, completed?: boolean, completionId?: string, context?: string, partial?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
- *   score?: {points?: number, accuracy?: number, combo?: number}, calories?: number}} ActivityEvent
+ *   durationSec?: number, feverSec?: number, completed?: boolean, completionId?: string, context?: string, partial?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
+ *   stationId?: string, stationDate?: string, slot?: number, joinedAtSec?: number, loadFailed?: boolean, failReason?: string,
+ *   score?: {points?: number, accuracy?: number, combo?: number, grade?: string, feverKept?: boolean}, finishAccuracy?: boolean, calories?: number}} ActivityEvent
  * @typedef {{add: (e: ActivityEvent) => Promise<void>, recent: (athleteId: string, sinceIso: string) => Promise<ActivityEvent[]>,
  *   since: (sinceIso: string) => Promise<ActivityEvent[]>, putPopularity: (window: string, rows: any[]) => Promise<void>,
  *   getPopularity: (window: string) => Promise<any[]>}} ActivityStore
@@ -42,21 +59,53 @@ export function normalizeEvent(b, athleteId, now) {
   if (b.input !== undefined && !INPUTS.has(b.input)) bad("unknown input");
   const num = (/** @type {any} */ v, /** @type {number} */ max) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined);
   if (b.completionId !== undefined && (typeof b.completionId !== "string" || !/^[A-Za-z0-9_.:-]{1,128}$/.test(b.completionId))) bad("completionId must be a stable 1–128 character workout ID");
-  if (b.context !== undefined && !["workout", "preview", "test", "replay"].includes(b.context)) bad("unknown activity context");
+  if (b.context !== undefined && !["workout", "preview", "test", "replay", "radio"].includes(b.context)) bad("unknown activity context");
+  if (b.context === 'radio') {
+    if (b.kind !== 'song_play' || !/^beatsaver:[a-f0-9]{1,16}$/i.test(b.song)
+      || typeof b.stationId !== 'string' || !/^[a-z0-9-]{1,40}$/.test(b.stationId)
+      || (b.stationDate !== undefined && (typeof b.stationDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.stationDate)))
+      || !Number.isSafeInteger(b.slot) || b.slot < 0 || !Number.isSafeInteger(b.joinedAtSec) || b.joinedAtSec < 0
+      || typeof b.partial !== 'boolean' || b.completed !== !b.partial || (b.completed && b.joinedAtSec !== 0)) bad('invalid radio play');
+    if (b.loadFailed === true) {
+      if (!b.partial || b.durationSec !== 0 || b.joinedAtSec !== 0 || !b.stationDate
+        || !['refused', 'fetch', 'decode', 'version'].includes(b.failReason)) bad('invalid radio failure');
+      // A failed load is diagnostic only. Never copy scores, stats or rating sections.
+      const at = new Date(now()).toISOString();
+      return { athleteId, at, id: `${at}#${Math.random().toString(36).slice(2, 8)}`, schema: ACTIVITY_SCHEMA,
+        kind: 'song_play', context: 'radio', song: canonicalSongKey(b.song), stationId: b.stationId,
+        stationDate: b.stationDate, slot: b.slot, joinedAtSec: 0, durationSec: 0, partial: true,
+        completed: false, loadFailed: true, failReason: b.failReason };
+    }
+    if (!(num(b.durationSec, 6 * 3600) > 0) || b.failReason !== undefined) bad('invalid radio play');
+  }
+  const songFinish = b.kind === 'song_play' && (!b.context || b.context === 'workout') && /^(beatsaver|aerobeat):/.test(b.song);
+  const finish = (b.kind === 'playlist_play' || songFinish) && b.completed === true && b.partial === false;
+  const accuracy = num(b.score?.accuracy, finish || b.context === 'radio' ? 100 : 1e9);
+  const feverSec = b.context === 'radio' ? num(b.feverSec, b.durationSec) : undefined;
   const at = new Date(now()).toISOString();
   return {
     athleteId, at, id: `${at}#${Math.random().toString(36).slice(2, 8)}`, schema: ACTIVITY_SCHEMA, kind: b.kind,
-    ...(b.song ? { song: String(b.song).slice(0, 80) } : {}),
-    ...(b.playlist ? { playlist: String(b.playlist).slice(0, 80) } : {}),
+    ...(b.song ? { song: canonicalSongKey(String(b.song).slice(0, 80)) } : {}),
+    ...(b.playlist ? { playlist: canonicalSongKey(String(b.playlist).slice(0, 80)) } : {}),
     ...(num(b.durationSec, 6 * 3600) !== undefined ? { durationSec: num(b.durationSec, 6 * 3600) } : {}),
+    ...(feverSec !== undefined ? { feverSec } : {}),
     ...(typeof b.completed === "boolean" ? { completed: b.completed } : {}),
     ...(b.completionId ? { completionId: b.completionId } : {}),
     ...(b.context ? { context: b.context } : {}),
+    ...(b.context === 'radio' ? { stationId: b.stationId, stationDate: b.stationDate, slot: b.slot, joinedAtSec: b.joinedAtSec } : {}),
     ...(typeof b.partial === "boolean" ? { partial: b.partial } : {}),
     ...(b.mode ? { mode: b.mode } : {}), ...(b.input ? { input: b.input } : {}),
     // Older clients send the chart's display label, not a fixed-mode selection.
     difficulty: typeof b.difficulty === "string" ? b.difficulty.slice(0, 20) : normalizeDifficulty(b.difficulty),
-    ...(b.score && typeof b.score === "object" ? { score: Object.fromEntries(["points", "accuracy", "combo"].map((k) => [k, num(b.score[k], 1e9)]).filter(([, v]) => v !== undefined)) } : {}),
+    // Older events accepted arbitrary score.accuracy numbers, not necessarily Results percentages.
+    ...(finish && accuracy !== undefined ? { finishAccuracy: true } : {}),
+    ...(b.score && typeof b.score === 'object' ? { score: {
+      ...(num(b.score.points, 1e9) !== undefined ? { points: b.score.points } : {}),
+      ...(num(b.score.combo, 1e9) !== undefined ? { combo: b.score.combo } : {}),
+      ...(accuracy !== undefined ? { accuracy } : {}),
+      ...(finish && ['E', 'D', 'C', 'B', 'A', 'A+', 'S'].includes(b.score.grade) ? { grade: b.score.grade } : {}),
+      ...(finish && typeof b.score.feverKept === 'boolean' ? { feverKept: b.score.feverKept } : {}),
+    } } : {}),
     ...(num(b.calories, 10000) !== undefined ? { calories: num(b.calories, 10000) } : {}),
     // v2 (athlete score): per-section results feed the rating on the server.
     ...(RATING_KEYS.includes(b.ratingKey) ? { ratingKey: b.ratingKey } : {}),
@@ -73,6 +122,11 @@ export function normalizeEvent(b, athleteId, now) {
   };
 }
 
+/** @param {unknown} key */
+export function isPrivateActivityKey(key) {
+  return typeof key === "string" && /^(?:for-you-|upload[:-])/i.test(key);
+}
+
 /**
  * Nightly popularity: unique athletes per playlist and per song over a window.
  * @param {ActivityEvent[]} events
@@ -80,8 +134,9 @@ export function normalizeEvent(b, athleteId, now) {
 export function popularity(events) {
   /** @type {Map<string, Set<string>>} */ const pl = new Map(); /** @type {Map<string, Set<string>>} */ const so = new Map();
   for (const e of events) {
-    if (e.playlist) (pl.get(e.playlist) ?? pl.set(e.playlist, new Set()).get(e.playlist))?.add(e.athleteId);
-    if (e.song) (so.get(e.song) ?? so.set(e.song, new Set()).get(e.song))?.add(e.athleteId);
+    if (e.loadFailed) continue;
+    if (e.playlist && !isPrivateActivityKey(e.playlist)) (pl.get(e.playlist) ?? pl.set(e.playlist, new Set()).get(e.playlist))?.add(e.athleteId);
+    if (e.song && !isPrivateActivityKey(e.song)) (so.get(e.song) ?? so.set(e.song, new Set()).get(e.song))?.add(e.athleteId);
   }
   const rank = (/** @type {Map<string, Set<string>>} */ m, /** @type {string} */ kind) => [...m].map(([id, s]) => ({ kind, id, athletes: s.size })).sort((a, b) => b.athletes - a.athletes || a.id.localeCompare(b.id));
   return [...rank(pl, "playlist"), ...rank(so, "song")];
@@ -103,7 +158,7 @@ export function forYou({ archive, events, library, popular, catalogInfo, athlete
 
   // Taste profile from library + played songs.
   const tags = new Map(), artists = new Map(); const bpms = [];
-  const liked = [...library.map((l) => l.song), ...events.filter((e) => e.song).map((e) => /** @type {string} */ (e.song))];
+  const liked = [...library.map((l) => l.song), ...events.filter((e) => e.song && !e.loadFailed).map((e) => /** @type {string} */ (e.song))];
   for (const s of liked) {
     const i = catalogInfo(s); if (!i) continue;
     for (const t of i.tags ?? []) tags.set(t, (tags.get(t) ?? 0) + 1);
@@ -149,11 +204,12 @@ export function communityTotals(events) {
   const global = blank(); /** @type {Map<string, any>} */ const region = new Map(); /** @type {Map<string, any>} */ const playlist = new Map(); /** @type {Map<string, any>} */ const song = new Map();
   const add = (/** @type {any} */ t, /** @type {any} */ e) => { t.athletes.add(e.athleteId); if (e.kind === "song_play") { t.plays++; t.seconds += e.durationSec ?? 0; t.punches += e.punches ?? 0; t.hits += e.hits ?? e.punches ?? 0; } };
   for (const e of events) {
+    if (e.loadFailed) continue;
     if (e.kind !== "song_play" && e.kind !== "playlist_play") continue;
     add(global, e);
     if (e.region) add(region.get(e.region) ?? region.set(e.region, blank()).get(e.region), e);
-    if (e.playlist) add(playlist.get(e.playlist) ?? playlist.set(e.playlist, blank()).get(e.playlist), e);
-    if (e.song && e.kind === "song_play") add(song.get(e.song) ?? song.set(e.song, blank()).get(e.song), e);
+    if (e.playlist && !isPrivateActivityKey(e.playlist)) add(playlist.get(e.playlist) ?? playlist.set(e.playlist, blank()).get(e.playlist), e);
+    if (e.song && e.kind === "song_play" && !isPrivateActivityKey(e.song)) add(song.get(e.song) ?? song.set(e.song, blank()).get(e.song), e);
   }
   const out = (/** @type {any} */ t) => ({ athletes: t.athletes.size, plays: t.plays, minutes: Math.round(t.seconds / 60), punches: t.punches, hits: t.hits });
   // Privacy floor: a country appears only with at least 50 athletes in the window.

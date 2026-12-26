@@ -48,6 +48,22 @@ test("deterministic ties, canonical identities, explicit result shape and no mut
   assert.deepEqual(ids(first), ["a", "b", "c", "d"]);
 });
 
+test("reserve one viable new artist matching a top tag, otherwise keep normal ranking", () => {
+  const familiar = catalog().map(c => ({ ...c, artist: "Björk", tags: ["Pop"] }));
+  familiar[0].tags.push("Rock");
+  const options = { events: [play("a"), play("b")] };
+  const baseline = run(familiar, options);
+  const discovery = song("e", 4, 300, { tags: ["POP"] });
+  const alternatives = [song("f", 4, 300, { tags: ["rock"] }),
+    song("g", 4, 300, { tags: ["rock", "pop"], artist: "BJORK" })];
+  const pool = [...familiar, ...alternatives, discovery];
+  const result = run(pool, options);
+  valid(result);
+  assert.ok(ids(result).includes("e"));
+  assert.deepEqual(result, run(pool.reverse(), options));
+  assert.deepEqual(run([...familiar, ...alternatives, { ...discovery, seconds: 1000 }], options), baseline);
+});
+
 test("realistic short songs require four tracks and fail honestly when too short", () => {
   const short = [song("a", 3, 215), song("b", 4, 235), song("c", 5, 240), song("d", 3, 225)];
   const r = run(short); valid(r);
@@ -88,6 +104,10 @@ test("Standard Expert wins; Hard fallback only when Expert is absent", () => {
     { characteristic: "Standard", difficulty: "ExpertPlus", nps: 90 },
     { characteristic: "Standard", difficulty: "Hard", nps: 3 },
   ] });
+  const plus = { ...fallback, charts: [{ characteristic: "Standard", difficulty: "ExpertPlus", nps: 3 }] };
+  const p = run([plus, song("b", 4), song("c", 2)]); valid(p);
+  assert.equal(p.workout.songs.find((s) => s.mapId === "a").npsDifficulty, "ExpertPlus");
+  insufficient(run([{ ...plus, charts: [...plus.charts, { characteristic: "Standard", difficulty: "Hard", nps: null }] }, song("b", 4), song("c", 2)]));
   const r = run([fallback, song("b", 4), song("c", 2)]); valid(r);
   assert.equal(r.workout.songs.find((s) => s.mapId === "a").npsDifficulty, "Hard");
   for (const nps of [null, undefined, NaN, Infinity, -1, "3", 6.001]) {
@@ -105,7 +125,7 @@ test("malformed metadata, unsupported/private sources and unasserted eligibility
     { provider: "upload" }, { provider: "youtube" }, { provider: "aerobeat" }, { provider: "curated" },
     { mapId: "" }, { mapId: "upload:abc" }, { title: " " }, { artist: null },
     { seconds: "300" }, { seconds: null }, { seconds: NaN }, { seconds: Infinity }, { seconds: -10 }, { seconds: 0 },
-    { charts: null }, { charts: [{ characteristic: "Standard", difficulty: "ExpertPlus", nps: 3 }] },
+    { charts: null }, { charts: [{ characteristic: "Standard", difficulty: "ExpertPlus", nps: 6.001 }] },
     { charts: [{ characteristic: "Lawless", difficulty: "Expert", nps: 3 }] },
     { charts: [{ characteristic: "Standard", difficulty: "Expert", nps: 3 }, { characteristic: "Standard", difficulty: "Expert", nps: 4 }] },
   ].map((overrides) => song("a", 3, 300, overrides))];

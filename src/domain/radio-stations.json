@@ -1,0 +1,18 @@
+[
+  {"id":"warm-up-wave","name":"Warm-Up Wave","description":"Easy songs from every genre","minNps":1.5,"maxNps":3,"include":[]},
+  {"id":"chill-flow","name":"Chill Flow","description":"Lo-fi, downtempo, indie and acoustic","minNps":2,"maxNps":3.5,"include":["lofi","downtempo","indie","acoustic","folkacoustic"]},
+  {"id":"pulse-pop","name":"Pulse Pop","description":"Mainstream pop hits","minNps":3,"maxNps":5,"include":["pop"]},
+  {"id":"neon-drive","name":"Neon Drive","description":"Synthwave and retro electronic","minNps":3.5,"maxNps":5.5,"include":["synthwave","retroelectronic","retrowave","electronic","retro","80s","outrun"]},
+  {"id":"hip-hop-heat","name":"Hip-Hop Heat","description":"Hip-hop and rap","minNps":3,"maxNps":5,"include":["hiphop","rap","hiphoprap"]},
+  {"id":"k-pop-power","name":"K-Pop Power","description":"K-pop","minNps":3.5,"maxNps":5.5,"include":["kpop"]},
+  {"id":"otaku-arena","name":"Otaku Arena","description":"Anime openings, J-pop and J-rock","minNps":4,"maxNps":6,"include":["anime","jpop","jrock"]},
+  {"id":"level-up","name":"Level Up","description":"Video game soundtracks","minNps":4,"maxNps":6,"include":["videogame","videogames","videogamemusic","vgm","gamesoundtrack","videogamesoundtrack"]},
+  {"id":"riff-riot","name":"Riff Riot","description":"Rock, punk and metal","minNps":4,"maxNps":6,"include":["rock","punk","metal"]},
+  {"id":"bass-drop","name":"Bass Drop","description":"EDM, dubstep and drum & bass","minNps":5,"maxNps":7,"include":["edm","dubstep","drumandbass","drumbass","dnb","house","techno","trance","hardcore"],"fallback":["electronic"]},
+  {"id":"peak-hour","name":"Peak Hour","description":"The hardest songs from every genre","minNps":6,"maxNps":null,"include":[]},
+  {"id":"eras-80s","name":"Eras: '80s Rewind","description":"Top hits of the 1980s","minNps":3,"maxNps":5,"include":[],"decade":1980},
+  {"id":"eras-90s","name":"Eras: '90s Remix","description":"Top hits of the 1990s","minNps":3,"maxNps":5,"include":[],"decade":1990},
+  {"id":"eras-2000s","name":"Eras: 2000s Replay","description":"Top hits of the 2000s","minNps":3,"maxNps":5,"include":[],"decade":2000},
+  {"id":"eras-2010s","name":"Eras: 2010s Refresh","description":"Top hits of the 2010s","minNps":3,"maxNps":5,"include":[],"decade":2010},
+  {"id":"eras-2020s","name":"Eras: 2020s Now","description":"Top hits since 2020","minNps":3,"maxNps":5,"include":[],"decade":2020}
+]
