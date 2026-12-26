@@ -14,14 +14,13 @@ import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
 import { annotateMusicalVariants } from "./musical-variants.js";
+import { createBeatSaverSourceDelivery } from "./source-audio-delivery.js";
+import { compatibleCandidates, isProducerPinned, recipeForStoredGeneration } from "../domain/ready-chart.js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { storedOriginals } from './stored-original.js';
 import { ensureSongCovers } from './song-covers.js';
 import { trimPastAudio } from "../domain/chart-sanity.js";
 import { unzipSync, zipSync } from "fflate";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-const run = promisify(execFile);
 import { MANIFEST_ENTRY } from "../client/assemble.js";
 import { readFile, rm, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -32,6 +31,7 @@ import { resolveVersion, assertGenerationAllowed } from "../domain/versions.js";
 export const AUDIO_RETENTION_MS = 24 * 60 * 60 * 1000;
 import {
   bsIntermediateKey,
+  legacyBsIntermediateKey,
   chartKey,
   converterFingerprint,
   recipeConverterFingerprint,
@@ -72,17 +72,28 @@ import {
 export function createPipeline(deps) {
   const { blobs, catalog, queue, compute, providers, gate, workDir, converter, takedowns, versions } = deps;
   const annotate = deps.annotateMusicalVariants ?? annotateMusicalVariants;
+  const sourceAudio = createBeatSaverSourceDelivery({ blobs, catalog, providers });
   const isSelected = recipe => recipe?.musicalVariants?.profile === "selected-v1";
   let selectedConversionTail = Promise.resolve();
   let selectedEnqueueTail = Promise.resolve();
   function selectedMetadata(bundle, recipe) {
     if (!isSelected(recipe)) return {};
-    const selection = recipe.musicalVariants;
-    if (selection.lane === "off") return { selectedMusicalProfile: selection };
-    const variant = selection.lane === "90" ? "lane-turns" : "full-circle";
-    const available = Boolean(bundle.musicalVariants?.plans?.find(p => p.variant === variant)?.transitions?.length);
-    return { selectedMusicalProfile: selection, laneChangesAvailable: available,
-      ...(!available ? { message: "no lane changes available for this song" } : {}) };
+    const selection = recipe.musicalVariants, annotations = bundle.musicalVariants;
+    const availability = {}, unavailable = [];
+    if (selection.knees) {
+      availability.kneeStrikesAvailable = Boolean(annotations?.kneePlans?.length && annotations.kneePlans.every(plan => plan.cues.length >= 3));
+      if (!availability.kneeStrikesAvailable) unavailable.push("knee strikes");
+    }
+    if (selection.mode === "mixed") {
+      availability.modeSwitchesAvailable = (annotations?.plans?.find(plan => plan.variant === "mixed")?.transitions?.length ?? 0) >= 1;
+      if (!availability.modeSwitchesAvailable) unavailable.push("mode switches");
+    }
+    if (selection.lane !== "off") {
+      availability.laneChangesAvailable = Boolean(annotations?.plans?.find(plan => plan.variant === "lane-turns")?.transitions?.length);
+      if (!availability.laneChangesAvailable) unavailable.push("lane changes");
+    }
+    return { selectedMusicalProfile: selection, ...availability,
+      ...(unavailable.length ? { message: `Song is too short for ${unavailable.join(", ")}` } : {}) };
   }
 
   /**
@@ -102,7 +113,7 @@ export function createPipeline(deps) {
 
         try {
           await mkdir(runDir, { recursive: true });
-          audio = await provider.audio({ provider: ref.provider, mapId: ref.mapId });
+          audio = await provider.audio({ provider: ref.provider, mapId: ref.mapId }, meta);
           if (ref.provider === 'beatsaver') {
             if (!meta.sourceVersionHash) throw new ServiceError('provider_payload', 'Missing BeatSaver version for cover conversion');
             if (audio.sha256 !== meta.archiveDigest) throw new ServiceError('generation_failed', 'BeatSaver archive changed before cover conversion');
@@ -147,7 +158,9 @@ export function createPipeline(deps) {
             const manifest = await buildManifest({
               ref,
               archiveSha256: meta.archiveDigest,
-              sourceEntry: audioPath,
+              sourceEntry: audio.entry ?? audioPath,
+              sourceVersionHash: meta.sourceVersionHash,
+              sourceDownloadUrl: meta.sourceDownloadUrl,
               sourceAudioPath: audioPath,
               songFilename,
               edits,
@@ -155,17 +168,19 @@ export function createPipeline(deps) {
             });
             if (musicalAnalysis) manifest.musicalAnalysis = musicalAnalysis;
             return { [MANIFEST_ENTRY]: JSON.stringify(manifest, null, 2) };
-          });
+          }, { stripMedia: ref.provider === "beatsaver" });
           // Raw bsgen charts are kept so a converter change re-runs conversion only.
           const rawKey = `raw/${intermediate}.zip`;
           await blobs.put(rawKey, chartsZip);
 
-          // Convert on the server (standard for every provider): the client only attaches
-          // the song. The same manifest describes the song for the converted packages.
+          // Keep the historical generated-chart source stamp for native identity.
+          // It is NOT the Published provider version: the audio manifest/catalog carry
+          // that separately verified real40hex association.
+          // Convert on the server; the client renders/attaches the described song.
           const converted = await convertGeneratedPackage(new Uint8Array(await readFile(generated.packagePath)), {
-            provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.sourceVersionHash || meta.archiveDigest.slice(0, 40), title: meta.title !== "unknown" ? meta.title : undefined, converterVersion: converter.converterVersion,
+            provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.archiveDigest.slice(0, 40), title: meta.title !== "unknown" ? meta.title : undefined, converterVersion: converter.converterVersion,
           });
-          const manifestJson = JSON.parse((await run("unzip", ["-p", join(runDir, "charts.zip"), MANIFEST_ENTRY])).stdout);
+          const manifestJson = JSON.parse(new TextDecoder().decode(unzipSync(chartsZip)[MANIFEST_ENTRY]));
           const { audioContentHash: _bsgenSongHash, ...convertedCharts } = converted;
           const bundle = { ...convertedCharts, audioManifest: manifestJson, rawChartsKey: rawKey };
           // Small overshoots past the audio end are trimmed; anything still wrong is refused
@@ -176,12 +191,9 @@ export function createPipeline(deps) {
           const packageKey = `converted/${key}.json.gz`;
           const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
 
-          // Server-delivered audio (YouTube): keep the source audio briefly so it can be
-          // sent once with the charts. Expires after 24 h; the sweeper deletes it.
-          /** @type {{audioBlobKey: string, audioExpiresAt: string} | Record<string, never>} */
+          // BeatSaver uses verified source instructions, never a hosted audio copy.
           let delivered = {};
-          // A library song (keepCopy false) is already stored per athlete; no transient copy.
-          if (audio.deliverAudio && /** @type {any} */ (audio).keepCopy !== false) {
+          if (ref.provider !== "beatsaver" && audio.deliverAudio && /** @type {any} */ (audio).keepCopy !== false) {
             const audioBlobKey = `transient-audio/${key}`;
             await blobs.put(audioBlobKey, new Uint8Array(await readFile(audioPath)));
             delivered = { audioBlobKey, audioExpiresAt: new Date(Date.now() + AUDIO_RETENTION_MS).toISOString() };
@@ -194,7 +206,7 @@ export function createPipeline(deps) {
             provider: ref.provider,
             mapId: ref.mapId,
             inputDigest: meta.archiveDigest,
-            ...(meta.sourceVersionHash ? { sourceVersionHash: meta.sourceVersionHash.toLowerCase() } : {}),
+            ...sourceFields(meta),
             generatorFingerprint: generatorFingerprint(recipe),
             converterFingerprint: cfp,
             packageBlobKey: packageKey,
@@ -205,16 +217,19 @@ export function createPipeline(deps) {
             createdAt: new Date().toISOString(),
             bsgenVersion: recipe.bsgenVersion,
             // Full recipe, so a stored chart says exactly how it was made.
-            recipe: { bsgenVersion: recipe.bsgenVersion, weightsHash: recipe.weightsHash, stars: recipe.stars, seed: recipe.seed, format: recipe.format, modes: recipe.modes, bpmOverride: recipe.bpmOverride, offsetMs: recipe.offsetMs, musicalAnalysisVersion: recipe.musicalAnalysisVersion ?? null, ...(recipe.musicalVariants ? { musicalVariants: recipe.musicalVariants } : {}) },
+            recipe: { ...recipe },
             converterVersion: converter.converterVersion,
             modes: recipe.modes,
             stars: recipe.stars,
             ...selectedMetadata(bundle, recipe),
             ...delivered,
           };
+          // Keep the accepted raw/conversion reusable even if audio delivery fails;
+          // a retry must not launch the model again just to repair an audio cache.
           await catalog.putChart(record);
+          const ready = await sourceAudio.ensure(record, bundle);
           await queue.complete(claimed.id, leaseId);
-          return { skipped: false, record };
+          return { skipped: false, record: ready };
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           await queue.fail(claimed.id, leaseId, message).catch(() => {
@@ -233,6 +248,18 @@ export function createPipeline(deps) {
     }
   }
 
+  // Dynamo reads exact index spellings. Query only bounded known aliases; a
+  // controlled mapRef backfill supplies arbitrary historical mixed-case coverage.
+  async function catalogForMap(rawRef) {
+    const ref = earlyRef(rawRef);
+    const ids = ref.provider === "beatsaver"
+      ? [...new Set([ref.mapId, rawRef.mapId, ref.mapId.toUpperCase()])] : [ref.mapId];
+    const pages = await Promise.all(ids.map((mapId) => catalog.listByMap(ref.provider, mapId)));
+    const records = new Map();
+    for (const record of pages.flat()) if (!records.has(record.chartKey)) records.set(record.chartKey, record);
+    return [...records.values()];
+  }
+
   /**
    * Resolve identity and check caches. Shared by inline and queued paths.
    * @param {{provider: string, mapId: string}} rawRef
@@ -240,12 +267,12 @@ export function createPipeline(deps) {
    * @param {"cold" | "backfill"} purpose
    */
   async function prepare(rawRef, recipeInput, purpose) {
-    const recipe = normalizeRecipe(applyVersion(recipeInput, purpose));
+    const recipe = safeRecipe(applyVersion(recipeInput, purpose));
     await assertNotTakenDown(earlyRef(rawRef));
     const provider = providerFor(rawRef.provider);
-    const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId });
-    // The provider's normalized ref is the identity: a URL and a bare id for the
-    // same video must be one cache entry, and takedowns must match either form.
+    // Existing verified associations are ZIP digests, not published version hashes.
+    const candidates = rawRef.provider === "beatsaver" ? await catalogForMap(rawRef) : [];
+    const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId }, { knownArchives: candidates });
     const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
     await assertNotTakenDown(ref);
     const intermediate = bsIntermediateKey(recipe, ref, meta.archiveDigest);
@@ -253,38 +280,104 @@ export function createPipeline(deps) {
     const key = chartKey(intermediate, cfp);
     const baseRecipe = isSelected(recipe) ? normalizeRecipe({ ...recipe, musicalVariants: undefined }) : recipe;
     const baseCfp = converterFingerprint(converter), baseKey = chartKey(intermediate, baseCfp);
-    return { recipe, provider, meta, ref, intermediate, cfp, key, baseRecipe, baseCfp, baseKey };
+    return { recipe, provider, meta, ref, rawRef, candidates, pinned: isProducerPinned(recipeInput), intermediate, cfp, key, baseRecipe, baseCfp, baseKey };
   }
 
-  /** @param {Awaited<ReturnType<typeof prepare>>} p */
-  async function cachedOrReconverted(p) {
+  function sourceFields(meta) {
+    const { sourceVersionHash, sourceDownloadUrl, sourceVersionVerifiedAt } = meta;
+    return sourceVersionHash && sourceDownloadUrl && sourceVersionVerifiedAt
+      ? { sourceVersionHash, sourceDownloadUrl, sourceVersionVerifiedAt } : {};
+  }
+
+  async function deliver(record, p) {
+    if (!checkFreshness({ storedDigest: record.inputDigest, currentDigest: p.meta.archiveDigest }).valid) {
+      throw new ServiceError("input_stale", "the map changed since these charts were generated", { mapId: p.ref.mapId, storedDigest: record.inputDigest, currentDigest: p.meta.archiveDigest });
+    }
+    if (p.readOnly) return record;
+    const association = sourceFields(p.meta);
+    if (record.provider === "beatsaver" && association.sourceVersionHash && catalog.associateSourceVersion &&
+        !Object.entries(association).every(([key, value]) => record[key] === value)) {
+      record = await catalog.associateSourceVersion(record.chartKey, { inputDigest: record.inputDigest, ...association }) ?? record;
+    }
+    return sourceAudio.ensure(record);
+  }
+
+  /** Exact current hit first, then compatible READY output, then CPU-only raw reuse. */
+  async function cachedOrReconverted(p, { convert = true } = {}) {
     const cached = await catalog.getChart(p.key);
-    if (cached) return { skipped: true, record: cached };
-    // Same generation, different converter: re-run conversion on the stored raw bsgen
-    // charts. CPU only, about a second; never touches the GPU or the song.
+    if (cached) return { skipped: true, record: await deliver(cached, p) };
+    const ready = compatibleCandidates(p.candidates, p, converter)[0];
+    if (ready) return { skipped: true, record: await deliver(ready.record, p) };
+    if (!convert) return null; // GET never creates a converted chart.
     const sibling = (await catalog.listByIntermediate(p.intermediate)).find((r) => r.rawChartsKey);
-    if (sibling) return { skipped: false, reconverted: true, record: isSelected(p.recipe)
+    if (sibling) return { skipped: false, reconverted: true, record: await deliver(isSelected(p.recipe)
       ? await deriveSelected(sibling, p.key, p.cfp, p.recipe)
-      : await reconvert(sibling, p.key, p.cfp, p.recipe) };
+      : await reconvert(sibling, p.key, p.cfp, p.recipe), p) };
+    const reusable = compatibleCandidates(p.candidates, p, converter, { raw: true })[0];
+    if (!reusable) return null;
+    const effective = recipeForStoredGeneration(p.recipe, reusable.recipe);
+    const cfp = recipeConverterFingerprint(converter, effective);
+    const key = chartKey(reusable.record.intermediateKey, cfp);
+    const existing = await catalog.getChart(key);
+    const record = existing ?? (isSelected(effective)
+      ? await deriveSelected(reusable.record, key, cfp, effective)
+      : await reconvert(reusable.record, key, cfp, effective));
+    return { skipped: false, reconverted: !existing, record: await deliver(record, p) };
+  }
+
+  async function findActiveWork(p) {
+    const recipes = [p.baseRecipe];
+    // An ordinary request can wait for the analyzed unattended base instead of
+    // starting a second model run. Explicit producer pins remain exact.
+    if (p.ref.provider === "beatsaver" && !p.pinned && !p.recipe.musicalVariants && p.recipe.musicalAnalysisVersion == null) {
+      recipes.push(normalizeRecipe({ ...p.baseRecipe, musicalAnalysisVersion: "1.0.0" }));
+    }
+    const ids = p.ref.provider === "beatsaver" && /^[0-9a-f]+$/i.test(p.ref.mapId)
+      ? [...new Set([p.ref.mapId, p.rawRef.mapId, p.ref.mapId.toUpperCase()])] : [p.ref.mapId];
+    const keys = new Set([p.intermediate]);
+    for (const recipe of recipes) {
+      keys.add(bsIntermediateKey(recipe, p.ref, p.meta.archiveDigest));
+      for (const mapId of ids) keys.add(legacyBsIntermediateKey(recipe, { ...p.ref, mapId }, p.meta.archiveDigest));
+    }
+    // Bounded exact-key probes only. Never scan the live queue for aliases.
+    for (const key of keys) {
+      const item = await queue.findByKey(key);
+      if (item && ["queued", "leased"].includes(item.state)) return item;
+    }
     return null;
   }
 
   /** @param {Awaited<ReturnType<typeof prepare>>} p @param {number} priority @param {string} purpose */
   function enqueueFor(p, priority, purpose) {
-    const enqueue = () => queue.enqueue({
-      intermediateKey: p.intermediate, provider: p.ref.provider, mapId: p.ref.mapId, inputDigest: p.meta.archiveDigest, priority,
-      payload: { recipe: p.baseRecipe, chartKey: isSelected(p.recipe) ? p.baseKey : p.key, purpose },
-    });
+    const enqueue = async (known = null) => {
+      const live = known ?? await findActiveWork(p);
+      const item = live ? await queue.joinLive(live, priority) : await queue.enqueue({
+        intermediateKey: p.intermediate, provider: p.ref.provider, mapId: p.ref.mapId, inputDigest: p.meta.archiveDigest, priority,
+        payload: { recipe: p.baseRecipe, chartKey: isSelected(p.recipe) ? p.baseKey : p.key, purpose },
+      });
+      if (!item) throw new ServiceError("compute_unavailable", "work disappeared during join");
+      if (item.state === "failed") throw new ServiceError("generation_failed", "generation failed during join");
+      if (item.state === "done") {
+        const base = await catalog.getChart(item.payload?.chartKey ?? p.baseKey);
+        if (!base) throw new ServiceError("compute_unavailable", "completed chart unavailable");
+        await assertNotTakenDown(base);
+        const record = isSelected(p.recipe)
+          ? await deriveSelected(base, chartKey(item.intermediateKey, p.cfp), p.cfp, normalizeRecipe({ ...item.payload.recipe, musicalVariants: p.recipe.musicalVariants }))
+          : base;
+        return { state: "done", record: await sourceAudio.ensure(record), joinedExisting: true };
+      }
+      return { ...item, joinedExisting: Boolean(live) };
+    };
     if (!isSelected(p.recipe)) return enqueue();
     const pending = selectedEnqueueTail.then(async () => {
-      const before = await queue.findByKey(p.intermediate);
-      // A live base may complete immediately after this read: join it, never
-      // re-enqueue its now-finished work based on our earlier cache miss.
-      if (before && ["queued", "leased"].includes(before.state)) return { ...before, selectedFresh: false };
+      const before = await findActiveWork(p);
+      if (before) return { ...await enqueue(before), selectedFresh: false };
+      // A completed base published during the first lookup must not be requeued.
+      if (p.ref.provider === "beatsaver") p.candidates = await catalogForMap(p.rawRef);
       const ready = await cachedOrReconverted(p);
-      if (ready) return { state: "done", selectedFresh: false };
+      if (ready) return { state: "done", record: ready.record, selectedFresh: false };
       const item = await enqueue();
-      return { ...item, selectedFresh: true };
+      return { ...item, selectedFresh: !item.joinedExisting };
     });
     selectedEnqueueTail = pending.then(() => undefined, () => undefined);
     return pending;
@@ -299,7 +392,7 @@ export function createPipeline(deps) {
   function deriveSelected(sibling, key, cfp, recipe) {
     const pending = selectedConversionTail.then(async () => {
       const cached = await catalog.getChart(key);
-      return cached ?? reconvert(sibling, key, cfp, recipe);
+      return cached ? sourceAudio.ensure(cached) : reconvert(sibling, key, cfp, recipe);
     });
     selectedConversionTail = pending.then(() => undefined, () => undefined);
     return pending;
@@ -313,33 +406,38 @@ export function createPipeline(deps) {
     // The converter never reads audio, but intake requires the declared song file to
     // exist; a placeholder gives byte-identical packages (verified 2026-11-29).
     const entries = unzipSync(raw);
+    // Legacy server-final delivery may have zero edits; planning always uses the
+    // immutable raw manifest so source edits/aligned analysis are never lost or shifted.
+    const sourceManifest = JSON.parse(new TextDecoder().decode(entries[MANIFEST_ENTRY]));
     delete entries[MANIFEST_ENTRY];
     entries[prior.songFilename] = new TextEncoder().encode("placeholder");
     const converted = await convertGeneratedPackage(zipSync(entries), {
       provider: sibling.provider, mapId: sibling.mapId, sourceVersionHash: sibling.inputDigest.slice(0, 40),
-      converterVersion: converter.converterVersion,
+      converterVersion: converter.converterVersion, chartsOnly: sibling.provider === "beatsaver",
     });
     const { audioContentHash: _placeholder, ...convertedCharts } = converted;
-    const bundle = { ...convertedCharts, audioManifest: prior.audioManifest, rawChartsKey: sibling.rawChartsKey };
+    const bundle = { ...convertedCharts, audioManifest: sourceManifest, rawChartsKey: sibling.rawChartsKey };
     // Small overshoots past the audio end are trimmed; anything still wrong is refused
     // (the song could never finish, or a difficulty would be empty).
     const sane = trimPastAudio(bundle);
     if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`);
-    if (isSelected(requestedRecipe) && prior.audioManifest?.musicalAnalysis?.algorithmVersion !== "1.0.0") throw new ServiceError("generation_failed", "selected-v1 requires an analyzed raw base; no automatic backfill");
+    if (isSelected(requestedRecipe) && sourceManifest?.musicalAnalysis?.algorithmVersion !== "1.0.0") throw new ServiceError("generation_failed", "selected-v1 requires an analyzed raw base; no automatic backfill");
     await annotate(bundle, requestedRecipe?.musicalVariants);
     const packageKey = `converted/${key}.json.gz`;
     const stored = await blobs.put(packageKey, new Uint8Array(gzipSync(Buffer.from(JSON.stringify(bundle)), { level: 9 })));
     const inherited = { ...sibling };
     delete inherited.selectedMusicalProfile;
     delete inherited.laneChangesAvailable;
+    delete inherited.kneeStrikesAvailable;
+    delete inherited.modeSwitchesAvailable;
     delete inherited.message;
     const record = {
       ...inherited, chartKey: key, converterFingerprint: cfp, converterVersion: converter.converterVersion, packageBlobKey: packageKey, manifestBlobKey: packageKey,
       packageSha256: stored.sha256, difficulties: converted.packages.map((p) => p.difficulty), createdAt: new Date().toISOString(),
-      ...(isSelected(requestedRecipe) || isSelected(sibling.recipe) ? { recipe: requestedRecipe, ...selectedMetadata(bundle, requestedRecipe) } : {}),
+      recipe: { ...requestedRecipe }, ...selectedMetadata(bundle, requestedRecipe),
     };
     await catalog.putChart(record);
-    return record;
+    return sourceAudio.ensure(record, bundle);
   }
 
   /** @param {import("../seams/contracts.js").ArtifactRecord} record */
@@ -354,7 +452,8 @@ export function createPipeline(deps) {
 
   /** @param {{provider: string, mapId: string}} ref */
   async function assertNotTakenDown(ref) {
-    const stone = takedowns ? await takedowns.get(ref.provider, ref.mapId) : null;
+    const normalized = earlyRef(ref);
+    const stone = takedowns ? await takedowns.get(normalized.provider, normalized.mapId) : null;
     if (stone) throw new ServiceError("taken_down", "this map has been removed", { removedAt: stone.createdAt });
   }
 
@@ -393,6 +492,10 @@ export function createPipeline(deps) {
     /** @param {string} file */
     playlistCover: file => blobs.get(`playlist-covers/${file}`),
     /** @param {string} stem */
+    async hasSongCover128(stem) {
+      return blobs.has(`playlist-covers/${stem}.128.ktx2`);
+    },
+    /** @param {string} stem */
     async hasSongCovers(stem) {
       const present = await Promise.all(['256.png', '256.ktx2', '512.ktx2'].map(suffix =>
         blobs.has(`playlist-covers/${stem}.${suffix}`)));
@@ -421,37 +524,17 @@ export function createPipeline(deps) {
      * Cheap cache lookup. Returns the artifact if a valid one exists.
      * @param {{provider: string, mapId: string}} rawRef
      * @param {Partial<import("../domain/identity.js").Recipe>} recipeInput
-     * @param {{includeArchive?:boolean}} [options]
+     * @param {{readOnly?:boolean}} [options]
      */
-    async lookup(rawRef, recipeInput, { includeArchive = false } = {}) {
-      const recipe = safeRecipe(applyVersion(recipeInput, "lookup"));
-      // A tombstone answers 410 before any provider call (the provider may not even exist here).
-      await assertNotTakenDown(earlyRef(rawRef));
-      const provider = providerFor(rawRef.provider);
-      const meta = await provider.resolve({ provider: rawRef.provider, mapId: rawRef.mapId }, { includeArchive });
-      // The provider's normalized ref is the identity: a URL and a bare id for the
-      // same video must be one cache entry, and takedowns must match either form.
-      const ref = { provider: meta.ref.provider, mapId: meta.ref.mapId };
-      await assertNotTakenDown(ref);
-
-      const intermediate = bsIntermediateKey(recipe, ref, meta.archiveDigest);
-      const cfp = recipeConverterFingerprint(converter, recipe);
-      const key = chartKey(intermediate, cfp);
-      const record = await catalog.getChart(key); // GET remains read-only; submit/poll derives selected results.
-      if (!record) return { hit: false, reason: "miss" };
-
-      // A stored artifact whose recorded input digest no longer matches the
-      // provider's current archive means the mapper replaced the upload. Report it
-      // rather than serving charts built from bytes that no longer exist.
-      const fresh = checkFreshness({ storedDigest: record.inputDigest, currentDigest: meta.archiveDigest });
-      if (!fresh.valid) {
-        throw new ServiceError("input_stale", "the map changed since these charts were generated", {
-          mapId: ref.mapId,
-          storedDigest: record.inputDigest,
-          currentDigest: meta.archiveDigest,
-        });
+    async lookup(rawRef, recipeInput, { readOnly = false } = {}) {
+      const p = await prepare(rawRef, recipeInput, "lookup");
+      if (p.ref.provider === 'beatsaver' && Object.keys(recipeInput).length === 0) {
+        const intermediate = bsIntermediateKey({ ...p.recipe, musicalAnalysisVersion: '1.0.0' }, p.ref, p.meta.archiveDigest);
+        const analyzed = await catalog.getChart(chartKey(intermediate, p.cfp));
+        if (analyzed) return { hit: true, record: await deliver(analyzed, { ...p, readOnly }) };
       }
-      return { hit: true, record, ...(includeArchive ? { original: { ...meta, converterVersion: converter.converterVersion } } : {}) };
+      const hit = await cachedOrReconverted({ ...p, readOnly }, { convert: false });
+      return hit ? { hit: true, record: hit.record } : { hit: false, reason: "miss" };
     },
 
     /**
@@ -467,7 +550,7 @@ export function createPipeline(deps) {
       // Idempotent on the cache key: a duplicate request joins the existing work.
       const item = await enqueueFor(p, options.priority ?? 1, options.purpose ?? "cold");
       if (item.state === "done") {
-        const done = await catalog.getChart(p.key);
+        const done = item.record ?? await catalog.getChart(p.key);
         if (done) return { skipped: true, record: done };
       }
       const leaseMs = options.leaseMs ?? 900_000;
@@ -481,9 +564,14 @@ export function createPipeline(deps) {
         await queue.fail(claimed.id, /** @type {string} */ (claimed.leaseId), "unexpected claim in single-request path").catch(() => {});
         throw new ServiceError("compute_unavailable", "queue busy; the request is queued");
       }
-      if (!isSelected(p.recipe)) return runClaimed(claimed, { ...p, leaseMs });
-      const base = await runClaimed(claimed, { ...p, recipe: p.baseRecipe, key: p.baseKey, cfp: p.baseCfp, leaseMs });
-      return { skipped: false, record: await deriveSelected(base.record, p.key, p.cfp, p.recipe) };
+      // A joined analyzed/legacy-case job owns its actual generation identity.
+      const workRecipe = claimed.payload?.recipe ?? p.baseRecipe;
+      const workCfp = recipeConverterFingerprint(converter, workRecipe);
+      const workKey = chartKey(claimed.intermediateKey, workCfp);
+      const base = await runClaimed(claimed, { ...p, recipe: workRecipe, intermediate: claimed.intermediateKey, key: workKey, cfp: workCfp, leaseMs });
+      if (!isSelected(p.recipe)) return base;
+      const selectedRecipe = normalizeRecipe({ ...workRecipe, musicalVariants: p.recipe.musicalVariants });
+      return { skipped: false, record: await deriveSelected(base.record, chartKey(claimed.intermediateKey, p.cfp), p.cfp, selectedRecipe) };
     },
 
     /**
@@ -498,15 +586,16 @@ export function createPipeline(deps) {
       const p = await prepare(rawRef, recipeInput, options.purpose ?? "cold");
       const hit = await cachedOrReconverted(p);
       if (hit) return { state: "done", record: hit.record };
-      const before = await queue.findByKey(p.intermediate);
+      const before = await findActiveWork(p);
       const item = await enqueueFor(p, options.priority ?? 1, options.purpose ?? "cold");
       if (item.state === "done") {
-        const done = await catalog.getChart(p.key);
+        const done = item.record ?? await catalog.getChart(p.key);
         if (done) return { state: "done", record: done };
       }
       // fresh: this call created or re-queued the work, rather than joining live work.
-      const fresh = isSelected(p.recipe) ? item.selectedFresh : !before || (before.state !== "queued" && before.state !== "leased");
-      return { state: /** @type {any} */ (item.state), jobId: item.id, chartKey: p.key, fresh };
+      const fresh = isSelected(p.recipe) ? item.selectedFresh : !before && !item.joinedExisting;
+      const pendingKey = isSelected(p.recipe) ? chartKey(item.intermediateKey, p.cfp) : item.payload?.chartKey ?? p.key;
+      return { state: /** @type {any} */ (item.state), jobId: item.id, chartKey: pendingKey, fresh };
     },
 
     /**
@@ -517,7 +606,8 @@ export function createPipeline(deps) {
     async processNext(options = {}) {
       const leaseMs = options.leaseMs ?? 900_000;
       // minPriority lets paid GPUs skip backfill (priority 0), which only home GPUs run.
-      const claimed = await queue.claim({ leaseMs, ...(options.minPriority !== undefined ? { minPriority: options.minPriority } : {}) });
+      const filters = Object.fromEntries(["minPriority", "maxPriority", "provider", "purpose"].filter(k => options[k] !== undefined).map(k => [k, options[k]]));
+      const claimed = await queue.claim({ leaseMs, ...filters });
       if (!claimed) return null;
       const payload = /** @type {any} */ (claimed).payload;
       try {
@@ -561,6 +651,7 @@ export function createPipeline(deps) {
           record = await deriveSelected(record, chartKeyValue, cfp, requested);
         }
       }
+      if (record) record = await sourceAudio.ensure(record);
       return { jobId: item.id, state: item.state, attempts: item.attempts, error: item.lastError, chartKey: chartKeyValue, record };
     },
 
@@ -572,8 +663,9 @@ export function createPipeline(deps) {
      */
     async takedown(ref, by) {
       if (!takedowns) throw new ServiceError("internal", "takedown store is not configured");
+      const rawRef = ref;
       ref = earlyRef(ref);
-      const records = await catalog.listByMap(ref.provider, ref.mapId);
+      const records = await catalogForMap(rawRef);
       // Block reads/generation before touching content. DMCA retains the exact cached
       // records and bytes; ordinary operator takedowns still delete them.
       const existing = await takedowns.get(ref.provider, ref.mapId);
@@ -583,7 +675,11 @@ export function createPipeline(deps) {
       );
       if (!by.retain) for (const record of records) {
         await blobs.delete(record.packageBlobKey);
+        // Final delivery publishes immutable versions; remove superseded versions
+        // too. The DMCA retain branch above intentionally never enters this loop.
+        for (const blob of await blobs.list(`converted/${record.chartKey}.`)) await blobs.delete(blob.key);
         if (record.audioBlobKey) await blobs.delete(record.audioBlobKey);
+        for (const blob of await blobs.list(`transient-audio/${record.chartKey}/`)) await blobs.delete(blob.key);
         if (record.rawChartsKey) await blobs.delete(record.rawChartsKey);
         await catalog.deleteChart(record.chartKey);
       }
@@ -612,6 +708,7 @@ export function createPipeline(deps) {
      */
     async fetchDeliveredAudio(record, now = Date.now()) {
       await assertNotTakenDown(record);
+      if (record.provider === "beatsaver") return null;
       if (!record.audioBlobKey || !record.audioExpiresAt) return null;
       if (Date.parse(record.audioExpiresAt) <= now) return null;
       return blobs.get(record.audioBlobKey);
@@ -625,7 +722,7 @@ export function createPipeline(deps) {
     async sweepTransientAudio(now = Date.now()) {
       let deleted = 0;
       for (const ref of await blobs.list("transient-audio/")) {
-        const key = ref.key.slice("transient-audio/".length);
+        const key = ref.key.slice("transient-audio/".length).split("/")[0];
         const record = await catalog.getChart(key);
         if (!record || !record.audioExpiresAt || Date.parse(record.audioExpiresAt) <= now) {
           await blobs.delete(ref.key);
@@ -640,8 +737,9 @@ export function createPipeline(deps) {
      * manifest. Stored gzipped; returned as plain JSON bytes.
      * @returns {Promise<Uint8Array | null>}
      */
-    async fetchPackage(record) {
+    async fetchPackage(record, { readOnly = false } = {}) {
       await assertNotTakenDown(record);
+      if (!readOnly) record = await sourceAudio.ensure(record);
       const bytes = await blobs.get(record.packageBlobKey);
       if (!bytes) return null;
       return record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;
