@@ -2,6 +2,25 @@
 
 **Date:** 2026-12-10
 
+## December 26 — 6:53 PM ET: live December 26 Daily passed ExpertPlus (4a82, ghj01 #1603)
+
+All four ExpertPlus workouts passed on production Latest: 16 of 16 songs in order, test account 2. All four Results screens were inspected: Wild Ride, four songs, 15:44. Emulated headset on Spark B, so no Quest credit.
+
+| Workout | Latest build | Journey |
+| --- | --- | --- |
+| Flow, turns and knees off | `integration-4VYWsW8n.js` | `Cx6ZHn` |
+| Boxing, turns and knees off | `integration-4VYWsW8n.js` | `EUBrv1` |
+| Mixed, turns and knees off | `integration-1VxBbRDA.js` | `V0nwDt` |
+| Mixed 90° with knees | `integration-1VxBbRDA.js` | `3NO31k` |
+
+**Build changes.** Latest changed twice before Mixed could start. The build guard stopped both Mixed workouts each time, before they loaded. They passed on the third launch, while installs were on hold. No workout failed while playing.
+
+**Results pictures.** Boxing's desktop-page pictures are blank and the cause was not checked. Its headset-view picture shows the full Results screen. The three-second wait added after Expert worked: all four headset views show three song rows.
+
+**History.** The service accepted all 16 `song_play` records (201). They were not read back from the account. App and hosted sign-out were verified after every run.
+
+December 26 has now passed these four workouts at all five difficulties. The Spark B folder is deleted. Evidence is in `advance/live26-expertplus/` on Pico. **Next:** the Coordinator's next live run, and the December 27 ledger report at 7:30 AM ET.
+
 ## December 26 — 4:33 PM ET: live December 26 Daily passed Expert (4a82, ghj01 #1603)
 
 All four Expert workouts passed on production Latest: 16 of 16 songs in order, test account 2. All four Results screens were inspected: Wild Ride, four songs, 15:44. Emulated headset, so no Quest credit.
