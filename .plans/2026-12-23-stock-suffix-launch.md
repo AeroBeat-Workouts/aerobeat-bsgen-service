@@ -578,3 +578,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - bb75 said to switch A now instead of waiting for C's phase change. `aero-chain-a` replaces `aero-watch-a-p54`, started the same way as `aero-chain-c`.
 - `watch-a` = `p54 1023027 400f9=p53:network`; `watch-a.retried` = 1db11, 400f9. Same fallback: per-phase units, and tell bb75.
+
+## Spark A p55: first phase change under the continuous watcher (Dec 26, 4:22 AM ET)
+
+- A p54 staged 120, held 2 (338a4, 2dfe6), then ended at 4:21:53 AM ET on 2774a (no eligible section anchor before the final 30 seconds). No lane failures; 2784 and 2adc5 lost some lanes. Holds file: 230 IDs.
+- p55 launched 4:22:05 AM ET with 3,146 rows. 400f9, first in the list, staged on its one retry. `assigned.json` SHA-256 `81c99adb3b3ccd893bb4df82ece44324e5ea9f9aecebcb0904833ad17069eeaf`. Tree and pin ok. Supervisor 1675643, worker 1675645.
+- `aero-chain-a` updated its state to p55 and began watching it right after launch. No retry pending on A.
