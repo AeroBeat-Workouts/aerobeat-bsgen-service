@@ -584,3 +584,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - A p54 staged 120, held 2 (338a4, 2dfe6), then ended at 4:21:53 AM ET on 2774a (no eligible section anchor before the final 30 seconds). No lane failures; 2784 and 2adc5 lost some lanes. Holds file: 230 IDs.
 - p55 launched 4:22:05 AM ET with 3,146 rows. 400f9, first in the list, staged on its one retry. `assigned.json` SHA-256 `81c99adb3b3ccd893bb4df82ece44324e5ea9f9aecebcb0904833ad17069eeaf`. Tree and pin ok. Supervisor 1675643, worker 1675645.
 - `aero-chain-a` updated its state to p55 and began watching it right after launch. No retry pending on A.
+
+## Spark C p48: C's first phase change under the continuous watcher (Dec 26, 9:56 AM ET)
+
+- C p47 staged 545, held 5 (3faa, 380ba, e1e8, 4679c, 32f00), then ended at 9:56:37 AM ET on 25577 (no eligible section anchor before the final 30 seconds). No lane failures; 36a23 and 38bc0 lost all lane options. Holds file: 235 IDs.
+- p48 launched 9:56:51 AM ET with 2,884 rows. 31355, first in the list, staged on its one retry (4 lane options lost). `assigned.json` SHA-256 `2cbcadf28a0b2f567b920fdf5ac58fc2eb45c5ac11f5d0970c2a91c89d1304f7`. Tree and pin ok. Supervisor 1947810, worker 1947812.
+- `aero-chain-c` moved to p48 by itself. No retry pending on either Spark. The per-phase units are no longer needed.
+- Spark D's uploader stopped on 1ddf2 (staged in A p54) after dropped connections on D, and resumed by 8:01 AM ET. Backend3 excludes 1ddf2; never restage it or touch its files.
