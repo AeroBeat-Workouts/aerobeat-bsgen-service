@@ -10,7 +10,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 QA 6862b900-bfee-406e-b3ca-29e2f1a814f3 (verified running, then finished) reviewed the exclusion and successor test. The template passed source review; the old rendered reader must not restart. The new rendered reader 5baa5ca6 passed D fixture tests and live A p54 dry selection: 32 emitted, zero 1ddf2. Removing just the two exclusion lines reproduces the previous reader hash.
 
-Next: install that tested reader and restart one recurring writer (1 GiB, nice 19). Keep internal GET retries unchanged. One song-level retry only for clean queued state without lease, journal or archive. Hold uncertain songs, make a second failure permanent, stop and report three failed songs in an hour. Count 1ddf2 once at 7:29 AM ET.
+At 7:48:24 AM ET Backend3 installed the tested reader from 4aa93e2. The sole recurring supervisor (PID 3145234, service epoch 1798289304) started with 1 GiB and nice 19. The D publish scope passed a dry check of both locks and those same limits. The first frozen batch contains 37 distinct songs (A19 C18), none from 1798287296.
+
+Next: check 1798289304 for 19 verified charts per song and matching producer archives. Keep internal GET retries unchanged. One song-level retry only for clean queued state without lease, journal or archive. Hold uncertain songs, make a second failure permanent, stop and report three failed songs in an hour. Count 1ddf2 once at 7:29 AM ET.
 
 ## December 26, 7:40 AM ET
 
