@@ -4,7 +4,7 @@
 
 `GET /v1/me/data` exports the signed-in athlete’s data. `DELETE /v1/me` removes that athlete’s account. Neither accepts an admin token as a substitute for sign-in. If deletion returns `202` with `deletionPending`, the nightly job retries unfinished work. Stripe cancellation runs before the billing reference is removed.
 
-**DO NOT DEPLOY main until aerobeat-web-ui-bfbg.24 is resolved.** The paired service, AWS and Cognito changes do not include the live API’s recording export and deletion hooks.
+**DO NOT DEPLOY main until aerobeat-web-ui-bfbg.24 and aerobeat-web-ui-bfbg.25 are both resolved.** The recording port covers private media, unfinished chunks and personal analysis. Other live API differences are tracked separately in bfbg.25.
 
 ## Menu covers (API installed December 18; worker deployment pending)
 
