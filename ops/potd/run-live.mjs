@@ -3,7 +3,7 @@
 // `setup` checks the guest path only. launch-live.py supplies the account on stdin.
 import assert from 'node:assert/strict';
 import { readFileSync, appendFileSync, mkdirSync } from 'node:fs';
-import { hostname } from 'node:os';
+import { hostname, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { athleteWrite, onboardIwer, playJourney, signInPro, signOutPro } from './journey.mjs';
@@ -39,6 +39,8 @@ const browser = await chromium.launch({ headless: true, env, args: ['--disable-g
 let phase = 'guest', signedIn = false, current = null;
 const stop = reason => { console.error('Stopping:', reason); process.exitCode = 1; if (current) current.stopped ??= reason; stopped ??= reason; };
 let stopped;
+// End the workout, then sign out, if other work needs the machine.
+if (action !== 'setup') setInterval(() => { const [load] = loadavg(); if (load >= 20 && !stopped) stop(`load ${load.toFixed(1)}`); }, 5000).unref();
 try {
   const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1280, height: 800 } });
   await page.route('**/*', route => {
