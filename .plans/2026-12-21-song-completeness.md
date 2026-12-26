@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 10:43 AM ET
+## Current decision — December 26, 11:04 AM ET
+
+Batch 1798299769 finished at log line 78. D verified all 37 journals, 19 charts per song and matching archived manifests with no errors. A matched 18 archives and C matched 19. The only repeat history was the expected C recovery for 31355 (p46 failed, p48 staged). Total: 9,354 paired (4,427 CPU and 4,927 GPU), 74 signed. Backend3 continues the single writer. Next verify the next batch and report hourly at 11:50 AM ET. Keep 1ddf2 excluded.
+
+The 10:59:21–11:02:26 AM ET sampling gap followed a 3,192 MB heap reading. Heap was back to 2,613 MB on the next sample, with no recorded restart or out-of-memory event.
+
+## December 26, 10:43 AM ET
 
 Backend3 resumed one writer at 10:42:49 AM ET after all three guards passed. Supervisor 1798299769 (PID 3453313) owns the lock, with 1 GiB, nice 19 and no automatic restart. C reconfirmed all 19 prior archives. Batch 1798299769 selected 37 distinct songs (A 18, C 19), excluding 1ddf2, 262f and 8f8f563e. Keep 1ddf2 held after the uncertain reset. Next verify journals and both archive copies before adding to 9,317 paired. Report hourly.
 
