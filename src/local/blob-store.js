@@ -94,6 +94,8 @@ export function createLocalBlobStore({ root }) {
       await rm(pathFor(key), { force: true });
     },
 
+    /** List without reading private file contents. @param {string} prefix */
+    async listKeys(prefix) { const out = []; for (const key of await walk(base)) if (key.startsWith(prefix)) out.push({ key, bytes: (await stat(pathFor(key))).size }); return out; },
     /** @param {string} prefix */
     async list(prefix) {
       const all = await walk(base);

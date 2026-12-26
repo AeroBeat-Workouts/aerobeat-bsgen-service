@@ -108,6 +108,7 @@ function selectedResult(record) {
  * @param {ReturnType<typeof import("../domain/achievements.js").createAchievements>} [deps.achievements] Account completion awards.
  * @param {ReturnType<typeof import("../domain/ghosts.js").createGhosts>} [deps.ghosts] Per-run opt-in numeric Friends ghosts.
  * @param {(song: string, options?: {packageProbe: boolean}) => Promise<{tags?: string[], bpm?: number, artist?: string, title?: string, seconds?: number, available?: boolean, nsfw?: boolean, rangeTimedOut?: boolean, sourceVersionHash?: string, nps?: number | null, npsDifficulty?: string | null} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
+ * @param {{export:(athleteId:string)=>Promise<any>,remove:(athleteId:string)=>Promise<any>}} [deps.accountData] Authenticated self-service export and deletion.
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
  * @param {ReturnType<typeof import("../domain/friends.js").createFriends>} [deps.friends]  Friends profiles (age band, handle, code, share switches).
  * @param {ReturnType<typeof import("../domain/friend-graph.js").createFriendGraph>} [deps.graph]  Friend graph (requests, friends, blocks, invites, reports).
@@ -129,7 +130,7 @@ function publicPlaylist(p) {
     theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, options = {} }) {
+export function createApi({ leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, ghosts, isKnownPublicSong, accountData, options = {} }) {
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
@@ -197,13 +198,17 @@ function normalizeMapId(r) {
     try {
       const parts = request.path.split("/").filter(Boolean);
       const token = request.headers?.authorization?.replace(/^Bearer\s+/i, "");
+      // Only the exact self-service routes remain available after copyright termination.
+      const accountDataRequest = parts[0] === "v1" && parts[1] === "me" &&
+        ((parts.length === 3 && parts[2] === "data" && request.method === "GET") ||
+         (parts.length === 2 && request.method === "DELETE"));
       // Consult current stored standing on every authenticated service path, including
       // stale bearer claims. Billing access remains available to manage/cancel payment.
       let identityRead;
       const checkedIdentity = async (/** @type {string | undefined} */ t) => {
         identityRead ??= resolveIdentity(t);
         const identity = await identityRead;
-        if (identity && parts[1] !== "billing" && dmca?.accountStatus && (await dmca.accountStatus(identity.subject)).terminated) throw new ServiceError("forbidden_tier", "This AeroBeat account and service access were terminated after human copyright review. Contact copyright support to dispute the decision.");
+        if (identity && parts[1] !== "billing" && !accountDataRequest && dmca?.accountStatus && (await dmca.accountStatus(identity.subject)).terminated) throw new ServiceError("forbidden_tier", "This AeroBeat account and service access were terminated after human copyright review. Contact copyright support to dispute the decision.");
         return identity;
       };
       // Even guest-readable service routes must not accept a terminated bearer.
@@ -302,6 +307,21 @@ function normalizeMapId(r) {
         if (!me?.subject || me.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         return { status: 200, headers: { "cache-control": "private, no-store" },
           body: await leaderboard.preference(me.subject, request.method === "PUT" ? request.body ?? null : undefined) };
+      }
+
+      if (accountDataRequest) {
+        const principal = principalFromClaims(await checkedIdentity(token));
+        if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "sign in to manage your account data");
+        if (!accountData) throw new ServiceError("provider_unavailable", "Account data service is unavailable");
+        try {
+          const body = request.method === "GET" ? await accountData.export(principal.subject) : await accountData.remove(principal.subject);
+          return { status: 200, headers: { "cache-control": "private, no-store" }, body };
+        } catch (error) {
+          if (request.method === "DELETE" && error?.details?.deletionPending === true) {
+            return { status: 202, headers: { "cache-control": "private, no-store" }, body: { deleted: false, deletionPending: true } };
+          }
+          throw error;
+        }
       }
 
       // GET /v1/me  — the signed-in athlete (id, email, tier)
