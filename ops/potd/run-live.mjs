@@ -2,7 +2,7 @@
 // Usage: node ops/potd/run-live.mjs DATE BUILD OUTPUT [setup | login | Flow-off,Boxing-off,Mixed-off,Mixed-90] [DIFFICULTY]
 // `setup` checks the guest path only. `login` signs in and out without playing. launch-live.py supplies the account on stdin.
 import assert from 'node:assert/strict';
-import { readFileSync, appendFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, appendFileSync, existsSync, mkdirSync } from 'node:fs';
 import { hostname, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
@@ -34,13 +34,24 @@ if (action !== 'setup') {
 }
 const log = row => appendFileSync(join(output, 'requests.jsonl'), JSON.stringify({ time: new Date().toISOString(), ...row }) + '\n');
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('AEROBEAT_')));
-const browser = await chromium.launch({ headless: true, env, args: ['--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+const maxLoad = Number(process.env.POTD_MAX_LOAD ?? 20);
+assert(maxLoad > 0, 'Bad load limit');
+// `gpu` draws with the machine's own graphics chip. Software drawing alone can exceed a small machine's load limit.
+const renderer = process.env.POTD_RENDERER === 'gpu' ? ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu']
+  : ['--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const browser = await chromium.launch({ headless: true, env, ...(process.env.POTD_RENDERER === 'gpu' ? { channel: 'chromium' } : {}), args: [...renderer,
   '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--disable-background-networking'] });
 let phase = 'guest', signedIn = false, current = null;
 const stop = reason => { console.error('Stopping:', reason); process.exitCode = 1; if (current) current.stopped ??= reason; stopped ??= reason; };
 let stopped;
 // End the workout, then sign out, if other work needs the machine.
-if (action !== 'setup') setInterval(() => { const [load] = loadavg(); if (load >= 20 && !stopped) stop(`load ${load.toFixed(1)}`); }, 5000).unref();
+// Creating a file named STOP in the output folder asks for the same clean stop.
+if (action !== 'setup') setInterval(() => {
+  const [load] = loadavg();
+  if (stopped) return;
+  if (existsSync(join(output, 'STOP'))) stop('requested');
+  else if (load >= maxLoad) stop(`load ${load.toFixed(1)}`);
+}, 5000).unref();
 try {
   const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1280, height: 800 } });
   await page.route('**/*', route => {
@@ -111,7 +122,10 @@ try {
     if (action === 'setup') {
       await onboardIwer(page);
       await tile(journeys[0][0].playlistId);
-      console.log('Guest setup and scheduled tile ready');
+      console.log('Guest setup and scheduled tile ready', JSON.stringify(await page.evaluate(() => {
+        const gl = document.createElement('canvas').getContext('webgl2'), info = gl?.getExtension('WEBGL_debug_renderer_info');
+        return { renderer: info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL) };
+      })), `load ${loadavg()[0].toFixed(1)}`);
     } else {
       phase = 'login';
       // A submitted login can create a session even if the return is not verified.
