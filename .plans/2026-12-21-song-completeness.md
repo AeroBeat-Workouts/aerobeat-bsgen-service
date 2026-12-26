@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 6:24 PM ET
+## Current decision — December 26, 6:43 PM ET
+
+9,946 songs paired (4,427 CPU, 5,519 GPU); 74 separately signed. Through line 1326, D verified all 111 archives for 1798324290, 1798325407 and 1798326498. A56 and C55 matched with one staged history each. C cleared at 6:43 PM ET without lowering the memory guard. All 118 first-hour verifications now have paired archives. Staged 109 in that hour (A55 C54 D0) and 108 in the regular hour (A56 C52 D0). No regenerated holds or recovered failures. Separate snapshots showed 3,210 pending and 97 unresolved producer failures, up one on C.
+
+Next: verify 1798327618 from line 1327, A18 C19. All 37 offline rows match; 666 distinct assignments across 18 runs. At 6:42 PM ET, 31 verified and one switched. Keep one writer and existing exclusions.
+
+### First-hour report — December 26, 6:24 PM ET
 
 Keep the single writer running. In the first hour ending 6:12:49 PM ET, 118 distinct songs reached 19 verified charts each (59 A, 59 C), versus 74 under the previous cadence. One more C song had started. Start intervals were 18m41s, 18m37s and 18m11s. Estimated incremental cost at that pace is $0.91–1.02/day, not a billing measurement. The overlapping regular hour ending 5:50:14 PM ET had 98 verified (49 each). No uncertain uploads, nonempty error logs or observed throttles in the five runs checked. Both windows reported late after a monitoring gap from 5:39:58 to 6:21:32 PM ET. Heap 2,571→2,549 MB, unchanged PIDs, no OOM or restarts. Intervening peaks unknown. Both leads notified.
 
