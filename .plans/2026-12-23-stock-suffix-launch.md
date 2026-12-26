@@ -597,3 +597,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - A p55 staged 458, held 11 (45284, 1f1a4, 14194, 31979, 35080, 21489, 3b110, 38002, 40745, 2044, 6c4), then ended at 12:59:39 PM ET on 26ddd (no eligible section anchor before the final 30 seconds). Holds file: 247 IDs.
 - p56 launched automatically 12:59:56 PM ET with 2,676 rows, first song 2ef2f staged. `assigned.json` SHA-256 `ef0fb6e260b13d49d6ced09dc2dbd1719aff7649b6724cdeeabf9a8758504e63`. Tree `ca662122…`, pin `8003871c…`. Supervisor 4074278, worker 4074279. No retry pending.
 - The Lead's phase-change notifier jobs were found not running at 1:17 PM ET, so bb75 heard of this launch about 18 minutes late. The watcher itself was unaffected.
+
+## Spark A p57 (Dec 26, 4:16 PM ET)
+
+- A p56 staged 178, held 2 (2b6ba, 29e08), then ended at 4:16:44 PM ET on 29b1 (no eligible section anchor before the final 30 seconds). No lane failures; 280f8 lost some lane options. Holds file: 250 IDs.
+- p57 launched automatically 4:16:56 PM ET with 2,495 rows, first song 7c0f staged. `assigned.json` SHA-256 `ee54088acb937c41d8bd3c407db2a82cdf5d514a8a326ab1c9c4bfce7b47d80e`. Tree `ca662122…`, pin `8003871c…`. Supervisor 72163, worker 72164. No retry pending.
