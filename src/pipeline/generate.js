@@ -24,6 +24,8 @@ import { unzipSync, zipSync } from "fflate";
 import { MANIFEST_ENTRY } from "../client/assemble.js";
 import { readFile, rm, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { RESTART_SETTING, restartLimit } from "../domain/restart-limit.js";
+import { failureRetryable } from "../domain/job-failure.js";
 import { ServiceError } from "../domain/errors.js";
 import { resolveVersion, assertGenerationAllowed } from "../domain/versions.js";
 
@@ -354,6 +356,12 @@ export function createPipeline(deps) {
       const item = live ? await queue.joinLive(live, priority) : await queue.enqueue({
         intermediateKey: p.intermediate, provider: p.ref.provider, mapId: p.ref.mapId, inputDigest: p.meta.archiveDigest, priority,
         payload: { recipe: p.baseRecipe, chartKey: isSelected(p.recipe) ? p.baseKey : p.key, purpose },
+        // Only the queue knows when a finished row would be restarted.
+        ...(purpose === "backfill" ? {} : { restartLimit: async () => restartLimit((await deps.settings?.all())?.[RESTART_SETTING]) }),
+      }).catch((e) => {
+        if (e?.code !== "restart_limited") throw e;
+        const retry = e.retryAt === null ? {} : { retryAt: new Date(e.retryAt).toISOString(), retryAfterSeconds: Math.max(1, Math.ceil((e.retryAt - Date.now()) / 1000)) };
+        throw new ServiceError("restart_limited", e.message, { jobId: e.jobId, ...retry });
       });
       if (!item) throw new ServiceError("compute_unavailable", "work disappeared during join");
       if (item.state === "failed") throw new ServiceError("generation_failed", "generation failed during join");
@@ -580,7 +588,7 @@ export function createPipeline(deps) {
      * @param {{provider: string, mapId: string}} rawRef
      * @param {Partial<import("../domain/identity.js").Recipe>} recipeInput
      * @param {{priority?: number, purpose?: "cold" | "backfill"}} [options]
-     * @returns {Promise<{state: "done", record: any} | {state: "queued" | "leased" | "failed", jobId: string, chartKey: string, fresh: boolean}>}
+     * @returns {Promise<{state: "done", record: any} | {state: "queued" | "leased" | "failed", jobId: string, chartKey: string, fresh: boolean, item: any}>}
      */
     async submit(rawRef, recipeInput, options = {}) {
       const p = await prepare(rawRef, recipeInput, options.purpose ?? "cold");
@@ -595,7 +603,7 @@ export function createPipeline(deps) {
       // fresh: this call created or re-queued the work, rather than joining live work.
       const fresh = isSelected(p.recipe) ? item.selectedFresh : !before && !item.joinedExisting;
       const pendingKey = isSelected(p.recipe) ? chartKey(item.intermediateKey, p.cfp) : item.payload?.chartKey ?? p.key;
-      return { state: /** @type {any} */ (item.state), jobId: item.id, chartKey: pendingKey, fresh };
+      return { state: /** @type {any} */ (item.state), jobId: item.id, chartKey: pendingKey, fresh, item };
     },
 
     /**
@@ -631,9 +639,15 @@ export function createPipeline(deps) {
       }
     },
 
+    /** Operator reset of a job's restart count; it does not start the job. @param {string} jobId */
+    async resetRestarts(jobId) {
+      const item = await queue.resetRestarts(jobId);
+      return item && { jobId: item.id, state: item.state };
+    },
+
     /**
      * @param {string} jobId
-     * @returns {Promise<null | {jobId: string, state: string, attempts: number, error: string | null, chartKey: string | null, record: any}>}
+     * @returns {Promise<null | {jobId: string, state: string, attempts: number, error: string | null, code: string | null, retryable: boolean | null, chartKey: string | null, record: any, item: any}>}
      */
     async jobStatus(jobId, recipeInput = {}) {
       const item = await queue.get(jobId);
@@ -652,7 +666,9 @@ export function createPipeline(deps) {
         }
       }
       if (record) record = await sourceAudio.ensure(record);
-      return { jobId: item.id, state: item.state, attempts: item.attempts, error: item.lastError, chartKey: chartKeyValue, record };
+      const code = item.state === "failed" ? item.lastErrorCode ?? null : null;
+      return { jobId: item.id, state: item.state, attempts: item.attempts, error: item.lastError, code,
+        retryable: item.state === "failed" ? failureRetryable(code) : null, chartKey: chartKeyValue, record, item };
     },
 
     /**
