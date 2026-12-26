@@ -347,7 +347,9 @@ test('actual selected handler/pipeline uses REAL natural baker, then toggles90/3
   h.deps.compute.analyzeAudio = async () => {
     h.events.push('analyze-original');
     const point = chartSeconds => ({ sourceSeconds: chartSeconds, chartSeconds, beat: null });
-    return { ...emptyEvidence(), sections: Array.from({ length: 16 }, (_, index) => ({ id: `selected-${index}`, start: point(10 + index * 10), end: point(11 + index * 10), strength: 1, confidence: 1, reasons: ['energy_change'] })), drops: [{ id: 'selected-knee', ...point(180), strength: 1, confidence: 1, reasons: ['sustained_energy_release'] }] };
+    return { ...emptyEvidence(), sections: Array.from({ length: 16 }, (_, index) => ({ id: `selected-${index}`, start: point(10 + index * 10), end: point(11 + index * 10), strength: 1, confidence: 1, reasons: ['energy_change'] })), drops: [55, 115, 180].map(seconds => ({
+      id: `selected-knee-${seconds}`, ...point(seconds), strength: 1, confidence: 1, reasons: ['sustained_energy_release'],
+    })) };
   };
   h.deps.compute.run = async request => {
     h.events.push('generate');
@@ -396,7 +398,7 @@ test('actual selected handler/pipeline uses REAL natural baker, then toggles90/3
       const a = packet.musicalVariants;
       assert.equal(a.schemaVersion, profile.lane === '90' ? 4 : 3);
       assert.equal(Object.hasOwn(a, 'kneePlans'), profile.knees);
-      if (profile.knees) assert.deepEqual(a.kneePlans.map(plan => plan.cues.length), [1, 1, 1], 'real selected handler retains positive full knee profiles');
+      if (profile.knees) assert.deepEqual(a.kneePlans.map(plan => plan.cues.length), [3, 3, 3], 'real selected handler retains positive full knee profiles');
       if (profile.lane === '90') assert.ok(a.plans.at(-1).transitions.every(cut => cut.cutTimeMs - cut.cueTimeMs === 4500));
       if (unavailable) {
         assert.deepEqual(a.plans.at(-1).transitions, []);
