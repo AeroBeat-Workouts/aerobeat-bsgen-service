@@ -4,7 +4,29 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 11:55 AM ET
+## Current decision — December 27, 12:17 PM ET
+
+**sv949 first. Design approved, writes not approved.** Send bb75 final offline counts, independent review and one before/after timing example for GO. Keep chart keys and package IDs. The historic package hash field uses the archive digest prefix, not the BeatSaver version on the pin, record and audio manifest. For 26a66 these start 49481922 and 5fa6b4f4 respectively. Runner 80e8719 checks both separately. Recheck early outputs. Upgrading variants to 1.2.17 is accepted (57 live, 17 originally staged on older logic).
+
+Use D's installed transaction adapter (SHA d5c190fa): verify new digest paths first, then switch all 19 pointers together conditional on old SHA and path plus no takedown. Never overwrite old objects. Read back and verify signed serving. The 118 live repairs need a separate path without job claims. The 73 unpublished songs need create-only checks and normal claims. Producer reports 15/118 rebuilt so far. No live changes to these songs.
+
+New C hold 36be1 (estimated drift 2.66 seconds) passed D exclusion test and entered the reader c2110b71. All 2,701 assignments through 1798391505 distinct, none excluded. Fourth batch verified 37 on D. Archive checks deferred by A/C guards. Three hours ending 12:15 PM ET: 278 database verifications, one started, no errors. Sampling gap 12:07–12:14 PM ET; peaks unknown. Originals 9,739 compared, 1,552 strict repeats.
+
+**t40nt:** Read-only investigation of Mount Wario Expert Flow. Identify simultaneous stacked horizontal swings in today's Daily and count affected charts. Research child a43f754c-c5d6-4840-a9ce-47cf28f2546f verified running: trace generator rule and preserve valid downward stacks. Bring proposal to bb75 before edits.
+
+### Previous checkpoint — December 27, 12:01 PM ET
+
+**Highest priority: leave the 118 live songs up while repairing them.** Independent QA 31bb86e7-… settled GO for the offline fix. It confirmed all five timing samples and noted an inherited Boxing issue: a discarded wall may still suppress a punch. Keep separate from this timing change. Pushed authoring de6eade and service 0ff4852. No deployment.
+
+Coordinator approved offline staging and switch preparation only. The producer confirmed raw charts and analysis retained for all 190. Producer f979 owns the isolated tree and runner, 118 live first then 72 staged. Backend3 owns key compatibility, verification and publication. Verify five levels across each 19-chart family in separate storage. Bring the exact serving change to bb75 before production writes. The remaining 129 held or failed songs include 19496, have no intermediates and await a fixed producer, source availability and GO. All three groups are disjoint.
+
+### Previous checkpoint — December 27, 11:58 AM ET
+
+The writer now uses fa3a595 (render 212d2bd5). The isolated reader accepted both ranks 23,539 and 23,540, rejected wrong hosts and kept the exclusions. Third restarted batch verified 37 records and 18 A archives. C pairing remains deferred.
+
+**sv949:** Spark D isolated run `sv949.OoOqsPDI` passed all 12 tests plus VR Boxing validation. Constant-speed calculations retain the old rounding. The synthetic 19496 aggregate fails the audio check on a flat clock and passes on the adjusted one. A wall crossing a speed change ended at beat 6; the cooldown excluded beat 13 and accepted beat 14 on all three Boxing charts. Fresh QA 31bb86e7-c0a2-4037-81b3-cd6be5929bb5 verified running: inspect generated conversion, original and flat behavior, timing evidence and remaining gaps. No deployment or real 19496 replay.
+
+### Previous checkpoint — December 27, 11:55 AM ET
 
 Derrick confirmed full catalog support including unpopular songs. Remove the rank 23,539 cutoff, test both sides and retain every song-specific hold. Continue in popularity order with one writer. Stop and ask if projected monthly storage exceeds $100. Current estimate: about $20/month total for generated charts at 6.17 MiB/song, not billing. The hour ending 11:50 AM ET had 107 database verifications and no errors. A/C guards deferred staging counts. Pico monitoring gap 11:47–11:55 AM ET, peaks unknown.
 
