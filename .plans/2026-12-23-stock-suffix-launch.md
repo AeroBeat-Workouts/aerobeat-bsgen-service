@@ -724,3 +724,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Terms: one try each, original Spark, front of a phase on `f97b310`, only after that Spark's switch checks pass. A second failure is permanent. A rerun lost to a dropped connection keeps its one automatic retry.
 - Script change `87d36bb` reviewed (GO WITH FOLLOW-UPS), merged as `f352521`. Not started yet.
 - Picks are on Pico in `~/.local/state/aerobeat/tempo-drift/rerun-picks-{a,c}.txt`. Rebuild with `build-rerun.py` there just before use, and retire them afterwards.
+
+## Spark A p67: automatic relaunch (Dec 27, 4:41 PM ET)
+
+- A p66 staged 45, held none, then ended at 4:41:00 PM on 40400 (no eligible section anchor before the final 30 seconds). Holds file: 323 IDs.
+- p67 launched by the watcher with 1,151 rows, first song 4277e staged. Supervisor 2005177, `assigned.json` SHA-256 `0edce829b6cc8adb93789a7ed75e044b4a27a65b3f1f5554039f54bd6b391e13`. Still on the old converter, as planned.
