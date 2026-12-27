@@ -7,10 +7,15 @@
 # and the running supervisor.
 # - Nothing running: remove the newest folder only if it has no supervise.log, point the link at the converter
 #   the last launched phase used, then start this script or the watcher again.
-# - Running but unwatched: write "<phase> <pid>" to the state file and "<pin> <tree>" to watch-<spark>.pins
-#   for the converter it runs on, then start the watcher.
+#   If the newest folder has a supervise.log but the state file names an older phase, use the next step instead.
+#   If the state file has a retry (third field) and its song is no longer in stock-holds.json, first add the song
+#   back, commit and push. Then restart the watcher, or delete the third field to skip the retry.
+# - Launched but unwatched, running or ended: write "<phase> <pid>" (pid from its supervise.pid) to the state
+#   file and "<pin> <tree>" to watch-<spark>.pins for the converter it runs on, then start the watcher.
 # - Phase ended on an unknown error (this script refuses it): ask the Coordinator. To launch by hand on the other
-#   converter, set the link, hold the song, then run relaunch.sh with that converter's pin and tree.
+#   converter: set the link; add the song to stock-holds.json, commit and push; copy next-suffix.py,
+#   stock-holds.json, relaunch.sh and tempo-pilot.py to /tmp on the Spark; run relaunch.sh with that converter's
+#   pin and tree; then do the step above.
 set -euo pipefail
 L=$1 TO=$2; [[ $L =~ ^[ac]$ && $TO =~ ^(tempo|old)$ ]]; cd "$(dirname "$(readlink -f "$0")")"
 S=$HOME/.local/state/aerobeat/watch-$L H=dgx-spark-$L
