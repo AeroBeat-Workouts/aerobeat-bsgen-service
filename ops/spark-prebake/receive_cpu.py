@@ -12,9 +12,12 @@ MAX_BYTES = 4 * 1024**3
 MAX_SONGS = 256
 
 
-def receive(root, song, stream, max_bytes=MAX_BYTES, max_songs=MAX_SONGS, *, new_family=False):
-    # A new family also transfers the base and raw ZIP. The live CPU CLI stays at 22.
-    allowed = {'manifest'} | {f'{i}.bin' for i in range(24 if new_family else 22)}
+def receive(root, song, stream, max_bytes=MAX_BYTES, max_songs=MAX_SONGS, *, new_family=False, replacement=False):
+    if new_family and replacement:
+        raise ValueError('Conflicting family modes')
+    mode = 'replacement' if replacement else 'new' if new_family else 'cpu'
+    # Full families include the base and raw ZIP. The live CPU CLI stays at 22.
+    allowed = {'manifest'} | {f'{i}.bin' for i in range(22 if mode == 'cpu' else 24)}
     if not re.fullmatch('[0-9a-f]{1,16}', song):
         raise ValueError('Invalid song')
     root.mkdir(mode=0o700, exist_ok=True)
@@ -42,10 +45,12 @@ def receive(root, song, stream, max_bytes=MAX_BYTES, max_songs=MAX_SONGS, *, new
                     """import {verifyTransfer} from './cpu-spool.mjs';
                     const [dir,id,mode] = process.argv.slice(1);
                     const family = await verifyTransfer(dir,id);
-                    if (mode === 'new' && (family.objects.length !== 24 || family.records.length !== 19 ||
-                        family.covers?.length !== 4 || family.previous.some(row => row !== null)))
-                      throw Error('Incomplete new family');""",
-                    str(tmp), song, 'new' if new_family else 'cpu'], check=True)
+                    if (mode !== 'cpu' && (family.objects.length !== 24 || family.records.length !== 19 ||
+                        family.covers?.length !== 4 || family.previous.length !== 19 ||
+                        family.previous.some((row,i) => mode === 'new' ? row !== null :
+                          !row || row.mapId !== id || row.chartKey !== family.records[i].chartKey)))
+                      throw Error(`Incomplete ${mode} family`);""",
+                    str(tmp), song, mode], check=True)
     tmp.rename(ready)
 
 

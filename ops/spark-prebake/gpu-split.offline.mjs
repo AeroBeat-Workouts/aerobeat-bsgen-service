@@ -135,7 +135,23 @@ test('tempo replacement verifies immutable packages and switches the existing 19
     if (r!==base) r.basePackageSha256=base.packageSha256;
   }
   replacement.baseBlobKey=base.packageBlobKey;
-  const next=await writeReady(join(root,'new'),replacement,limits);
+  const staged=await writeReady(join(root,'new'),replacement,limits);
+  const inbox=join(root,'repairs'), next=join(inbox,`${base.mapId}.ready`);
+  const transfer=execFileSync('tar',['cf','-',...await readdir(staged)],{cwd:staged,maxBuffer:50000000});
+  execFileSync('python3',['-B','-c',`
+import io,sys,subprocess
+from pathlib import Path
+from receive_cpu import receive
+inbox,song=Path(sys.argv[1]),sys.argv[2]
+data=sys.stdin.buffer.read()
+try:
+    receive(inbox.parent/'ordinary',song,io.BytesIO(data),new_family=True)
+except subprocess.CalledProcessError:
+    assert not (inbox.parent/'ordinary'/(song+'.ready')).exists()
+else:
+    raise AssertionError('Replacement admitted as new')
+receive(inbox,song,io.BytesIO(data),replacement=True)
+`,inbox,base.mapId],{input:transfer,stdio:'pipe'});
   let active=archive.records, switches=0;
   const replace=overrides=>publishReplacement(next,{archive,checkWindow:()=>{},takedowns:input.takedowns,
     sourceDetail:async()=>({id:base.mapId,versions:[{state:'Published',hash:base.sourceVersionHash}]}),
