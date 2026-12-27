@@ -23,7 +23,7 @@ def check(root, reader, spark, ids, rows, reject=False):
                 body = json.dumps(dict(pin=pin))
                 digest = hashlib.sha256(body.encode()).hexdigest()
                 (ready / 'manifest').write_text(digest + '\n' + body)
-                if key == '1ddf2':
+                if key in {'1ddf2', '3a6c8', '37526'} or rows[key]['rank'] > 23539:
                     continue
                 expected.append((str(rows[key]['rank']), spark, key,
                                  dict(spark=spark, manifest=digest, pin=pin)))
@@ -55,7 +55,17 @@ if __name__ == '__main__':
             rows = {r['mapId']: r for r in map(json.loads, source) if r['tier'] == 'popular'}
         # Avoid unrelated special-case replay and hold rules.
         skip = {'7232', '349b3', '262f', '560f', '6e83', '1ddf2'}
-        check(root, reader, 'a', ['1ddf2', next(k for k in lists['a'] if k not in skip)], rows)
+        skip.update({'3a6c8', '37526'})
+        check(root, reader, 'a', ['1ddf2', '3a6c8', next(k for k in lists['a'] if k not in skip)], rows)
+        check(root, reader, 'c', ['37526', next(k for k in lists['c'] if k not in skip)], rows)
+        with frozen.open('a') as target:
+            for rank in (23539, 23540):
+                key = f'feed{rank}'
+                assert key not in rows
+                rows[key] = dict(mapId=key, rank=rank, tier='popular', spark='a')
+                print(json.dumps(rows[key]), file=target)
+                skip.add(key)
+        check(root, reader, 'a', ['feed23539', 'feed23540'], rows)
         pool = [k for k in rows if k not in skip and re.fullmatch('[a-f0-9]{1,16}', k)]
         foreign = next(k for k in pool if rows[k]['spark'] in ('b', 'd') and k not in listed)
         for spark in 'acd':

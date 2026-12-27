@@ -26,6 +26,10 @@ for i,line in enumerate(open('pilot-0.jsonl')):
  daily={('a','11d4d','6af8f605-26ea-42a8-af01-fa9084b99db5'):-4,
         ('c','8872','95215fb3-e3ae-48c0-8888-927e9d6d4e9a'):-3,
         ('d','76a8','5dd313da-97f0-4ca7-a152-db6fdbb8ec12'):-2}
+ # sv949: generated notes drift by more than 100 ms. Keep staged until cleared.
+ if m in {'3a6c8','421ca','2f0b0','3811c','1ffcf','33779','9fc4','34ba3','32b31','24a06','1de9d','40571','2fb26','3f188','42244','21c6e','1a6cb','3a490','6d29','2f641','3a12','38f5f','379b3','3a86a','3f5c9','16bb0','11d80','29040','30b71','2c9c2','52866','23c1','cf5e','525a4',
+          '37526','97eb','184bb','ad13','288bd','384af','8d90','41318','344ec','c456','54568','7027','329ad','45634','2a583','210fb','4127a','1c309','306c0','21c3f','488b8','415dd','309c2','166bd','b8a6','16702','357f9','4a1b1','33429','44330','33760','2629a','289ff','43cbc','2818b','2eb42','51411','15309'}:
+  continue
  if m=='1ddf2':
   continue  # 1798287296: uncertain after ECONNRESET; no replay without clearance
  if m=='262f':
@@ -43,4 +47,5 @@ for i,line in enumerate(open('pilot-0.jsonl')):
   if not (s=='a' and Path.cwd().name=='p6' and assigned['mapIds']==[m] and len(records)==19 and all(r.get('variantHeuristicVersion')=='1.2.12' for r in records[1:])):
    print('6e83 held: unexpected phase or version',file=sys.stderr);continue
   rank[m]=-1
+ if rank[m]>23539:continue  # Stage only beyond the approved upload range.
  print(rank[m],s,m,json.dumps(dict(spark=s,manifest=digest,pin=pin),separators=(',',':')))
