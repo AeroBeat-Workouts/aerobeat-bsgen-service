@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 6:23 PM ET
+## Current decision — December 27, 6:54 PM ET
+
+**sv949 #2268:** 73/118 repaired songs passed signed lookup and package checks. Offset 54 (D run-u13572.scope) switched 18/18, with 19 records per song and no signed exceptions. The pause cleared and ordinary uploads resumed in batch 1798415167. Next: offset 72 at a batch boundary, stopping at the first failure. D found no conflicting outputs for 84 repaired staged songs. The producer has 153 rerun checks including 2d47f (run-u13571.scope); recheck current versions at use.
+
+**xyquq.5 #2141:** 76 fresh database verifications in the hour ending 6:50 PM ET, no journal alerts. A/C staging totals deferred for memory. Batch 1798413416 passed all 37 D archive checks and 20 A pairs. C pairing pending. Pico sample gap 6:29–6:52 PM ET, peaks unknown; neither service restarted and no out-of-memory event was recorded. Await producer digest pins for ranks 101–5500. The local preview preserved odd/even assignments across a gap. No new jobs created.
+
+**z5u1d #2419:** Offline comparison continuing past 780 results; all three large 154b5 charts remain held for palette review. No production writes.
+
+### Previous decision — December 27, 6:23 PM ET
 
 **xyquq.5 #2141:** The first 100 catalog ranks are live. QA adc5145a-8207-4a06-b8dc-c3fd074556b8 matched all 100 assignments, host checks and prior lists. The renderer kept orders 1 and 3 (c5 and 9) across a skip. The installed stdin reader matched a fresh render byte for byte (SHA-256 cdfad9c2a7ccd8d9d992b0099b61cd0e1b9e45440ed4be84ef3a9547c0e275cd). The producer was notified. No new catalog phase observed yet. For every future hold or extension, pass all applicable verified queue JSONL files in original order to `ops/spark-prebake/render-ready.sh`, test the result on D and replace the reader atomically. Do not render without those arguments on this lane. Await new digest rows before creating more jobs.
 
