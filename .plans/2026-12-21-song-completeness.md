@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 11:39 PM ET
+## Current decision — December 26, 11:49 PM ET
+
+The writer reached 10,575 paired songs through 1798345674. All 37 verified on D at 11:45:19 PM ET. C19 and A18 paired without history exceptions after a deferred A read. Batch 1798346784 started at line 2653. The 1,295 assignments since the restart are distinct and include no excluded IDs.
+
+Independent review by 7710 found that a valid package can still change authored objects. Local source skips v2 type-1 obstacles, remaps some widths, swaps hands on certain simultaneous notes and drops nonpositive arc and chain spans. The offline runner also omits native palettes. These are risks to check, not evidence of losses on the two proposed songs. Compare the six canary charts against emitted Flow objects after the current guarded run releases its lock. Hold discrepancies. Stage 2 remains unauthorized.
+
+### December 26, 11:39 PM ET
 
 The single writer reached 10,538 paired songs through 1798344530 (37 verified, A18/C19 paired, no history exceptions). Batch 1798345674 started at line 2575 and had verified 21 songs by 11:38 PM ET. Monitoring missed 11:29:17–11:36:58 PM ET during compaction and then sampled at 11:38:36 and 11:39:18 PM ET. Same processes, no restart or out-of-memory event. Heap returned below 2,800 MB.
 
