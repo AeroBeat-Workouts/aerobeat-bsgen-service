@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 2:52 AM ET
+## Current decision — December 27, 3:29 AM ET
+
+Continue offline only. At 3,119 of 11,529 charts, all 363 preliminary matches repeated with identical hashes and object checks; 158 had no further offline holds. Five more large charts completed in isolation. All three 252a6 levels and 25b41 Hard changed obstacles. 252a6 Expert and ExpertPlus also changed notes. 26779 Normal needs palette review. A mistyped lock command stopped before appending that repeat; the corrected run confirmed the row was absent and added it once. Next: finish the remaining comparisons and get fresh review. No original writes.
+
+10,982 paired through 1798358078 (line 3510). D verified 37 each for 1798356976 and 1798358078, no errors; A19/C18 then A18/C19 matched without history exceptions. Next verify 1798359211. Three hours ending 3:15:42 AM ET: 353 verified, 317 staged, 3,093 pending at read, 104 unresolved. No failed or uncertain uploads. Pico sampling gap 2:56:08–3:05:25 AM ET; peaks unknown. Reported five minutes above 2,800 MB at 3:25 AM ET. No restart or out-of-memory event.
+
+## Previous checkpoint — December 27, 2:52 AM ET
 
 Keep originals offline. All 15 deferred large charts completed on A with unchanged limits by passing unmodified chart bytes to a fresh worker per difficulty. Controls 200cf ExpertPlus and 11d4d ExpertPlus matched their prior comparison and strict results respectively. Twelve large charts differed, including 200ba ExpertPlus (obstacles). Three 22180 levels need palette, timing and custom event review. None cleared. At the 2,556-chart checkpoint, 313 preliminary matches had repeat results; 135 had no further holds. Continue the guarded comparison of 11,529 eligible charts, then fresh review. No original writes or generated chart changes.
 
