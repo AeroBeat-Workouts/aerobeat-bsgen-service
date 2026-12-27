@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 8:59 AM ET
+## Current decision — December 27, 9:35 AM ET
+
+Keep one writer. Database and archives agree for 11,722 songs through 1798380257 (line 5070). A verified 20 and C verified 17 with no history exceptions after C had enough free memory. Next verify 1798381343 from line 5071. All 2,442 assignments were distinct with no excluded songs. In the three hours ending 9:15:42 AM ET, D verified 360 songs (A182/C178), one started and 11 error logs were empty. A staged 168 and C staged 157. At staggered reads 3,015 were pending and 109 unresolved. No failed or uncertain uploads, regenerated holds or recovered failures.
+
+Reported the 9:15:55–9:20:58 AM ET sampling gap and subsequent five-minute heap alert. Intervening peaks are unknown. No restart or out-of-memory event. Heap fell from 3,803 to 3,538 MB by 9:34:56 AM ET.
+
+Original charts remain offline. All 8,465 comparisons were distinct and eligible. The 572 earlier hashes were unchanged. Of 1,309 preliminary matches, 1,235 repeated with identical hashes and counts. Only 295 cleared the stricter checks so far. The isolated 3ed73 Normal check found changed note attributes and a timing flag despite matching counts. Hold it. Continue windows0935 with strict repeats first. Finish all 11,529 comparisons and obtain fresh review before proposing exact matches. No original writes authorized.
+
+### Previous checkpoint — December 27, 8:59 AM ET
 
 Keep one writer. Database and archives agree for 11,648 songs through 1798378065 (line 4914). A verified 19 and C verified 18 with no history exceptions. Next verify 1798379146 from line 4915. All 2,368 assignments were distinct and none excluded. In the hour ending 8:50:14 AM ET, D verified 117 songs (A58/C59), one more was in flight and five error logs were empty. A staged 54 and C staged 50. At read time 3,025 were pending and 108 unresolved. No failed or uncertain uploads, regenerated holds or recovered failures.
 
