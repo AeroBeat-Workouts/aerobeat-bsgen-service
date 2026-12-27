@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 3:52 PM ET
+## Current decision — December 27, 4:00 PM ET
+
+**sv949:** 82 staged holds. The producer found four more before publication: 29cae, 42b85, ce0f and 1cfb3. None appeared in D assignment 1798404967, journal or archive. Installed selector 73c643c36f41 with only those four additions. D passed all rendered hold and rank tests. f979 is rebuilding the four. Keep them separate from the approved 78 until cleared.
+
+### Previous decision — December 27, 3:52 PM ET
 
 **sv949 #2268:** bb75 approved the remaining 117 live replacements, 78 staged creations and 129 fixed-converter reruns. Keep unaffected uploads running. Backend3 uses short between-batch windows for serial replacements conditional on prior SHA and path. Stop on the first failure. Keep the staged holds until verified create-only publication. f979 owns the reruns, including 19496. No isolated replay.
 
