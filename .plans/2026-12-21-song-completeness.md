@@ -4,7 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 2:30 PM ET
+## Current decision — December 27, 2:44 PM ET
+
+**t40nt #2444: generated Flow fix f97b310 ready for integration review, not deployed.** The first reviewer found an extra unlinked note survived when two linked notes occupied different rows. Spark D t40nt.AL8fV7st reproduced the failure (15/16). Protecting both rows now excludes all conflicting additions. The fourth package test covers both input orders. Spark D t40nt.0fLlNYEC passed 16/16 and the VR Boxing validator. Fresh source reviewer fcfca983-79d5-4cf6-b8cd-9566c25fdcd0 verified settled, GO offline. Swaps and links are tested separately. No live rewrite. Client and installed checks remain with 4e22.
+
+**sv949:** C manifest preflight checked 118. Wait for installed 491cb evidence before the remaining 117. Batch 1798399375 verified 37 archives on D and paired 17 A / 20 C without exceptions. Earlier A19/C205 pairing and the remaining 200 mod checks deferred for memory. Pico sampling gap 2:37–2:43 PM ET; peaks unknown, no restart or OOM.
+
+### Previous decision — December 27, 2:36 PM ET
+
+**t40nt #2444 generator built offline; fresh review underway.** Spark D isolated t40nt.QB10sLMV passed 15/15 checks and the VR Boxing validator. Three new service-level cases exercise both signed 164b0 chord geometries, generated-only rejection after crossing with trace agreement, and arc/burst priority. Synthetic input through package conversion, not installed playback. QA child a4405d57-8743-46ed-81c6-720f39cba0ed verified running: inspect generated-only filter, worker wiring and these package assertions. No chart rewrites. D archived all 37 in 1798398287 with 19 database records verified per song, err empty; A/C pairing deferred. The following batch had 28 verified and one started. The 77 staged songs remain held.
+
+### Previous decision — December 27, 2:30 PM ET
 
 **t40nt #2444 approved for build only.** Backend3 owns generated Flow in web-content-authoring; 4e22 owns camera remapping and installed proof. No live rewrites. Check 164b0, synthetic crossing and linked notes on Spark D, document the behavior, then get fresh review before handoff. No visual change in the generator. Pico sampling gap 2:20–2:29 PM ET: peaks unknown; no restart or OOM.
 
