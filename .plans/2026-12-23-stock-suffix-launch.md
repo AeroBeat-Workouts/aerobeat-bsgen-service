@@ -617,3 +617,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - C p49 staged 219, held 4 (4d66, 33555, 16787, 48164), then ended at 9:24:17 PM ET on 10de6 (no eligible section anchor before the final 30 seconds). No lane failures; 2191e lost some lane options. Holds file: 268 IDs.
 - p50 launched automatically 9:24:29 PM ET with 2,252 rows, first song 21fca staged. `assigned.json` SHA-256 `7b448bb98f76c632a8e3cdc01c27ff2996ed53064b3d19a56441bf4bdb625e97`. Tree `ca662122…`, pin `8003871c…`. Supervisor 3180371, worker 3180372. No retry pending.
+
+## Spark A p59 (Dec 26, 10:45 PM ET)
+
+- A p58 staged 322, held 8 (1256d, 13f2b, 4043b, 39f62, 26edf, 14879, e6e0, 4d8b9), then ended at 10:45:47 PM ET on 3112f: "No unique queued job or intake closed" (intake was open, so the song had no single queue job for its current version; same kind of ending as 53153). No lane failures. Holds file: 277 IDs.
+- p59 launched automatically 10:45:55 PM ET with 2,147 rows, first song 3b05a staged. `assigned.json` SHA-256 `42fc090faa34b0856eca59dde8511ab44d54f148edb231f3b7fa372589cb89cf`. Tree `ca662122…`, pin `8003871c…`. Supervisor 434319, worker 434320. No retry pending.
