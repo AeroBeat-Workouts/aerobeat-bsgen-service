@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 11:49 PM ET
+## Current decision — December 27, 12:01 AM ET
+
+Hold all five 1181f charts. The converter kept only two obstacles per level out of 136, 134, 144, 109 and 109. Expert and ExpertPlus also changed note attributes despite matching counts. Filed ij51i for an original-only fix; no implementation approval and no change to generated charts. Daily 11d4d ExpertPlus matched all 922 note tuples. No original writes.
+
+Backend3 is comparing all 11,529 screened levels offline for z5u1d. The first 210 are distinct eligible pins and repeat all three hashes from bare conversion. Of these, 33 differ on notes alone, 63 on obstacles alone and 94 on both. The other 20 need remaining attribute, palette and timing checks before independent review. Propose only proven exact matches to bb75. Audio-bound validation and separate write clearance remain outstanding.
+
+The hour ending December 26 at 11:50:14 PM ET had 115 distinct database verifications, one in progress and no failed or uncertain uploads. Producers staged 114. Sampling gap during compaction from 11:52:09 PM to 12:00:20 AM ET reported to both leads. Both processes retained their IDs and there were no recorded out-of-memory events. Peaks unknown.
+
+## December 26, 11:49 PM ET
 
 The writer reached 10,575 paired songs through 1798345674. All 37 verified on D at 11:45:19 PM ET. C19 and A18 paired without history exceptions after a deferred A read. Batch 1798346784 started at line 2653. The 1,295 assignments since the restart are distinct and include no excluded IDs.
 
