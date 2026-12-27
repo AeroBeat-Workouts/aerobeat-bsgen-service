@@ -23,7 +23,7 @@ def check(root, reader, spark, ids, rows, reject=False):
                 body = json.dumps(dict(pin=pin))
                 digest = hashlib.sha256(body.encode()).hexdigest()
                 (ready / 'manifest').write_text(digest + '\n' + body)
-                if key in {'1ddf2', '3a6c8', '37526', '36be1', '44544', '4dcd4', '2aa9c', '2972c', '3f635', '29cae', '42b85', '42a1d', 'ce0f', '1cfb3', '3b02e'}:
+                if key in {'1ddf2', '3a6c8', '37526', '36be1', '44544', '4dcd4', '2aa9c', '2972c', '3f635', '29cae', '42b85', '42a1d', 'ce0f', '1cfb3', '3b02e', 'c189', '3d119'}:
                     continue
                 expected.append((str(rows[key]['rank']), spark, key,
                                  dict(spark=spark, manifest=digest, pin=pin)))
@@ -68,9 +68,9 @@ if __name__ == '__main__':
                         check(root, reader, other, ids[:1], rows, reject=True)
         # Avoid unrelated special-case replay and hold rules.
         skip = {'7232', '349b3', '262f', '560f', '6e83', '1ddf2'}
-        skip.update({'3a6c8', '37526', '36be1', '44544', '4dcd4', '2aa9c', '2972c', '3f635', '29cae', '42b85', '42a1d', 'ce0f', '1cfb3', '3b02e'})
+        skip.update({'3a6c8', '37526', '36be1', '44544', '4dcd4', '2aa9c', '2972c', '3f635', '29cae', '42b85', '42a1d', 'ce0f', '1cfb3', '3b02e', 'c189', '3d119'})
         check(root, reader, 'a', ['1ddf2', '3a6c8', '44544', '4dcd4', '2aa9c', '2972c', '29cae', '42b85', '42a1d', next(k for k in lists['a'] if k not in skip)], rows)
-        check(root, reader, 'c', ['37526', '36be1', '3f635', 'ce0f', '1cfb3', '3b02e', next(k for k in lists['c'] if k not in skip)], rows)
+        check(root, reader, 'c', ['37526', '36be1', '3f635', 'ce0f', '1cfb3', '3b02e', 'c189', '3d119', next(k for k in lists['c'] if k not in skip)], rows)
         with frozen.open('a') as target:
             for rank in (23539, 23540):
                 key = f'feed{rank}'
