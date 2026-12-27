@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 12:22 AM ET
+## Current decision — December 27, 12:40 AM ET
+
+Keep originals offline. Continue comparing 11,529 charts and independently review the final candidate list before requesting stage 2. Of 889 distinct first-pass comparisons, 751 differed (116 notes, 307 obstacles, 328 both). Of 138 preliminary matches, 34 went through stricter checks so far. Sixteen, including Daily 11d4d ExpertPlus, passed those checks; six need palette review, six timing review and six both. All 34 repeated the same input and package hashes and object counts. No audio binding, live or installed credit. No original writes.
+
+The first strict run incorrectly compared raw path spelling with a canonical path. Repeating the same six using the source reader’s slash, NFC and lowercase normalization resolved all six false path mismatches. Only the corrected run counts. Spark A authoring 0.1.0 source digest 8f8e1bae60f2 differs from local 7bbdf7261002 in generated assembly, index, musical variant annotations and planner, persistence and service. All 14 files in the static chart worker, preparation and validation dependency set matched. This is not full package identity.
+
+Through 1798347951, 10,649 songs paired. D verified all 37 at 12:23:21 AM ET with no logged errors. A19 and C18 paired through line 2808 without history exceptions. The same writer started 1798349067 at line 2809. Across 1,369 assignments, no duplicates or exclusions were selected. Next: verify this batch and report the hour ending 12:50:14 AM ET.
+
+## December 27, 12:22 AM ET
 
 Keep the single writer running. Verify the archive pairing for 1798347951 next. For originals, continue the offline comparison and check timing, palette, note, arc and burst attributes before independent review. No original writes. Of the first 617 distinct eligible chart comparisons, 83 differed on notes, 210 on obstacles and 238 on both. The remaining 86 are preliminary matches only. All 572 repeat conversions matched the earlier package and input hashes. Daily 11d4d remains preliminary; 1181f remains held under ij51i. No product change or installed credit.
 
