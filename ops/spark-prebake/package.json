@@ -1,0 +1,10 @@
+{
+  "name": "@aerobeat/spark-prebake-ops",
+  "private": true,
+  "type": "module",
+  "description": "AWS libraries for the daily ledger job. Run npm ci here after a fresh checkout.",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.0.0",
+    "@aws-sdk/lib-dynamodb": "^3.0.0"
+  }
+}

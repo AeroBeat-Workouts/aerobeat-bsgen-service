@@ -19,7 +19,7 @@ HOSTS = {
     'chip': ('/mnt/dsh-volume/potd-4a82-live', '/mnt/dsh-volume/aerobeat-chip-browser.lock', '5.6', '3G', '0-7', 'gpu', 'chip', ''),
     'spark-b': ('/home/derrick/aerobeat-scratch/potd-4a82', '/home/derrick/aerobeat-scratch/potd-4a82/browser.lock', '9999', '8G', '0-19', 'swiftshader', 'dgx-spark-b',
                 'export PATH=/home/derrick/aerobeat-worker/node/bin:$PATH POTD_CHROMIUM=/home/derrick/.cache/ms-playwright/chromium-1234/chrome-linux/chrome; unset DBUS_SESSION_BUS_ADDRESS; '
-                'scope="--unit=potd-4a82 --collect -p RuntimeMaxSec=7200"'),
+                'scope="--unit=potd-4a82 --collect -p RuntimeMaxSec=7200"; start_load=14'),
 }
 HOST = os.environ.get('POTD_HOST', 'cookie')
 if HOST not in HOSTS:
@@ -58,7 +58,13 @@ done
 age=$(latest_age) || exit 9; [ "$age" -ge "$min_age" ] || { echo "Latest changed ${age}s ago"; exit 9; }
 build=$(curl -fsS --max-time 30 $page | grep -oE "integration-[A-Za-z0-9_-]+\.js" | sort -u)
 echo "$(date) host=$(hostname) load=$load build=$build age=${age}s"
-run() { systemd-run --user --scope -q $scope -p MemoryMax=$mem taskset -c $cpus nice -n 19 env TMPDIR="$PWD/tmp" POTD_XR_MEDIA="$PWD/feature-proof-media.mjs" node ops/potd/run-live.mjs "$date" "$build" "$@"; }
+run() {
+  # Some machines need a lower load before each browser than during a run.
+  for n in $(seq 30); do read -r now rest </proc/loadavg; awk "BEGIN{exit !($now < ${start_load:-$max})}" && break; sleep 20; now=; done
+  [ -n "$now" ] || { echo "load stayed too high to start a browser"; return 7; }
+  echo "browser start load=$now"
+  systemd-run --user --scope -q $scope -p MemoryMax=$mem taskset -c $cpus nice -n 19 env TMPDIR="$PWD/tmp" POTD_XR_MEDIA="$PWD/feature-proof-media.mjs" node ops/potd/run-live.mjs "$date" "$build" "$@"
+}
 run "$out-guest" setup || exit 8
 [ "$workouts" = setup ] && exit 0
 run "$out" "$workouts" "$difficulty" <&3; rc=$?; date; exit $rc

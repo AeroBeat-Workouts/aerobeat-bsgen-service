@@ -79,7 +79,7 @@ export async function buildLedger(inventory, popular, scan) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const require = createRequire(new URL('../../../.paired-014-recordings-aws/package.json', import.meta.url));
+  const require = createRequire(import.meta.url);
   const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
   const { DynamoDBDocumentClient, ScanCommand } = require('@aws-sdk/lib-dynamodb');
   const db = DynamoDBDocumentClient.from(new DynamoDBClient({ profile: 'aerobeat' }));
