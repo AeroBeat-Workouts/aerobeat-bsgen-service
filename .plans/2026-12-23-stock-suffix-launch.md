@@ -693,3 +693,12 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Of about 10,060 finished songs, 190 have a note more than 0.1 s off (A 89, C 101). Backend3 excluded the 72 waiting for upload. The other 118 are in archive folders and probably uploaded; confirmation pending.
 - The bug probably explains 129 held or failed songs, including 19496. They get one re-run after the fix, under a separate GO from bb75. Conversion continues meanwhile.
 - Lists are on Pico in `~/.local/state/aerobeat/tempo-drift/`.
+
+## Tempo-aware converter switch (Dec 27, ET)
+
+- bb75 GO, 1:00 PM: Spark C first; Spark A only if C's first songs are clean. Check tempo in the base and all 18 variants, and last notes inside the audio, including the first song with tempo changes. Anything off: A stays on the old converter and bb75 is told.
+- Not covered by that GO: publishing the repaired songs, and the one re-run of the 129 held or failed songs.
+- Merged as `943b2f1`. Two independent review rounds: GO WITH FOLLOW-UPS, no blockers. The final commit `94ade62` only adds recovery notes as comments.
+- New: tree `539a7a9a2d2e23eaf7ad66ae602ca146d132f6f8bc1ca7fec7579b5e6c9d3dd4` (`service-a74b30b-tempo`), pin `e04cf45812919fe70215b0758c5c7bf9ffae893469e5818ece2a6bca517e8d97`, converter source `f52997db5450`. Chart keys stay on `105a65b55f8c`, so catalog records cannot tell old charts from new; use the first tempo phase recorded here.
+- 1:00:51 PM: `aero-chain-c` stopped and `aero-switch-c` started (`tempo-switch.sh c tempo`). It waits for p55 to end by itself, starts p56 on the new converter and restarts the watcher.
+- Rollback: `tempo-switch.sh <spark> old`, at the next known phase ending. Manual recovery steps are in that script's header.
