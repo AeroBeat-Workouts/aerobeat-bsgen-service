@@ -702,3 +702,12 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - New: tree `539a7a9a2d2e23eaf7ad66ae602ca146d132f6f8bc1ca7fec7579b5e6c9d3dd4` (`service-a74b30b-tempo`), pin `e04cf45812919fe70215b0758c5c7bf9ffae893469e5818ece2a6bca517e8d97`, converter source `f52997db5450`. Chart keys stay on `105a65b55f8c`, so catalog records cannot tell old charts from new; use the first tempo phase recorded here.
 - 1:00:51 PM: `aero-chain-c` stopped and `aero-switch-c` started (`tempo-switch.sh c tempo`). It waits for p55 to end by itself, starts p56 on the new converter and restarts the watcher.
 - Rollback: `tempo-switch.sh <spark> old`, at the next known phase ending. Manual recovery steps are in that script's header.
+
+## Switch target changed to converter f97b310 (Dec 27, ET)
+
+- bb75 confirmed at 2:46 PM: the target is authoring `f97b310`, the tempo fix (sv949) plus Backend3's fix for conflicting same-hand Flow notes (t40nt). Spark C first. Spark A only after C's first songs pass my checks and Backend3's independent Flow check. A never goes to `de6eade`.
+- Installed beside the old converter on A and C: `service-a74b30b-flow`, converter source `e1c32695e458`, pin `4db809161df699037106a7df148ae4499564e46c548c29cede9d31a1cbbb55ce`. Its tree hash equals the tempo one, because only the `node_modules` link differs; the source check in `pilot.mjs` and the pin tell them apart. Chart keys stay on `105a65b55f8c`.
+- Scripts `5e7cf1d`: fresh independent review GO WITH FOLLOW-UPS, no blockers. Merged as `3cfcf7d`.
+- 3:07 PM: the armed `de6eade` switch on C was replaced with `tempo-switch.sh c flow` (`aero-switch-c`). p55 kept running. No phase ever ran on `de6eade`.
+- The first phase on `f97b310` must be recorded here: chart records cannot show which converter made them.
+- Tempo repairs stay on `de6eade`: 118 live and 78 staged songs, all verified. Pilot 491cb is live; the other 117 wait for a check in the installed game, and the 78 need a separate GO.
