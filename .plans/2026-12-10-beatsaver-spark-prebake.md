@@ -2,6 +2,16 @@
 
 **Date:** 2026-12-10
 
+## December 27 — 7:33 AM ET: daily ledger repaired (4a82, qoawv #1530)
+
+**Counts.** 146,341 eligible = 16,832 ready + 129,354 remaining (7,999 queued or running) + 155 failed. No popular maps are missing. 15,203 bases await variants at 1.2.15. The December 13 and 17 holds are unchanged.
+
+**What broke.** The 4:00 AM ET job refreshed the catalog, then failed at 4:36 AM. It borrowed its AWS libraries from the `.paired-014-recordings-aws` folder, which has since been removed.
+
+**Fix (`d506a8b7`).** `ops/spark-prebake/` now has its own `package.json` and lockfile. Run `npm ci` there after a fresh checkout. The counts above come from this morning's catalog and a rerun of the second half of the job. The December 28 4:00 AM run will be the first full timed test.
+
+**Tests.** Run them with `node --preserve-symlinks --test ops/spark-prebake/*.test.mjs`, the flag the job uses: 10 of 10 pass. Without it, two files cannot find a linked package; that was already true before this fix.
+
 ## December 26 — 7:37 PM ET: Guest phone-landscape workout passed on Latest (4a82, g3w1d #2405)
 
 A Guest played the December 26 Daily (Flow, Easy, turns and knees off) to Results in a phone-sized 850×390 browser. All four songs finished in order: Wild Ride, 15:44. Home, Preview, play and Results used the desktop layout. Build `integration-B1vbviKj.js`, Spark B, journey `5AI2w6`, no page errors.
