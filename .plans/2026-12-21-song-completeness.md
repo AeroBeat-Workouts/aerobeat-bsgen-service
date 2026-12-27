@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 6:43 PM ET
+## Current decision — December 26, 7:08 PM ET
+
+9,946 paired; 74 separately signed. D verified and archived all 74 songs in 1798327618 and 1798328736 with 19 records each and empty error logs. A18 matched for the first batch. Before adding either batch, verify the remaining C19 and C18 plus the second batch’s A19 against producer archives and staging histories. Memory guards deferred those reads. Do not republish. The same writer started 1798329840 at line 1483. All 37 offline checks match (A18 C19), 740 distinct assignments, no held IDs. Six verified at 7:08 PM ET.
+
+The hour ending 6:50:14 PM ET had 117 verified uploads and 107 staged (A50 C57 D0). No recovered failures or regenerated holds. Separate snapshots showed 3,201 pending and 97 unresolved producer failures. Reported to the Coordinator. Memory samples missing between 6:48:21 and 6:56:23 PM ET across compaction; peaks unknown. Both services kept their PIDs and had zero restarts or out-of-memory events.
+
+## Previous decision — December 26, 6:43 PM ET
 
 9,946 songs paired (4,427 CPU, 5,519 GPU); 74 separately signed. Through line 1326, D verified all 111 archives for 1798324290, 1798325407 and 1798326498. A56 and C55 matched with one staged history each. C cleared at 6:43 PM ET without lowering the memory guard. All 118 first-hour verifications now have paired archives. Staged 109 in that hour (A55 C54 D0) and 108 in the regular hour (A56 C52 D0). No regenerated holds or recovered failures. Separate snapshots showed 3,210 pending and 97 unresolved producer failures, up one on C.
 
