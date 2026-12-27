@@ -4,7 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 3:03 PM ET
+## Current decision — December 27, 3:52 PM ET
+
+**sv949 #2268:** bb75 approved the remaining 117 live replacements, 78 staged creations and 129 fixed-converter reruns. Keep unaffected uploads running. Backend3 uses short between-batch windows for serial replacements conditional on prior SHA and path. Stop on the first failure. Keep the staged holds until verified create-only publication. f979 owns the reruns, including 19496. No isolated replay.
+
+491cb passed signed readback and the installed Latest BjmESxMs static schedule check. All 711 resolved events matched across three tempo segments (73, 1, 637). The last event at 184.182448 seconds precedes the measured 188.180612-second endpoint. This was not a playback clock or listening test. For the next 117, D verified all 585 archived support files. C memory admission deferred the first chart-only transfer before any new write. Next: verify the corrected family against D’s archive offline, then switch under both writer locks.
+
+**xyquq.5 #2141:** hour ending 3:50 PM ET: 122 fresh database-verified families (61 A, 61 C), one C in progress, no alerts. These are not signed-read or installed counts. Batch 15 paired all 37; 36 earlier A pairings remain pending. Pico peaks unknown between 3:35 and 3:50 PM ET; no restart or out-of-memory event observed.
+
+**z5u1d #2419:** 11,336 unique first comparisons of 11,529, with 2,095 candidates. Strict comparisons matched the same input and package hashes for 2,037; only 437 cleared strict checks. No writes. Preview already offers BeatSaver separately from AeroBeat (1zyr #495, confirmed with 81cf at integration 0ee2da33). No new picker is needed.
+
+### Previous decision — December 27, 3:03 PM ET
 
 **sv949:** 78 staged holds. A p65 song 2972c had four tempo events and reported drift of 37.4 seconds. It was absent from D assignment 1798401605, journal and archive. Installed the single-ID exclusion atomically (reader be19ffdb3bd0). Spark D passed the rendered selector test including 2972c. f979 owns the create-only rebuild. No publication approval for staged songs.
 
