@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 5:35 PM ET
+## Current decision — December 27, 5:40 PM ET
+
+**xyquq.5 #2141:** First 100 created and verified in popularity order. All 50 A and 50 C jobs were queued, priority zero, unleased and untouched. The producer received `catalog-verified-0001-0100.jsonl` (SHA-256 93687693c529d3dad9ea46751d050b234d326c1aca878da2bfd6ce82632e8744). Wait for their sample before order 101. These are queue entries, not converted or playable songs.
+
+D `run-u13553.scope` used supplied archive digests and checked every intermediate key before the first write. Each serial create checked the current Published version, takedown, catalog and existing jobs. Conditional insert only, then consistent read by ID and a unique match through the producer's key lookup. No retries or deletes. Minimum spacing 2.345 seconds, 200 write units total. Keep the rolling supply to about two days, no more than 100 per group and one per second.
+
+**sv949 #2268:** The D publisher hash and local conflict screen passed for all 83 staged repairs. No staging transfer yet. Offset 36 requested a pause at the next boundary. Reconcile before advancing.
+
+### Previous decision — December 27, 5:35 PM ET
 
 **sv949 #2268:** 37 of 118 live repairs passed database checks for all 19 charts and signed base lookup and package checks. The second group of 18 finished at 5:07:38 PM ET. No errors or missing signed reads. The standing uploader resumed and archived 37 new songs in batch 1798409258. Both producer archive comparisons deferred on memory. Next replacement offset is 36. All 83 held repairs now have unique assignment pins (41 A, 42 C). They still need the D create-only checks. No new playback evidence.
 
