@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 4:38 PM ET
+## Current decision — December 27, 4:53 PM ET
+
+**sv949 #2268:** 19 of 118 live songs passed both database verification (19 charts each) and signed base lookup and package checks. Only the pilot has an installed schedule check, not a playback test. The next 18 requested a pause at the next batch boundary. Never replay the first 18 (`sv949-window-0.log`) or the pilot. The signed check compares the provider version in the manifest separately from the generated source version in the package. Comparing those two different fields to each other caused a false alarm. Rechecking the saved 36 responses against the correct fields passed without new requests.
+
+**Producer handoff:** All 147 proposed reruns had a single untouched priority-zero queue match and no map result. f979 received the checks and must still check the current version. All 82 repaired staged manifests passed local eligibility and D conflict checks. No staged publication yet. In the hour ending 4:50 PM ET, 97 new songs passed database verification, excluding replacements. No upload alerts. C inventory deferred for memory. Pico peaks unknown from 4:45 to 4:51 PM ET; same process, no out-of-memory event.
+
+**z5u1d #2419:** Backend3 keeps the offline comparison pinned to service e000970. At 4:44 PM ET, 11,449 of 11,529 first checks and 2,096 strict checks were complete. Only 477 charts passed both. 1916 owns the originals-only converter correction (ij51i #2428). Test all five 1181f levels and 11d4d ExpertPlus separately when the two candidate commits arrive. No originals publication.
+
+### Previous decision — December 27, 4:38 PM ET
 
 **sv949 #2268:** Backend3 verified the producer’s 2,360 file checksums. All 117 remaining live repairs passed D offline checks. The first request for a pause expired without starting any replacement. The next request obtained the between-batch pause at 4:36:29 PM ET. Check each 19-chart database readback and then signed serving separately. Keep the original 82 spool copies excluded permanently. Use only the repaired folders. f979 now has 147 proposed reruns (77 A, 70 C), including 19496. No matching output in 41 D directories checked. Verify the queue and catalog before handing off.
 
