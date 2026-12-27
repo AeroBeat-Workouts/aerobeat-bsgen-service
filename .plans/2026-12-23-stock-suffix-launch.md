@@ -647,3 +647,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - A p61 staged 77, held 1 (16400), then ended at 3:08:34 AM ET on 1e347 (no eligible section anchor before the final 30 seconds). No lane failures; 23600 lost some lane options. Holds file: 288 IDs.
 - p62 launched automatically 3:08:44 AM ET with 1,906 rows, first song 2aa9d staged. `assigned.json` SHA-256 `6073e473d991b4ae656c6a7a631a9355f6ce6034bc59b7b7e4324399fe461bc4`. Tree `ca662122…`, pin `8003871c…`. Supervisor 821821, worker 821822. No retry pending.
+
+## Spark A p63: hand relaunch after 115ca (Dec 27, 5:42 AM ET)
+
+- A p62 staged 132, held 4 (3e222, 2060, 21bc5, 26077), then ended at 5:37:18 AM ET on 115ca: "source declared audio is missing or ambiguous". The watcher does not list this error, so it refused and `aero-chain-a` failed, as designed. No lane failures.
+- Likely cause, a song fault: in the October archive copy, Info.dat names `song.Ogg` but the zip holds `song.ogg`; the check needs an exact match. The live BeatSaver version was not compared.
+- bb75 gave GO to hold 115ca (no retry) and relaunch by hand with unchanged scripts. Holds file: 293 IDs. Follow-up Bead: `da54-0fu` (P3).
+- p63 launched 5:42:51 AM ET with 1,769 rows, first song 182f6 staged. `assigned.json` SHA-256 `f5d929bfb2013e713e831582f6a981df4fc1032f77948a84619756e6bb971798`. Tree `ca662122…`, pin `8003871c…`. Supervisor 1015369, worker 1015370. A was idle 5 minutes 33 seconds. `aero-chain-a` restarted on p63; no retry pending.
