@@ -1,9 +1,10 @@
 """Put approved held songs at the front of a prepared, unlaunched phase.
 
-python3 requeue.py <continuous-64> <old phase> <new phase> <holds.json> <id>=<phase that held it>[:network|:generator] ...
+python3 requeue.py <continuous-64> <old phase> <new phase> <holds.json> <id>=<phase that held it>[:network|:generator|:timing] ...
 Add :network only for a song whose phase ended on a failed name lookup (EAI_AGAIN)
 or a dropped connection (socket hang up), not a song fault.
 Add :generator only for a song that crashed bsgen, after the generator is fixed.
+Add :timing only for a song that failed on late notes, from before late songs were held.
 Run after next-suffix.py and before launch. It changes only the new phase's two list files.
 """
 import json
@@ -23,16 +24,18 @@ def requeue(root, old, new, holds, picks):
     front = []
     for map_id, phase in picks:
         phase, _, kind = phase.partition(':')
-        if kind not in ('', 'network', 'generator'):
+        if kind not in ('', 'network', 'generator', 'timing'):
             raise ValueError(f'unknown option {kind}')
         held = [r for r in lines(root / phase / 'pilot-0.jsonl') if r['mapId'] == map_id]
-        if kind == 'generator':
+        if kind in ('generator', 'timing'):
+            cause = {'generator': 'bsgen run failed: ', 'timing': 'chart failed sanity: '}[kind]
             log = (root / phase / 'supervise.log').read_text().splitlines()
             errors = [line for line in log if line.startswith(('Error: ', 'Error ['))]
             if (len(held) != 1 or held[0]['status'] != 'failed' or lines(root / phase / 'pilot-0.jsonl')[-1] != held[0]
                     or len(errors) != 1
-                    or not errors[0].startswith(f'Error: Stage {map_id}: generation_failed: bsgen run failed: ')):
-                raise ValueError(f'{map_id} did not crash the generator in {phase}')
+                    or not errors[0].startswith(f'Error: Stage {map_id}: generation_failed: {cause}')
+                    or kind == 'timing' and ': notes end at ' not in errors[0]):
+                raise ValueError(f'{map_id} did not fail on {kind} in {phase}')
         elif kind:
             log = (root / phase / 'supervise.log').read_text().splitlines()
             errors = [line for line in log if line.startswith(('Error: ', 'Error ['))]

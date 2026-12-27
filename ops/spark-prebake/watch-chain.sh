@@ -4,6 +4,8 @@
 # A song lost to a dropped connection goes first in the phase after next, once.
 # watch-<spark>.retried lists every song that has used its retry; it never gets another.
 # State file: "<phase> <supervisor pid> [<id>=<phase>:network]". A restart resumes from it.
+# With the watcher stopped, the Lead may add several approved songs there, separated by spaces. They go first in the next phase.
+# If that launch is refused after their release is committed, put them back in stock-holds.json before a rerun.
 set -euo pipefail
 L=$1; [[ $L =~ ^[ac]$ ]]; cd "$(dirname "$(readlink -f "$0")")"
 S=${STATE_DIR:-$HOME/.local/state/aerobeat}/watch-$L
@@ -12,7 +14,7 @@ TREE=ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd
 # tempo-switch.sh records this Spark's launch hashes after a converter switch.
 if [[ -f $S.pins ]]; then read -r PIN TREE <"$S.pins"; fi; [[ $PIN =~ ^[0-9a-f]{64}$ && $TREE =~ ^[0-9a-f]{64}$ ]]; export PIN TREE
 while :; do
- [[ -f $S.retried ]]; read -r O PID PICK <"$S"; [[ $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ && $PICK =~ ^([0-9a-f]{1,16}=p[0-9]+:(network|generator))?$ ]]
+ [[ -f $S.retried ]]; read -r O PID PICK <"$S"; [[ $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ && $PICK =~ ^([0-9a-f]{1,16}=p[0-9]+(:(network|generator|timing))?( |$))*$ ]]
  echo "watching $L $O $PID ${PICK:-no retry}"
  if [[ -n $PICK ]]; then ./requeue-launch.sh $L $O $PID $PICK; else ./auto-relaunch.sh $L $O $PID $PIN $TREE; fi | tee "$S.out" || true
  # Trust only a printed launch. A failed check after the launch must not leave the new phase unwatched.
