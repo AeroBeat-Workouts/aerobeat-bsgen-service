@@ -9,7 +9,7 @@
 # - Phase still running, no STOP: after a dropped connection wait 15 minutes and look again. Restart the watcher.
 # - Phase ended by itself: remove STOP if present, restart the watcher with the old state, extend the next phase.
 # - Ended as intake-stop, nothing launched: keep STOP, remove the new folder only if it has no supervise.log, and run
-#   a copy of this script in this folder without the steps from "Check everything" to "tail --pid".
+#   a copy of this script in this folder without the lines from "kill -0 $PID && test" to "tail --pid".
 # - New folder has a supervise.log: it launched. Write the state file with the pid from its supervise.pid.
 set -euo pipefail
 L=$1 O=$2 PID=$3 PIN=$4 TREE=$5 LIST=$6
