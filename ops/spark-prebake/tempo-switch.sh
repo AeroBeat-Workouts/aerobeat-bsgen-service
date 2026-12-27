@@ -1,0 +1,33 @@
+#!/bin/bash
+# Pico: tempo-switch.sh a|c tempo|old. Run as user service aero-switch-<spark>, with that Spark's watcher stopped.
+# Waits for the current phase to end by itself on a known failure, then starts the next phase on the
+# tempo-aware converter (sv949), or back on the old one, and starts the watcher again.
+# If nothing launched, it puts the link back and stops for the Lead.
+set -euo pipefail
+L=$1 TO=$2; [[ $L =~ ^[ac]$ && $TO =~ ^(tempo|old)$ ]]; cd "$(dirname "$(readlink -f "$0")")"
+S=$HOME/.local/state/aerobeat/watch-$L H=dgx-spark-$L
+OLD=(8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977 ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd service-a74b30b-cg17)
+NEW=(e04cf45812919fe70215b0758c5c7bf9ffae893469e5818ece2a6bca517e8d97 539a7a9a2d2e23eaf7ad66ae602ca146d132f6f8bc1ca7fec7579b5e6c9d3dd4 service-a74b30b-tempo)
+if [[ $TO == old ]]; then T=("${OLD[@]}"); OLD=("${NEW[@]}"); NEW=("${T[@]}"); fi
+if systemctl --user is-active --quiet aero-chain-$L; then echo "stop the watcher first" >&2; exit 1; fi
+read -r O PID PICK <"$S"; [[ $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ && -z $PICK ]]; N=p$(( ${O#p} + 1 ))
+C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
+./auto-relaunch.sh $L $O $PID "${OLD[0]}" "${OLD[1]}" dry
+scp -q tempo-pilot.py $H:/tmp/
+ssh $H "set -e; cd $C; test ! -e $N; test \$(readlink service) = ../${OLD[2]}
+test \$(cd ../${NEW[2]}; find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1) = ${NEW[1]}
+ln -sfn ../${NEW[2]} service; date"
+./auto-relaunch.sh $L $O $PID "${NEW[0]}" "${NEW[1]}" | tee "$S.out" || true
+P=$(sed -nE 's/^started supervisor ([0-9]+)$/\1/p' "$S.out")
+if [[ ! $P =~ ^[0-9]+$ ]]; then
+ ssh $H "cd $C; if test -e $N/supervise.log; then echo 'started, but not confirmed: link left alone'; else ln -sfn ../${OLD[2]} service; echo 'no launch: link put back'; fi; readlink service"
+ echo "no launch after $O: Lead must review"; exit 1
+fi
+# A song lost to a dropped connection keeps its one retry, as in watch-chain.sh.
+BAD=$(sed -nE 's/^.* ended on ([0-9a-f]{1,16}); next .*; Network error: .*/\1/p' "$S.out")
+NEXT=; if [[ -n $BAD ]] && ! grep -qxF "$BAD" "$S.retried"; then echo "$BAD" >>"$S.retried"; NEXT=$BAD=$O:network; fi
+echo "${NEW[0]} ${NEW[1]}" >"$S.pins"; echo "$N $P $NEXT" >"$S.new"; mv "$S.new" "$S"
+systemctl --user reset-failed aero-chain-$L 2>/dev/null || true
+systemd-run --user --unit=aero-chain-$L --working-directory="$(git rev-parse --show-toplevel)" -p Restart=on-abnormal -p RestartSec=10 \
+ -p StartLimitIntervalSec=600 -p StartLimitBurst=3 -p MemoryMax=256M -p MemorySwapMax=0 bash "$PWD/watch-chain.sh" $L
+echo "$L $N on ${NEW[2]}, watcher started"

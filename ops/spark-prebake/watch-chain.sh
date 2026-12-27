@@ -8,7 +8,9 @@ set -euo pipefail
 L=$1; [[ $L =~ ^[ac]$ ]]; cd "$(dirname "$(readlink -f "$0")")"
 S=${STATE_DIR:-$HOME/.local/state/aerobeat}/watch-$L
 PIN=8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977
-export TREE=ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd
+TREE=ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd
+# tempo-switch.sh records this Spark's launch hashes after a converter switch.
+if [[ -f $S.pins ]]; then read -r PIN TREE <"$S.pins"; fi; [[ $PIN =~ ^[0-9a-f]{64}$ && $TREE =~ ^[0-9a-f]{64}$ ]]; export PIN TREE
 while :; do
  [[ -f $S.retried ]]; read -r O PID PICK <"$S"; [[ $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ && $PICK =~ ^([0-9a-f]{1,16}=p[0-9]+:(network|generator))?$ ]]
  echo "watching $L $O $PID ${PICK:-no retry}"

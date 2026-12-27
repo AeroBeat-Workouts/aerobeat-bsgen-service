@@ -3,7 +3,7 @@
 # Waits for the phase to end on a known failure, then launches the next one with the named songs first.
 set -euo pipefail
 L=$1 O=$2 PID=$3; shift 3; N=p$(( ${O#p} + 1 )); H=dgx-spark-$L
-PIN=8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977
+PIN=${PIN:-8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977}; [[ $PIN =~ ^[0-9a-f]{64}$ ]]
 TREE=${TREE:-8fd1cef5cb5d4f71a75cb7a470508f64ceea926b41fde3ece513cf05438345ef}; [[ $TREE =~ ^[0-9a-f]{64}$ ]]
 for p in "$@"; do [[ $p =~ ^[0-9a-f]{1,16}=p[0-9]+(:network|:generator)?$ ]]; done; (( $# ))
 cd /home/derrick/.dsh/projects/aerobeat/.e5-song-service/ops/spark-prebake
