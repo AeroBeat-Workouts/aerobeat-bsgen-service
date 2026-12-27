@@ -659,3 +659,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - C p52 staged 227, held 5 (35672, 2ba02, e07e, 35f3, 108be), then ended at 6:16:12 AM ET on 1d98c (no eligible section anchor before the final 30 seconds). No lane failures; 23fee, f9d2, 31861 and 2a496 lost some or all lane options. Holds file: 299 IDs.
 - p53 launched automatically 6:16:23 AM ET with 1,760 rows, first song 22adf staged. `assigned.json` SHA-256 `ed169915276fea179ec7fabf1d02f40243384d34e19fcd8e814007300e949e84`. Tree `ca662122…`, pin `8003871c…`. Supervisor 3712419, worker 3712420. No retry pending.
+
+## Spark A p64 (Dec 27, 7:06 AM ET)
+
+- A p63 staged 79, held 2 (40300, 25329), then ended at 7:06:13 AM ET on 3c775 (no eligible section anchor before the final 30 seconds). No lane failures. Holds file: 302 IDs.
+- p64 launched automatically 7:06:25 AM ET with 1,687 rows, first song 46129 staged. `assigned.json` SHA-256 `812f65122e784fefc28b688e5a07e50d23903020ff17101f23e87913338c5c0b`. Tree `ca662122…`, pin `8003871c…`. Supervisor 1159453, worker 1159454. No retry pending.
