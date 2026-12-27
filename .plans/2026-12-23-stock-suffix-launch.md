@@ -664,3 +664,11 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - A p63 staged 79, held 2 (40300, 25329), then ended at 7:06:13 AM ET on 3c775 (no eligible section anchor before the final 30 seconds). No lane failures. Holds file: 302 IDs.
 - p64 launched automatically 7:06:25 AM ET with 1,687 rows, first song 46129 staged. `assigned.json` SHA-256 `812f65122e784fefc28b688e5a07e50d23903020ff17101f23e87913338c5c0b`. Tree `ca662122…`, pin `8003871c…`. Supervisor 1159453, worker 1159454. No retry pending.
+
+## Spark C p54: hand relaunch after 9a5e (Dec 27, 7:58 AM ET)
+
+- C p53 staged 83, held 1 (15fd0), then ended at 7:46:48 AM ET on 9a5e: "Rulebook Mixed needs 1 eligible real section anchor after knee priority; found 0". The watcher knows only the "before the final 30 seconds" wording, so it refused and `aero-chain-c` failed, as designed. No lane failures.
+- Cause, from the code: a single-song chart rule. No section change in 9a5e could be used as a boxing/flow switch point.
+- bb75 gave GO to hold 9a5e (no retry) and relaunch by hand with unchanged scripts. Holds file: 304 IDs.
+- p54 launched 7:58:14 AM ET with 1,675 rows, first song 52fe5 staged. `assigned.json` SHA-256 `f159b5194eb9e3706f7c8fa7d808177ae8fdf24a060370ef11fdc40c510cc8de`. Tree `ca662122…`, pin `8003871c…`. Supervisor 3828188, worker 3828189. C was idle 11 minutes 26 seconds. `aero-chain-c` restarted on p54; no retry pending.
+- bb75 standing OK (7:58 AM ET), until `da54-0fu` is live: hold and relaunch by hand without asking when the log shows exactly one of two errors, on one song, on a healthy Spark: "section anchor after knee priority; found 0" or the audio-filename mismatch ("source declared audio is missing or ambiguous"). Report each one. Ask first about anything else.
