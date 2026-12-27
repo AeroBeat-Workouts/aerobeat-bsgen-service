@@ -6,7 +6,7 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 ## Current decision — December 27, 4:00 PM ET
 
-**sv949:** 82 staged holds. The producer found four more before publication: 29cae, 42b85, ce0f and 1cfb3. None appeared in D assignment 1798404967, journal or archive. Installed selector 73c643c36f41 with only those four additions. D passed all rendered hold and rank tests. f979 is rebuilding the four. Keep them separate from the approved 78 until cleared.
+**sv949:** 82 staged holds. The producer found four more before publication: 29cae, 42b85, ce0f and 1cfb3. None appeared in D assignment 1798404967, journal or archive. Installed selector 73c643c36f41 with only those four additions. D passed all rendered hold and rank tests. f979 is rebuilding the four. bb75 approved all 82 and any additional staged drift cases found by hourly rescans before the converter switch completes. Report counts and apply the same checks before publication.
 
 ### Previous decision — December 27, 3:52 PM ET
 
