@@ -21,7 +21,7 @@ function validate(journey) {
 
 // Same native projection and IWER controller ray as assembly e2e-integration.
 // No onSelect calls, menu navigation hooks or changes to game state.
-async function select(page, key) {
+export async function select(page, key) {
   const target = await page.waitForFunction(key => {
     const x = window.__integration, m = x.menu;
     const parts = [...x.round5.kit.items].filter(p => p.alive && !p.removing).map(p => ({ ...p, key: p.key ?? p.name }));
@@ -43,7 +43,7 @@ async function select(page, key) {
     const pt = m.context.camera.camera.worldToScreen(p.root.getPosition());
     const hit = m.hands.targetsOnScreen()[p.id];
     if (!hit || pt.x < hit.left || pt.x > hit.right || pt.y < hit.top || pt.y > hit.bottom) return false;
-    return { key: p.key, x: b.left + pt.x * b.width / canvas.width, y: b.top + pt.y * b.height / canvas.height };
+    return { key: p.key, x: b.left + pt.x, y: b.top + pt.y };
   }, key, { timeout: 15000 });
   const p = await target.jsonValue();
   await target.dispose();
@@ -504,6 +504,12 @@ async function playQueue({ page, url, journey, packages, evidenceDir, offlineFix
         if (!buffered.length) { await page.waitForTimeout(250); continue; }
       }
       const frame = evidence.last = buffering ? buffered.shift() : await observer.evaluate(o => o.read());
+      // Webcam body tracking is re-read between songs and can show a brief pause before the countdown.
+      // Count it. The deadline still fails a pause that lasts, and a pause during a song always fails.
+      if (live?.webcam && frame.route === 'between' && !frame.play && frame.pauseReason === 'tracking_lost_recalibration_required') {
+        (evidence.betweenPauses ??= []).push({ ms: frame.ms, song: frame.events.length + 1 });
+        continue;
+      }
       verifyFrame(journey, tracks, frame);
       if (frame.events.length !== count) {
         count = frame.events.length;

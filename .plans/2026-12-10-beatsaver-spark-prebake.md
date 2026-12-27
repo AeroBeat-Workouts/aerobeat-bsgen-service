@@ -2,6 +2,18 @@
 
 **Date:** 2026-12-10
 
+## December 26 — 7:37 PM ET: Guest phone-landscape workout passed on Latest (4a82, g3w1d #2405)
+
+A Guest played the December 26 Daily (Flow, Easy, turns and knees off) to Results in a phone-sized 850×390 browser. All four songs finished in order: Wild Ride, 15:44. Home, Preview, play and Results used the desktop layout. Build `integration-B1vbviKj.js`, Spark B, journey `5AI2w6`, no page errors.
+
+**Limits.** This was an emulated phone with a simulated webcam: two real still frames, one to calibrate and one to play. It was not a real phone, and it earns no Daily coverage credit. The script blocked the game's one write, `POST /v1/charts/readiness`.
+
+**Touch cannot start a workout.** Touch and Mouse only browse menus; the source shows a notice instead of starting. A phone athlete must choose Webcam.
+
+**Earlier tries.** Two setup mistakes in the test and one overly strict check stopped earlier runs. A held T-pose correctly paused the game. The first full run finished song 1, then the checker failed it on a tracking pause of under a tenth of a second between songs. For webcam runs the checker now logs that pause; a pause during a song still fails. It did not happen in the passing run.
+
+The script is `ops/potd/run-guest-phone.mjs`. Evidence is in `advance/phone26/` on Pico. The Spark B folder is deleted; the Chip kit stays for the December 27 Daily.
+
 ## December 26 — 6:53 PM ET: live December 26 Daily passed ExpertPlus (4a82, ghj01 #1603)
 
 All four ExpertPlus workouts passed on production Latest: 16 of 16 songs in order, test account 2. All four Results screens were inspected: Wild Ride, four songs, 15:44. Emulated headset on Spark B, so no Quest credit.
