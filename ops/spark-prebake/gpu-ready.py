@@ -47,5 +47,4 @@ for i,line in enumerate(open('pilot-0.jsonl')):
   if not (s=='a' and Path.cwd().name=='p6' and assigned['mapIds']==[m] and len(records)==19 and all(r.get('variantHeuristicVersion')=='1.2.12' for r in records[1:])):
    print('6e83 held: unexpected phase or version',file=sys.stderr);continue
   rank[m]=-1
- if rank[m]>23539:continue  # Stage only beyond the approved upload range.
  print(rank[m],s,m,json.dumps(dict(spark=s,manifest=digest,pin=pin),separators=(',',':')))

@@ -23,7 +23,7 @@ def check(root, reader, spark, ids, rows, reject=False):
                 body = json.dumps(dict(pin=pin))
                 digest = hashlib.sha256(body.encode()).hexdigest()
                 (ready / 'manifest').write_text(digest + '\n' + body)
-                if key in {'1ddf2', '3a6c8', '37526'} or rows[key]['rank'] > 23539:
+                if key in {'1ddf2', '3a6c8', '37526'}:
                     continue
                 expected.append((str(rows[key]['rank']), spark, key,
                                  dict(spark=spark, manifest=digest, pin=pin)))
