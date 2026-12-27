@@ -672,3 +672,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - bb75 gave GO to hold 9a5e (no retry) and relaunch by hand with unchanged scripts. Holds file: 304 IDs.
 - p54 launched 7:58:14 AM ET with 1,675 rows, first song 52fe5 staged. `assigned.json` SHA-256 `f159b5194eb9e3706f7c8fa7d808177ae8fdf24a060370ef11fdc40c510cc8de`. Tree `ca662122…`, pin `8003871c…`. Supervisor 3828188, worker 3828189. C was idle 11 minutes 26 seconds. `aero-chain-c` restarted on p54; no retry pending.
 - bb75 standing OK (7:58 AM ET), until `da54-0fu` is live: hold and relaunch by hand without asking when the log shows exactly one of two errors, on one song, on a healthy Spark: "section anchor after knee priority; found 0" or the audio-filename mismatch ("source declared audio is missing or ambiguous"). Report each one. Ask first about anything else.
+
+## Spark A p65 (Dec 27, 9:03 AM ET)
+
+- A p64 staged 106, held 4 (11cc1, 3781e, 23de, 21215), then ended at 9:03:06 AM ET on 31111 (no eligible section anchor before the final 30 seconds). No lane failures; 1e759 lost some lane options. Holds file: 309 IDs.
+- p65 launched automatically 9:03:19 AM ET with 1,576 rows, first song 34ed7 staged. `assigned.json` SHA-256 `86bfcaeabdc542ed8c60abe6ebeb9dd3d78d081e42f791b99413f59a7c263307`. Tree `ca662122…`, pin `8003871c…`. Supervisor 1324526, worker 1324527. No retry pending.
