@@ -139,7 +139,7 @@ async function validate(family,row,expectedPrevious=Array(19).fill(null)) {
 
 // Already served songs have no pending job. The independently archived family
 // supplies the old pointers; never derive the expected state from live reads.
-export async function publishReplacement(dir,{archive,catalog,takedowns,sourceDetail,blobs,publishFamily,checkWindow,log}) {
+export async function inspectReplacement(dir,archive) {
   const family = await readReady(dir);
   const {pin:row,records:old} = archive;
   const {records,previous,objects} = family;
@@ -156,6 +156,16 @@ export async function publishReplacement(dir,{archive,catalog,takedowns,sourceDe
       assert.deepEqual(r[field],previous[i][field]);
     }
   }
+  const packages = new Set(records.map(r=>r.packageBlobKey));
+  for (const {key,sha256} of objects) {
+    if (!packages.has(key)) assert(archive.objects.some(o=>o.key===key && o.sha256===sha256));
+  }
+  return {family,out,prior,packages};
+}
+
+export async function publishReplacement(dir,{archive,catalog,takedowns,sourceDetail,blobs,publishFamily,checkWindow,log}) {
+  const {family,out,prior,packages} = await inspectReplacement(dir,archive);
+  const {pin:row,records,previous,objects} = family;
   async function current() {
     checkWindow();
     assert.equal(await takedowns.get('beatsaver',row.mapId),null);
@@ -166,11 +176,9 @@ export async function publishReplacement(dir,{archive,catalog,takedowns,sourceDe
   await current();
   await readActiveFamily(prior,catalog,blobs);
   // Raw charts and covers are unchanged and read-only, even if missing.
-  const packages = new Set(records.map(r=>r.packageBlobKey));
   for (const object of objects) {
     checkWindow();
     const {key,sha256:digest} = object;
-    if (!packages.has(key)) assert(archive.objects.some(o=>o.key===key && o.sha256===digest));
     await verifyObject(blobs,{key,digest,object:packages.has(key) ? object : undefined,mapId:row.mapId},log);
   }
   await current();

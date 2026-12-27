@@ -1,7 +1,8 @@
 import test from 'node:test';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,readdir} from 'node:fs/promises';
+import {mkdtemp,rm,readdir,mkdir,readFile,writeFile,symlink} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fixture} from './gpu-fixture.offline.mjs';
@@ -152,6 +153,23 @@ else:
     raise AssertionError('Replacement admitted as new')
 receive(inbox,song,io.BytesIO(data),replacement=True)
 `,inbox,base.mapId],{input:transfer,stdio:'pipe'});
+  const priorRoot=join(root,'gpu-1933b98'), mapId=base.mapId;
+  await mkdir(join(priorRoot,'gpu-journal'),{recursive:true});
+  await symlink(join(root,'old'),join(priorRoot,'archive'));
+  const cwd=join(root,'runner');
+  await mkdir(cwd);
+  await symlink(inbox,join(cwd,'tempo-inbox'));
+  await mkdir(join(cwd,'tempo-journal'));
+  const digest=async d=>(await readFile(join(d,'manifest'),'utf8')).split('\n')[0];
+  const events=[{status:'started',mapId,manifest:await digest(dir),pin:archive.pin},
+    {status:'switched',mapId},{status:'db-verified',mapId,charts:19}];
+  await writeFile(join(priorRoot,'gpu-journal',`${mapId}.jsonl`),events.map(e=>JSON.stringify(e)).join('\n'));
+  await writeFile(join(cwd,'assignment.json'),JSON.stringify({mapId,manifest:await digest(next)}));
+  const run=mode=>execFileSync(process.execPath,[fileURLToPath(new URL('./tempo-publish.mjs',import.meta.url)),mode,'assignment.json'],
+    {cwd,env:{...process.env,TEMPO_REPLACE_GO:''},stdio:'pipe',encoding:'utf8'});
+  assert.equal(JSON.parse(run('offline')).status,'offline-checked');
+  assert.throws(()=>run('replace'),e=>e.stderr.includes('ERR_ASSERTION'));
+  assert.deepEqual(await readdir(join(cwd,'tempo-journal')),[]);
   let active=archive.records, switches=0;
   const replace=overrides=>publishReplacement(next,{archive,checkWindow:()=>{},takedowns:input.takedowns,
     sourceDetail:async()=>({id:base.mapId,versions:[{state:'Published',hash:base.sourceVersionHash}]}),
