@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 10:19 AM ET
+## Current decision — December 27, 10:58 AM ET
+
+**One writer resumed at 10:57:50 AM ET. Do not launch another.** Chip cleared maintenance through the Coordinator. After A, C and D passed their guards, supervisor 1798387070 started batch 1798387070 with the exclusive lock, 1 GiB limit, nice 19 and no automatic restart. Verify all 37 database records and both archives before adding to 11,833. Use both supervisor logs for reporting. Retain all exclusions and stops. Start the 11 isolated strict repeats at about 11:08 AM ET, ten minutes after the writer. No original publication.
+
+Pico restarted at 10:30:22 AM ET with a 6,192 MB heap limit. Peaks between 10:30:06 and 10:52:09 AM ET are unknown. No subsequent out-of-memory event observed. The hour ending 10:50:14 AM ET included 33 minutes of downtime: 56 database verifications, 109 staged, 3,058 pending at read, 110 unresolved, no failed or uncertain uploads. All 8,971 offline comparisons are distinct and eligible; all 572 earlier overlapping hashes agree.
+
+### Previous checkpoint — December 27, 10:19 AM ET
 
 **Maintenance hold. Do not restart uploads or offline comparisons until Chip gives the all-clear.** At the Coordinator’s request the single writer stopped at 10:17:23 AM ET, four seconds into its idle sleep. No upload remained in flight. No standing unit remains. The owner lock and both D locks were free. After clearance recheck host guards, claims, exclusions and locks, then start one fresh supervisor (1 GiB, nice 19). Do not replay old launchers or batches.
 
