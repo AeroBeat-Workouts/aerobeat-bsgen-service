@@ -717,3 +717,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - A p65 staged 367, held 11 late songs (4142d, 29bdd, 45b51, 2c324, 46642, 4c52b, 706d, 50488, 29778, 8151, 204c6), then ended at 3:47:59 PM on 2d98e: "No unique queued job". Usually the song was updated on BeatSaver after it was queued. All 12 are held; holds file: 322 IDs.
 - p66 launched by the watcher at 3:48:12 PM with 1,197 rows, first song 33879 staged. Supervisor 1918851, `assigned.json` SHA-256 `96259208e0b8bfecaf861f4499d48fa5aee08b84d340f3d3fed72d1aab4e6c34`. Idle 13 seconds.
 - Still on the old converter (tree `ca662122…`, pin `8003871c…`), as planned: A waits for C's `f97b310` checks.
+
+## Approved reruns of late-note songs (bb75, Dec 27, 4:08 and 4:27 PM ET)
+
+- Approved: the original 129 held or failed songs, 9 newer holds, 4802f, any later hold that clearly shows the tempo bug before its Spark switches (report each to bb75), and 8 older late-note failures of unproven cause (34f19, a5da, 21981, 5e03, 1e8b7, 7f2e, fe17, 531c0).
+- Terms: one try each, original Spark, front of a phase on `f97b310`, only after that Spark's switch checks pass. A second failure is permanent. A rerun lost to a dropped connection keeps its one automatic retry.
+- Script change `87d36bb` reviewed (GO WITH FOLLOW-UPS), merged as `f352521`. Not started yet.
+- Picks are on Pico in `~/.local/state/aerobeat/tempo-drift/rerun-picks-{a,c}.txt`. Rebuild with `build-rerun.py` there just before use, and retire them afterwards.
