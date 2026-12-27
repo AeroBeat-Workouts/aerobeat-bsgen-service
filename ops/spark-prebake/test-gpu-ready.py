@@ -44,7 +44,7 @@ def check(root, reader, spark, ids, rows, reject=False):
 
 
 if __name__ == '__main__':
-    rendered, popular, a, c = map(Path, sys.argv[1:])
+    rendered, popular, a, c, *verified = map(Path, sys.argv[1:])
     reader = rendered.read_text()
     lists = {'a': json.loads(a.read_text()), 'c': json.loads(c.read_text())}
     listed = set(lists['a'] + lists['c'])
@@ -53,6 +53,19 @@ if __name__ == '__main__':
         frozen.write_bytes(popular.read_bytes())
         with frozen.open() as source:
             rows = {r['mapId']: r for r in map(json.loads, source) if r['tier'] == 'popular'}
+        for batch in verified:
+            sample = {'a': [], 'c': []}
+            with batch.open() as source:
+                for job in map(json.loads, source):
+                    key = job['mapId']
+                    assert key not in rows and key not in listed
+                    rows[key] = dict(rank=23539 + job['order'], spark=job['spark'])
+                    sample[job['spark']].append(key)
+            for host, ids in sample.items():
+                if ids:
+                    check(root, reader, host, ids, rows)
+                    for other in {'a', 'c', 'd'} - {host}:
+                        check(root, reader, other, ids[:1], rows, reject=True)
         # Avoid unrelated special-case replay and hold rules.
         skip = {'7232', '349b3', '262f', '560f', '6e83', '1ddf2'}
         skip.update({'3a6c8', '37526', '36be1', '44544', '4dcd4', '2aa9c', '2972c', '3f635', '29cae', '42b85', '42a1d', 'ce0f', '1cfb3', '3b02e'})

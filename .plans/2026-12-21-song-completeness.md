@@ -4,7 +4,19 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 5:40 PM ET
+## Current decision — December 27, 6:23 PM ET
+
+**xyquq.5 #2141:** The first 100 catalog ranks are live. QA adc5145a-8207-4a06-b8dc-c3fd074556b8 matched all 100 assignments, host checks and prior lists. The renderer kept orders 1 and 3 (c5 and 9) across a skip. The installed stdin reader matched a fresh render byte for byte (SHA-256 cdfad9c2a7ccd8d9d992b0099b61cd0e1b9e45440ed4be84ef3a9547c0e275cd). The producer was notified. No new catalog phase observed yet. For every future hold or extension, pass all applicable verified queue JSONL files in original order to `ops/spark-prebake/render-ready.sh`, test the result on D and replace the reader atomically. Do not render without those arguments on this lane. Await new digest rows before creating more jobs.
+
+### Previous decision — December 27, 6:20 PM ET
+
+**xyquq.5 #2141:** The producer independently verified the first 100 jobs. Before either Spark starts new catalog phases, Backend3 must test and install reader ranks 23,539 + original order from verified queue records. Keep odd A and even C even across skips, including 7ab0. The producer owns the new numbered lists. Validate ranks, rejection on wrong host, old assignments and holds with the rendered reader on D. The last two ordinary batches each passed 37 archive and database checks; producer pairing remains separate. No journal alerts among 299 fresh database verifications in three hours ending 6:15 PM ET.
+
+**sv949 #2268:** 55/118 signed replacements verified. Offset 36 passed 18/18 with zero exceptions, both pause markers cleared and the owner resumed. Offset 54 next. Hold 3b02e installed (53dad3e, D run-u13562.scope); verify the 84th repaired folder before staging. Three extra C reruns passed D output, queue and catalog checks (run-u13564.scope), making 150 with the producer. Pico sampling gap 5:39–6:17 PM ET; peaks unknown, no restart or OOM.
+
+At 6:22 PM ET, 419b9 and 4f013 also passed the D screen and queue checks (run-u13569.scope), bringing reruns to 152. D run-u13568.scope tested the rendered catalog reader with 100 verified IDs in fixture phases, wrong producers, existing assignments and holds. QA child adc5145a-8207-4a06-b8dc-c3fd074556b8 confirmed running to check the rendered ranks, host split and upload transport before installation. No new catalog song has been uploaded by that test.
+
+### Previous decision — December 27, 5:40 PM ET
 
 **xyquq.5 #2141:** First 100 created and verified in popularity order. All 50 A and 50 C jobs were queued, priority zero, unleased and untouched. The producer received `catalog-verified-0001-0100.jsonl` (SHA-256 93687693c529d3dad9ea46751d050b234d326c1aca878da2bfd6ce82632e8744). Wait for their sample before order 101. These are queue entries, not converted or playable songs.
 

@@ -36,6 +36,11 @@ for i,line in enumerate(open('pilot-0.jsonl')):
  if m=='262f':
   assert s=='a' and Path.cwd().name=='p16' and pin.get('id')=='1af3321d-d967-472e-92a0-2636d6ebda3e' and digest=='4f6a9432d021d5bc667215a066cafbd0312c05b002da624c77805e32f56a8d8a'
   continue  # xki2r: immutable cover mismatch, no replay
+ # Catalog gaps do not shift later songs to the other producer.
+ if m in catalog_order:
+  order=catalog_order[m]
+  assert m not in rank
+  if s==('a' if order%2 else 'c'):rank[m]=23539+order
  daily_rank=daily.get((s,m,pin.get('id')))
  if daily_rank is not None:rank[m]=daily_rank
  if m=='560f':
