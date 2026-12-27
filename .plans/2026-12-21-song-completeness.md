@@ -4,7 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 10:58 AM ET
+## Current decision — December 27, 11:42 AM ET
+
+Keep one writer. Commit 2bb3769 holds 72 staged songs with tempo drift and all ranks above 23,539. Spark D passed the rendered reader tests including both sides of that limit. No affected songs in 1798388175 or 1798389262. Both first batches after restart verified 37 database records each. Keep the paired count at 11,833 until C verifies both and A verifies the second. Their memory guards deferred those checks. The monitoring gaps at 11:14–11:23 AM ET and 11:33–11:37 AM ET have unknown peaks. Offline originals continue without publication.
+
+**sv949 #2268 diagnosis.** Generated Expert 19496 has six tempo changes. A constant clock ends at 516.941 seconds, beyond the 285.747-second track. Following the changes ends at 280.603 seconds. The raw event pairs were discarded. No isolated replay: use those aggregate facts and five exact timing samples, then verify 19496 on the approved rerun. The read-only authenticated check found 26a66 live with one tempo segment on all five difficulties. The generated-source comparison estimates up to 103.239 seconds of drift. The check continues across 190 IDs. No replacements or removals.
+
+The v3 parser drops bpmEvents and the converter writes only the initial BPM. Boxing windows and duration also assume constant speed. Research worker 379f7d5b-df03-474e-8a86-2333bbcff55c (verified running, settled) traced the existing runtime mapper and the requirement that the initial tempo agree with spawn timing. Preserve generated tempo events at parsing and use the same clock through conversion. Test malformed changes, both directions and unchanged originals. Obtain fresh review and GO before any deployment or reprocessing.
+
+**xyquq.5 queue.** The December 27, 7:33 AM ET inventory has 121,355 missing and 7,999 active before producer exclusions. Await the producer’s ordered list after 1 PM ET. Research worker 18416350-f3a7-4111-af66-2abf3f3c2692 (verified running, settled) traced the priority-zero claim path. Its missing-job helper leases immediately, so it cannot create untouched jobs. Verify deployed paid-worker isolation and submission costs before writes. Use at most 100 songs per batch and one per second, keep about two days ready, reuse only confirmed untouched jobs and report the first batch. Combined incremental cost must stay under $3/day.
+
+### Previous checkpoint — December 27, 10:58 AM ET
 
 **One writer resumed at 10:57:50 AM ET. Do not launch another.** Chip cleared maintenance through the Coordinator. After A, C and D passed their guards, supervisor 1798387070 started batch 1798387070 with the exclusive lock, 1 GiB limit, nice 19 and no automatic restart. Verify all 37 database records and both archives before adding to 11,833. Use both supervisor logs for reporting. Retain all exclusions and stops. Start the 11 isolated strict repeats at about 11:08 AM ET, ten minutes after the writer. No original publication.
 
