@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 9:35 AM ET
+## Current decision — December 27, 10:19 AM ET
+
+**Maintenance hold. Do not restart uploads or offline comparisons until Chip gives the all-clear.** At the Coordinator’s request the single writer stopped at 10:17:23 AM ET, four seconds into its idle sleep. No upload remained in flight. No standing unit remains. The owner lock and both D locks were free. After clearance recheck host guards, claims, exclusions and locks, then start one fresh supervisor (1 GiB, nice 19). Do not replay old launchers or batches.
+
+Database and archives agree for 11,833 songs through 1798383570 (line 5304 of the 1798299769 log). D verified all 37 with an empty error log. A verified 18 after a memory deferral and C verified 19; neither had history exceptions. All 2,516 assignments were distinct with no excluded songs. In the hour ending 9:50:14 AM ET D verified 123, producers staged 108, 3,014 were pending and 109 unresolved. No failed or uncertain uploads. Reported the 9:56:03–10:05:21 AM ET monitoring gap (peaks unknown) and subsequent five-minute heap alert. No observed restart or out-of-memory event.
+
+Offline comparisons stopped cleanly with the lock free. All 8,971 records parsed with distinct keys. Of 1,480 preliminary matches, 1,375 repeated with identical hashes and counts. Only 304 cleared stricter checks so far. All 16 oversized charts from windows0935 were compared. After clearance repeat the 11 preliminary matches in isolation first: 433d2 Easy and Normal, 4341b Easy through Expert, 4385b all five. Then continue the remaining comparisons and strict repeats. Fresh review and separate approval remain required before any original writes.
+
+### Previous checkpoint — December 27, 9:35 AM ET
 
 Keep one writer. Database and archives agree for 11,722 songs through 1798380257 (line 5070). A verified 20 and C verified 17 with no history exceptions after C had enough free memory. Next verify 1798381343 from line 5071. All 2,442 assignments were distinct with no excluded songs. In the three hours ending 9:15:42 AM ET, D verified 360 songs (A182/C178), one started and 11 error logs were empty. A staged 168 and C staged 157. At staggered reads 3,015 were pending and 109 unresolved. No failed or uncertain uploads, regenerated holds or recovered failures.
 
