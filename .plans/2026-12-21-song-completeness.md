@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 11:20 PM ET
+## Current decision — December 26, 11:39 PM ET
+
+The single writer reached 10,538 paired songs through 1798344530 (37 verified, A18/C19 paired, no history exceptions). Batch 1798345674 started at line 2575 and had verified 21 songs by 11:38 PM ET. Monitoring missed 11:29:17–11:36:58 PM ET during compaction and then sampled at 11:38:36 and 11:39:18 PM ET. Same processes, no restart or out-of-memory event. Heap returned below 2,800 MB.
+
+The first 354 chart-only conversions passed bare validation. Continue the guarded run. Independent QA worker `7710d3ba-10eb-4c59-b569-4cdc73f7789e` was verified running on a read-only review of the stage 1 runner and six canary outcomes against service conversion, eligibility and authored-object requirements. Review and full validation are pending. No authorization to publish originals.
+
+### December 26, 11:20 PM ET
 
 The single writer reached 10,501 paired songs through 1798343396. All 37 verified on D and paired on A18/C19 without history exceptions. Batch 1798344530 started at line 2497. Monitoring missed 11:02:19–11:09:15 PM ET during compaction. Same processes afterward, no restart or out-of-memory event.
 
