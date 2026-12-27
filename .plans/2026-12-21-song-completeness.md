@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 7:51 AM ET
+## Current decision — December 27, 8:29 AM ET
+
+Keep one writer. Database and archive checks agree for 11,611 songs through 1798376952 (line 4836). Both new batches verified 37 each, with 18 from A and 19 from C and no history exceptions. Next verify 1798378065 from line 4837. Its selection brought the total to 2,331 distinct assignments with no excluded IDs. The next hourly cutoff is 8:50:14 AM ET.
+
+Reported the 8:08:58–8:13:59 AM ET sampling gap (peaks unknown) and five minutes of heap above 2,800 MB at 8:19 AM ET. Heap rose to 3,680 MB at 8:23 AM ET and fell to 2,956 MB by 8:24 AM ET. No restart, out-of-memory event or observed emergency crossing.
+
+Original charts remain offline only. At the start of windows0822, all 7,483 comparisons were distinct and eligible. All 572 earlier hashes matched. Of 1,005 preliminary matches, 967 repeated with unchanged hashes and counts; 287 had no remaining offline hold. All ten oversized charts from windows0742 remain held. Two passed the first comparison but failed stricter checks: 37c61 Expert for palette and custom events, 38a2a Expert for palette and timing. Continue to 11,529 comparisons, repeat every preliminary match and obtain fresh review. No original writes authorized.
+
+### Previous checkpoint — December 27, 7:51 AM ET
 
 Keep one writer. Database and archive checks agree for 11,537 songs through 1798374693 (line 4680). The last three batches each verified 37 songs. A/C confirmed 18/19, 18/19 and 20/17 with no history exceptions. Next verify 1798375842 from line 4681. Its selection brought the total to 2,257 distinct assignments with no excluded IDs.
 
