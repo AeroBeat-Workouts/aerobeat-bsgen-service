@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 2:08 PM ET
+## Current decision — December 27, 2:17 PM ET
+
+**t40nt #2444 correction: discard the earlier blanket horizontal-stack proposal.** Only simultaneous swings by the same hand conflict: horizontal across different rows, vertical across different columns. Keep continuations on one row or column and valid opposite-hand pairs. No product edits. Research children ebe8b76a-ce39-4dd1-948a-df0036dd63e1 (runtime) and 1191b4de-f833-499d-aa38-9af2ab9f115f (generator) were verified running and have finished source inspection.
+
+All six signed Mixed Expert selectors serve left4/right8 at beat 252.11672 and left11/right7 at 252.86672. Off/knees false returns to Flow at beat 204. Neither pair has an exempt choreography emit. Camera near-hand reassignment after mirror changes the first pair to both left and the second to both right without modifiers. This explains the same-hand collision but not two lefts on the right edge. Confirm the actual played chart with 4e22. Measure pre- and post-camera conflicts separately, before segment masking and turn finals. Preserve valid paired hands during runtime reassignment. Check generated chords after crossing swaps for independent same-hand conflicts. Keep publication held on all 77 staged songs; producer now reports all four new rebuilds ready separately under staged-0207.
+
+### Previous decision — December 27, 2:08 PM ET
 
 **sv949 #2268: 491cb is live. Do not replay.** D verified all 19 pointers. Signed lookup and package returned 200 at 1:28 PM ET. All five difficulties have three tempo segments, with changes at 30.925 and 31.130 seconds. Base SHA begins 16bc58833cb9. Two object transport resets recovered; the local logging failure was not a transaction failure. The standing writer resumed with PID 1927691. Latest tester 4e22 has the timing targets. Distinguish installed scheduling from audible sync before releasing the other 117.
 
