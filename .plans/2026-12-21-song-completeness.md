@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 2:59 PM ET
+## Current decision — December 27, 3:03 PM ET
+
+**sv949:** 78 staged holds. A p65 song 2972c had four tempo events and reported drift of 37.4 seconds. It was absent from D assignment 1798401605, journal and archive. Installed the single-ID exclusion atomically (reader be19ffdb3bd0). Spark D passed the rendered selector test including 2972c. f979 owns the create-only rebuild. No publication approval for staged songs.
+
+**xyquq.5:** a647 confirmed deployed v65 f1c41912 worker.js:28 passes workerProcessOptions(env) to processNext at line 71. Priority zero is excluded from paid claims, including expired leases. f979 confirmed alternating odd A/even C orders 1–100. Both list digests match. Check D, takedowns and current pins before submission. Stop after the first batch for producer inspection.
+
+### Previous decision — December 27, 2:59 PM ET
 
 **z5u1d #2419: keep all three mod groups held.** First static check of 1,079 unique Standard charts: 966 parsed, 42 ambiguous or unsupported, 71 over the 8 MB scan limit. Counts overlap across mods. After removing explicit fakes and noninteractive objects, the following counts describe note, bomb and wall positions only. Unknowns include unparsed charts. No proof of path-only effects or playback.
 
