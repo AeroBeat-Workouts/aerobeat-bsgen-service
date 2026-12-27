@@ -17,9 +17,9 @@ if ACCOUNT not in ('1', '2', '3', '4'):
 HOSTS = {
     'cookie': ('/mnt/dsh-scratch/potd-4a82-live', '/mnt/dsh-scratch/aerobeat-slot-2.lock', '20', '4G', '8,10,12,14', 'swiftshader', 'cookie', ''),
     'chip': ('/mnt/dsh-volume/potd-4a82-live', '/mnt/dsh-volume/aerobeat-chip-browser.lock', '5.6', '3G', '0-7', 'gpu', 'chip', ''),
-    'spark-b': ('/home/derrick/aerobeat-scratch/expert26', '/home/derrick/aerobeat-scratch/expert26/browser.lock', '9999', '8G', '0-19', 'swiftshader', 'dgx-spark-b',
+    'spark-b': ('/home/derrick/aerobeat-scratch/potd-4a82', '/home/derrick/aerobeat-scratch/potd-4a82/browser.lock', '9999', '8G', '0-19', 'swiftshader', 'dgx-spark-b',
                 'export PATH=/home/derrick/aerobeat-worker/node/bin:$PATH POTD_CHROMIUM=/home/derrick/.cache/ms-playwright/chromium-1234/chrome-linux/chrome; unset DBUS_SESSION_BUS_ADDRESS; '
-                'scope="--unit=expert26 --collect -p RuntimeMaxSec=7200"'),
+                'scope="--unit=potd-4a82 --collect -p RuntimeMaxSec=7200"'),
 }
 HOST = os.environ.get('POTD_HOST', 'cookie')
 if HOST not in HOSTS:
