@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 11:42 AM ET
+## Current decision — December 27, 11:55 AM ET
+
+Derrick confirmed full catalog support including unpopular songs. Remove the rank 23,539 cutoff, test both sides and retain every song-specific hold. Continue in popularity order with one writer. Stop and ask if projected monthly storage exceeds $100. Current estimate: about $20/month total for generated charts at 6.17 MiB/song, not billing. The hour ending 11:50 AM ET had 107 database verifications and no errors. A/C guards deferred staging counts. Pico monitoring gap 11:47–11:55 AM ET, peaks unknown.
+
+**sv949:** Of 190 affected A/C IDs, 118 were live with one segment per level on all five levels. The other 72 returned 404 and remain held. Estimated drift exceeded one second for 100 live songs. No production changes. The first isolated conversion and chart-sanity tests passed 11/11 plus VR Boxing. Preserve constant-speed arithmetic, test across changes and obtain independent review before requesting GO.
+
+**z5u1d:** Offline comparisons reached 9,469 with 1,499 strict repeats. Research only on 1,079 held charts: settled metadata worker be816cb3-78bd-4ad4-a257-ea4538b977f1 counted 717 Noodle, 84 Noodle with Vivify, 4 Vivify, 8 Noodle with Mapping and 266 Mapping alone. These requirement counts do not establish playable positions. Check chart geometry, fake objects and timing separately. No mod support changes.
+
+### Previous checkpoint — December 27, 11:42 AM ET
 
 Keep one writer. Commit 2bb3769 holds 72 staged songs with tempo drift and all ranks above 23,539. Spark D passed the rendered reader tests including both sides of that limit. No affected songs in 1798388175 or 1798389262. Both first batches after restart verified 37 database records each. Keep the paired count at 11,833 until C verifies both and A verifies the second. Their memory guards deferred those checks. The monitoring gaps at 11:14–11:23 AM ET and 11:33–11:37 AM ET have unknown peaks. Offline originals continue without publication.
 
