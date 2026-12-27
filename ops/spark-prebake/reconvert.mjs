@@ -1,5 +1,6 @@
 // Offline CPU rebuild of finished songs with the tempo-aware converter (sv949).
 // node reconvert.mjs <out dir> <converter namespace> <song.ready dir>...
+// An out dir named live replaces 19 existing records; any other is create-only (previous all null).
 // Run inside the isolated tree. Reads old folders; writes only <out dir>. No network, audio or GPU.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -22,6 +23,7 @@ const source = await converterSourceHash(new URL('../', import.meta.resolve('@ae
 assert.notEqual(source, 'web-content-authoring@0.1.0+src.8f8e1bae60f2', 'old converter loaded');
 console.log(JSON.stringify({source, namespace: converterVersion}));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const live = basename(out) === 'live';
 const limits = {maxBytes: 20 * 1024 ** 3};
 
 async function rebuild(dir) {
@@ -41,6 +43,11 @@ async function rebuild(dir) {
     converterVersion, chartsOnly: true});
   const bundle = {...charts, audioManifest, rawChartsKey: old.rawChartsKey};
   assert.equal(bundle.packages.length, 5);
+  assert.equal(pin.sourceVersionHash, old.sourceVersionHash);
+  assert.equal(audioManifest.source.sourceVersionHash, old.sourceVersionHash);
+  // Package source hashes hold the archive digest prefix, not the BeatSaver version. Keep the originals.
+  const ids = b => b.packages.map(p => [p.difficulty, p.packageId, p.package.source.sourceVersionHash]);
+  assert.deepEqual(ids(bundle), ids(prior), 'package identity changed');
   for (const {difficulty, package: {song: {timing}}} of bundle.packages) {
     const events = levels[difficulty].bpmEvents.filter((e, i) => i || e.b > 0);
     assert.deepEqual(timing.tempoSegments.slice(1), events.map(e => ({startBeat: e.b, bpm: e.m})), `${difficulty} tempo`);
@@ -66,13 +73,14 @@ async function rebuild(dir) {
   await readActiveFamily({record: base, selected: variants, covers},
     {getChart: async k => records.find(r => r.chartKey === k)}, null);
   const byKey = new Map([old, ...oldVariants].map(r => [r.chartKey, r]));
-  const family = {pin, records, previous: records.map(r => byKey.get(r.chartKey) ?? null), covers,
+  assert(records.every(r => byKey.has(r.chartKey)), 'chart key changed');
+  const family = {pin, records, previous: records.map(r => live ? byKey.get(r.chartKey) : null), covers,
     baseBlobKey: packageBlobKey, objects: [...covers.map(c => find(c.key)), raw, ...made.values()]};
   assert.equal(family.objects.length, 24);
   const ready = await writeReady(out, family, limits);
   const oldSha = new Map(oldVariants.map(r => [JSON.stringify(r.recipe.musicalVariants), r]));
   return {status: 'rebuilt', mapId: old.mapId, seconds: (Date.now() - began) / 1000, dir: ready, baseKey: key,
-    sameKeys: family.previous.filter(Boolean).length, baseUnchanged: same(bundle, prior),
+    replaces: family.previous.filter(Boolean).length, baseUnchanged: same(bundle, prior),
     variantsUnchanged: variants.filter(r => oldSha.get(JSON.stringify(r.recipe.musicalVariants)).packageSha256 === r.packageSha256).length,
     oldHeuristic: oldVariants[0].variantHeuristicVersion, heuristic: variants[0].variantHeuristicVersion,
     segments: bundle.packages.map(p => p.package.song.timing.tempoSegments.length),
