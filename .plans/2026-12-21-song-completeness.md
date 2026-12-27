@@ -4,7 +4,19 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 2:44 PM ET
+## Current decision — December 27, 2:59 PM ET
+
+**z5u1d #2419: keep all three mod groups held.** First static check of 1,079 unique Standard charts: 966 parsed, 42 ambiguous or unsupported, 71 over the 8 MB scan limit. Counts overlap across mods. After removing explicit fakes and noninteractive objects, the following counts describe note, bomb and wall positions only. Unknowns include unparsed charts. No proof of path-only effects or playback.
+
+- Noodle Extensions: 74 inside, 191 outside, 18 between cells, 526 unknown. 220 charts have fake or noninteractive data; 13 have possible custom timing signals, not confirmed timing changes.
+- Mapping Extensions: 11 inside, 53 outside, 210 unknown. Encoded coordinates need interpretation. The 11 remain held.
+- Vivify: 2 inside, 6 outside, 1 between cells, 79 unknown. All four Vivify-only charts are unresolved; the other 84 also require Noodle.
+
+**t40nt #2444:** bb75 approved switching one producer first. f979 has staged authoring e1c32695e458 on both. Check the first C songs on f97b310 across 95 streams each before A switches. Exclude any intermediate tempo-only phases. No existing chart rewrites. Keep the 195 sv949 outputs on de6eade. The installed check on 491cb is pending.
+
+**xyquq.5:** hour ending 2:50 PM ET: D verified 122 new families, 59 A and 63 C, no journal alerts. A staged 49, C count deferred. Zero excluded IDs among 2,997 distinct assignments. New queue writes held: a647 confirmed the v65 paid worker priority floor and conditional claim for queued and expired jobs. Confirm the worker actually passes those options before proceeding.
+
+### Previous decision — December 27, 2:44 PM ET
 
 **t40nt #2444: generated Flow fix f97b310 ready for integration review, not deployed.** The first reviewer found an extra unlinked note survived when two linked notes occupied different rows. Spark D t40nt.AL8fV7st reproduced the failure (15/16). Protecting both rows now excludes all conflicting additions. The fourth package test covers both input orders. Spark D t40nt.0fLlNYEC passed 16/16 and the VR Boxing validator. Fresh source reviewer fcfca983-79d5-4cf6-b8cd-9566c25fdcd0 verified settled, GO offline. Swaps and links are tested separately. No live rewrite. Client and installed checks remain with 4e22.
 
