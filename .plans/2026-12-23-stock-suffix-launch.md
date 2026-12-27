@@ -682,3 +682,14 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - C p54 staged 122, held 0, then ended at 10:06:34 AM ET on 3f7ba (no eligible section anchor before the final 30 seconds). No lane failures; 25091 and 19eee lost some or all lane options. Holds file: 310 IDs.
 - p55 launched automatically 10:06:43 AM ET with 1,552 rows, first song 46740 staged. `assigned.json` SHA-256 `fe83188b31255a101ebfb2903d355452fccc48c641def60ebebd42affea0d812`. Tree `ca662122…`, pin `8003871c…`. Supervisor 3975728, worker 3975729. No retry pending.
+
+## Whole catalog approved, and the tempo-change bug (Dec 27, ET)
+
+- Derrick, 11:24 AM, via bb75: "yes continue with the next most popular songs until we've completed 100% of the BeatSaver catalogue completed."
+- Derrick, 11:44 AM, via bb75: "The goal is 100% BeatSaver catalog coverage, so yes the unpopular songs also get converted and supported." Every song is converted and uploaded. Backend3 lifts the earlier storage cap at rank 23,539.
+- Next list: 122,700 candidates from the 7:33 AM ledger (121,354 without a queue job, 1,346 active), ranked together by upvotes minus downvotes, the same order as the current popular list. No mod filter: these charts are made from the audio.
+- Backend3 creates the missing queue jobs about 5,500 songs ahead (bb75 pre-approved, under $3 a day, once rate and cost are confirmed). A and C are extended only from IDs whose jobs it has verified. Current lists run out about 1 PM Dec 28.
+- Tempo bug (Bead `aerobeat-web-assembly-sv949`, Backend3 owns the fix): the converter drops tempo changes inside a song, so later notes land at the wrong time. Found in chart files and code, not by playing a song.
+- Of about 10,060 finished songs, 190 have a note more than 0.1 s off (A 89, C 101). Backend3 excluded the 72 waiting for upload. The other 118 are in archive folders and probably uploaded; confirmation pending.
+- The bug probably explains 129 held or failed songs, including 19496. They get one re-run after the fix, under a separate GO from bb75. Conversion continues meanwhile.
+- Lists are on Pico in `~/.local/state/aerobeat/tempo-drift/`.
