@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 7:08 PM ET
+## Current decision — December 26, 7:28 PM ET
+
+10,057 songs paired (4,427 CPU and 5,630 GPU); 74 separately signed. D verified 37 more in 1798329840 through line 1560 with no errors. C56 and A37 matched their archives with one staged history each. This clears all deferred checks through that batch. No installed or Create credit.
+
+Next: reconcile 1798331004 from line 1561. A19 and C18 match all 37 offline checks. All 777 assignments are distinct and the latest batch contains no excluded IDs. Keep one writer.
+
+## Previous decision — December 26, 7:08 PM ET
 
 9,946 paired; 74 separately signed. D verified and archived all 74 songs in 1798327618 and 1798328736 with 19 records each and empty error logs. A18 matched for the first batch. Before adding either batch, verify the remaining C19 and C18 plus the second batch’s A19 against producer archives and staging histories. Memory guards deferred those reads. Do not republish. The same writer started 1798329840 at line 1483. All 37 offline checks match (A18 C19), 740 distinct assignments, no held IDs. Six verified at 7:08 PM ET.
 
