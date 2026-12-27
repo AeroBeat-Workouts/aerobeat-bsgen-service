@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 6:58 AM ET
+## Current decision — December 27, 7:51 AM ET
+
+Keep one writer. Database and archive checks agree for 11,537 songs through 1798374693 (line 4680). The last three batches each verified 37 songs. A/C confirmed 18/19, 18/19 and 20/17 with no history exceptions. Next verify 1798375842 from line 4681. Its selection brought the total to 2,257 distinct assignments with no excluded IDs.
+
+For the hour ending 7:50:14 AM ET, D verified 120 songs (61 from A, 59 from C). No failed or uncertain uploads. A staged 59, C staged 53 and D staged none. At read, 3,024 were pending and 108 unresolved. No regenerated holds or recovered failures. Reported the 7:29:02–7:38:11 AM ET sampling gap (peaks unknown) and five minutes of heap above 2,800 MB at 7:43 AM ET. No restart, out-of-memory event or observed emergency threshold crossing.
+
+Original charts remain offline only. At the start of windows0742, all 6,915 comparisons were distinct and eligible. All 572 earlier conversion hashes matched. All 868 preliminary matches repeated with the same hashes and counts; 284 had no remaining offline hold. Hold 35056 Expert for obstacle changes and ExpertPlus for note and obstacle changes. Hold 355af Expert for palette and custom events. Continue to 11,529 comparisons, repeat all preliminary matches and obtain fresh review before proposing any original writes.
+
+### Previous checkpoint — December 27, 6:58 AM ET
 
 Keep one writer. 11,426 songs have matching database and archive checks through 1798371408 (line 4446). D verified all 37 in each of the last two batches. A/C confirmed 18/19 and 20/17 with no history exceptions. Next verify 1798372496 from line 4447. Its assignment brought the total to 2,146 distinct selections with no excluded IDs. For the hour ending 6:50:14 AM ET, D verified 123 songs with one still started, none failed or uncertain. Producers staged 109 (A58/C51); 3,046 pending at read and 106 unresolved. No regenerated holds or recovered failures.
 
