@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 12:40 AM ET
+## Current decision — December 27, 12:51 AM ET
+
+Continue offline comparison only. Of 1,106 charts checked, 167 matched the first pass. Of 89 distinct repeat checks, 49 cleared the stricter checks, 26 need palette review, eight timing review and six both. All 89 repeated the original input and package hashes and counts. Hold 1181f. Original-only converter issue ij51i is mirrored as #2428. No original writes. Finish the remaining comparisons and get fresh independent review before proposing exact matches.
+
+Through 1798349067, 10,686 paired. D verified 37 at 12:42:22 AM ET with an empty error log. A18 and C19 paired through line 2886 with no history exceptions. The same writer started 1798350207 at line 2887; 1,406 distinct assignments, no exclusions selected. Next verify that batch. In the hour ending 12:50:14 AM ET, 119 songs reached database verification (A60/C59), one started, none failed or uncertain. Four error logs were empty. A and C each staged 56. At read, 3,132 pending and 99 unresolved, no recovered failures or regenerated holds. Pico sampling gap 12:40:49–12:48:22 AM ET: peaks unknown. Same PIDs, no restart or out-of-memory event. Reported to bb75.
+
+## December 27, 12:40 AM ET
 
 Keep originals offline. Continue comparing 11,529 charts and independently review the final candidate list before requesting stage 2. Of 889 distinct first-pass comparisons, 751 differed (116 notes, 307 obstacles, 328 both). Of 138 preliminary matches, 34 went through stricter checks so far. Sixteen, including Daily 11d4d ExpertPlus, passed those checks; six need palette review, six timing review and six both. All 34 repeated the same input and package hashes and object counts. No audio binding, live or installed credit. No original writes.
 
