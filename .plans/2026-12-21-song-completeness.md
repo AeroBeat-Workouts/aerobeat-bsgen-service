@@ -4,7 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 10:11 PM ET
+## Current decision — December 26, 10:55 PM ET
+
+Keep the sole writer running. Through 1798342240, 10,464 generated songs have paired archives. A19/C18 verified without history exceptions for the latest 37. Next batch 1798343396 started at line 2419. The hour ending 10:50 PM ET had 116 verified, 110 staged and zero failed uploads. Monitoring missed 10:22:06–10:29:43 PM ET during compaction and several shorter intervals. No observed restart or out-of-memory event.
+
+### P1 z5u1d — offline conversion only
+
+The Coordinator stopped external downloads at 10:17 PM ET and approved chart-only screening from Spark A’s October archive. All 7,154 ledger pins and 13 additional Rating pins matched the requested ID/version set. Among 15,133 Standard charts, 11,529 passed on 5,796 songs (5,401 fully, 395 partially). Hold 813 requiring Noodle or Vivify, 2,780 more with structural failures and 11 requiring Mapping Extensions. Of 1,371 songs with no candidate, 69 had no supported Standard set, 14 lacked matching sources and seven failed file checks. Preview excludes Easy, leaving 10,897 candidates on 5,762 songs. These counts are not converter or playback results.
+
+At 10:55 PM ET the Coordinator approved stage 1 only. Validate eligible chart files against current pins with the existing authoring converter. Preserve authored objects, ignore cosmetic Chroma and do not read audio. The 60 archives with missing wall fields were rescreened per difficulty; 11 sibling charts passed. Use corrected bulk2.jsonl. Return the offline results and a fresh independent review before any production action. Potential canaries 1181f and 11d4d are NOT approved for publication. Daily 76a8 and 8872 lacked matching archive entries. Keep 262f excluded.
+
+## Earlier decision — December 26, 10:11 PM ET
 
 Keep the single writer unchanged. The last fully reconciled count is 10,316. D verified 37 archived families each for 1798338903 and 1798340013, with empty error logs through line 2262. Recheck both producer archives (A38/C36) when memory allows. Hour ending 9:50 PM ET: 121 verified, 102 staged. Monitoring gaps 9:50:06–9:57:33 and 10:01:08–10:05:46 PM ET were reported. Peaks unknown; neither restart nor OOM observed.
 
