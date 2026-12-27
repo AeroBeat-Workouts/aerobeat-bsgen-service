@@ -5,7 +5,11 @@
 # watch-<spark>.retried lists every song that has used its retry; it never gets another.
 # State file: "<phase> <supervisor pid> [<id>=<phase>:network]". A restart resumes from it.
 # With the watcher stopped, the Lead may add several approved songs there, separated by spaces. They go first in the next phase.
-# If that launch is refused after their release is committed, put them back in stock-holds.json before a rerun.
+# If that launch is refused after their release is committed, and only if the new phase folder has no supervise.log:
+# put the songs back in stock-holds.json, commit and push, remove that folder, then restart the watcher.
+# If the phase did launch, do not put them back; follow the "Launched but unwatched" step in tempo-switch.sh.
+# Never clear the list here without putting the songs back: they would be neither held nor queued.
+# Nothing here remembers a rerun, so retire a list once it has been used.
 set -euo pipefail
 L=$1; [[ $L =~ ^[ac]$ ]]; cd "$(dirname "$(readlink -f "$0")")"
 S=${STATE_DIR:-$HOME/.local/state/aerobeat}/watch-$L
