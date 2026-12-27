@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 12:37 PM ET
+## Current decision — December 27, 12:59 PM ET
+
+**No affected writes.** All 118 live songs have independent prior manifests on D. Each checksum and pin matched its original publication journal ending in 19 verified charts. Receiver b93da0b and publisher passed all three D offline tests together. QA child f1c58bf8-dcc8-49c5-9f8b-794ab50b8af9 verified running: compare the replacement receiver and publisher with actual reconverter source, including retention and atomicity. Next: use D’s prior manifests in the isolated writer and compare C output when its guard admits reads. Keep the standing writer separate.
+
+Hour ending 12:50 PM ET: 115 verified families, no alerts. Batch 1798392634 archived 37 on D. A/C pairing deferred. All 2,775 assignments distinct and outside holds. Monitoring gap 12:44–12:57 PM ET; peaks unknown, no recorded OOM or restart. Originals reached 10,500 comparisons and 1,691 strict repeats. t40nt #2444: runtime researcher settled; no hand reassignment found in source. The exact selected variant and installed rendering remain unverified.
+
+### Previous checkpoint — December 27, 12:37 PM ET
 
 **sv949: keep serving old versions.** No repair writes until the Coordinator reviews offline counts, timing example and independent review. Replacement publisher 3f22b3f on the CPU split branch passed D offline tests (3/3, then 1/1 expanded). Synthetic data exercised rejection of withdrawn sources, stale pointers and missing raw charts, retention of all original bytes and a single switch. This was not an AWS transaction. Use the worker bin path for ffprobe as well as the KTX tools. The new replacement transfer mode is under test. Next: compare real C manifest fields and prepare the one-writer handoff. C guard deferred the comparison.
 
