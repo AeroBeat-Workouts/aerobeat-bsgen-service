@@ -166,9 +166,11 @@ export async function onboardIwer(page) {
     }
   });
   try {
+    // A reload can restore the saved calibration and open Home before the T-pose is held long enough.
     await page.waitForFunction(() => {
-      const s = window.__integration.game.getBodyCalibrationSnapshot();
-      return s.source === 'xr' && s.status === 'measured' && s.fresh && s.tracking && !!s.calibrationId;
+      const { game, round5 } = window.__integration, s = game.getBodyCalibrationSnapshot();
+      return s.source === 'xr' && (s.status === 'measured' && s.fresh && s.tracking && !!s.calibrationId ||
+        s.status === 'restored' && round5.route === 'home');
     });
   } finally {
     await page.evaluate(() => { for (const hand of ['left','right']) window.__xrDevice.controllers[hand].updateButtonValue('squeeze',0); });
