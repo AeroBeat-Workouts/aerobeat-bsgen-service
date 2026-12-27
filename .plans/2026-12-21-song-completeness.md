@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 2:17 PM ET
+## Current decision — December 27, 2:30 PM ET
+
+**t40nt #2444 approved for build only.** Backend3 owns generated Flow in web-content-authoring; 4e22 owns camera remapping and installed proof. No live rewrites. Check 164b0, synthetic crossing and linked notes on Spark D, document the behavior, then get fresh review before handoff. No visual change in the generator. Pico sampling gap 2:20–2:29 PM ET: peaks unknown; no restart or OOM.
+
+Problem: simultaneous required horizontal notes on different rows or vertical notes on different columns cannot share a hand. Observed symptom: Mount Wario Mixed Expert camera collision near 2:03. Root cause: camera remaps a valid chord. Independently, the generator swaps hands before hashing without checking the resulting axis. L0/R4/L3 moving right becomes L0/L4/R3; L0 and L4 conflict. Evidence: 296 complete families, 28,120 unique Flow streams before segment masks and turn finals. Packaged → simulated camera conflicts (horizontal/vertical/either): base 0/8/8 → 173/62/213 of 1,480; Flow 0/34/34 → 951/331/1,177; Mixed 0/26/26 → 910/314/1,122; Boxing 0/34/34 → 939/335/1,161 of 8,880 each. Boxing need not play Flow.
+
+Failed approach: a blanket ban would remove valid opposite-hand chords. Neither the Mixed selector nor the crossing swap explains 164b0 because the two notes share a column and have opposite hands. Corrective action: after swaps and before hashing, trace and drop only conflicting unlinked additions in generated charts. Verification: preserve both 164b0 pairs, same-axis continuations, distinct beats, arc and burst links; reject unlinked cross-axis additions and compare chart with trace. Remaining uncertainty: exact installed side and modifier state. Related components: converter.js and client runtime-modifiers.js.
+
+### Previous decision — December 27, 2:17 PM ET
 
 **t40nt #2444 correction: discard the earlier blanket horizontal-stack proposal.** Only simultaneous swings by the same hand conflict: horizontal across different rows, vertical across different columns. Keep continuations on one row or column and valid opposite-hand pairs. No product edits. Research children ebe8b76a-ce39-4dd1-948a-df0036dd63e1 (runtime) and 1191b4de-f833-499d-aa38-9af2ab9f115f (generator) were verified running and have finished source inspection.
 
