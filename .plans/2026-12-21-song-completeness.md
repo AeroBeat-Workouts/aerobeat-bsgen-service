@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 5:05 PM ET
+## Current decision — December 27, 5:35 PM ET
+
+**sv949 #2268:** 37 of 118 live repairs passed database checks for all 19 charts and signed base lookup and package checks. The second group of 18 finished at 5:07:38 PM ET. No errors or missing signed reads. The standing uploader resumed and archived 37 new songs in batch 1798409258. Both producer archive comparisons deferred on memory. Next replacement offset is 36. All 83 held repairs now have unique assignment pins (41 A, 42 C). They still need the D create-only checks. No new playback evidence.
+
+**xyquq.5 #2141:** The first group is underway. The October index contained none of the first 100 archive digests. The producer supplied metadata for all 100 (SHA-256 c58ac086d9b3641db1b8ebecf763418972ce9e70c55b75a07fb3fedf20d97cae). All intermediate keys matched before writes. The first three passed read-only checks. c5 was created at 5:35:30 PM ET and verified with two write units. Reconcile `catalog-0001-0100.log` before any further action. The D queue identity and base key matched 42a1d offline. The popularity split matched 50 A and 50 C. The last 3,293 D assignments were distinct with no overlap or exclusions. Next: check current Published versions, takedowns, catalog and queue before a conditional create, then verify each priority-zero job by ID and intermediate key. Never reset or delete a prior job. Stop after the first group for producer sampling.
+
+**z5u1d #2419:** Candidate comparison progressing on A with 325 results as of 5:35 PM ET. Do not infer totals from partial results. Pico monitoring gap 5:06–5:27 PM ET: peaks unknown, same process, no OOM or restart.
+
+### Previous decision — December 27, 5:05 PM ET
 
 **z5u1d #2419:** Baseline complete. All 11,529 screened chart identities accounted for exactly once. 2,128 matched the first check. All underwent strict comparison with matching package and input hashes. 500 passed on 358 songs, including 53 Easy. The existing service route supports the other 447 charts on 331 songs. Of the first-pass holds, 3,319 had wall changes alone, 1,211 note changes alone, 2,760 both, 2,005 other differences and 106 errors. The offline match list is `baseline-exact500.jsonl` (SHA-256 4d2f72c917c3bd8c6f734ed45e2182adecf5c756ec39a02d91cadf7f2f83752b). No publication.
 
