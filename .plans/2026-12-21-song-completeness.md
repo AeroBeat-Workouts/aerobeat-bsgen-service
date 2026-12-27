@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 6:18 AM ET
+## Current decision — December 27, 6:58 AM ET
+
+Keep one writer. 11,426 songs have matching database and archive checks through 1798371408 (line 4446). D verified all 37 in each of the last two batches. A/C confirmed 18/19 and 20/17 with no history exceptions. Next verify 1798372496 from line 4447. Its assignment brought the total to 2,146 distinct selections with no excluded IDs. For the hour ending 6:50:14 AM ET, D verified 123 songs with one still started, none failed or uncertain. Producers staged 109 (A58/C51); 3,046 pending at read and 106 unresolved. No regenerated holds or recovered failures.
+
+Reported Pico heap above 2,800 MB for five minutes at 6:21:41 and 6:58:17 AM ET. Sampling gap 6:39:05–6:53:17 AM ET reported; peaks unknown. No restart or out-of-memory event. Neither emergency threshold was reached in observed samples.
+
+Originals remain offline only. At the start of windows0657, 6,335 distinct eligible charts had been compared. All 572 earlier conversion hashes matched. Of 807 preliminary matches, 770 repeated with identical hashes and counts; 263 had no remaining offline hold. Hold 3379f Expert for palette review and ExpertPlus for note changes. Hold both 33848 levels for tempo review. Continue to 11,529 comparisons, repeat all preliminary matches and obtain fresh independent review before proposing any original writes.
+
+### Previous checkpoint — December 27, 6:18 AM ET
 
 Keep one writer. 11,352 paired through 1798369189 (line 4290). D verified 37 each for 1798368074 and 1798369189 with empty error logs. A/C matched 18/19 and 19/18 without history exceptions. Next verify the batch starting at line 4291. In the three hours ending 6:15:42 AM ET, 365 songs verified, one still started at cutoff, none failed or uncertain. Producers staged 311 (A155/C156); 3,072 pending at read and 106 unresolved. No regenerated holds or recovered failures. Pico sampling gap 6:10:45–6:16:25 AM ET reported; peaks unknown. No restart or out-of-memory event.
 
