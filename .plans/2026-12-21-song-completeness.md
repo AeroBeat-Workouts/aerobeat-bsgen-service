@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 12:51 AM ET
+## Current decision — December 27, 1:30 AM ET
+
+Keep originals offline. Of 1,636 comparisons, 215 matched on the first pass. Of 197 distinct repeat checks, 100 cleared the stricter checks, 73 need palette review, 17 timing review and seven both. All repeats agreed on input and package hashes and object counts. Keep 1181f held. Finish all 11,529 comparisons and obtain fresh review before proposing any exact matches. No original writes.
+
+10,760 paired through 1798351328. Batches 1798350207 and 1798351328 each verified 37 on D with empty error logs and paired A18/C19 without history exceptions through lines 2964 and 3042. Next verify 1798352460, line 3043 (16 verified and one started at 1:29 AM ET). Across 1,480 distinct assignments no exclusions were selected. Pico sampling gap 1:21:31–1:29:15 AM ET: peaks unknown. Both processes retained their PIDs with no restart or out-of-memory event.
+
+## December 27, 12:51 AM ET
 
 Continue offline comparison only. Of 1,106 charts checked, 167 matched the first pass. Of 89 distinct repeat checks, 49 cleared the stricter checks, 26 need palette review, eight timing review and six both. All 89 repeated the original input and package hashes and counts. Hold 1181f. Original-only converter issue ij51i is mirrored as #2428. No original writes. Finish the remaining comparisons and get fresh independent review before proposing exact matches.
 
