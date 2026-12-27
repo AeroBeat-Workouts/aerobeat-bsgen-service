@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 1:30 AM ET
+## Current decision — December 27, 2:06 AM ET
+
+Keep originals offline. The Spark A comparison worker exhausted its 192 MB JavaScript heap building an array after 1,987 results. Its next input, 200ba ExpertPlus, was 27,271,392 bytes. The exact parse is unknown. Defer charts over 8 MB before encoding and leave them pending, not passed or removed. Four subsequent comparisons completed at unchanged limits; all four had differences. Of 254 preliminary matches, 252 repeats agreed on hashes and counts; 116 had no further holds. Next: continue the guarded run, assess large inputs separately, then review the full comparison. No original writes.
+
+10,834 paired through 1798353614. Batches 1798352460 and 1798353614 each verified 37 on D with empty errors and paired A19/C18 then A18/C19 without history exceptions through lines 3120 and 3198. Next verify 1798354712, line 3199 (12 verified, one started at 2:05 AM ET). Pico samples missed 1:55:04–2:03:27 AM ET; peaks unknown. Neither process restarted and Pico recorded no out-of-memory event.
+
+## December 27, 1:30 AM ET
 
 Keep originals offline. Of 1,636 comparisons, 215 matched on the first pass. Of 197 distinct repeat checks, 100 cleared the stricter checks, 73 need palette review, 17 timing review and seven both. All repeats agreed on input and package hashes and object counts. Keep 1181f held. Finish all 11,529 comparisons and obtain fresh review before proposing any exact matches. No original writes.
 
