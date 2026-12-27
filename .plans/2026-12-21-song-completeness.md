@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 4:00 PM ET
+## Current decision — December 27, 4:38 PM ET
+
+**sv949 #2268:** Backend3 verified the producer’s 2,360 file checksums. All 117 remaining live repairs passed D offline checks. The first request for a pause expired without starting any replacement. The next request obtained the between-batch pause at 4:36:29 PM ET. Check each 19-chart database readback and then signed serving separately. Keep the original 82 spool copies excluded permanently. Use only the repaired folders. f979 now has 147 proposed reruns (77 A, 70 C), including 19496. No matching output in 41 D directories checked. Verify the queue and catalog before handing off.
+
+**Window diagnosis:** `sv949.pause.parked: No such file or directory` occurred before the writer ran. The 4:05:51 PM ET request allowed 720 seconds but the next batch began at 4:18:28 PM ET. Only the pilot had a live assignment or journal. The owner did not restart. Requesting a pause with more than 12 minutes left in a batch can reproduce the timeout. A shorter wait to the boundary succeeded without changing the writer. Never replay a started assignment. Pico peaks unknown between 4:06 and 4:35 PM ET; no restart or out-of-memory event observed.
+
+### Previous decision — December 27, 4:00 PM ET
 
 **sv949:** 82 staged holds. The producer found four more before publication: 29cae, 42b85, ce0f and 1cfb3. None appeared in D assignment 1798404967, journal or archive. Installed selector 73c643c36f41 with only those four additions. D passed all rendered hold and rank tests. f979 is rebuilding the four. bb75 approved all 82 and any additional staged drift cases found by hourly rescans before the converter switch completes. Report counts and apply the same checks before publication.
 
