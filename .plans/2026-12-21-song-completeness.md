@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 10:55 PM ET
+## Current decision — December 26, 11:20 PM ET
+
+The single writer reached 10,501 paired songs through 1798343396. All 37 verified on D and paired on A18/C19 without history exceptions. Batch 1798344530 started at line 2497. Monitoring missed 11:02:19–11:09:15 PM ET during compaction. Same processes afterward, no restart or out-of-memory event.
+
+For z5u1d #2419, the first 136 eligible charts passed offline package validation. This includes all five 1181f levels and Daily 11d4d ExpertPlus. Spark A reads only Info.dat and eligible chart data. The scratch runner uses the service’s worker request and bare package validator, not its full archive intake or audio attachment. It records hashes and outcomes, not publishable objects. Resume from bare.jsonl under the guard; finish the remaining charts and independent review. Trusted matching audio metadata is still needed before publication. No new downloads or original chart writes.
+
+## Previous decision — December 26, 10:55 PM ET
 
 Keep the sole writer running. Through 1798342240, 10,464 generated songs have paired archives. A19/C18 verified without history exceptions for the latest 37. Next batch 1798343396 started at line 2419. The hour ending 10:50 PM ET had 116 verified, 110 staged and zero failed uploads. Monitoring missed 10:22:06–10:29:43 PM ET during compaction and several shorter intervals. No observed restart or out-of-memory event.
 
