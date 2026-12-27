@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 12:17 PM ET
+## Current decision — December 27, 12:37 PM ET
+
+**sv949: keep serving old versions.** No repair writes until the Coordinator reviews offline counts, timing example and independent review. Replacement publisher 3f22b3f on the CPU split branch passed D offline tests (3/3, then 1/1 expanded). Synthetic data exercised rejection of withdrawn sources, stale pointers and missing raw charts, retention of all original bytes and a single switch. This was not an AWS transaction. Use the worker bin path for ffprobe as well as the KTX tools. The new replacement transfer mode is under test. Next: compare real C manifest fields and prepare the one-writer handoff. C guard deferred the comparison.
+
+Fifth restarted batch 1798391505 verified 37 on D; 18 A and 19 C archive checks deferred. Monitoring gap 12:23–12:32 PM ET, peaks unknown; no OOM or restart recorded. Originals: 10,060 compared, 1,624 strict repeats, continuing in guarded windows.
+
+**t40nt:** Source research a43f754c settled: Flow emits each note independently, swapping hands on crossings rather than checking stacked swings. The authenticated base Expert chart has rightward notes in the right column at beat 252.86672, opposite hands, not two left hands. Runtime research child c845a2d0-5ed7-4bf2-8079-61aba8dcf7d2 verified running to check full-body and variant transformations. No generator edits.
+
+### Previous checkpoint — December 27, 12:17 PM ET
 
 **sv949 first. Design approved, writes not approved.** Send bb75 final offline counts, independent review and one before/after timing example for GO. Keep chart keys and package IDs. The historic package hash field uses the archive digest prefix, not the BeatSaver version on the pin, record and audio manifest. For 26a66 these start 49481922 and 5fa6b4f4 respectively. Runner 80e8719 checks both separately. Recheck early outputs. Upgrading variants to 1.2.17 is accepted (57 live, 17 originally staged on older logic).
 
