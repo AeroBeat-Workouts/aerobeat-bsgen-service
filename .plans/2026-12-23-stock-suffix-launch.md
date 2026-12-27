@@ -654,3 +654,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Likely cause, a song fault: in the October archive copy, Info.dat names `song.Ogg` but the zip holds `song.ogg`; the check needs an exact match. The live BeatSaver version was not compared.
 - bb75 gave GO to hold 115ca (no retry) and relaunch by hand with unchanged scripts. Holds file: 293 IDs. Follow-up Bead: `da54-0fu` (P3).
 - p63 launched 5:42:51 AM ET with 1,769 rows, first song 182f6 staged. `assigned.json` SHA-256 `f5d929bfb2013e713e831582f6a981df4fc1032f77948a84619756e6bb971798`. Tree `ca662122…`, pin `8003871c…`. Supervisor 1015369, worker 1015370. A was idle 5 minutes 33 seconds. `aero-chain-a` restarted on p63; no retry pending.
+
+## Spark C p53 (Dec 27, 6:16 AM ET)
+
+- C p52 staged 227, held 5 (35672, 2ba02, e07e, 35f3, 108be), then ended at 6:16:12 AM ET on 1d98c (no eligible section anchor before the final 30 seconds). No lane failures; 23fee, f9d2, 31861 and 2a496 lost some or all lane options. Holds file: 299 IDs.
+- p53 launched automatically 6:16:23 AM ET with 1,760 rows, first song 22adf staged. `assigned.json` SHA-256 `ed169915276fea179ec7fabf1d02f40243384d34e19fcd8e814007300e949e84`. Tree `ca662122…`, pin `8003871c…`. Supervisor 3712419, worker 3712420. No retry pending.
