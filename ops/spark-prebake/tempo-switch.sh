@@ -2,7 +2,15 @@
 # Pico: tempo-switch.sh a|c tempo|old. Run as user service aero-switch-<spark>, with that Spark's watcher stopped.
 # Waits for the current phase to end by itself on a known failure, then starts the next phase on the
 # tempo-aware converter (sv949), or back on the old one, and starts the watcher again.
-# If nothing launched, it puts the link back and stops for the Lead.
+# If nothing launched, it puts the link back when it can reach the Spark, and stops for the Lead.
+# After any stop, check three things before restarting anything: the service link, the newest phase folder
+# and the running supervisor.
+# - Nothing running: remove the newest folder only if it has no supervise.log, point the link at the converter
+#   the last launched phase used, then start this script or the watcher again.
+# - Running but unwatched: write "<phase> <pid>" to the state file and "<pin> <tree>" to watch-<spark>.pins
+#   for the converter it runs on, then start the watcher.
+# - Phase ended on an unknown error (this script refuses it): ask the Coordinator. To launch by hand on the other
+#   converter, set the link, hold the song, then run relaunch.sh with that converter's pin and tree.
 set -euo pipefail
 L=$1 TO=$2; [[ $L =~ ^[ac]$ && $TO =~ ^(tempo|old)$ ]]; cd "$(dirname "$(readlink -f "$0")")"
 S=$HOME/.local/state/aerobeat/watch-$L H=dgx-spark-$L
@@ -10,7 +18,8 @@ OLD=(8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977 ca662122be
 NEW=(e04cf45812919fe70215b0758c5c7bf9ffae893469e5818ece2a6bca517e8d97 539a7a9a2d2e23eaf7ad66ae602ca146d132f6f8bc1ca7fec7579b5e6c9d3dd4 service-a74b30b-tempo)
 if [[ $TO == old ]]; then T=("${OLD[@]}"); OLD=("${NEW[@]}"); NEW=("${T[@]}"); fi
 if systemctl --user is-active --quiet aero-chain-$L; then echo "stop the watcher first" >&2; exit 1; fi
-read -r O PID PICK <"$S"; [[ $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ && -z $PICK ]]; N=p$(( ${O#p} + 1 ))
+read -r O PID PICK <"$S"; [[ $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ ]]; N=p$(( ${O#p} + 1 ))
+if [[ -n $PICK ]]; then echo "retry $PICK is pending: restart the watcher and switch at the end of the next phase" >&2; exit 1; fi
 C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
 ./auto-relaunch.sh $L $O $PID "${OLD[0]}" "${OLD[1]}" dry
 scp -q tempo-pilot.py $H:/tmp/
@@ -21,7 +30,7 @@ ln -sfn ../${NEW[2]} service; date"
 P=$(sed -nE 's/^started supervisor ([0-9]+)$/\1/p' "$S.out")
 if [[ ! $P =~ ^[0-9]+$ ]]; then
  ssh $H "cd $C; if test -e $N/supervise.log; then echo 'started, but not confirmed: link left alone'; else ln -sfn ../${OLD[2]} service; echo 'no launch: link put back'; fi; readlink service"
- echo "no launch after $O: Lead must review"; exit 1
+ echo "no confirmed launch after $O: Lead must review"; exit 1
 fi
 # A song lost to a dropped connection keeps its one retry, as in watch-chain.sh.
 BAD=$(sed -nE 's/^.* ended on ([0-9a-f]{1,16}); next .*; Network error: .*/\1/p' "$S.out")

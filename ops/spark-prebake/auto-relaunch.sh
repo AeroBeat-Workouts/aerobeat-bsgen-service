@@ -68,7 +68,8 @@ import json,sys
 p='stock-holds.json'; s=set(json.load(open(p))); s|={sys.argv[1],*sys.argv[2].replace('-','').split(',')}-{''}
 json.dump(sorted(s),open(p,'w')); print('holds',len(s))
 Y
-git commit -qm "Hold $BAD after Spark ${L^^} $O" -- stock-holds.json; git push -q
+# Nothing to commit when a refused launch is run again: its hold is already recorded.
+git diff --quiet -- stock-holds.json || git commit -qm "Hold $BAD after Spark ${L^^} $O" -- stock-holds.json; git push -q
 scp -q next-suffix.py stock-holds.json relaunch.sh $H:/tmp/
 flock -u 9
 ssh $H "bash /tmp/relaunch.sh $L $O $N $BAD $PIN $TREE"
