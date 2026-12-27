@@ -36,3 +36,4 @@
 2026-12-27 1:56:54 AM ET dgx-spark-c p51 -> p52 held 7d21 (held earlier: -): Error: Stage 7d21: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
 2026-12-27 3:08:44 AM ET dgx-spark-a p61 -> p62 held 1e347 (held earlier: 16400): Error: Stage 1e347: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
 2026-12-27 6:16:23 AM ET dgx-spark-c p52 -> p53 held 1d98c (held earlier: 35672,2ba02,e07e,35f3,108be): Error: Stage 1d98c: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
+2026-12-27 7:06:26 AM ET dgx-spark-a p63 -> p64 held 3c775 (held earlier: 40300,25329): Error: Stage 3c775: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
