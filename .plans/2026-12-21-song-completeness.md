@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 12:06 AM ET
+## Current decision — December 27, 12:22 AM ET
+
+Keep the single writer running. Verify the archive pairing for 1798347951 next. For originals, continue the offline comparison and check timing, palette, note, arc and burst attributes before independent review. No original writes. Of the first 617 distinct eligible chart comparisons, 83 differed on notes, 210 on obstacles and 238 on both. The remaining 86 are preliminary matches only. All 572 repeat conversions matched the earlier package and input hashes. Daily 11d4d remains preliminary; 1181f remains held under ij51i. No product change or installed credit.
+
+Three hours ending 12:15:42 AM ET: D verified 351 distinct songs with 19 charts each (A175/C176), one started. Eleven empty error logs, no failed or uncertain uploads. Staged A167/C167/D0. Pending at read 1,592/1,561/0, unresolved 49/36/14, historical holds 82/79/0. No held regeneration or recovered failures. Pico samples missed 12:15:51–12:20:27 AM ET; same processes, no restart or out-of-memory event, peak unknown. Batch transient heap samples for the memory owner unless sustained growth or action is needed. Emergency limits unchanged.
+
+## December 27, 12:06 AM ET
 
 Backend3 verified 10,612 paired songs through 1798346784. D verified all 37 with 19 charts each at 12:04:45 AM ET. A19 and C18 paired through log line 2730 with no history exceptions. The same writer started 1798347951 at line 2731. Next: verify that batch, continue offline comparisons and report the three-hour window ending 12:15:42 AM ET.
 
