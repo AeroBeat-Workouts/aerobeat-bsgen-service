@@ -1,7 +1,7 @@
 #!/bin/bash
-# Pico: tempo-switch.sh a|c tempo|old. Run as user service aero-switch-<spark>, with that Spark's watcher stopped.
+# Pico: tempo-switch.sh a|c old|tempo|flow. Run as user service aero-switch-<spark>, with that Spark's watcher stopped.
 # Waits for the current phase to end by itself on a known failure, then starts the next phase on the
-# tempo-aware converter (sv949), or back on the old one, and starts the watcher again.
+# named converter and starts the watcher again. tempo is de6eade (sv949), flow is f97b310 (sv949 plus t40nt).
 # If nothing launched, it puts the link back when it can reach the Spark, and stops for the Lead.
 # After any stop, check three things before restarting anything: the service link, the newest phase folder
 # and the running supervisor.
@@ -17,15 +17,26 @@
 #   stock-holds.json, relaunch.sh and tempo-pilot.py to /tmp on the Spark; run relaunch.sh with that converter's
 #   pin and tree; then do the step above.
 set -euo pipefail
-L=$1 TO=$2; [[ $L =~ ^[ac]$ && $TO =~ ^(tempo|old)$ ]]; cd "$(dirname "$(readlink -f "$0")")"
+L=$1 TO=$2; [[ $L =~ ^[ac]$ && $TO =~ ^(old|tempo|flow)$ ]]; cd "$(dirname "$(readlink -f "$0")")"
 S=$HOME/.local/state/aerobeat/watch-$L H=dgx-spark-$L
-OLD=(8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977 ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd service-a74b30b-cg17)
-NEW=(e04cf45812919fe70215b0758c5c7bf9ffae893469e5818ece2a6bca517e8d97 539a7a9a2d2e23eaf7ad66ae602ca146d132f6f8bc1ca7fec7579b5e6c9d3dd4 service-a74b30b-tempo)
-if [[ $TO == old ]]; then T=("${OLD[@]}"); OLD=("${NEW[@]}"); NEW=("${T[@]}"); fi
+declare -A PINS=(
+ [service-a74b30b-cg17]=8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977
+ [service-a74b30b-tempo]=e04cf45812919fe70215b0758c5c7bf9ffae893469e5818ece2a6bca517e8d97
+ [service-a74b30b-flow]=4db809161df699037106a7df148ae4499564e46c548c29cede9d31a1cbbb55ce)
+# tempo and flow share one tree hash: they differ only in the converter their node_modules link names.
+# The source check in pilot.mjs, which the pin covers, is what tells them apart.
+declare -A TREES=(
+ [service-a74b30b-cg17]=ca662122be3f5347bb84c5ee36e43c3255714e443062dd0088a4aa1cca1cf6fd
+ [service-a74b30b-tempo]=539a7a9a2d2e23eaf7ad66ae602ca146d132f6f8bc1ca7fec7579b5e6c9d3dd4
+ [service-a74b30b-flow]=539a7a9a2d2e23eaf7ad66ae602ca146d132f6f8bc1ca7fec7579b5e6c9d3dd4)
+case $TO in old) TO=service-a74b30b-cg17;; *) TO=service-a74b30b-$TO;; esac
+C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
+FROM=$(ssh $H "readlink $C/service"); FROM=${FROM#../}
+if [[ -z ${PINS[$FROM]:-} || $FROM == "$TO" ]]; then echo "cannot switch from $FROM to $TO" >&2; exit 1; fi
+OLD=("${PINS[$FROM]}" "${TREES[$FROM]}" $FROM) NEW=("${PINS[$TO]}" "${TREES[$TO]}" $TO)
 if systemctl --user is-active --quiet aero-chain-$L; then echo "stop the watcher first" >&2; exit 1; fi
 read -r O PID PICK <"$S"; [[ $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ ]]; N=p$(( ${O#p} + 1 ))
 if [[ -n $PICK ]]; then echo "retry $PICK is pending: restart the watcher and switch at the end of the next phase" >&2; exit 1; fi
-C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
 ./auto-relaunch.sh $L $O $PID "${OLD[0]}" "${OLD[1]}" dry
 scp -q tempo-pilot.py $H:/tmp/
 ssh $H "set -e; cd $C; test ! -e $N; test \$(readlink service) = ../${OLD[2]}
