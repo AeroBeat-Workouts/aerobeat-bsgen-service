@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 4:50 AM ET
+## Current decision — December 27, 5:50 AM ET
+
+Continue offline comparison only. Of 5,616 charts checked, 666 matched initially. Of those, 593 repeated unchanged and 73 await repeat checks. So far 209 have no further offline holds. Hold 2d5a0 Normal and Hard for palette review and ExpertPlus for changed notes. No original writes. Complete all 11,529 comparisons and fresh review before proposing exact matches.
+
+11,278 paired through 1798366983 (line 4134). D verified 37 each for 1798364801, 1798365895 and 1798366983 with empty error logs. A/C matched 18/19, 19/18 and 20/17 without history exceptions. Next verify 1798368074. Hour ending 5:50:14 AM ET: 122 verified, 97 staged, 3,063 pending at read, 105 unresolved. No failed or uncertain uploads. Reported Pico sampling gaps 5:05:58–5:14:59 and 5:28:58–5:34:01 AM ET (peaks unknown). Reported sustained heap above 2,800 MB after each gap. No restart or out-of-memory event.
+
+## Previous checkpoint — December 27, 4:50 AM ET
 
 Continue offline comparison. Of 4,406 charts checked, 480 matched initially. Of those, 464 repeated unchanged and 16 await repeat checks. So far 184 have no further offline holds. Hold both oversized ExpertPlus charts: 29f83 changed notes; 2a10a changed notes and obstacles. No original writes. Finish all 11,529 comparisons and fresh review before proposing exact matches.
 
