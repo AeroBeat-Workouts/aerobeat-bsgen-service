@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 12:01 AM ET
+## Current decision — December 27, 12:06 AM ET
+
+Backend3 verified 10,612 paired songs through 1798346784. D verified all 37 with 19 charts each at 12:04:45 AM ET. A19 and C18 paired through log line 2730 with no history exceptions. The same writer started 1798347951 at line 2731. Next: verify that batch, continue offline comparisons and report the three-hour window ending 12:15:42 AM ET.
+
+## December 27, 12:01 AM ET
 
 Hold all five 1181f charts. The converter kept only two obstacles per level out of 136, 134, 144, 109 and 109. Expert and ExpertPlus also changed note attributes despite matching counts. Filed ij51i for an original-only fix; no implementation approval and no change to generated charts. Daily 11d4d ExpertPlus matched all 922 note tuples. No original writes.
 
