@@ -4,7 +4,21 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 9:35 PM ET
+## Current decision — December 26, 10:11 PM ET
+
+Keep the single writer unchanged. The last fully reconciled count is 10,316. D verified 37 archived families each for 1798338903 and 1798340013, with empty error logs through line 2262. Recheck both producer archives (A38/C36) when memory allows. Hour ending 9:50 PM ET: 121 verified, 102 staged. Monitoring gaps 9:50:06–9:57:33 and 10:01:08–10:05:46 PM ET were reported. Peaks unknown; neither restart nor OOM observed.
+
+### P1 z5u1d — screen only, no original publication
+
+Backend3 inspected the two Quest 3 Browser photos read-only and released the claim. Both show single-song Preview with disabled BeatSaver levels, not Search. No Sonic photo or gameplay mode was visible. MMX3 - Gravity Beetle (af9, Hard) had no generated readiness and all three cover sizes returned 404. You (43a1f, Simplifi, Swifter, Normal and Hard) had generated readiness and all three KTX2 sizes returned 200. Neither ID exists in the live 7,347-entry original index. Neither is in the sampled 34 CPU ledgers or D verified GPU journals. Do not equate these ledgers with the full catalog.
+
+Child 18f997d4-bf2d-44a4-8be4-8804eecf3d26 verified running and collected. Confirmed in game 75bb9c18f: Search hover uses first-version Standard levels. Preview requires Flow, lane off, knees off and the same stored level on every selected non-library BeatSaver song. A song override checks only that song. Empty live levels therefore disable both photos even under compatible settings. This is a source and live API diagnosis, not an installed settings retest.
+
+Rating page zero: all 20 exact versions returned generated readiness and covers. The seven with originals are indexed. All 13 missing IDs are absent, not mismatched. Twelve flag both Chroma and Noodle Extensions; 1181f flags only Chroma. None of the 13 API records declares required versus suggested. Keep unknowns held. December 17 screened 9,621 and published 7,342, separately from generated uploads. At 10:09 PM ET 7,116 of 10,383 distinct verified ledger IDs had no original entry (1,158 CPU and 5,958 GPU). This is a screening estimate, not an eligible count.
+
+Coordinator approved screening only at 10:10 PM ET. Join incoming and historical pins by ID and version, prefer cached metadata, then read BeatSaver metadata at most once per second and pause on any rate limit. Keep published Standard levels separate from verified playable originals. No external music, ZIP retrieval, production edits or enabling originals. Any future publication needs authorized chart inputs, supported features, exact bundle and archive validation, no-fallback checks and separate GO.
+
+## Earlier decision — December 26, 9:35 PM ET
 
 10,316 songs matched their archives (4,427 CPU and 5,889 GPU). The separate signed count remains 74. Batches 1798336662 and 1798337762 each verified 37 songs with 19 charts apiece. Both matched 18 archives on A and 19 on C after memory deferrals, without staging exceptions. Both error logs were empty. The three hours ending 9:15:42 PM ET included 357 distinct switches and 357 database verifications.
 
