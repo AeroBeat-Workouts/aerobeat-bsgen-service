@@ -2,6 +2,28 @@
 
 **Date:** 2026-12-10
 
+## December 27 — 2:39 PM ET: live December 27 Daily passed all five difficulties (4a82, ghj01 #1603)
+
+All 20 assigned workouts passed on production Latest: 80 of 80 songs in order, test account 2. All 20 Results screens were inspected: Grand Prix Sprint, four songs, 15:02. Easy, Normal and Hard ran on Spark B; Expert and ExpertPlus ran on Chip.
+
+| Difficulty | Flow | Boxing | Mixed | Mixed 90° with knees |
+| --- | --- | --- | --- | --- |
+| Easy | `XCr266` (1) | `pdOPLc` (1) | `YhVo4v` (1) | `LEK559` (1) |
+| Normal | `7eSe5A` (1) | `s1oPQ5` (1) | `uJvAwm` (1) | `7zwq86` (1) |
+| Hard | `xDAG69` (1) | `SrXpMx` (1) | `Bif8CX` (1) | `Cs13Cv` (1) |
+| Expert | `aWfJOi` (1) | `pzLAyG` (2) | `o0RwPv` (3) | `b3MZO5` (3) |
+| ExpertPlus | `qUoj0t` (3) | `XaavCQ` (3) | `BVxEgJ` (4) | `XMSNHg` (4) |
+
+Turns and knees are off unless stated. Latest builds: (1) `integration-DzUbiRsC.js`, (2) `integration-ButtjGd2.js`, (3) `integration-CkWnUKbb.js`, (4) `integration-DSpinjqI.js`.
+
+**Limits.** Emulated headset, so no Quest credit. The service accepted all 80 `song_play` records (201); they were not read back. These are 20 of the date's 90 workouts, across four builds.
+
+**Runner mistake, fixed (`9fc09709`).** Expert Mixed 90° first stopped before play. After a page reload the game restored the saved VR calibration and opened Home, as designed. The runner kept waiting for a new measurement. It now accepts both.
+
+**Chip load.** ExpertPlus Mixed was stopped three times at load 5.7, over the 5.6 limit. Each time a software-drawn test, `saber.mjs`, was running outside slot 1. It passed once the other sessions paused. The limit was not raised.
+
+**Machines.** Spark B went back to Apex at 10:51 AM ET and the folder there is deleted. The Chip kit stays. Evidence is in `advance/live27-<difficulty>/` on Pico. **Next:** check the December 28 4:00 AM ET ledger job.
+
 ## December 27 — 7:33 AM ET: daily ledger repaired (4a82, qoawv #1530)
 
 **Counts.** 146,341 eligible = 16,832 ready + 129,354 remaining (7,999 queued or running) + 155 failed. No popular maps are missing. 15,203 bases await variants at 1.2.15. The December 13 and 17 holds are unchanged.
