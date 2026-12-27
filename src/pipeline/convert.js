@@ -120,7 +120,7 @@ async function convertPrepared(prepared, source) {
           sourceDifficultyHash: d.contentHash, notePalette: d.notePalette, audioPath: "", audioContentHash: "", modifiers: [],
           ...(source.converterProfile ? { converterProfile: source.converterProfile } : {}),
         },
-      }, { generated: prepared.generated === true });
+      }, prepared.generated ? { generated: true } : { original: true });
     } catch (error) {
       throw Object.assign(new Error(`conversion failed for ${d.difficulty}: ${/** @type {Error} */ (error).message}`), { code: "generation_failed" });
     }

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { zipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
 import { convertGeneratedPackage, convertOriginalDifficulty } from "../src/pipeline/convert.js";
 
 import { createApi } from '../src/api/handler.js';
@@ -49,6 +49,26 @@ test("no neighboring level, other characteristic, Easy or noncanonical request",
   for (const difficulty of ["Hard", "ExpertPlus", "Easy", "normal", "Expert+", "Auto"]) {
     assert.equal(await convertOriginalDifficulty(bytes, source, difficulty), null);
   }
+});
+
+test("original Flow keeps crossed hands, full widths and crouch walls without changing generated Flow", async () => {
+  const files = unzipSync(archive(["Hard"]));
+  files["Standard-Hard.dat"] = Buffer.from(JSON.stringify({
+    _version: "2.2.0",
+    _notes: [0, 1].map(i => ({ _time: 8.125, _type: i, _lineIndex: 3 - 3*i, _lineLayer: 0, _cutDirection: 2+i })),
+    _obstacles: [0, 1].map(i => ({ _time: 12+i, _duration: 0.75, _type: i, _lineIndex: 0, _width: 2+2*i })),
+    _events: [],
+  }));
+  const bytes = zipSync(files);
+  const flow = result => result.packages[0].package.charts.find(chart => chart.mode === "flow").beats;
+  const original = flow(await convertOriginalDifficulty(bytes, source, "Hard"));
+  const generated = flow(await convertGeneratedPackage(bytes, source));
+  const notes = beats => beats.filter(b => b.type === "note").map(b => [b.start, b.placement, b.hand, b.direction]).sort();
+  const walls = beats => beats.filter(b => b.type === "obstacle").map(b => [b.start, b.end, b.sourceGeometry.width, b.sourceGeometry.y, b.sourceGeometry.height, b.gridMask]);
+  assert.deepEqual(notes(original), [[8.125, 11, "left", 2], [8.125, 8, "right", 3]]);
+  assert.deepEqual(walls(original), [[12, 12.75, 2, 0, 5, [0,1,4,5,8,9]], [13, 13.75, 4, 2, 3, [0,1,2,3]]]);
+  assert.deepEqual(notes(generated), [[8.125, 11, "right", 2], [8.125, 8, "left", 3]]);
+  assert.deepEqual(walls(generated), [[12, 12.75, 1, 0, 5, [0,4,8]]]);
 });
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
