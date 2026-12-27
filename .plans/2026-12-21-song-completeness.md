@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 4:53 PM ET
+## Current decision — December 27, 5:05 PM ET
+
+**z5u1d #2419:** Baseline complete. All 11,529 screened chart identities accounted for exactly once. 2,128 matched the first check. All underwent strict comparison with matching package and input hashes. 500 passed on 358 songs, including 53 Easy. The existing service route supports the other 447 charts on 331 songs. Of the first-pass holds, 3,319 had wall changes alone, 1,211 note changes alone, 2,760 both, 2,005 other differences and 106 errors. The offline match list is `baseline-exact500.jsonl` (SHA-256 4d2f72c917c3bd8c6f734ed45e2182adecf5c756ec39a02d91cadf7f2f83752b). No publication.
+
+**ij51i #2428:** Authoring 0fe0727 and service c96786b passed six isolated original worker checks on A. 1181f preserved 632 walls across five levels and matched every note. 11d4d ExpertPlus still matched. No installed or audio check. After fresh review, bb75 approved a full offline comparison against the same 11,529 inputs. Started at 5:05 PM ET, separate output `ij51i-0fe0727-c96786b.jsonl`. Report first and strict matches plus distinct songs. Publishing requires a separate proposal.
+
+**sv949 #2268:** 42a1d had not entered D. Hold 83 installed before the next intake (b201abf, rendered selector 94021cf49ff3; D rank and exclusion tests passed). Batch 1798407754 had 37 verified D archives; producer comparison deferred on both hosts. The next replacement window started at 5:01:02 PM ET. Reconcile its journals and signed base reads before continuing.
+
+### Previous decision — December 27, 4:53 PM ET
 
 **sv949 #2268:** 19 of 118 live songs passed both database verification (19 charts each) and signed base lookup and package checks. Only the pilot has an installed schedule check, not a playback test. The next 18 requested a pause at the next batch boundary. Never replay the first 18 (`sv949-window-0.log`) or the pilot. The signed check compares the provider version in the manifest separately from the generated source version in the package. Comparing those two different fields to each other caused a false alarm. Rechecking the saved 36 responses against the correct fields passed without new requests.
 
