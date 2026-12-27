@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 26, 8:33 PM ET
+## Current decision — December 26, 9:04 PM ET
+
+10,242 paired (4,427 CPU and 5,815 GPU); 74 separately signed. Batches 1798334394 and 1798335541 each verified 37 songs with 19 charts apiece and empty error logs. Both matched A19 and C18 archives with no staging history exceptions through line 1950. Time from assignment to the last database verification was 18m02s and 17m31s respectively.
+
+At 9:12 PM ET, 31 of the next 37 had verified. Pico memory samples were missing between 9:04:17 and 9:12:24 PM ET. Both leads were notified. Peaks are unknown; neither service restarted and no out-of-memory event was recorded.
+
+Next: reconcile 1798336662 from line 1951. A18 and C19 passed offline checks. All 962 assignments since the restart were distinct. No held IDs in this batch. Keep one locked writer. The hour ending 8:50 PM ET had 119 verified and 103 staged, with 3,175 pending including in-flight songs. No installed or Create credit.
+
+## Previous decision — December 26, 8:33 PM ET
 
 10,168 paired (4,427 CPU and 5,741 GPU); 74 separately signed. Batch 1798332149 cleared through line 1716. D verified all 37 in 1798333265 in 17m44s to the final database check, then archived through line 1794 with empty stderr. A19 and C18 matched with no history exceptions. The deferred C read passed at 8:33 PM ET.
 
