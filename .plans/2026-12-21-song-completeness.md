@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 12:59 PM ET
+## Current decision — December 27, 1:20 PM ET
+
+**sv949 #2268: conditional approval for 118 live songs only.** Keep old versions served. Coordinator bb75 approved 491cb first, then signed lookup and package, then a Latest play through 30 seconds after a tempo change. Only a clean installed check permits the remaining 117, serially. Stop on the first failure. No approval for 73 staged or 129 held songs. At entry to the next cycle only, park the standing writer on a reversible pause file. Preserve PID and locks. Release immediately after each short window. Do not restart.
+
+Producer f979 rebuilt 118/118, reporting stable keys and five timing matches per package. Reviewer f1c58bf8 found no blocker in the offline replacement helper. D runner 305314e passed the isolated rejection and replacement test and checked the real 491cb manifest d862717869ed against the independent D archive. No live switch yet. Next: check all 19 active prior pointers and source before writing new package objects, then condition one transaction on all old hashes and paths. Retain old bytes. Monitoring gap 1:14–1:19 PM ET; peaks unknown, no recorded OOM or restart. Queue remains held: the paid launcher excludes priority zero but the current worker claim floor is unverified.
+
+### Previous checkpoint — December 27, 12:59 PM ET
 
 **No affected writes.** All 118 live songs have independent prior manifests on D. Each checksum and pin matched its original publication journal ending in 19 verified charts. Receiver b93da0b and publisher passed all three D offline tests together. QA child f1c58bf8-dcc8-49c5-9f8b-794ab50b8af9 verified running: compare the replacement receiver and publisher with actual reconverter source, including retention and atomicity. Next: use D’s prior manifests in the isolated writer and compare C output when its guard admits reads. Keep the standing writer separate.
 
