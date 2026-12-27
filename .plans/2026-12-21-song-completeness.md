@@ -4,11 +4,21 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 1:20 PM ET
+## Current decision — December 27, 2:08 PM ET
+
+**sv949 #2268: 491cb is live. Do not replay.** D verified all 19 pointers. Signed lookup and package returned 200 at 1:28 PM ET. All five difficulties have three tempo segments, with changes at 30.925 and 31.130 seconds. Base SHA begins 16bc58833cb9. Two object transport resets recovered; the local logging failure was not a transaction failure. The standing writer resumed with PID 1927691. Latest tester 4e22 has the timing targets. Distinguish installed scheduling from audible sync before releasing the other 117.
+
+Producer rebuilt the original 73 staged songs on C. Four more staged songs (A 44544, 4dcd4, 2aa9c; C 3f635) were absent from D journals, archives and assignment 1798398287 at 2:07 PM ET. The expanded 77-song hold passed D selector tests and was installed atomically at 2:08 PM ET (75bc6249c0f9). Never publish the old spool copies. The 77 staged and 129 held songs require separate clearance. Monitoring gaps 1:28–1:50 and 1:50–2:02 PM ET: peaks unknown, no recorded restart or OOM. The paid launcher and template were confirmed at 1:29 PM ET. Check actual claim and submission paths before queue creation.
+
+**t40nt #2444:** Eight consecutive D batches (1798387070 through 1798394916) yielded 204/1,480 archived base Flow charts with required horizontal arrows at one beat and column on distinct rows, across 162/296 songs. Easy 1, Normal 15, Hard 35, Expert 42, ExpertPlus 111. All 509 pairs used opposite hands: 475 same direction and 34 opposed. Reject or merge after hand assignment; preserve downward stacks (812 charts). Not installed or variant evidence. Both research children finished. z5u1d reached 11,234 fidelity rows and 1,985 strict repeats. A deferred the first guarded 1,079-chart mod scan.
+
+### Earlier decision — December 27, 1:20 PM ET
 
 **sv949 #2268: conditional approval for 118 live songs only.** Keep old versions served. Coordinator bb75 approved 491cb first, then signed lookup and package, then a Latest play through 30 seconds after a tempo change. Only a clean installed check permits the remaining 117, serially. Stop on the first failure. No approval for 73 staged or 129 held songs. At entry to the next cycle only, park the standing writer on a reversible pause file. Preserve PID and locks. Release immediately after each short window. Do not restart.
 
 Producer f979 rebuilt 118/118, reporting stable keys and five timing matches per package. Reviewer f1c58bf8 found no blocker in the offline replacement helper. D runner 305314e passed the isolated rejection and replacement test and checked the real 491cb manifest d862717869ed against the independent D archive. No live switch yet. Next: check all 19 active prior pointers and source before writing new package objects, then condition one transaction on all old hashes and paths. Retain old bytes. Monitoring gap 1:14–1:19 PM ET; peaks unknown, no recorded OOM or restart. Queue remains held: the paid launcher excludes priority zero but the current worker claim floor is unverified.
+
+At 1:25 PM ET two research children were verified running. Child 4d8b589c-85e6-4c29-ac6e-3b87aea7713e prepares the t40nt horizontal-stack count on converted base charts. Child 0844d246-42ae-4077-ada6-2f9ead0690aa prepares the z5u1d held-mod landing classification, separating unknown outcomes from confirmed positions. Parent runs the offline checks. Originals reached 10,886 comparisons and 1,810 strict repeats. No product edits for either investigation.
 
 ### Previous checkpoint — December 27, 12:59 PM ET
 
