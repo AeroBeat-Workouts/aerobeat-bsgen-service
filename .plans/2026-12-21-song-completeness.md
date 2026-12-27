@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 2:06 AM ET
+## Current decision — December 27, 2:52 AM ET
+
+Keep originals offline. All 15 deferred large charts completed on A with unchanged limits by passing unmodified chart bytes to a fresh worker per difficulty. Controls 200cf ExpertPlus and 11d4d ExpertPlus matched their prior comparison and strict results respectively. Twelve large charts differed, including 200ba ExpertPlus (obstacles). Three 22180 levels need palette, timing and custom event review. None cleared. At the 2,556-chart checkpoint, 313 preliminary matches had repeat results; 135 had no further holds. Continue the guarded comparison of 11,529 eligible charts, then fresh review. No original writes or generated chart changes.
+
+10,908 paired through 1798355829. D verified 37 each for 1798354712 and 1798355829 with empty error files. A18/C19 paired each through lines 3276 and 3354, no history exceptions. Next verify 1798356976 at line 3355. Hour ending 2:50:14 AM ET: 120 verified, 109 staged, 3,123 pending at read, 103 unresolved. Pico samples missed 2:29:05–2:38:17 AM ET; peaks unknown. Reported five minutes above 2,800 MB after the gap. Heap fell to 2,798 MB at 2:50 AM ET. Neither service restarted; no Pico out-of-memory event.
+
+## December 27, 2:06 AM ET
 
 Keep originals offline. The Spark A comparison worker exhausted its 192 MB JavaScript heap building an array after 1,987 results. Its next input, 200ba ExpertPlus, was 27,271,392 bytes. The exact parse is unknown. Defer charts over 8 MB before encoding and leave them pending, not passed or removed. Four subsequent comparisons completed at unchanged limits; all four had differences. Of 254 preliminary matches, 252 repeats agreed on hashes and counts; 116 had no further holds. Next: continue the guarded run, assess large inputs separately, then review the full comparison. No original writes.
 
