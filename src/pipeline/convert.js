@@ -72,7 +72,7 @@ export async function convertGeneratedPackage(packageBytes, source) {
   const prepared = await prepareAllStandardSourceMaterials(inspected, {
     sourceProvider: source.provider, sourceId: source.mapId, sourceVersionHash: source.sourceVersionHash,
   });
-  return convertPrepared(prepared, source);
+  return convertPrepared({ ...prepared, generated: true }, source);
 }
 
 /**
@@ -98,7 +98,7 @@ export async function convertOriginalDifficulty(archiveBytes, source, difficulty
 }
 
 /**
- * @param {Pick<Awaited<ReturnType<typeof prepareAllStandardSourceMaterials>>, "materials" | "audioPath" | "audioContentHash">} prepared
+ * @param {Pick<Awaited<ReturnType<typeof prepareAllStandardSourceMaterials>>, "materials" | "audioPath" | "audioContentHash"> & { generated?: boolean }} prepared
  * @param {Parameters<typeof convertGeneratedPackage>[1]} source
  */
 async function convertPrepared(prepared, source) {
@@ -120,7 +120,7 @@ async function convertPrepared(prepared, source) {
           sourceDifficultyHash: d.contentHash, notePalette: d.notePalette, audioPath: "", audioContentHash: "", modifiers: [],
           ...(source.converterProfile ? { converterProfile: source.converterProfile } : {}),
         },
-      });
+      }, { generated: prepared.generated === true });
     } catch (error) {
       throw Object.assign(new Error(`conversion failed for ${d.difficulty}: ${/** @type {Error} */ (error).message}`), { code: "generation_failed" });
     }
