@@ -6,7 +6,10 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fixture} from './gpu-fixture.offline.mjs';
 import {stageActive,stageEligible,publishEligible} from './gpu-split.mjs';
-import {readReady} from './cpu-spool.mjs';
+import {readReady,writeReady} from './cpu-spool.mjs';
+import {publishReplacement} from './gpu-split.mjs';
+import {createHash} from 'node:crypto';
+import {gzipSync,gunzipSync} from 'node:zlib';
 import {saveBase} from './capture-base.mjs';
 
 test('diagnostic capture stops before variants and never creates an uploadable family',async t=>{
@@ -113,4 +116,56 @@ receive(inbox,song,io.BytesIO(data),new_family=True)
   assert.equal(completed,0);
   assert.equal((await run({})).status,'switched');
   assert.equal(puts,24); assert.equal(completed,1);
+});
+
+test('tempo replacement verifies immutable packages and switches the existing 19 pointers once',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'tempo-replace-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const input=await fixture(root), limits={maxBytes:50000000};
+  const {dir}=await stageEligible(input,join(root,'old'),limits);
+  const archive=await readReady(dir), replacement=await readReady(dir);
+  const stored=new Map(archive.objects.map(o=>[o.key,o.body]));
+  replacement.previous=archive.records;
+  const [base]=replacement.records;
+  for (const r of replacement.records) {
+    const object=replacement.objects.find(o=>o.key===r.packageBlobKey);
+    object.body=gzipSync(Buffer.concat([gunzipSync(object.body),Buffer.from('\n')]));
+    r.packageSha256=createHash('sha256').update(object.body).digest('hex');
+    object.key=r.manifestBlobKey=r.packageBlobKey=`converted/${r.chartKey}/${r.packageSha256}.json.gz`;
+    if (r!==base) r.basePackageSha256=base.packageSha256;
+  }
+  replacement.baseBlobKey=base.packageBlobKey;
+  const next=await writeReady(join(root,'new'),replacement,limits);
+  let active=archive.records, switches=0;
+  const replace=overrides=>publishReplacement(next,{archive,checkWindow:()=>{},takedowns:input.takedowns,
+    sourceDetail:async()=>({id:base.mapId,versions:[{state:'Published',hash:base.sourceVersionHash}]}),
+    catalog:{getChart:async key=>active.find(r=>r.chartKey===key)},
+    blobs:{get:async key=>stored.get(key)??null,put:async(key,body)=>{
+      assert(!stored.has(key) && key.startsWith('converted/')); stored.set(key,body);
+    }},
+    publishFamily:async({records,previous})=>{
+      assert.deepEqual(previous,archive.records); assert.equal(stored.size,43);
+      active=records; switches++;
+    },...overrides});
+  await assert.rejects(replace({takedowns:{get:async()=>true}}),assert.AssertionError);
+  await assert.rejects(replace({catalog:{getChart:async()=>null}}),/inactive_pointer/);
+  assert.equal(stored.size,24);
+  await assert.rejects(replace({sourceDetail:async()=>({id:base.mapId,versions:[]})}),/Source changed/);
+  const wrongPrior={...archive,records:archive.records.map(r=>({...r,packageSha256:'0'.repeat(64)}))};
+  await assert.rejects(replace({archive:wrongPrior}),assert.AssertionError);
+  const missing=base.rawChartsKey;
+  let rawReads=0, rawWrites=0;
+  const scratch=new Map(stored);
+  await assert.rejects(replace({blobs:{get:async key=>{
+    if(key===missing){rawReads++;return null;} return scratch.get(key)??null;
+  },put:async(key,body)=>{if(key===missing) rawWrites++; scratch.set(key,body);}}}),/readback mismatch/);
+  assert.equal(rawReads,1);
+  assert.equal(rawWrites,0);
+  assert.equal(switches,0);
+  await assert.rejects(replace({publishFamily:async()=>{throw Error('stale pointer');}}),/stale pointer/);
+  assert.equal(active,archive.records);
+  assert.equal((await replace({})).status,'switched');
+  await assert.rejects(replace({}),/inactive_pointer/);
+  assert.equal(switches,1);
+  for (const o of archive.objects) assert.deepEqual(stored.get(o.key),o.body);
 });

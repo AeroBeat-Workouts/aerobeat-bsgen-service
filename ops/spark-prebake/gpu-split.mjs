@@ -110,9 +110,9 @@ export async function stageEligible({row,recipe,options,provider,deps,createPipe
   return {status:'staged',mapId:row.mapId,dir};
 }
 
-async function validate(family,row) {
+async function validate(family,row,expectedPrevious=Array(19).fill(null)) {
   assert.deepEqual(family.pin,row);
-  assert.deepEqual(family.previous,Array(19).fill(null));
+  assert.deepEqual(family.previous,expectedPrevious);
   const [base,...selected] = family.records;
   const out = {record:base,selected,covers:family.covers};
   const objects = new Map(family.objects.map(o=>[o.key,o]));
@@ -135,6 +135,49 @@ async function validate(family,row) {
   assert.equal(expected.size,24);
   assert.deepEqual(new Set(objects.keys()),expected);
   return out;
+}
+
+// Already served songs have no pending job. The independently archived family
+// supplies the old pointers; never derive the expected state from live reads.
+export async function publishReplacement(dir,{archive,catalog,takedowns,sourceDetail,blobs,publishFamily,checkWindow,log}) {
+  const family = await readReady(dir);
+  const {pin:row,records:old} = archive;
+  const {records,previous,objects} = family;
+  assert.equal(old.length,19);
+  const byKey = new Map(old.map(r=>[r.chartKey,r]));
+  assert.equal(byKey.size,19);
+  const out = await validate(family,row,records.map(r=>byKey.get(r.chartKey)));
+  const prior = {record:previous[0],selected:previous.slice(1),covers:archive.covers};
+  assert.deepEqual(family.covers,archive.covers);
+  assert.notEqual(out.record.packageSha256,prior.record.packageSha256);
+  for (const [i,r] of records.entries()) {
+    assert.equal(r.packageBlobKey,`converted/${r.chartKey}/${r.packageSha256}.json.gz`);
+    for (const field of ['sourceVersionHash','inputDigest','mapId','converterVersion','recipe']) {
+      assert.deepEqual(r[field],previous[i][field]);
+    }
+  }
+  async function current() {
+    checkWindow();
+    assert.equal(await takedowns.get('beatsaver',row.mapId),null);
+    const detail = await sourceDetail(row.mapId), version = detail?.versions?.[0];
+    assert(detail?.id?.toLowerCase()===row.mapId && version?.state==='Published' &&
+      version.hash?.toLowerCase()===row.sourceVersionHash,'Source changed or withdrawn');
+  }
+  await current();
+  await readActiveFamily(prior,catalog,blobs);
+  // Raw charts and covers are unchanged and read-only, even if missing.
+  const packages = new Set(records.map(r=>r.packageBlobKey));
+  for (const object of objects) {
+    checkWindow();
+    const {key,sha256:digest} = object;
+    if (!packages.has(key)) assert(archive.objects.some(o=>o.key===key && o.sha256===digest));
+    await verifyObject(blobs,{key,digest,object:packages.has(key) ? object : undefined,mapId:row.mapId},log);
+  }
+  await current();
+  checkWindow();
+  await publishFamily({records,previous});
+  await readActiveFamily(out,catalog,blobs);
+  return {status:'switched',mapId:row.mapId};
 }
 
 // Not connected to the CPU uploader. After a claim, any exception requires
