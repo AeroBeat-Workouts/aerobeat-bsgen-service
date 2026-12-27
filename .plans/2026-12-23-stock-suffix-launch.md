@@ -711,3 +711,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - 3:07 PM: the armed `de6eade` switch on C was replaced with `tempo-switch.sh c flow` (`aero-switch-c`). p55 kept running. No phase ever ran on `de6eade`.
 - The first phase on `f97b310` must be recorded here: chart records cannot show which converter made them.
 - Tempo repairs stay on `de6eade`: 118 live and 78 staged songs, all verified. Pilot 491cb is live; the other 117 wait for a check in the installed game, and the 78 need a separate GO.
+
+## Spark A p66: automatic relaunch (Dec 27, 3:48 PM ET)
+
+- A p65 staged 367, held 11 late songs (4142d, 29bdd, 45b51, 2c324, 46642, 4c52b, 706d, 50488, 29778, 8151, 204c6), then ended at 3:47:59 PM on 2d98e: "No unique queued job". Usually the song was updated on BeatSaver after it was queued. All 12 are held; holds file: 322 IDs.
+- p66 launched by the watcher at 3:48:12 PM with 1,197 rows, first song 33879 staged. Supervisor 1918851, `assigned.json` SHA-256 `96259208e0b8bfecaf861f4499d48fa5aee08b84d340f3d3fed72d1aab4e6c34`. Idle 13 seconds.
+- Still on the old converter (tree `ca662122…`, pin `8003871c…`), as planned: A waits for C's `f97b310` checks.
