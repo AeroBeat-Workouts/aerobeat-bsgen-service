@@ -747,3 +747,13 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p56 staged 23, held none, then ended at 7:39:23 PM on 867f. p57 staged 1, then ended at 7:42:30 PM on a733. Both: no eligible section anchor before the final 30 seconds, a failure the old converter also had. No lane failures; 4d10c lost some lane options. Both songs are held; holds file: 338 IDs.
 - p57 launched with 1,006 rows, supervisor 2612942, `assigned.json` SHA-256 `52326c6066c5de2addd31dff12556a596f6d875b672f3e32fc3a3aa0e2ffaaa1`.
 - p58 launched with 1,004 rows, first song d626 staged. Supervisor 2624921, `assigned.json` SHA-256 `9b7e83367852acebb49ef0119b6a9551f43537a8a7d24c6d0f8f7b9698eacd9c`. Both phases are on `f97b310`.
+
+## Spark A p68: first phase on f97b310 (Dec 27, 8:11 PM ET)
+
+- **Every A song from p68 on was made with `f97b310` (converter source `e1c32695e458`). A songs up to p67 were made with the old converter.** With C on it since p56, no Spark uses the old converter any more.
+- Backend3's Flow check on 2b9b7, 2d195 and 2f0d7 from C passed first: 285 Flow streams, no same-hand conflicts.
+- p67 staged 186, held 5 (419b9, 4f013, 2d47f, 25cd2, fef5), no failures. STOP was set at 8:11:15 PM and the phase ended at 8:11:35 PM. 40aaa lost some lane options. Holds file: 343 IDs.
+- p68 launched by `switch-now.sh` with 960 rows, first song 26b4e staged. Supervisor 2356329, `assigned.json` SHA-256 `47fdf3593ba3b7f47a8973623e52ddca817609514e4c9d5f86a9247dda698324`.
+- First six songs pass, all single-tempo. A multi-tempo song is still to be checked before A's reruns.
+- The last old-converter songs on both Sparks have been scanned. Tempo repairs total 207: 118 live, 89 staged.
+- 8:10 PM: C's 73 approved reruns were added to `watch-c`, to go first in p59. The used list is `rerun-picks-c.txt.used-p59` on Pico.
