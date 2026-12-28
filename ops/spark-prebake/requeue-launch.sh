@@ -21,7 +21,7 @@ h(){ sha256sum "$1" | cut -d" " -f1; }; F=bsgen/bsgen/rhythm.py
 if [ "$(h $F)" != $N ]; then test "$(h $F)" = $O; test "$(h rhythm.py.5b4e363c)" = $N; cp -p $F rhythm.py.34d3b175; cp -p rhythm.py.5b4e363c $F.new; mv $F.new $F; fi
 test "$(h $F)" = $N; echo "generator fix installed"; date'
 exec 9>"$XDG_RUNTIME_DIR/aerobeat-relaunch.lock"; flock 9
-git pull -q --ff-only; git diff --quiet f01afca -- next-suffix.py; echo 'b90c5cbec249168e4e1d484ac6ab5a9f98a97a4f4affe0c46df807ba058f8d3d  requeue.py' | sha256sum -c --quiet
+git pull -q --ff-only; git diff --quiet 713c535 -- next-suffix.py; echo 'b90c5cbec249168e4e1d484ac6ab5a9f98a97a4f4affe0c46df807ba058f8d3d  requeue.py' | sha256sum -c --quiet
 python3 - "$BAD" "$HELD" "$@" <<'Y'
 import json,sys
 bad,held,*picks=sys.argv[1:]; p='stock-holds.json'; s=set(json.load(open(p)))

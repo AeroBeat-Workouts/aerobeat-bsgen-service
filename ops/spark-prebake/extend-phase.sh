@@ -18,7 +18,7 @@ H=dgx-spark-$L N=p$(( ${O#p} + 1 )); cd "$(dirname "$(readlink -f "$0")")"
 C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
 if systemctl --user is-active --quiet aero-watch-$L-$O || systemctl --user is-active --quiet aero-chain-$L || systemctl --user is-active --quiet aero-switch-$L; then echo "stop the watcher first" >&2; exit 1; fi
 exec 9>"$XDG_RUNTIME_DIR/aerobeat-relaunch.lock"; flock 9
-git pull -q --ff-only; git diff --quiet f01afca -- next-suffix.py; git diff --quiet HEAD -- .; git ls-files --error-unmatch $LIST >/dev/null
+git pull -q --ff-only; git diff --quiet 713c535 -- next-suffix.py; git diff --quiet HEAD -- .; git ls-files --error-unmatch $LIST >/dev/null
 scp -q next-suffix.py append-list.py stock-holds.json $LIST $H:/tmp/
 ssh $H "cd $C && kill -0 $PID && test \$(cat $O/supervise.pid) = $PID && test ! -e $O/STOP && test ! -e $N"
 # Check everything while the phase still runs, so a wrong value or list never leaves the Spark idle.
