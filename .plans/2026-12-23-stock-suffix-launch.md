@@ -799,3 +799,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - All 72 approved late-note reruns on Spark C staged in p60; none failed or was held again. With Spark A's 82, all 154 reruns are done. 19496 was removed beforehand and stays held.
 - Each rerun I could still open on Spark C at 9:27, 10:27 and 11:27 AM passed the tempo and last-note checks. Songs uploaded and removed between those times were not checked.
 - p60 has moved on to its new songs.
+
+## Spark A p71: relaunched by hand after a generator crash (Dec 28, 12:51 PM ET)
+
+- p70 staged 344, held 3 (2d55b, 3405e, 41037), then ended at 12:29:00 PM on 8c81: "bsgen run failed". The log shows numpy "Mean of empty slice" warnings and is cut off before the exception, so the cause is unknown. The watcher does not know this error and stopped without relaunching, as designed. A was idle 23 minutes.
+- bb75 approved holding 8c81 (no retry) and relaunching. If A crashes the same way again, it stays stopped and bb75 decides. Holds file: 205 IDs.
+- p71 launched with 1,455 rows, exactly the songs p70 never started. No held song, 19496, 24550, 27b73 or excluded ZIP is present. First song d230 staged. Supervisor 3797368, `assigned.json` SHA-256 `9d4ac9d7e028acc2d4ad5064d405749062875f8feaff35a2ac59ff7d523164f8`. Tree and pin ok, still `f97b310`. It stops taking songs at 11:51 AM ET Dec 29.
+- Tonight's order is now C first (cutoff 7:59 AM), then A, for both the restart and the moved-cutoff fallback. No restart between 1:30 and 2:45 AM ET (quiet window; backup at 2:30).
