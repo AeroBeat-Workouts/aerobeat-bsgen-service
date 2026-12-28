@@ -785,3 +785,11 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - bb75 confirmed that 19496, 24550 and 27b73 must never be uploaded. All three are on the holds file and none has staged output on A or C.
 - 19496 was still in `watch-c` from the Dec 27 rerun approval. The next watcher relaunch would have released its hold and staged it for upload, so it was removed before p60. C now has 72 queued reruns. The watcher was restarted; p59 was not interrupted.
+
+## Spark C p60: automatic relaunch, reruns first (Dec 28, 8:59 AM ET)
+
+- p59 staged 151, held none, then ended at 8:59:30 AM on 548a0: no eligible section anchor before the final 30 seconds, the known single-song failure. 548a0 is held. Holds file: 201 IDs, after 72 were released for their approved rerun.
+- p60 launched with 1,591 rows: the 72 reruns first, then 1,519 new songs ending with the catalog list in order. No row is on the holds file, and none of 19496, 24550, 27b73 or the seven excluded ZIPs is present. Supervisor 2288415, `assigned.json` SHA-256 `d34b83bd10c744cff2e98b1be9a2a5d2bd19c9e03194324b17fbf7088fe038ff`. Tree and pin ok, still `f97b310`.
+- First 13 reruns staged and passed the tempo and last-note checks. One of them ends up to 0.25 s late, which is allowed.
+- p60 stops taking songs at 7:59 AM ET Dec 29. Spark A p70 still stops at 5:13 AM.
+- Restart plan approved by bb75 at 8:28 AM: extend C at about 12:45 AM ET Dec 29, then A at about 1:30 AM once C's new phase has staged a song and passed its checks. Only if the next catalog batch is not ready by 3:30 AM: raise the cutoff in the running `window.json` to 8 PM ET Dec 29, C first, confirmed in its log, then A.
