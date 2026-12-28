@@ -780,3 +780,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - A: p69 staged 309 (82 of them reruns), held 3 (25e3e, 38714, 4266e), no failures. STOP 6:12:05 AM, ended 6:12:55 AM. p70 launched with 1,803 rows (554 left from p69, then the catalog songs), first song 1fb28 staged. Supervisor 3233726, `assigned.json` SHA-256 `21fda3076ec82b95c8feb1229ded2cf50ef293bb92d3ee92a0e9b012b4d3a95f`.
 - Tree and pin ok on both, still `f97b310`. Holds file: 272 IDs. C's 73 reruns are still in `watch-c`; they now go first in p60, not p59.
 - Both phases stop taking songs about 5:10 AM ET Dec 29. The watcher does not relaunch after that, so extend or replace them before then.
+
+## 19496 removed from Spark C's queued reruns (Dec 28, 6:50 AM ET)
+
+- bb75 confirmed that 19496, 24550 and 27b73 must never be uploaded. All three are on the holds file and none has staged output on A or C.
+- 19496 was still in `watch-c` from the Dec 27 rerun approval. The next watcher relaunch would have released its hold and staged it for upload, so it was removed before p60. C now has 72 queued reruns. The watcher was restarted; p59 was not interrupted.
