@@ -831,3 +831,11 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p64 launched 5:23:16 PM with 2,717 rows, exactly p63's remainder. No held or excluded song. First song c32d staged. Supervisor 554160, `assigned.json` SHA-256 `620f4000812614078013c6acb012621652cc895bfca38e0abce6843219ae5f80`. Tree and pin ok. Stops taking songs at 4:23 PM ET Dec 29. Holds file: 210 IDs.
 - Standing OK from bb75 for "bsgen run failed": hold the song, relaunch by hand, report. Stop and ask if the same Spark crashes this way again within an hour. Never between 1:30 and 2:45 AM ET.
 - First catalog songs are staging on A: 48 processed in p72 by 5:25 PM.
+
+## Second upload pause, A p73, C p65 and p66 (Dec 28, 6:14 to 6:51 PM ET)
+
+- A: p72 staged 257, held 1 (4f4c6), then ended at 6:39:53 PM on 290: no eligible section anchor before the final 30 seconds, a known single-song failure. The watcher launched p73 at 6:40 PM with 2,634 rows, exactly p72's remainder. First song 1da27 staged. Supervisor 146865, `assigned.json` SHA-256 `cbd8ed07189457b813e2aa651c5bedba0f46d0cb4bc7b54cdfd7d6e5c0128342`. Stops taking songs at 5:40 PM ET Dec 29.
+- C: p64 staged 45, held 1 (decf), paused 6:16:30 PM. One upload batch archived 37 of 37. p65 resumed at 6:49:17 PM with 2,671 rows, exactly p64's remainder. Its first song, 10f87, failed 8 seconds later: "bsgen run failed".
+- Likely cause of this crash and of 453 in p63: the GPU driver logged "Out of memory" (NV_ERR_NO_MEMORY) in the kernel log seconds before both. Since Dec 22, those two minutes were the only ones with that error on C until p66 started. Both were the first song after an upload pause, with about 109 GiB available and most of the rest in file cache. Python's own error was cut off in the log, so this is not proven. 8c81 on A had no such error at its time, so its cause is separate and unknown.
+- 10f87 held; p66 launched by hand at 6:50:16 PM under bb75's standing OK, with 2,670 rows, exactly p65's remainder. First song 13a0 staged. The same driver error was logged again after 6:50 PM, but the song survived. Supervisor 989821, `assigned.json` SHA-256 `c65e5b666f8e36e2a2dc00151f744822b9d58f28cccbac5df8d0d969e9ee1736`. Stops taking songs at 5:50 PM ET Dec 29.
+- No held or excluded song in p73 or p66. Holds file: 214 IDs.
