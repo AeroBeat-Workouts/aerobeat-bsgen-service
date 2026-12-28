@@ -100,8 +100,36 @@ test("a late deletion of an old subscription does not hide the new live one", as
   // A resubscription replaces a canceled one.
   await hook({ athleteId: amy, entitled: false, event: "customer.subscription.deleted", subscription: facts({ subscriptionId: "sub_new", status: "canceled", eventAt: 320 }) });
   await hook({ athleteId: amy, entitled: true, event: "checkout.session.completed", subscription: { subscriptionId: "sub_3", eventAt: 330 } });
-  assert.deepEqual((await athletes.get(amy))?.subscription, { subscriptionId: "sub_3", eventAt: 330 });
+  assert.deepEqual((await athletes.get(amy))?.subscription, { subscriptionId: "sub_3", eventAt: null });
   assert.deepEqual((await status("id:amy")).body, { status: null, currentPeriodEnd: null, cancelAtPeriodEnd: null }, "facts for the new plan are unknown until Stripe sends them");
+  // Its created event is stamped before the checkout but still applies.
+  await hook({ athleteId: amy, entitled: null, event: "customer.subscription.created", subscription: facts({ subscriptionId: "sub_3", status: "trialing", eventAt: 329 }) });
+  assert.deepEqual((await status("id:amy")).body, { status: "trialing", currentPeriodEnd: END, cancelAtPeriodEnd: false });
+});
+
+test("checkout delivered before its earlier-stamped subscription.created still shows the plan", async () => {
+  const { hook, status, amy, athletes } = await harness();
+  await hook({ athleteId: amy, entitled: true, event: "checkout.session.completed", subscription: { subscriptionId: "sub_1", eventAt: 101 } });
+  await hook({ athleteId: amy, entitled: null, event: "customer.subscription.created", subscription: facts({ eventAt: 100 }) });
+  assert.equal((await athletes.get(amy))?.tier, "paid");
+  assert.deepEqual((await status("id:amy")).body, { status: "active", currentPeriodEnd: END, cancelAtPeriodEnd: false });
+});
+
+test("same-second ties: created never overrides a known status; a cancellation stays", async () => {
+  const { hook, status, amy } = await harness();
+  await hook({ athleteId: amy, entitled: true, event: "customer.subscription.updated", subscription: facts({ eventAt: 100 }) });
+  await hook({ athleteId: amy, entitled: null, event: "customer.subscription.created", subscription: facts({ status: "incomplete", eventAt: 100 }) });
+  assert.equal(/** @type {any} */ ((await status("id:amy")).body).status, "active");
+  await hook({ athleteId: amy, entitled: false, event: "customer.subscription.deleted", subscription: facts({ status: "canceled", eventAt: 101 }) });
+  await hook({ athleteId: amy, entitled: true, event: "customer.subscription.updated", subscription: facts({ eventAt: 101 }) });
+  assert.equal(/** @type {any} */ ((await status("id:amy")).body).status, "canceled");
+});
+
+test("a store without setSubscription keeps tier-only webhooks working", async () => {
+  const { hook, athletes, amy } = await harness();
+  /** @type {any} */ (athletes).setSubscription = undefined;
+  assert.equal((await hook({ athleteId: amy, entitled: true, event: "customer.subscription.updated", subscription: facts() })).status, 200);
+  assert.equal((await athletes.get(amy))?.tier, "paid");
 });
 
 test("unknown and deleting athletes: acknowledged, nothing stored", async () => {

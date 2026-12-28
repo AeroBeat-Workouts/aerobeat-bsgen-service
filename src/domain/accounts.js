@@ -90,6 +90,8 @@ export function createAccounts({ identity, athletes, billing, adminToken, sessio
     /** Store webhook subscription facts; unknown or deleting athletes are skipped.
      * @param {string} athleteId @param {any} facts */
     async recordSubscription(athleteId, facts) {
+      // A store without the method (unpaired deploy) keeps tier-only webhooks working.
+      if (typeof athletes.setSubscription !== "function") return false;
       const a = await athletes.get(athleteId);
       if (!a || a.deleting) return false;
       const next = mergeSubscription(a.subscription, facts);
@@ -114,20 +116,26 @@ const FACTS = /** @type {const} */ (["status", "currentPeriodEnd", "cancelAtPeri
 
 /**
  * Webhooks can arrive out of order or be retried. For the same subscription, an older
- * event never replaces newer facts. A different subscription replaces the stored one
- * unless it is already over while the stored one is still live (a late deletion of an
- * old plan must not hide a new one). Checkout carries only the id: it starts a new
- * record (facts unknown) and never erases known facts for the same subscription.
+ * event never replaces newer facts. Checkout carries only the id: it carries no event
+ * time for ordering, so it never blocks the subscription's own (often earlier-stamped)
+ * created/updated facts and never erases known ones. A different subscription replaces
+ * the stored one unless it is already over while the stored one is live (a late
+ * deletion of an old plan must not hide a new one). Same-second ties: a cancellation
+ * stays, and an `incomplete` (subscription.created) never replaces a known status.
  * @param {any} current @param {any} incoming
  */
 export function mergeSubscription(current, incoming) {
   if (!incoming?.subscriptionId) return current;
-  const at = typeof incoming.eventAt === "number" ? incoming.eventAt : null;
+  const idOnly = FACTS.every(k => incoming[k] === undefined);
+  const at = !idOnly && typeof incoming.eventAt === "number" ? incoming.eventAt : null;
   const clean = { subscriptionId: incoming.subscriptionId, eventAt: at };
   for (const k of FACTS) if (incoming[k] !== undefined) clean[k] = incoming[k];
   if (!current?.subscriptionId) return clean;
   if (current.subscriptionId === incoming.subscriptionId) {
-    if (current.eventAt != null && at != null && at < current.eventAt) return current;
+    if (current.eventAt != null && at != null) {
+      if (at < current.eventAt) return current;
+      if (at === current.eventAt && (TERMINAL.has(current.status) || (incoming.status === "incomplete" && current.status != null))) return current;
+    }
     const merged = { ...current, ...clean, eventAt: at ?? current.eventAt ?? null };
     return FACTS.every(k => merged[k] === current[k]) && merged.eventAt === current.eventAt ? current : merged;
   }
