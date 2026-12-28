@@ -845,3 +845,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p66 staged 2 (13a0, e4d), then failed on 1a67e at 6:53:19 PM: "bsgen run failed", one second after another NV_ERR_NO_MEMORY from the GPU driver. This was the third song, so the crash is not limited to the first song after a pause. 1a67e is held. Holds file: 215 IDs.
 - C had about 109 GiB available but only about 35 GiB free, most of the rest in file cache, and almost no large unbroken blocks. Memory fragmentation is a guess, not proven. Bead `aerobeat-web-assembly-a0dcz`.
 - bb75: keep C stopped except for upload batches. Next, one generator-only run on 453 after the current batch, to get the full error. bb75 is asking Derrick about clearing C's memory or rebooting it. 10f87 and 1a67e join 453 on the Dec 29 retry list. Spark A continues.
+
+## Dec 29 restart script: review GO (Dec 28, 6:55 PM ET)
+
+- Branch `restart-dec29` at `8df9f26` has an independent review GO, including several crash retries at once. It was run in full against local stubs with zero, one and two retries. A real stop and launch is untested.
+- Approved retries for Spark C, one attempt each, in this order: `453=p63:generator 10f87=p65:generator 1a67e=p66:generator`. Name each song only once: a repeat fails after the stop and leaves C idle.
+- If one crashes again, the phase ends before the later ones are tried. Those stay first in the next phase and keep their one attempt, so hold only the song that crashed.
+- `extend-phase.sh` needs a running phase. p66 has ended, so C needs a healthy launch first, after its GPU memory problem is dealt with.
