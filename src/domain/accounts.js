@@ -5,6 +5,8 @@
 // - A verified sign-in maps to an AeroBeat athlete (created free on first sign-in).
 // - The tier comes from the athlete record, so changes apply on the next request.
 // - Payment events set paid/free on the athlete, never demoting an admin.
+// - Payment events also record subscription facts (status, period end, cancel flag)
+//   that only the athlete reads back; provider ids never leave the server.
 
 import { timingSafeEqual } from "node:crypto";
 import { effectiveTier, publicAppearance } from "./profile-appearance.js";
@@ -81,9 +83,66 @@ export function createAccounts({ identity, athletes, billing, adminToken, sessio
     /** @param {Uint8Array | string} raw @param {string | undefined} sig */
     webhook(raw, sig) {
       const r = billing.interpret(raw, sig);
-      return r ? { subject: r.athleteId, tier: /** @type {"paid" | "free"} */ (r.entitled ? "paid" : "free"), event: r.event } : null;
+      // entitled null (subscription created): facts only, the tier is left unchanged.
+      return r ? { subject: r.athleteId, tier: r.entitled == null ? null : /** @type {"paid" | "free"} */ (r.entitled ? "paid" : "free"), event: r.event,
+        ...(r.subscription ? { subscription: r.subscription } : {}) } : null;
+    },
+    /** Store webhook subscription facts; unknown or deleting athletes are skipped.
+     * @param {string} athleteId @param {any} facts */
+    async recordSubscription(athleteId, facts) {
+      const a = await athletes.get(athleteId);
+      if (!a || a.deleting) return false;
+      const next = mergeSubscription(a.subscription, facts);
+      if (next === a.subscription) return false;
+      try { await athletes.setSubscription(a.athleteId, next); }
+      catch (e) { if (/** @type {any} */ (e)?.code === "provider_not_found") return false; throw e; }
+      return true;
+    },
+    /** The athlete's own plan state, without provider ids. @param {{subject: string}} p */
+    async status(p) {
+      const a = await athletes.get(p.subject);
+      if (!a || a.deleting) throw Object.assign(new Error("sign in again"), { code: "unauthenticated" });
+      return billingView(a.subscription);
     },
   } : undefined;
 
   return { resolveIdentity, tiers, billing: api };
+}
+
+const TERMINAL = new Set(["canceled", "incomplete_expired"]);
+const FACTS = /** @type {const} */ (["status", "currentPeriodEnd", "cancelAtPeriodEnd", "priceId"]);
+
+/**
+ * Webhooks can arrive out of order or be retried. For the same subscription, an older
+ * event never replaces newer facts. A different subscription replaces the stored one
+ * unless it is already over while the stored one is still live (a late deletion of an
+ * old plan must not hide a new one). Checkout carries only the id: it starts a new
+ * record (facts unknown) and never erases known facts for the same subscription.
+ * @param {any} current @param {any} incoming
+ */
+export function mergeSubscription(current, incoming) {
+  if (!incoming?.subscriptionId) return current;
+  const at = typeof incoming.eventAt === "number" ? incoming.eventAt : null;
+  const clean = { subscriptionId: incoming.subscriptionId, eventAt: at };
+  for (const k of FACTS) if (incoming[k] !== undefined) clean[k] = incoming[k];
+  if (!current?.subscriptionId) return clean;
+  if (current.subscriptionId === incoming.subscriptionId) {
+    if (current.eventAt != null && at != null && at < current.eventAt) return current;
+    const merged = { ...current, ...clean, eventAt: at ?? current.eventAt ?? null };
+    return FACTS.every(k => merged[k] === current[k]) && merged.eventAt === current.eventAt ? current : merged;
+  }
+  const incomingOver = TERMINAL.has(incoming.status);
+  const currentLive = current.status == null || !TERMINAL.has(current.status);
+  if (incomingOver && currentLive) return current;
+  if (current.eventAt != null && at != null && at < current.eventAt && currentLive) return current;
+  return clean;
+}
+
+/** Public shape: no subscription, customer or price ids. Unknown stays null. @param {any} s */
+export function billingView(s) {
+  return {
+    status: typeof s?.status === "string" ? s.status : null,
+    currentPeriodEnd: typeof s?.currentPeriodEnd === "string" ? s.currentPeriodEnd : null,
+    cancelAtPeriodEnd: typeof s?.cancelAtPeriodEnd === "boolean" ? s.cancelAtPeriodEnd : null,
+  };
 }

@@ -524,6 +524,13 @@ function normalizeMapId(r) {
       // POST /v1/billing/webhook   — Stripe (signature-verified, no athlete token)
       // POST /v1/billing/checkout  — signed-in athlete -> Stripe payment page URL
       // POST /v1/billing/portal    — signed-in athlete -> Stripe manage-billing URL
+      // GET  /v1/billing/status    — signed-in athlete -> own {status, currentPeriodEnd, cancelAtPeriodEnd}
+      if (parts[1] === "billing" && parts[2] === "status" && parts.length === 3 && request.method === "GET") {
+        if (!billing?.status) throw new ServiceError("invalid_request", "payments are not enabled");
+        const principal = principalFromClaims(await checkedIdentity(token));
+        if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "sign in to see your subscription");
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: await billing.status({ subject: principal.subject }) };
+      }
       if (parts[1] === "billing" && request.method === "POST") {
         if (!billing || !tiers) throw new ServiceError("invalid_request", "payments are not enabled");
         if (parts[2] === "webhook") {
@@ -531,9 +538,10 @@ function normalizeMapId(r) {
           if (change) {
             // Never let a payment event demote an admin.
             const current = tiers.getTier ? await tiers.getTier(change.subject) : undefined;
-            // null = unknown athlete (deleted account); acknowledge so the provider stops retrying.
             // null = the athlete deleted their account; acknowledge so Stripe stops retrying.
-            if (current !== null && current !== "admin") await tiers.setTier(change.subject, change.tier);
+            // A null tier (subscription created) records facts without changing access.
+            if (current !== null && current !== "admin" && change.tier) await tiers.setTier(change.subject, change.tier);
+            if (current !== null && change.subscription && billing.recordSubscription) await billing.recordSubscription(change.subject, change.subscription);
           }
           return { status: 200, body: { received: true } };
         }
