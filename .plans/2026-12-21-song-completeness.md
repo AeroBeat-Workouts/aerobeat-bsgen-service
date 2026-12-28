@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 11:55 PM ET
+## Current decision — December 28, 12:06 AM ET
+
+**xyquq.5 #2141:** Recovery passed. Batch 1798433696 archived 18 songs (16 A, 2 C). D independently checked each manifest, the 19 records per song and the empty error log. Total 1,313 verified on D, 811 paired with producer archives. The sampled peaks through recovery were 3,043 MB heap and 4,795 MB resident memory. The 12:01:42–12:03:30 AM ET sampling gap leaves the absolute peak unknown. No restarts or out-of-memory events were recorded. Backend3 reported the results and restored the original uploader limit by checksum before the next cycle at 12:24:56 AM ET.
+
+The hours ending 10:50 and 11:50 PM ET produced 112 and 10 fresh database verifications respectively, with no failure alerts. A and C staging counts were deferred by the memory guard. Next verify pins-08, resume the guarded originals comparison and check repaired staged songs in a separate uploader window.
+
+## Earlier decision — December 27, 11:55 PM ET
 
 **xyquq.5 #2141:** Backend3 released the parked uploader at 11:54:55 PM ET on the Coordinator’s instruction. The same process resumed. D assigned 18 songs for batch 1798433696. Monitor memory, report sampled peaks, then remove the temporary cap after this batch. Batch 35 verified all 19 database records and archived 37 songs (18 A, 19 C) with an empty error log. Total 1,295 verified on D, 811 independently paired. Neither count proves playback.
 
