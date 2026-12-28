@@ -793,3 +793,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - First 13 reruns staged and passed the tempo and last-note checks. One of them ends up to 0.25 s late, which is allowed.
 - p60 stops taking songs at 7:59 AM ET Dec 29. Spark A p70 still stops at 5:13 AM.
 - Restart plan approved by bb75 at 8:28 AM, order changed at 9:28 AM because A's cutoff is now earlier: extend A at about 12:45 AM ET Dec 29, then C at about 1:30 AM once A's new phase has staged a song and passed its checks. Only if the next catalog batch is not ready by 3:30 AM: raise the cutoff in the running `window.json` to 8 PM ET Dec 29, A first, confirmed in its log, then C.
+
+## Spark C reruns finished (Dec 28, before 11:27 AM ET)
+
+- All 72 approved late-note reruns on Spark C staged in p60; none failed or was held again. With Spark A's 82, all 154 reruns are done. 19496 was removed beforehand and stays held.
+- Each rerun I could still open on Spark C at 9:27, 10:27 and 11:27 AM passed the tempo and last-note checks. Songs uploaded and removed between those times were not checked.
+- p60 has moved on to its new songs.
