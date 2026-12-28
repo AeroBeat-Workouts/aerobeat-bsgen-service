@@ -951,7 +951,9 @@ each consent is appended to `weightConsents: [{version, text, at}]` on the profi
 records; saving again needs fresh consent. Own `GET /v1/me` returns `weight: {kg, unit}` or `weight: null`.
 Weight never appears on the Friends profile, friend cards, feeds, community,
 leaderboards or public profile cards. `GET /v1/me/data` exports it with the profile and
-`DELETE /v1/me` removes it with the profile. Both responses are `private, no-store`.
+`DELETE /v1/me` removes it with the profile. Resetting Friends (`DELETE /v1/friends/me`)
+or an under-13 age correction also removes it. Weight PUT/DELETE responses are
+`private, no-store`.
 
 Repeating an answer preserves the handle, friend code, profile identity and athlete
 preferences. Band changes are logged as `audit#…` social items containing only the

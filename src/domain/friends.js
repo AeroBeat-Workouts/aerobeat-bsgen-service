@@ -136,7 +136,7 @@ export function checkWeight(body) {
   if (body.unit !== "kg" && body.unit !== "lb") bad("unit must be kg or lb");
   if (typeof body.value !== "number" || !Number.isFinite(body.value)) bad("value must be a number");
   const kg = Math.round((body.unit === "lb" ? body.value * LB_KG : body.value) * 10) / 10;
-  if (kg < WEIGHT_KG.min || kg > WEIGHT_KG.max) bad(`weight must be ${WEIGHT_KG.min}–${WEIGHT_KG.max} kg (55–661 lb)`);
+  if (kg < WEIGHT_KG.min || kg > WEIGHT_KG.max) bad(`weight must be ${WEIGHT_KG.min}–${WEIGHT_KG.max} kg (56–661 lb)`);
   return { kg, unit: body.unit };
 }
 
