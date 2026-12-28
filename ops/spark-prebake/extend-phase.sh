@@ -50,7 +50,7 @@ import json,sys
 p='stock-holds.json'; s=set(json.load(open(p))); s|=set(sys.argv[1].replace('-','').split(','))-{''}; s-={sys.argv[2]}
 json.dump(sorted(s),open(p,'w')); print('holds',len(s))
 Y
-git diff --quiet -- stock-holds.json || { git commit -qm "Holds after Spark ${L^^} $O${RETRY:+, release $ID for one approved retry}" -- stock-holds.json; git push -q; }
+git diff --quiet -- stock-holds.json || { git commit -qm "Holds after Spark ${L^^} $O${RETRY:+, release $ID for one approved retry}" -- stock-holds.json; git push -q || { git pull -q --rebase && git push -q; } || echo "PUSH HOLDS BY HAND before starting the watcher" >&2; }
 scp -q stock-holds.json $H:/tmp/
 flock -u 9
 ssh $H "bash -s $L $O $N $PIN $TREE $LIST $NPIN $RETRY" <<'R'

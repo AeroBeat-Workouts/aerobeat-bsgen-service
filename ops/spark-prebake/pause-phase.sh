@@ -45,7 +45,7 @@ p='stock-holds.json'; s=set(json.load(open(p))); s|=set(sys.argv[1].replace('-',
 json.dump(sorted(s),open(p,'w')); print('holds',len(s))
 Y
 git diff --quiet -- stock-holds.json || git commit -qm "Hold late songs from Spark ${L^^} $O" -- stock-holds.json
-git push -q
+git push -q || { git pull -q --rebase && git push -q; } || echo "PUSH HOLDS BY HAND before starting the watcher" >&2
 scp -q next-suffix.py stock-holds.json $H:/tmp/
 ssh -o ServerAliveInterval=30 $H "bash -s $L $O $N $PIN $TREE" <<'R' | tee "$S.out" || true
 set -eu; umask 077; L=$1 O=$2 N=$3 PIN=$4 TREE=$5
