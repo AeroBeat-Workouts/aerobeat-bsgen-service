@@ -213,6 +213,42 @@ The existing social store retains immutable, account-scoped completion timestamp
 with atomic first-write-wins insertion. Readback derives awards deterministically;
 there is no client grant route, new anti-cheat service, or browser-storage backfill.
 Account deletion clears these records; deleting only Friends data does not.
+
+### Your Progress stats
+
+Signed-in `GET /v1/me/stats?tz=America%2FNew_York&weeks=12` returns lifetime stats
+for the calling athlete only. Every signed-in athlete gets it; it is not Pro-gated
+(Pro `GET /v1/me/trends` is unchanged). Admin tokens, pending removals and
+copyright-terminated accounts are refused as on `/v1/me`. `tz` defaults to UTC;
+an unknown zone is 400 `invalid_request`. `weeks` is an integer from 1 through 26
+(default 12); anything else is 400 `invalid_request`. Responses are private/no-store.
+
+```json
+{"totalWorkoutMinutes": 42.5, "workoutsCompleted": 7,
+ "currentStreakDays": 3, "bestStreakDays": 9,
+ "favoritePlaylist": {"id": "winter", "title": "Winter Nights", "plays": 4},
+ "topGenre": {"tag": "electronic", "name": "Electronic", "plays": 11},
+ "weeklyMinutes": [{"week": "2026-W41", "minutes": 0}, {"week": "2026-W52", "minutes": 12.5}]}
+```
+
+- `totalWorkoutMinutes` equals `progress.lifetimeWorkoutMinutes`; null when no play reported a duration.
+- `workoutsCompleted` counts completed scored workouts, as achievements do. A single
+  song counts as a one-song workout. Retries with the same `completionId` count once.
+- Streaks count consecutive local days with a completed workout or workout song.
+  The current streak stays alive until a whole local day is missed. Best is all-time.
+- `favoritePlaylist` is the playlist with the most completed workouts. Single-song
+  workouts do not count. `title` is shown only for released AeroBeat playlists, or the
+  removed card other playlist routes show; private My Music and For You mixes give null.
+  Null without any completed playlist workout.
+- `topGenre` counts BeatSaver genre tags across played workout songs, weighted by plays.
+  It reads only cached song metadata; this route never calls BeatSaver. Style tags
+  (`tech`, `dance-style`, `speed`, `balanced`, `challenge`, `accuracy`, `fitness`,
+  `poodle`) and the `ai` flag are ignored. Null when no played song has a genre tag.
+- `weeklyMinutes` lists the last `weeks` ISO weeks in the athlete's zone, oldest first,
+  zero-filled, rounded to 0.1 minute.
+
+The route reads the athlete's own activity history once, plus at most 200 cached
+song-metadata reads (distinct songs, most played first, 8 at a time).
 The AWS adapter must supply `putIfAbsent(pk,sk,data)` and compose `createAchievements`.
 Local HTTP regression: `test/achievements-http.test.js` (normal `npm run check`).
 This source contract does not itself mean the live Lambda has been deployed.
