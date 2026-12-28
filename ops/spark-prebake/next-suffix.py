@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 RUNTIME = shutil.ignore_patterns(
-    'STOP', 'first-ok', 'supervise.pid', 'supervise.log', 'pilot-*.jsonl', 'spool', 'scratch-*',
+    'STOP', 'first-ok', 'supervise.pid', 'supervise.log', 'pilot-*.jsonl', 'spool', 'archive', 'scratch-*',
     'window.json', 'assigned.json', 'eligible.jsonl', '__pycache__')
 
 
