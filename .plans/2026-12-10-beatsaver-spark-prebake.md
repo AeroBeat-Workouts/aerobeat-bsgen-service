@@ -2,6 +2,22 @@
 
 **Date:** 2026-12-10
 
+## December 28 — 12:03 PM ET: five repaired songs play correctly on Latest (4a82, sv949 #2268)
+
+A signed-out Guest found each song through Search and played it to Results: Flow, Expert, turns and knees off. Chip, emulated headset, build `integration-CosVPlMQ.js` (game `2858555d2`). All first and last note times match Backend3's within 1 ms.
+
+| Song | Notes | First / last note | Last note before repair | Journey |
+| --- | --- | --- | --- | --- |
+| `97eb` Plugless & Forever | 1,146 | 2.004 / 296.483 s | 214.307 s | `WpaUZ0` |
+| `184bb` Honest | 672 | 3.978 / 169.431 s | 113.878 s | `WjlexH` |
+| `491cb` Cry | 591 | 2.618 / 184.182 s | 123.004 s | `Or3P2X` |
+| `26a66` Tengen vs Gyutaro | 938 | 2.076 / 264.538 s | 161.299 s | `A4REW5` |
+| `96aa` Rave Into Space | 864 | 3.300 / 240.145 s | 189.273 s | `dbdAFd` |
+
+**Sync.** `ops/potd/note-audio.mjs` compares notes with loudness jumps in the decoded audio, in five parts per song. 23 of 25 parts were within 10 ms. The first part of `97eb` and the last part of `96aa` were unclear, so they missed the rule set beforehand. A follow-up using only sounds above 5 kHz put both songs within 10 ms in every part. Deliberately wrong timings failed both comparisons.
+
+**Limits.** Sync was measured, not heard. These are 5 of 207 repaired songs, in one mode and difficulty. The cover art on all five Results screens was a plain teal square; the cause was not checked. Evidence is in `advance/sv949/` on Pico.
+
 ## December 28 — 10:40 AM ET: live December 28 Daily passed all five difficulties (4a82, ghj01 #1603)
 
 All 20 assigned workouts passed on production Latest: 80 of 80 songs in order, test account 2, Chip slot 1. All 20 Results screens were inspected: Neon Coast Drive, four songs, 15:43. Every workout ran on `integration-Bf3EcSNb.js` (game `55c8ef085`).
