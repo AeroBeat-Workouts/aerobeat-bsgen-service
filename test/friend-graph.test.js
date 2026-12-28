@@ -14,7 +14,8 @@ import { createApi } from "../src/api/handler.js";
 async function harness() {
   const root = await mkdtemp(join(tmpdir(), "graph-"));
   const social = createLocalSocialStore({ root }), settings = createLocalSettingsStore({ root });
-  const friends = createFriends({ social }), graph = createFriendGraph({ social, settings });
+  const clock = { offset: 0 }, now = () => Date.now() + clock.offset;
+  const friends = createFriends({ social }), graph = createFriendGraph({ social, settings, now });
   const who = Object.fromEntries(["a", "b", "c", "d", "t", "off"].map((x) => [x, { subject: x, tier: "free", verified: true }]));
   who.root = { subject: "root", tier: "admin", verified: true };
   const api = createApi({ pipeline: /** @type {any} */ ({}), friends, graph, settings, resolveIdentity: async (tk) => /** @type {any} */ (who)[tk ?? ""] ?? null });
@@ -27,7 +28,7 @@ async function harness() {
     await call("PUT", "/v1/friends/me", x, { handle });
     return { code: r.body.profile.code, handle: (await call("GET", "/v1/friends/me", x)).body.handle };
   };
-  return { call, setup, social, settings };
+  return { call, setup, social, settings, clock };
 }
 const ids = (/** @type {any[]} */ xs) => xs.map((x) => x.athleteId).sort();
 
@@ -84,9 +85,22 @@ test("invite link: opener requests the inviter; uses run out", async () => {
   await h.settings.set({ "friends.inviteUses": 1 });
   const inv = (await h.call("POST", "/v1/friends/invites", "a")).body;
   assert.match(inv.url, /^https:\/\/www\.aerobeat-workouts\.com\/f\/[\w-]{16}$/);
-  await h.call("POST", "/v1/friends/requests", "b", { invite: inv.token });
-  await h.call("POST", "/v1/friends/requests", "c", { invite: inv.token });
+  assert.deepEqual((await h.call("POST", "/v1/friends/requests", "b", { invite: inv.token })).body, { sent: true });
+  const used = await h.call("POST", "/v1/friends/requests", "c", { invite: inv.token });
+  assert.equal(used.status, 400); assert.equal(used.body.code, "expired_token");
   assert.deepEqual(ids((await h.call("GET", "/v1/friends", "a")).body.incoming), ["b"]);
+});
+
+test("invite link: expired or unknown token answers expired_token", async () => {
+  const h = await harness();
+  await h.setup("a"); await h.setup("b");
+  const inv = (await h.call("POST", "/v1/friends/invites", "a")).body;
+  const unknown = await h.call("POST", "/v1/friends/requests", "b", { invite: "no-such-invite-xx" });
+  assert.equal(unknown.status, 400); assert.equal(unknown.body.code, "expired_token");
+  h.clock.offset = 8 * 86_400_000; // past the default 7-day invite, before TTL cleanup
+  const expired = await h.call("POST", "/v1/friends/requests", "b", { invite: inv.token });
+  assert.equal(expired.status, 400); assert.equal(expired.body.code, "expired_token");
+  assert.deepEqual(ids((await h.call("GET", "/v1/friends", "a")).body.incoming), []);
 });
 
 test("crossing requests become a friendship", async () => {

@@ -88,7 +88,9 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
     }
     if (typeof b?.invite === "string") {
       const inv = await social.get(`invite#${b.invite}`, "invite");
-      if (!inv || inv.usesLeft <= 0 || await restricted(inv.athleteId)) return null;
+      // A dead link is the opener's own input, so say so (TTL deletion can lag ~48h, so check exp too).
+      if (!inv || inv.exp <= sec(now()) || inv.usesLeft <= 0) throw err("expired_token", "This invite link has expired or been used up. Ask your friend for a new one.");
+      if (await restricted(inv.athleteId)) return null;
       if (inv.athleteId !== a) await social.put(`invite#${b.invite}`, "invite", { ...inv, usesLeft: inv.usesLeft - 1 }, inv.exp);
       return inv.athleteId;
     }
@@ -111,7 +113,8 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
   return {
     /**
      * Send a request by code, handle or invite. Always answers {sent: true} unless the
-     * caller's own input or limits are at fault, so blocks and Friends-off are invisible.
+     * caller's own input or limits are at fault (including an expired, used-up or unknown
+     * invite link: expired_token), so blocks, Friends-off and moderation stay invisible.
      * @param {string} a @param {any} body
      */
     async request(a, body) {
