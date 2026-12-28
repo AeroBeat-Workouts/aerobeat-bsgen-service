@@ -762,3 +762,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - Spark A's first 41 `f97b310` songs pass. Four have several tempos: 3507d (191 segments), 4280c (5), 42db6 (61) and c3a0 (197), all matching the raw charts. Backend3's Flow check on 26b4e, 27567 and 286e0 passed.
 - A's 82 approved reruns were added to `watch-a`, to go first in p69. All 155 reruns (A 82, C 73) were rechecked on BeatSaver just before: no version had changed. The used list is `rerun-picks-a.txt.used-p69` on Pico.
+
+## Spark A p69: automatic relaunch, reruns first (Dec 27, 11:24 PM ET)
+
+- p68 staged 174, held 1 (537e1, a real late-note song), then ended at 11:23:38 PM on 470e2: no eligible section anchor before the final 30 seconds. That is a known failure of single songs. 470e2 and 537e1 are held; holds file: 263 IDs, after 82 were released for their approved rerun.
+- p69 launched with 866 rows: the 82 reruns first, then 784 new songs. Supervisor 2619848, `assigned.json` SHA-256 `9416b37ef1d7929ee92a1094ac56648ec46203f8e7ac2a4a2749366e032f7e61`. Tree and pin ok, still `f97b310`. First rerun 11259 staged at 11:28 PM. It stops taking songs at 10:24 PM ET Dec 28.
