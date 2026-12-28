@@ -503,7 +503,7 @@ function normalizeMapId(r) {
           const { level, points } = lifetimeProgress(events);
           Object.assign(progress, { level, points });
         }
-        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { ...(progress ? { progress: { ...progress, ...totals, goalDays: validGoalDays(prefs.goalDays) ? prefs.goalDays : null } } : {}), athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, ...(me.email ? { email: me.email } : {}),
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body: { ...(progress ? { progress: { ...progress, ...totals, goalDays: validGoalDays(prefs.goalDays) ? prefs.goalDays : null } } : {}), athleteId: me.subject, tier: me.tier, roles, devMode: roles.includes("admin") || roles.includes("dev"), prefs, capture: me.subject !== "admin-token" && prefs.captureOptOut !== true, birthday: social?.birthday ? { month: social.birthday.month, day: social.birthday.day } : null, weight: social?.weight ? { kg: social.weight.kg, unit: social.weight.unit } : null, ...(me.email ? { email: me.email } : {}),
           ...(friends && me.subject !== "admin-token" ? { ageRequired: !social?.ageBand, friends: social?.ageBand ? friends.view(social) : null } : {}) } };
       }
 
@@ -1103,7 +1103,9 @@ function normalizeMapId(r) {
         throw new ServiceError("invalid_request", `no friends route for ${m} ${request.path}`);
       }
 
-      if (friends && ((parts[1] === "me" && parts[2] === "age") || (parts[1] === "friends" && (parts[2] === "me" || parts[2] === "code")))) {
+      // Weight (private health data, own account only): PUT /v1/me/weight {value, unit: "kg"|"lb", consent},
+      // DELETE /v1/me/weight. Never log the body: errors from checkWeight never echo the value.
+      if (friends && ((parts[1] === "me" && (parts[2] === "age" || parts[2] === "weight")) || (parts[1] === "friends" && (parts[2] === "me" || parts[2] === "code")))) {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal || principal.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
         const a = principal.subject;
@@ -1112,6 +1114,11 @@ function normalizeMapId(r) {
           const result = await wrap(() => friends.setAge(a, request.body));
           if (result.band === "under13") { if (recordings) await recordings.forget(a); if (achievements) await achievements.forget(a); if (ghosts) await ghosts.forget(a); await forgetSocial(a); }
           return { status: 200, body: result };
+        }
+        if (parts[2] === "weight" && !parts[3]) {
+          const headers = { "cache-control": "private, no-store" };
+          if (request.method === "PUT") return { status: 200, headers, body: await wrap(() => friends.setWeight(a, request.body)) };
+          if (request.method === "DELETE") return { status: 200, headers, body: await wrap(() => friends.clearWeight(a)) };
         }
         if (parts[2] === "me" && request.method === "GET") {
           const p = await friends.get(a);
