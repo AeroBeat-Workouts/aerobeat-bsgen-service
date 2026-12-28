@@ -741,3 +741,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 ## List extension scripts (Dec 27, 6:28 PM ET)
 
 - `extend-phase.sh` and `append-list.py` add new catalog songs after a Spark's current list. Independent review GO, bb75 GO, merged as `4beda9e`. Not used yet; the first real run is to be watched closely.
+
+## Spark C p57 and p58: automatic relaunches (Dec 27, 7:39 and 7:42 PM ET)
+
+- p56 staged 23, held none, then ended at 7:39:23 PM on 867f. p57 staged 1, then ended at 7:42:30 PM on a733. Both: no eligible section anchor before the final 30 seconds, a failure the old converter also had. No lane failures; 4d10c lost some lane options. Both songs are held; holds file: 338 IDs.
+- p57 launched with 1,006 rows, supervisor 2612942, `assigned.json` SHA-256 `52326c6066c5de2addd31dff12556a596f6d875b672f3e32fc3a3aa0e2ffaaa1`.
+- p58 launched with 1,004 rows, first song d626 staged. Supervisor 2624921, `assigned.json` SHA-256 `9b7e83367852acebb49ef0119b6a9551f43537a8a7d24c6d0f8f7b9698eacd9c`. Both phases are on `f97b310`.
