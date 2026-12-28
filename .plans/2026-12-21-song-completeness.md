@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 8:14 PM ET
+## Current decision — December 27, 8:21 PM ET
+
+**t40nt #2444:** Both producers now use the fix. A p68 passed on D (run-u13595.scope) with 26b4e, 27567 and 286e0. All 57 package digests matched. Across A and C, all 570 packaged Flow streams passed the axis check. The simulated camera hand change still caused conflicts in 114 streams before mode masks. This does not establish installed play. The three A samples had one tempo each; check the first multi-tempo report separately. Old phases end at A p67 and C p55.
+
+**xyquq.5 #2141:** 200 jobs verified, not converted. The guard stopped the first extension after order 129 with 29 complete readbacks. Only the untouched 71 were submitted next. All 100 passed the combined check without skips. Orders 201–300 are running. The reader still ranks the first 100 only; render it with all verified files before producer handoff. D run-u13594.scope found no overlap with the existing popular list through order 2,500.
+
+### Previous decision — December 27, 8:14 PM ET
 
 **t40nt #2444:** Spark C’s first fixed phase p56 passed the producer check. On D, run-u13583.scope verified 57 package digests and 285 distinct Flow streams for 2b9b7, 2d195 and 2f0d7. None had a same-hand axis conflict. Simulating the camera hand reassignment still produced conflicts in 57 streams before mode masks. This is not playback proof. The producer has clearance to switch A; check its first finished songs next.
 
