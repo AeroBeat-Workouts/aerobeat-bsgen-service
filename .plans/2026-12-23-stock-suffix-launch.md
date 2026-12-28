@@ -767,3 +767,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - p68 staged 174, held 1 (537e1, a real late-note song), then ended at 11:23:38 PM on 470e2: no eligible section anchor before the final 30 seconds. That is a known failure of single songs. 470e2 and 537e1 are held; holds file: 263 IDs, after 82 were released for their approved rerun.
 - p69 launched with 866 rows: the 82 reruns first, then 784 new songs. Supervisor 2619848, `assigned.json` SHA-256 `9416b37ef1d7929ee92a1094ac56648ec46203f8e7ac2a4a2749366e032f7e61`. Tree and pin ok, still `f97b310`. First rerun 11259 staged at 11:28 PM. It stops taking songs at 10:24 PM ET Dec 28.
+
+## Spark A reruns finished (Dec 28, 2:02 AM ET)
+
+- All 82 approved late-note reruns on Spark A staged in p69; none failed or was held again. Each one I could still open on the Spark at 12:27, 1:27 and 2:27 AM passed the tempo and last-note checks. Songs uploaded and removed between those times were not checked.
+- p69 has moved on to its 784 new songs. Spark C's 73 reruns still wait for p59.
