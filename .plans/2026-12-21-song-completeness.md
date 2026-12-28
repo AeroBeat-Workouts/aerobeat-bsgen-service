@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 28, 12:06 AM ET
+## Current decision — December 28, 12:59 AM ET
+
+**xyquq.5 #2141:** Through batch 37, D verified 1,350 songs, including 26 A and 11 C in 1798435544. Producer archive comparisons cover 811. The three hours ending 12:15 AM ET added 203 new database verifications (110 A, 93 C). The overlapping hour ending 12:50 AM ET added 63 (50 A, 13 C), with one C in progress at cutoff. No error alerts. A staged 32, including 28 regenerations and four recovered failures. C staging deferred. No installed credit. Pico sampling missed 12:16–12:57 AM ET; peak unknown. Both services retained their PIDs with zero restarts and no recorded out-of-memory events.
+
+Backend3 verified 1,100 unique queued jobs through order 1,101 (551 A, 549 C; 466 excluded). Next is pins-10 after the uploader resumes. For sv949 #2268, D received the first 18 of 89 repaired staged songs and passed offline checks in sv949new1798435497. The next 18 are reserved for intake. Publish only in a fresh exclusive window, then verify signed responses. For z5u1d #2419, the first 1,757 offline comparisons were recorded; isolated large-chart checks resumed. No original charts published.
+
+## Recovery — December 28, 12:06 AM ET
 
 **xyquq.5 #2141:** Recovery passed. Batch 1798433696 archived 18 songs (16 A, 2 C). D independently checked each manifest, the 19 records per song and the empty error log. Total 1,313 verified on D, 811 paired with producer archives. The sampled peaks through recovery were 3,043 MB heap and 4,795 MB resident memory. The 12:01:42–12:03:30 AM ET sampling gap leaves the absolute peak unknown. No restarts or out-of-memory events were recorded. Backend3 reported the results and restored the original uploader limit by checksum before the next cycle at 12:24:56 AM ET.
 
