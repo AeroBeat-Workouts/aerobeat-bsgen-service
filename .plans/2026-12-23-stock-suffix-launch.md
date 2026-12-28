@@ -729,3 +729,15 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - A p66 staged 45, held none, then ended at 4:41:00 PM on 40400 (no eligible section anchor before the final 30 seconds). Holds file: 323 IDs.
 - p67 launched by the watcher with 1,151 rows, first song 4277e staged. Supervisor 2005177, `assigned.json` SHA-256 `0edce829b6cc8adb93789a7ed75e044b4a27a65b3f1f5554039f54bd6b391e13`. Still on the old converter, as planned.
+
+## Spark C p56: first phase on the fixed converter f97b310 (Dec 27, 7:12 PM ET)
+
+- **Every C song from p56 on was made with `f97b310` (converter source `e1c32695e458`). C songs up to p55 were made with the old converter.** Spark A was still on the old converter at this point.
+- Switched on purpose with the new `switch-now.sh` instead of waiting for p55 to fail, because p55 would have stopped taking songs at 9:06 AM ET Dec 28 and left C idle. Script `9b30df9`: independent review GO; bb75 approved running it; merged as `4d453bf`.
+- p55 staged 509, held 13 (4b2dd, 4028b, 2fbc4, 51045, 54624, 1d6b6, 2d30d, 33999, 4802f, 31b93, 45a26, 4b943, 1f332), no failures. STOP was set at 7:10:53 PM and the phase ended at 7:11:52 PM. Holds file: 336 IDs.
+- p56 launched with 1,030 rows, first song 2b9b7 staged. Supervisor 2502137, `assigned.json` SHA-256 `f95e1af290df4a5dd1fa5923e9467c0948f41f3be0b520d5a060626de97cc032`. Tree and pin ok. Watcher `aero-chain-c` now uses the new pin.
+- First six songs pass: 19 records each, tempo segments match the raw charts (2d195 has 92 at every level and variant), last notes inside the audio. Backend3's independent Flow check is pending; Spark A waits for it.
+
+## List extension scripts (Dec 27, 6:28 PM ET)
+
+- `extend-phase.sh` and `append-list.py` add new catalog songs after a Spark's current list. Independent review GO, bb75 GO, merged as `4beda9e`. Not used yet; the first real run is to be watched closely.
