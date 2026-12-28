@@ -812,3 +812,12 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p60 staged 202 (72 of them reruns), held 2 (1059d, 37f65), then ended at 1:16:18 PM on 54735: "No unique queued job or intake closed" while intake was open. That usually means the song was updated on BeatSaver after its job was made; not checked for this song. Holds file: 208 IDs.
 - p61 launched with 1,386 rows, exactly the songs p60 never started. No held or excluded song is present. First song 675f staged. Supervisor 3506244, `assigned.json` SHA-256 `403ccf9b5f8e314206fcdc41055ef8cfa979fb7909c3a8ecab68568bf054a95c`. Tree and pin ok, still `f97b310`. It stops taking songs at 12:16 PM ET Dec 29.
 - A's cutoff (11:51 AM) is now the earlier one, so by bb75's earliest-cutoff-first rule tonight's order is A, then C.
+
+## Catalog orders 2,501-5,500 added on both Sparks (Dec 28, 1:52 and 1:54 PM ET)
+
+- Backend3's batch came about ten hours early, so the restarts planned for tonight were done now, A first and then C. bb75's approved plan allowed going early.
+- Source: `catalog-verified-2501-5500.jsonl`, SHA-256 `ce2a9bd89707e355b82b258c35e2ed217310699f54dcbbc22d3001d7894ccf9b`, 2,989 songs. Order, split, versions, ZIP digests and intermediate keys all matched the saved ZIPs. Lists: `catalog-2-a.json` (1,494) and `catalog-2-c.json` (1,495).
+- 11 orders are missing. Four have unusable audio (2a03, 2958, 3f55, 309d). Seven have valid local keys and need a reason from Backend3: 5654a, 3921c, 33941, 23c80, 5648f, 56591, 5617f.
+- A: p71 staged 56, none held or failed, ended 1:52:12 PM. p72 has 2,893 rows (1,399 left from p71, then the new songs), first song 4bd3d staged. Supervisor 3901249, `assigned.json` SHA-256 `17ce058491987ccc7d9062f8036441b3e181135bb139c857df3ac17af4a885f6`. Stops taking songs at 12:52 PM ET Dec 29.
+- C: p61 staged 36, none held or failed, ended 1:54:18 PM. p62 has 2,845 rows (1,350 left from p61, then the new songs), first song 39271 staged. Supervisor 3695583, `assigned.json` SHA-256 `3eaef5addc56e2b5dadd6a6d515839c7c0734aa8dafb6f61625d0e68053cb4ac`. Stops taking songs at 12:54 PM ET Dec 29.
+- No held or excluded song is in either phase. Tree and pin ok, still `f97b310`. No restart is needed tonight; both need one before about 12:50 PM ET Dec 29.
