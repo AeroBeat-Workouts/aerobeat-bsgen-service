@@ -839,3 +839,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Likely cause of this crash and of 453 in p63: the GPU driver logged "Out of memory" (NV_ERR_NO_MEMORY) in the kernel log seconds before both. Since Dec 22, those two minutes were the only ones with that error on C until p66 started. Both were the first song after an upload pause, with about 109 GiB available and most of the rest in file cache. Python's own error was cut off in the log, so this is not proven. 8c81 on A had no such error at its time, so its cause is separate and unknown.
 - 10f87 held; p66 launched by hand at 6:50:16 PM under bb75's standing OK, with 2,670 rows, exactly p65's remainder. First song 13a0 staged. The same driver error was logged again after 6:50 PM, but the song survived. Supervisor 989821, `assigned.json` SHA-256 `c65e5b666f8e36e2a2dc00151f744822b9d58f28cccbac5df8d0d969e9ee1736`. Stops taking songs at 5:50 PM ET Dec 29.
 - No held or excluded song in p73 or p66. Holds file: 214 IDs.
+
+## Spark C stopped: third GPU memory crash (Dec 28, 6:53 PM ET)
+
+- p66 staged 2 (13a0, e4d), then failed on 1a67e at 6:53:19 PM: "bsgen run failed", one second after another NV_ERR_NO_MEMORY from the GPU driver. This was the third song, so the crash is not limited to the first song after a pause. 1a67e is held. Holds file: 215 IDs.
+- C had about 109 GiB available but only about 35 GiB free, most of the rest in file cache, and almost no large unbroken blocks. Memory fragmentation is a guess, not proven. Bead `aerobeat-web-assembly-a0dcz`.
+- bb75: keep C stopped except for upload batches. Next, one generator-only run on 453 after the current batch, to get the full error. bb75 is asking Derrick about clearing C's memory or rebooting it. 10f87 and 1a67e join 453 on the Dec 29 retry list. Spark A continues.
