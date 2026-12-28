@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 28, 4:36 AM ET
+## Current decision — December 28, 5:48 AM ET
+
+**xyquq.5 #2141:** Verified 2,300 unique jobs through order 2,302, split evenly. After the fourth repair window, finish groups 22 and 23 and test reader ranks through order 2,500. Exclude orders 466, 1,801 and 2,424. Batches 49–52 added 148 database and archive checks on D (73 A, 75 C). Total 1,905, with 811 producer comparisons. These checks do not establish playback. Monitoring missed 5:02–5:45 AM ET. Peak unknown, no recorded out-of-memory events or restarts.
+
+**sv949 #2268:** Offset 54 passed offline checks for 18 songs. The fourth publication window was reserved after batch 52. Signed checks remain at 54 of 89 until readback. **z5u1d #2419:** Recorded 3,775 offline comparisons before isolating ten large charts. No originals published.
+
+## December 28, 4:36 AM ET
 
 **xyquq.5 #2141:** The first 2,000 queue entries have unique job IDs and keys, 1,000 each for A and C. Orders 466 and 1,801 remain excluded. Check pins-19 next. Batches 46–48 added 111 ordinary database and archive verifications on D (56 A, 55 C), bringing the total to 1,757. Producer comparisons remain at 811. The hour ending 3:50 AM ET had 122 database verifications including 18 repairs. Monitoring missed 3:43–4:34 AM ET. Peak memory is unknown. Neither service restarted and no out-of-memory event was recorded.
 
