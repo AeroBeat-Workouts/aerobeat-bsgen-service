@@ -806,3 +806,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - bb75 approved holding 8c81 (no retry) and relaunching. If A crashes the same way again, it stays stopped and bb75 decides. Holds file: 205 IDs.
 - p71 launched with 1,455 rows, exactly the songs p70 never started. No held song, 19496, 24550, 27b73 or excluded ZIP is present. First song d230 staged. Supervisor 3797368, `assigned.json` SHA-256 `9d4ac9d7e028acc2d4ad5064d405749062875f8feaff35a2ac59ff7d523164f8`. Tree and pin ok, still `f97b310`. It stops taking songs at 11:51 AM ET Dec 29.
 - Tonight's order is now C first (cutoff 7:59 AM), then A, for both the restart and the moved-cutoff fallback. No restart between 1:30 and 2:45 AM ET (quiet window; backup at 2:30).
+
+## Spark C p61: automatic relaunch (Dec 28, 1:16 PM ET)
+
+- p60 staged 202 (72 of them reruns), held 2 (1059d, 37f65), then ended at 1:16:18 PM on 54735: "No unique queued job or intake closed" while intake was open. That usually means the song was updated on BeatSaver after its job was made; not checked for this song. Holds file: 208 IDs.
+- p61 launched with 1,386 rows, exactly the songs p60 never started. No held or excluded song is present. First song 675f staged. Supervisor 3506244, `assigned.json` SHA-256 `403ccf9b5f8e314206fcdc41055ef8cfa979fb7909c3a8ecab68568bf054a95c`. Tree and pin ok, still `f97b310`. It stops taking songs at 12:16 PM ET Dec 29.
+- A's cutoff (11:51 AM) is now the earlier one, so by bb75's earliest-cutoff-first rule tonight's order is A, then C.
