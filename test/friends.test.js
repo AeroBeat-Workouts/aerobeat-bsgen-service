@@ -105,12 +105,12 @@ test("weight: private own-account detail, explicit consent on first set, clear k
   assert.deepEqual(set.body, { weight: { kg: 72.6, unit: "lb" } });
   assert.equal(set.headers["cache-control"], "private, no-store");
   const stored = await h.social.getProfile("a");
-  assert.deepEqual(stored.weightConsent, { version: WEIGHT_CONSENT_VERSION, text: WEIGHT_CONSENT_TEXT, at: new Date(NOW).toISOString() });
+  assert.deepEqual(stored.weightConsents, [{ version: WEIGHT_CONSENT_VERSION, text: WEIGHT_CONSENT_TEXT, at: new Date(NOW).toISOString() }]);
   assert.deepEqual((await h.call("GET", "/v1/me", "a")).body.weight, { kg: 72.6, unit: "lb" });
   // Later edits need no new consent and keep the original consent record.
   assert.equal((await h.call("PUT", "/v1/me/weight", "a", { value: 70.25, unit: "kg" })).status, 200);
   assert.deepEqual((await h.call("GET", "/v1/me", "a")).body.weight, { kg: 70.3, unit: "kg" });
-  assert.deepEqual((await h.social.getProfile("a")).weightConsent, stored.weightConsent);
+  assert.deepEqual((await h.social.getProfile("a")).weightConsents, stored.weightConsents);
   for (const bad of [{ value: 10, unit: "kg" }, { value: 400, unit: "kg" }, { value: 72, unit: "stone" }]) {
     const r = await h.call("PUT", "/v1/me/weight", "a", bad);
     assert.equal(r.status, 400); assert.equal(r.body.code, "invalid_request");
@@ -124,9 +124,12 @@ test("weight: private own-account detail, explicit consent on first set, clear k
   const cleared = await h.call("DELETE", "/v1/me/weight", "a");
   assert.equal(cleared.status, 200); assert.deepEqual(cleared.body, { weight: null });
   assert.equal((await h.social.getProfile("a")).weight, undefined);
-  assert.deepEqual((await h.social.getProfile("a")).weightConsent, stored.weightConsent);
+  assert.deepEqual((await h.social.getProfile("a")).weightConsents, stored.weightConsents);
   assert.equal((await h.call("GET", "/v1/me", "a")).body.weight, null);
   assert.equal((await h.call("PUT", "/v1/me/weight", "a", { value: 72, unit: "kg" })).status, 400);
+  assert.equal((await h.call("PUT", "/v1/me/weight", "a", { value: 72, unit: "kg", consent: true })).status, 200);
+  assert.equal((await h.social.getProfile("a")).weightConsents.length, 2, "a fresh consent is appended, earlier proof kept");
+  await h.call("DELETE", "/v1/me/weight", "a");
   assert.equal((await h.call("DELETE", "/v1/me/weight", "a")).status, 200, "clearing is idempotent");
   assert.equal((await h.call("PUT", "/v1/me/weight", null, { value: 72, unit: "kg", consent: true })).status, 401);
 });

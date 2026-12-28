@@ -939,6 +939,20 @@ month/year-only calls remain supported: a known birthday survives only when the
 submitted month matches; changing the month clears it. No day is invented and there
 is no separate birthday-clear operation.
 
+### Weight (private health data)
+
+`PUT /v1/me/weight {value, unit: "kg"|"lb", consent}` saves the athlete's weight on
+their private social profile, next to birthday. It needs an age-set (13+) profile. The
+server stores canonical `kg` rounded to 1 decimal plus the display `unit`; values outside
+25–300 kg return 400 `invalid_request` and error messages never echo the value.
+`consent: true` is required whenever no weight is saved (first set, or after clearing);
+each consent is appended to `weightConsents: [{version, text, at}]` on the profile.
+`DELETE /v1/me/weight` removes the value and, like SMS consent proof, keeps the consent
+records; saving again needs fresh consent. Own `GET /v1/me` returns `weight: {kg, unit}` or `weight: null`.
+Weight never appears on the Friends profile, friend cards, feeds, community,
+leaderboards or public profile cards. `GET /v1/me/data` exports it with the profile and
+`DELETE /v1/me` removes it with the profile. Both responses are `private, no-store`.
+
 Repeating an answer preserves the handle, friend code, profile identity and athlete
 preferences. Band changes are logged as `audit#…` social items containing only the
 old/new bands and time.

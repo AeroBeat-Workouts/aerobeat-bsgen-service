@@ -123,7 +123,7 @@ export function applyProfileChanges(cur, body, now) {
 
 // Weight is private health data (Washington MHMDA): own-account only, like birthday.
 // Stored as canonical kg (1 decimal) plus the athlete's display unit. Setting it when
-// none is saved needs explicit consent; the latest consent is kept on the profile.
+// none is saved needs explicit consent; each consent is kept on the profile.
 export const WEIGHT_CONSENT_VERSION = "2026-12-28";
 export const WEIGHT_CONSENT_TEXT = "I agree AeroBeat may store my weight privately to improve calorie estimates.";
 export const WEIGHT_KG = Object.freeze({ min: 25, max: 300 });
@@ -229,12 +229,12 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       if (!cur.weight && body.consent !== true) bad("tick the box to agree to storing your weight");
       const at = new Date(now()).toISOString();
       const next = { ...cur, weight: { ...w, updatedAt: at } };
-      if (!cur.weight) next.weightConsent = { version: WEIGHT_CONSENT_VERSION, text: WEIGHT_CONSENT_TEXT, at };
+      if (!cur.weight) next.weightConsents = [...(cur.weightConsents ?? []), { version: WEIGHT_CONSENT_VERSION, text: WEIGHT_CONSENT_TEXT, at }];
       if (!await social.putProfile(a, next, cur)) throw stale();
       return { weight: { kg: w.kg, unit: w.unit } };
     },
 
-    /** Clear weight. Like SMS opt-out, the consent record stays as proof; a new value needs new consent. @param {string} a */
+    /** Clear weight. Like SMS opt-out, consent records stay as proof; a new value needs new consent. @param {string} a */
     async clearWeight(a) {
       const cur = await social.getProfile(a);
       if (!cur?.ageBand) throw Object.assign(new Error("age is required first"), { code: "age_required" });

@@ -92,7 +92,7 @@ test("exports owned persisted prefs/history/metadata and every real file, not an
   const data = await createAccountData(deps).export(a);
   assert.equal(data.account.prefs.bodyMetrics.profiles.xr.armSpanM, 1.8);
   assert.equal(data.profile.weight.kg, 72.6); assert.equal(data.profile.weight.unit, "lb");
-  assert.equal(data.profile.weightConsent.version, "2026-12-28"); assert.match(data.profile.weightConsent.text, /weight/);
+  assert.equal(data.profile.weightConsents[0].version, "2026-12-28"); assert.match(data.profile.weightConsents[0].text, /weight/);
   assert.equal(data.activity.length, 1); assert.equal(data.rating.history.length, 1);
   assert.equal(data.picks.length, 1); assert.equal(data.usage.cold, 2);
   assert.equal(data.achievements.length, 1); assert.equal(data.ghosts.length, 1);
