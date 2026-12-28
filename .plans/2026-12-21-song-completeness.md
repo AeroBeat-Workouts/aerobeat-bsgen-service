@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 10:37 PM ET
+## Current decision — December 27, 11:55 PM ET
+
+**xyquq.5 #2141:** Backend3 released the parked uploader at 11:54:55 PM ET on the Coordinator’s instruction. The same process resumed. D assigned 18 songs for batch 1798433696. Monitor memory, report sampled peaks, then remove the temporary cap after this batch. Batch 35 verified all 19 database records and archived 37 songs (18 A, 19 C) with an empty error log. Total 1,295 verified on D, 811 independently paired. Neither count proves playback.
+
+**Host watch:** At 10:48:54 PM ET, resident memory reached 6,249 MB with heap at 4,249 MB. The uploader parked between batches. The first staged repair intake stopped before transfer. No process was killed or restarted. Sampling gaps 10:45:35–10:48:54 PM ET and 11:01:19–11:53:59 PM ET leave peaks unknown. The Coordinator measured below both release thresholds at 11:05 and 11:22 PM ET. At 11:53:59 PM ET heap was 2,955 MB and resident memory 4,674 MB, with no recorded out-of-memory events.
+
+**Next:** 900 queue entries verified through order 901 (451 A, 449 C). Continue at pins-08; only the first 100 have reader assignments. A started the 82 reruns in p69. C’s 73 await p59. Retry offline intake of the first 18 of 89 staged repairs after recovery. The offline originals comparison reached 1,624 of 11,529. No originals publication.
+
+## Earlier decision — December 27, 10:37 PM ET
 
 **xyquq.5 #2141:** The next 100 jobs are underway after 700 verified queue entries (351 A, 349 C; order 466 excluded). These are not converted songs. Batches 33 and 34 added 74 archived songs with all 19 database records verified per song and empty error logs. Through batch 34, D verified 1,258 songs; 811 have independent producer pairing. Batch 35 is running. Check the first 18 repaired staged songs offline at the next uploader boundary. The offline originals comparison reached 1,396 of 11,529 before resuming large charts.
 
