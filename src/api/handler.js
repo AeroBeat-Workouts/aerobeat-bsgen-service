@@ -27,6 +27,7 @@ import { randomUUID, createHash } from "node:crypto";
 import { normalizeMusicalVariants } from "../domain/musical-variants.js";
 import { normalizeRecipe } from "../domain/identity.js";
 import { lifetimeProgress } from "../domain/levels.js";
+import { athleteStats, lifetimeWorkoutTotals, DEFAULT_WEEKS, MAX_WEEKS } from "../domain/athlete-stats.js";
 import { normalizeSelectedMusicalProfile } from "../domain/selected-musical-profile.js";
 
 /** @param {number} days */
@@ -42,27 +43,6 @@ function keepEarliest(rows, completionId, row) {
   const key = completionId || row; // Unidentified plays are distinct.
   const previous = rows.get(key);
   if (!previous || row.at < previous.at) rows.set(key, row);
-}
-
-/** @param {Array<import('../domain/activity.js').ActivityEvent>} events */
-function lifetimeWorkoutTotals(events) {
-  let seconds = null, calories = null;
-  const timed = new Set(), estimated = new Set();
-  for (const event of events) {
-    // Playlist summaries cover the same songs. Older song producers omit context.
-    if (event.kind !== 'song_play' || (event.context && event.context !== 'workout' && event.context !== 'radio')) continue;
-    const { durationSec, calories: estimate, completionId } = event;
-    // A retry may supply a missing metric. Legacy plays without IDs remain separate.
-    if (typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec >= 0 && !timed.has(completionId)) {
-      seconds = (seconds ?? 0) + durationSec;
-      if (completionId) timed.add(completionId);
-    }
-    if (typeof estimate === 'number' && Number.isFinite(estimate) && estimate >= 0 && !estimated.has(completionId)) {
-      calories = (calories ?? 0) + estimate;
-      if (completionId) estimated.add(completionId);
-    }
-  }
-  return { lifetimeWorkoutMinutes: seconds === null ? null : seconds / 60, lifetimeEstimatedCalories: calories };
 }
 
 // Inspect explicit selection, not the normalized default dual-mode bundle.
@@ -1150,6 +1130,29 @@ function normalizeMapId(r) {
           if (parts[2] === "sms" && !parts[3] && m === "DELETE") return { status: 200, body: await notify.smsStop(a, "settings") };
         } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }
         throw new ServiceError("invalid_request", `no notify route for ${request.method} ${request.path}`);
+      }
+
+      // GET /v1/me/stats?tz=<IANA>&weeks=12 — Account "Your Progress" for every signed-in athlete (not Pro-gated).
+      if (request.method === "GET" && parts[1] === "me" && parts[2] === "stats" && parts.length === 3 && activity?.recent) {
+        const me = await checkedIdentity(token);
+        if (!me?.subject || me.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        const tz = request.query?.tz ?? "UTC";
+        try { new Intl.DateTimeFormat("en", { timeZone: tz }); }
+        catch { throw new ServiceError("invalid_request", "Invalid time zone"); }
+        const rawWeeks = request.query?.weeks ?? String(DEFAULT_WEEKS);
+        const weeks = /^\d{1,2}$/.test(rawWeeks) ? Number(rawWeeks) : NaN;
+        if (!(weeks >= 1 && weeks <= MAX_WEEKS)) throw new ServiceError("invalid_request", `weeks must be an integer from 1 through ${MAX_WEEKS}`);
+        const playlistTitle = async (/** @type {string} */ id) => {
+          const p = playlists ? await playlists.get(id) : null;
+          // Only AeroBeat titles athletes can already see: released, or the released-then-removed
+          // card. Private My Music and For You mixes are not in this store, so their title is null.
+          const shown = p && p.date && p.date <= await playlists.today() &&
+            (p.status === "scheduled" || (p.status === "removed" && p.removed?.previousStatus === "scheduled"));
+          return shown ? p.title : null;
+        };
+        const body = await athleteStats({ events: await activity.recent(me.subject, "0"), timeZone: tz, now: now(), weeks,
+          songInfo: activity.getSongInfo ? (song) => activity.getSongInfo(song) : undefined, playlistTitle });
+        return { status: 200, headers: { "cache-control": "private, no-store" }, body };
       }
 
       // GET /v1/me/trends  (paid) — weekly minutes, songs and points over 26 weeks.
