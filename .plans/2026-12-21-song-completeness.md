@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 28, 1:59 AM ET
+## Current decision — December 28, 3:14 AM ET
+
+**sv949 #2268:** The third 18 staged repairs passed offline verification as sv949new1798442162. Publish offset 36 once at the next available batch boundary, then check all 18 authenticated responses for each endpoint. Do not repeat intake. The first 36 passed both endpoints.
+
+**xyquq.5 #2141:** Batches 41–44 brought the ordinary total to 1,609 verified on D, with 811 also compared against producer archives. Batch 45 is running. The hour ending 2:50 AM ET included 123 database verifications and no errors. Pico sampling missed 2:23–3:13 AM ET; peak unknown, no restart or out-of-memory event. Queue group pins-15 passed with 100 verified and no skips (1,700 cumulative). Check pins-16 before continuing.
+
+**z5u1d #2419:** Offline comparison reached 2,390 charts. All five 1f9eb difficulties passed the first comparison but remain held for palette review and custom events. Continue with missing rows only. No publication.
+
+## December 28, 1:59 AM ET
 
 **sv949 #2268:** 36 of 89 staged repairs now pass authenticated lookup and package checks. The second 18 archived as gpu1798440571. All 72 responses across both groups returned 200 and both comparisons found no exceptions. Do not repeat either group. Next intake starts at offset 36, after the current ordinary batch. This verifies service responses, not gameplay.
 
