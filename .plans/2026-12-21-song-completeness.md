@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 28, 12:59 AM ET
+## Current decision — December 28, 1:47 AM ET
+
+**sv949 #2268:** The first 18 of 89 staged repairs passed publication and signed checks. D archived gpu1798439027 with 19 charts per song. All 36 lookup and package requests returned 200 and matched the expected repairs. This is service evidence, not playback. The next 18 passed offline checks in sv949new1798437793. The second publication window is reserved; do not repeat intake for the first 36. Resume intake at offset 36 after signed checks.
+
+**xyquq.5 #2141:** Ordinary batches 38 and 39 added 37 songs each (23 A / 14 C and 21 A / 16 C). D verified 1,424 ordinary songs through batch 39, separate from the 18 repairs above. Producer comparisons cover 811. Queue checks reached 1,300 unique jobs through order 1,301 (651 A, 649 C). Continue with pins-12 after the reservation clears. Pico samples missed 1:15–1:46 AM ET; peak unknown. Both services retained their PIDs with no restarts or out-of-memory events.
+
+**z5u1d #2419:** Recorded 1,951 offline comparisons before the five large 1f9eb charts. No original chart publication.
+
+## Earlier checkpoint — December 28, 12:59 AM ET
 
 **xyquq.5 #2141:** Through batch 37, D verified 1,350 songs, including 26 A and 11 C in 1798435544. Producer archive comparisons cover 811. The three hours ending 12:15 AM ET added 203 new database verifications (110 A, 93 C). The overlapping hour ending 12:50 AM ET added 63 (50 A, 13 C), with one C in progress at cutoff. No error alerts. A staged 32, including 28 regenerations and four recovered failures. C staging deferred. No installed credit. Pico sampling missed 12:16–12:57 AM ET; peak unknown. Both services retained their PIDs with zero restarts and no recorded out-of-memory events.
 
