@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 28, 6:00 AM ET
+## Current decision — December 28, 6:07 AM ET
+
+**xyquq.5 #2141:** Delivered the ordered file to the producer and installed the tested reader without restarting the uploader. There are 2,497 verified jobs through order 2,500 (1,249 A, 1,248 C). Orders 466, 1,801 and 2,424 remain excluded. Job IDs, map IDs and keys are unique. The final two groups had 100 and 97 verified writes without further skips. Queue verification is not conversion or playback proof.
+
+Pico `.e5-recovery/catalog-verified-0001-2500.jsonl` includes the first 100. SHA256 `fc68a6acde3f51787493547e9eea06ec7e3283ee3336cfe2e431190ed9e13e17`. Reader SHA256 `c0aaf082fb95870ff5f6676311f052252f4dbc852c3b575dbe241bd9bfe1a37c`. D `run-u13792.scope` passed rank, host, hold and reassignment checks. Next extend toward 5,500 as needed to maintain two days of work.
+
+**sv949 #2268:** Reserved the final 17 for offline intake at the batch 53 boundary. **z5u1d #2419:** 3,968 comparisons recorded before the 6:03 AM ET window.
+
+## December 28, 6:00 AM ET
 
 **sv949 #2268:** The fourth group passed. D archived 18 songs in `gpu1798454923` and verified all 19 charts per song. The final song was `2629a`. Signed lookup and package responses matched the expected versions and keys with no exceptions. The first 72 of 89 staged songs now have 144 successful responses, two per song. This verifies serving, not playback. Receive the remaining 17 at offset 72 in a separate window before publishing them.
 
