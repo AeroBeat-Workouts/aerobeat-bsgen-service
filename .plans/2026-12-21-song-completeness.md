@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 28, 6:49 AM ET
+## Current decision — December 28, 7:01 AM ET
+
+**sv949 #2268:** All 207 repaired songs passed signed lookup and package checks: 118 live replacements and 89 newly published families. Exactly 414 HTTP 200 responses across 207 distinct IDs. The last 17 passed comparison without exceptions after D archived `gpu1798458711` (`run-u13820.scope` through `run-u13822.scope`). This verifies serving, not installed playback. The separate 82 A and 72 C reruns are not included.
+
+**xyquq.5 #2141:** D verified 2,016 ordinary families through batch 55. Producer archive checks cover 811; memory guards deferred the rest. The producer matched all 2,497 jobs through order 2,500. Previewed 2,989 more eligible jobs through order 5,500, preserving 11 gaps. D `run-u13819.scope` found no native assignment overlap. Serial creation is underway; previews are not verified jobs.
+
+### December 28, 6:49 AM ET
 
 **sv949 #2268:** Never upload 19496, 24550 or 27b73. The live reader now skips all three even if staged. D `run-u13814.scope` tested staged fixtures on A, C and D alongside eligible songs and retained all 2,497 catalog ranks. No D GPU journal, inbox or archive entry for these IDs. Reader SHA256 `0c99752e86d144132cff6b3fd054848ba10673b2bd5e87cbbc681c9ee7b65a71` supersedes the earlier reader below. The producer removed 19496; no post-fix timing check is planned for it. C has 72 reruns for p60. The final 17 separate staged repairs passed offline intake; signed verification is pending.
 
