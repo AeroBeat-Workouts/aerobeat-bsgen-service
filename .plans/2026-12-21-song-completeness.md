@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 8:21 PM ET
+## Current decision — December 27, 9:01 PM ET
+
+**t40nt #2444 and sv949 #2268:** The producer checked A p68’s first four multi-tempo songs: 3507d (191 segments), 4280c (5), 42db6 (61) and c3a0 (197). All 19 versions per song matched raw chart timing and last notes were inside the audio. This is not playback proof. The producer rechecked all 155 source versions at 9:00 PM ET: unchanged. A p69 starts with 82 reruns and C p59 with 73. Check 19496 in that ordinary rerun. Live repairs remain at 91/118 signed; next offset 90.
+
+**xyquq.5 #2141:** 400 jobs verified; next group spans orders 401–501 without 466. Only the first 100 are ranked by the installed reader. Through 29 batches, 1,073 families passed D archive checks and 811 also matched producer archives. C deferred 262. The hour ending 8:50 PM ET had 117 new database verifications and no alerts. Pico monitoring gaps from 8:23 to 8:57 and 8:57 to 8:59 PM ET leave peak memory unknown. Both service PIDs were unchanged and no out-of-memory events were recorded.
+
+### Previous decision — December 27, 8:21 PM ET
 
 **t40nt #2444:** Both producers now use the fix. A p68 passed on D (run-u13595.scope) with 26b4e, 27567 and 286e0. All 57 package digests matched. Across A and C, all 570 packaged Flow streams passed the axis check. The simulated camera hand change still caused conflicts in 114 streams before mode masks. This does not establish installed play. The three A samples had one tempo each; check the first multi-tempo report separately. Old phases end at A p67 and C p55.
 
