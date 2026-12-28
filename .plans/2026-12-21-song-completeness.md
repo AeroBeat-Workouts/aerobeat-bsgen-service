@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 9:01 PM ET
+## Current decision — December 27, 9:56 PM ET
+
+**sv949 #2268:** 109 of 118 live repairs passed authenticated lookup and package checks. Offset 90 passed all 18 with no exceptions. The last nine started under the exclusive publisher window at 9:55 PM ET. Reconcile journals and signed responses before starting the 89 staged songs. No playback claim.
+
+**xyquq.5 #2141:** 500 jobs verified through order 501, excluding 466. Next group 04 after the publisher resumes. Only the first 100 are ranked. Through batch 32, D verified 1,184 archived families and 811 matched producer archives. Guarded checks deferred the other 373. The hour ending 9:50 PM ET had 103 new database verifications; the three hours ending 9:15 PM ET had 297. No journal alerts. C staging counts deferred. Pico sampling gap 9:13–9:53 PM ET: unknown peaks, unchanged service PIDs and no recorded out-of-memory events.
+
+**z5u1d #2419:** The offline comparison resumed on A. ExpertPlus 19862 requires palette review and 19901 passed both checks. No original charts published.
+
+### Previous decision — December 27, 9:01 PM ET
 
 **t40nt #2444 and sv949 #2268:** The producer checked A p68’s first four multi-tempo songs: 3507d (191 segments), 4280c (5), 42db6 (61) and c3a0 (197). All 19 versions per song matched raw chart timing and last notes were inside the audio. This is not playback proof. The producer rechecked all 155 source versions at 9:00 PM ET: unchanged. A p69 starts with 82 reruns and C p59 with 73. Check 19496 in that ordinary rerun. Live repairs remain at 91/118 signed; next offset 90.
 
