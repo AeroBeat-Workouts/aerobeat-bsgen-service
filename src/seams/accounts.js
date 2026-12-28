@@ -39,6 +39,7 @@
  * @property {(athleteId: string, prefs: Record<string, unknown>) => Promise<void>} setPrefs  Athlete-controlled settings (e.g. captureOptOut).
  * @property {(athleteId: string, roles: string[]) => Promise<void>} setRoles  Capability flags ("admin", "dev"), separate from the paid tier.
  * @property {(athleteId: string, billingRef: string) => Promise<void>} setBillingRef
+ * @property {(athleteId: string, facts: SubscriptionFacts) => Promise<void>} setSubscription  Replaces the stored subscription facts.
  * @property {(email: string) => Promise<Athlete | null>} findByEmail
  */
 
@@ -47,11 +48,17 @@
  * @typedef {object} BillingProvider
  * @property {(athlete: Athlete) => Promise<{url: string, billingRef: string}>} checkout
  * @property {(athlete: Athlete) => Promise<{url: string}>} portal
- * @property {(rawBody: Uint8Array | string, signature: string | undefined) => {athleteId: string, entitled: boolean, event: string} | null} interpret
- *   Verifies a provider event; returns whether the athlete is now entitled to paid.
+ * @property {(rawBody: Uint8Array | string, signature: string | undefined) => {athleteId: string, entitled: boolean | null, event: string, subscription?: SubscriptionFacts} | null} interpret
+ *   Verifies a provider event; returns whether the athlete is now entitled to paid
+ *   (null: no tier change) and any subscription facts to record.
+ */
+
+/**
+ * Provider subscription facts kept on the athlete. Ids are server-only.
+ * @typedef {{subscriptionId: string, status?: string | null, currentPeriodEnd?: string | null, cancelAtPeriodEnd?: boolean, priceId?: string | null, eventAt: number | null}} SubscriptionFacts
  */
 
 export const ACCOUNT_SEAM_METHODS = Object.freeze({
-  AthleteStore: ["findOrCreateByIdentity", "get", "setTier", "setRoles", "setPrefs", "setBillingRef", "findByEmail"],
+  AthleteStore: ["findOrCreateByIdentity", "get", "setTier", "setRoles", "setPrefs", "setBillingRef", "setSubscription", "findByEmail"],
   BillingProvider: ["checkout", "portal", "interpret"],
 });

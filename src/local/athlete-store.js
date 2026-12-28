@@ -42,6 +42,7 @@ export function createLocalAthleteStore({ root, now = Date.now }) {
     async setPrefs(id, prefs) { await update(id, a => { a.prefs = { ...(a.prefs ?? {}), ...prefs }; }); },
     async setRoles(id, roles) { await update(id, a => { a.roles = roles; }); },
     async setBillingRef(id, ref) { await update(id, a => { a.billingRef = ref; }); },
+    async setSubscription(id, facts) { await update(id, a => { a.subscription = facts; }); },
     async prepareRemoval(id) {
       return mutate(d => {
         const a = d[id]; if (!a) return null;

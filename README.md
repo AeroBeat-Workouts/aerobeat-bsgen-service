@@ -12,6 +12,16 @@ BeatSaver packages carry verified source instructions, not hosted audio. Use `re
 
 **DO NOT DEPLOY main.** Complete aerobeat-web-ui-bfbg.26 first: verify Radio year data packaging, restart behavior against DynamoDB Local or equivalent, and parity with deployed ZIP `0c899c38`. Production deployment also requires Derrick’s explicit approval.
 
+## Subscription status (source only, not deployed)
+
+Signed-in `GET /v1/billing/status` returns the caller's own plan state:
+`{"status":"active","currentPeriodEnd":"2027-01-28T15:00:00.000Z","cancelAtPeriodEnd":true}`.
+Unknown values are `null` (no subscription yet, or facts not yet received). The admin token gets 401. Copyright-terminated accounts can still read it, like checkout and portal. The response never includes subscription, customer or price IDs.
+
+The Stripe webhook stores `subscription: {subscriptionId, status, currentPeriodEnd, cancelAtPeriodEnd, priceId, eventAt}` on the athlete from `checkout.session.completed` (ID only) and `customer.subscription.created|updated|deleted`. An older event never overwrites newer facts for the same subscription. A late deletion of an old subscription does not replace a live one. Tier changes are unchanged: `created` records facts only. A portal cancel sets `cancelAtPeriodEnd` through either `cancel_at_period_end` or (flexible billing mode) `cancel_at`. Account deletion drops the facts with the rest of the row.
+
+Deployment needs the paired `feat/bfbg37-billing-status` branches of `aerobeat-vendor-stripe` (payload parsing) and `aerobeat-vendor-aws` (`setSubscription`), and the `customer.subscription.created` event enabled on the Stripe webhook endpoint.
+
 ## Menu covers (API installed December 18; worker deployment pending)
 
 Released playlist songs and version-matched `POST /v1/charts/readiness` maps can include `coverVariants` with HTTPS links `png` (256), `ktx256` and `ktx512`. A playlist uses its first song’s variants. Keep `cover` and `coverLarge` as existing fallbacks. Use the PNG if KTX2 decoding fails. The cover route checks released playlist membership or exact chart availability and honors takedowns. No image conversion runs on menu reads.
