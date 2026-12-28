@@ -90,8 +90,9 @@ export function createFriendGraph({ social, settings, now = Date.now }) {
       const inv = await social.get(`invite#${b.invite}`, "invite");
       // A dead link is the opener's own input, so say so (TTL deletion can lag ~48h, so check exp too).
       if (!inv || inv.exp <= sec(now()) || inv.usesLeft <= 0) throw err("expired_token", "This invite link has expired or been used up. Ask your friend for a new one.");
-      if (await restricted(inv.athleteId)) return null;
+      // Spend the use first so a restricted inviter's link runs out exactly like any other (no moderation tell).
       if (inv.athleteId !== a) await social.put(`invite#${b.invite}`, "invite", { ...inv, usesLeft: inv.usesLeft - 1 }, inv.exp);
+      if (await restricted(inv.athleteId)) return null;
       return inv.athleteId;
     }
     bad("send one of code, handle or invite");
