@@ -1,9 +1,9 @@
 #!/bin/bash
-# Pico: extend-phase.sh a|c OLD_PHASE SUPERVISOR_PID PIN SERVICE_TREE LIST.json [NEW_PIN [<id>=<phase>:generator]]
+# Pico: extend-phase.sh a|c OLD_PHASE SUPERVISOR_PID PIN SERVICE_TREE LIST.json [NEW_PIN [<id>=<phase>:generator ...]]
 # NEW_PIN: also apply error-tail.py to the new phase; this is its launch-file hash. Without a change, leave it out or repeat PIN.
 # After a launch with NEW_PIN, write "NEW_PIN SERVICE_TREE" to watch-<spark>.pins before starting the watcher.
-# The optional song is one approved retry of a generator crash. It goes first; its hold is released after the stop.
-# If nothing launched after that, put the song back in stock-holds.json.
+# The optional songs are approved single retries of generator crashes. They go first; their holds are released after the stop.
+# If nothing launched after that, put the songs back in stock-holds.json.
 # One planned stop to add LIST.json to the end of the current list. The current song finishes,
 # then the new phase starts with the unprocessed songs, followed by the new ones. The converter does not change.
 # Commit the list first, named <anything>-a.json or <anything>-c.json for its Spark. Run well before the current list ends:
@@ -16,9 +16,9 @@
 #   a copy of this script in this folder without the lines from "kill -0 $PID && test" to "tail --pid".
 # - New folder has a supervise.log: it launched. Write the state file with the pid from its supervise.pid.
 set -euo pipefail
-L=$1 O=$2 PID=$3 PIN=$4 TREE=$5 LIST=$6 NPIN=${7:-$4} RETRY=${8:-}
-[[ $L =~ ^[ac]$ && $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ && $PIN =~ ^[0-9a-f]{64}$ && $TREE =~ ^[0-9a-f]{64}$ && $LIST =~ ^[a-z0-9-]+-$L\.json$ && $NPIN =~ ^[0-9a-f]{64}$ && $RETRY =~ ^([0-9a-f]{1,16}=p[0-9]+:generator)?$ ]]
-ID=${RETRY%%=*} RP=${RETRY#*=}; RP=${RP%:*}
+L=$1 O=$2 PID=$3 PIN=$4 TREE=$5 LIST=$6 NPIN=${7:-$4} RETRY="${*:8}"
+[[ $L =~ ^[ac]$ && $O =~ ^p[0-9]+$ && $PID =~ ^[0-9]+$ && $PIN =~ ^[0-9a-f]{64}$ && $TREE =~ ^[0-9a-f]{64}$ && $LIST =~ ^[a-z0-9-]+-$L\.json$ && $NPIN =~ ^[0-9a-f]{64}$ && $RETRY =~ ^([0-9a-f]{1,16}=p[0-9]+:generator( |$))*$ ]]
+IDS=$(sed -E 's/=[^ ]*//g' <<<"$RETRY")
 H=dgx-spark-$L N=p$(( ${O#p} + 1 )); cd "$(dirname "$(readlink -f "$0")")"
 C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
 if systemctl --user is-active --quiet aero-watch-$L-$O || systemctl --user is-active --quiet aero-chain-$L || systemctl --user is-active --quiet aero-switch-$L; then echo "stop the watcher first" >&2; exit 1; fi
@@ -30,7 +30,7 @@ ssh $H "cd $C && kill -0 $PID && test \$(cat $O/supervise.pid) = $PID && test ! 
 ssh $H "cd $C && test \$(cd service/; find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1) = $TREE &&
  test \$(cd $O; sha256sum *.mjs *.py launch.sh stage-batch.mjs | sha256sum | cut -d' ' -f1) = $PIN && nice -n19 python3 -B /tmp/append-list.py . check /tmp/stock-holds.json /tmp/$LIST"
 if [[ $NPIN != "$PIN" ]]; then ssh $H "set -e; D=\$(mktemp -d); cp $C/$O/{*.mjs,*.py,launch.sh} \$D; python3 -B /tmp/error-tail.py \$D; cd \$D; test \$(sha256sum *.mjs *.py launch.sh stage-batch.mjs | sha256sum | cut -d' ' -f1) = $NPIN; rm -r \$D"; fi
-if [[ -n $RETRY ]]; then ssh $H "cd $C && test -z \"\$(ls -d p*/{spool,archive}/$ID.ready 2>/dev/null)\" && grep -q '^Error: Stage $ID: generation_failed: bsgen run failed: ' $RP/supervise.log"; fi
+for x in $RETRY; do ID=${x%%=*} RP=${x#*=}; RP=${RP%:*}; ssh -n $H "cd $C && test -z \"\$(ls -d p*/{spool,archive}/$ID.ready 2>/dev/null)\" && grep -q '^Error: Stage $ID: generation_failed: bsgen run failed: ' $RP/supervise.log"; done
 # A STOP in a song's first seconds makes a good song fail, so wait until one is 10 to 30 seconds in.
 ssh $H "cd $C/$O; for i in \$(seq 900); do a=\$(( \$(date +%s) - \$(stat -c %Y pilot-0.jsonl) )); if (( a >= 10 && a <= 30 )); then kill -0 $PID && touch STOP && date; exit; fi; sleep 1; done; exit 1"
 ssh -o ServerAliveInterval=30 $H "timeout 1200 tail --pid=$PID -s 2 -f /dev/null"
@@ -45,16 +45,16 @@ print(','.join(held) or '-')
 Y
 )
 [[ $HELD =~ ^(-|[0-9a-f,]+)$ ]]; echo "$H $O stopped as planned; held: $HELD"
-python3 - "$HELD" "$ID" <<'Y'
+python3 - "$HELD" "$IDS" <<'Y'
 import json,sys
-p='stock-holds.json'; s=set(json.load(open(p))); s|=set(sys.argv[1].replace('-','').split(','))-{''}; s-={sys.argv[2]}
+p='stock-holds.json'; s=set(json.load(open(p))); s|=set(sys.argv[1].replace('-','').split(','))-{''}; s-=set(sys.argv[2].split())
 json.dump(sorted(s),open(p,'w')); print('holds',len(s))
 Y
-git diff --quiet -- stock-holds.json || { git commit -qm "Holds after Spark ${L^^} $O${RETRY:+, release $ID for one approved retry}" -- stock-holds.json; git push -q || { { git pull -q --rebase || { git rebase --abort; false; }; } && git push -q; } || echo "PUSH HOLDS BY HAND NOW" >&2; }
+git diff --quiet -- stock-holds.json || { git commit -qm "Holds after Spark ${L^^} $O${RETRY:+, release $IDS for one approved retry}" -- stock-holds.json; git push -q || { { git pull -q --rebase || { git rebase --abort; false; }; } && git push -q; } || echo "PUSH HOLDS BY HAND NOW" >&2; }
 scp -q stock-holds.json $H:/tmp/
 flock -u 9
 ssh $H "bash -s $L $O $N $PIN $TREE $LIST $NPIN $RETRY" <<'R'
-set -eu; umask 077; L=$1 O=$2 N=$3 PIN=$4 TREE=$5 LIST=$6 NPIN=$7 RETRY=${8:-}
+set -eu; umask 077; L=$1 O=$2 N=$3 PIN=$4 TREE=$5 LIST=$6 NPIN=$7; shift 7; RETRY="$*"
 cd ~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64
 [ "$(df --output=avail -BG . | tail -1 | tr -dc 0-9)" -ge 100 ]
 test "$(cd service/; find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)" = $TREE
