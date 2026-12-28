@@ -43,3 +43,4 @@
 2026-12-27 4:41:09 PM ET dgx-spark-a p66 -> p67 held 40400 (held earlier: -): Error: Stage 40400: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
 2026-12-27 7:39:36 PM ET dgx-spark-c p56 -> p57 held 867f (held earlier: -): Error: Stage 867f: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
 2026-12-27 7:42:39 PM ET dgx-spark-c p57 -> p58 held a733 (held earlier: -): Error: Stage a733: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
+2026-12-28 1:16:31 PM ET dgx-spark-c p60 -> p61 held 54735 (held earlier: 1059d,37f65): AssertionError [ERR_ASSERTION]: No unique queued job or intake closed
