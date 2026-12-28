@@ -772,3 +772,11 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - All 82 approved late-note reruns on Spark A staged in p69; none failed or was held again. Each one I could still open on the Spark at 12:27, 1:27 and 2:27 AM passed the tempo and last-note checks. Songs uploaded and removed between those times were not checked.
 - p69 has moved on to its 784 new songs. Spark C's 73 reruns still wait for p59.
+
+## Catalog orders 1-2,500 added on both Sparks (Dec 28, 6:09 and 6:13 AM ET)
+
+- First use of `extend-phase.sh`. Source: Backend3's verified file, SHA-256 `fc68a6acde3f51787493547e9eea06ec7e3283ee3336cfe2e431190ed9e13e17`, 2,497 songs (odd orders A, even orders C; 466, 1801 and 2424 left out). Before use, all 2,497 versions, ZIP digests and intermediate keys were recomputed from the saved ZIPs and matched. Lists: `catalog-1-a.json` (1,249) and `catalog-1-c.json` (1,248), commit `995e573`. Backend3 installed its reader ranks through order 2,500 on Spark D at 6:06 AM.
+- C: p58 staged 575, held 6 (45b2b, 13d62, 124e1, 18334, 28d2b, 354d7), no failures. STOP 6:09:05 AM, ended 6:09:47 AM. p59 launched with 1,671 rows (423 left from p58, then the catalog songs), first song 14340 staged. Supervisor 1450135, `assigned.json` SHA-256 `04ac8a9b372e8531c9a56b76d9fdf262a6ba40540ea389b828b2e308b93a2b77`.
+- A: p69 staged 309 (82 of them reruns), held 3 (25e3e, 38714, 4266e), no failures. STOP 6:12:05 AM, ended 6:12:55 AM. p70 launched with 1,803 rows (554 left from p69, then the catalog songs), first song 1fb28 staged. Supervisor 3233726, `assigned.json` SHA-256 `21fda3076ec82b95c8feb1229ded2cf50ef293bb92d3ee92a0e9b012b4d3a95f`.
+- Tree and pin ok on both, still `f97b310`. Holds file: 272 IDs. C's 73 reruns are still in `watch-c`; they now go first in p60, not p59.
+- Both phases stop taking songs about 5:10 AM ET Dec 29. The watcher does not relaunch after that, so extend or replace them before then.
