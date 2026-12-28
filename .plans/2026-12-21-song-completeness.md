@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 10:00 PM ET
+## Current decision — December 27, 10:37 PM ET
+
+**xyquq.5 #2141:** The next 100 jobs are underway after 700 verified queue entries (351 A, 349 C; order 466 excluded). These are not converted songs. Batches 33 and 34 added 74 archived songs with all 19 database records verified per song and empty error logs. Through batch 34, D verified 1,258 songs; 811 have independent producer pairing. Batch 35 is running. Check the first 18 repaired staged songs offline at the next uploader boundary. The offline originals comparison reached 1,396 of 11,529 before resuming large charts.
+
+**Host watch:** Sampling gaps from 10:01:50 to 10:03:22 PM ET and 10:07:09 to 10:35:55 PM ET reset the sustained threshold timer. Peaks are unknown. On return, both service PIDs were unchanged with zero restarts and no recorded out-of-memory events.
 
 **sv949 #2268:** All 118 live songs now have repaired charts. The final nine passed conditional publication on D (`run-u13616.scope`). The journal has 118 starts and 118 database verifications, with no errors. All 236 authenticated lookup and package responses passed for 118 distinct songs. This verifies serving, not playback. Both pause markers cleared and the ordinary uploader resumed with batch 1798426733. Next: verify the first 18 of 89 staged songs on D before create-only publication. Check 19496 with the producer’s 155 reruns.
 
