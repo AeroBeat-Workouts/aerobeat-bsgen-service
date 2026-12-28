@@ -821,3 +821,13 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - A: p71 staged 56, none held or failed, ended 1:52:12 PM. p72 has 2,893 rows (1,399 left from p71, then the new songs), first song 4bd3d staged. Supervisor 3901249, `assigned.json` SHA-256 `17ce058491987ccc7d9062f8036441b3e181135bb139c857df3ac17af4a885f6`. Stops taking songs at 12:52 PM ET Dec 29.
 - C: p61 staged 36, none held or failed, ended 1:54:18 PM. p62 has 2,845 rows (1,350 left from p61, then the new songs), first song 39271 staged. Supervisor 3695583, `assigned.json` SHA-256 `3eaef5addc56e2b5dadd6a6d515839c7c0734aa8dafb6f61625d0e68053cb4ac`. Stops taking songs at 12:54 PM ET Dec 29.
 - No held or excluded song is in either phase. Tree and pin ok, still `f97b310`. No restart is needed tonight; both need one before about 12:50 PM ET Dec 29.
+
+## Spark C paused for uploads, then p63 and p64 (Dec 28, 4:22 to 5:23 PM ET)
+
+- Uploads had stalled since 2:15 PM because C was under the uploader's 109 GiB start floor. bb75 approved pausing C with the new `pause-phase.sh` (commit `f3e1584`, independent review GO). p62 staged 126, held 1 (ce8a), and ended cleanly at 4:22:16 PM. C then had 109.3 GiB available. Two upload batches ran: 37 of 37, then 36 of 37 archived.
+- First `resume` attempt stopped before launching because another push reached the shared branch at the same moment. The second launched p63 at 4:54:17 PM with 2,718 rows, exactly p62's remainder. `assigned.json` SHA-256 `99c9ff27ba52c281183d1e1f97660f9e43e722e9dc52ba18a2c08d31d4acaa8b`.
+- p63's first song, 453, failed at 4:54:33 PM: "bsgen run failed" inside `make_map`, log cut off before the exception.
+- Cause run on 453 at 5:21 PM (generator only, saved ZIP, production settings, nothing kept): finished in 1 min 55 s, all five levels, exit 0. The crash did not repeat, so the cause is still unknown. Output: `~/aerobeat-scratch/453-diag.log` on C. 453 stays held.
+- p64 launched 5:23:16 PM with 2,717 rows, exactly p63's remainder. No held or excluded song. First song c32d staged. Supervisor 554160, `assigned.json` SHA-256 `620f4000812614078013c6acb012621652cc895bfca38e0abce6843219ae5f80`. Tree and pin ok. Stops taking songs at 4:23 PM ET Dec 29. Holds file: 210 IDs.
+- Standing OK from bb75 for "bsgen run failed": hold the song, relaunch by hand, report. Stop and ask if the same Spark crashes this way again within an hour. Never between 1:30 and 2:45 AM ET.
+- First catalog songs are staging on A: 48 processed in p72 by 5:25 PM.
