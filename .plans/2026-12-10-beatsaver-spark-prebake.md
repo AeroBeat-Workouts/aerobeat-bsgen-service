@@ -2,6 +2,30 @@
 
 **Date:** 2026-12-10
 
+## December 28 — 10:40 AM ET: live December 28 Daily passed all five difficulties (4a82, ghj01 #1603)
+
+All 20 assigned workouts passed on production Latest: 80 of 80 songs in order, test account 2, Chip slot 1. All 20 Results screens were inspected: Neon Coast Drive, four songs, 15:43. Every workout ran on `integration-Bf3EcSNb.js` (game `55c8ef085`).
+
+| Difficulty | Flow | Boxing | Mixed | Mixed 90° with knees |
+| --- | --- | --- | --- | --- |
+| Easy | `doQoP0` | `qElf8J` | `P5bKUU` | `9Pcy6s` |
+| Normal | `kuNJ0L` | `I7Fjyu` | `DWMS4r` | `k0kKLS` |
+| Hard | `qvb153` | `g3zCpw` | `iMpa0C` | `zzRy4O` |
+| Expert | `hu4qAa` | `cmFwI4` | `8CxeET` | `mjDJMf` |
+| ExpertPlus | `5phDtp` | `XW5cM0` | `OyzP4L` | `VWSsqR` |
+
+Turns and knees are off unless stated.
+
+**Limits.** Emulated headset, so no Quest credit. The service accepted all 80 `song_play` records (201); they were not read back. These are 20 of the date's 90 workouts.
+
+**Chip drive fault.** Chip's USB work drive dropped out at 6:14 AM ET after an over-current fault on its hub. That cut off Normal Boxing, which was rerun in full. Other sessions recovered the drive at 6:32 AM ET in software. No new drive faults were logged through 10:40 AM ET, but the cause is not fixed and it may recur.
+
+**Account 2.** Sign-out could not be verified when the drive dropped. A new sign-in and sign-out was verified at 6:33 AM ET, but the app revokes only its own session, so the lost one may not have been revoked. Every later sign-out was verified.
+
+**Ledger.** The 4:00 AM ET job passed on its own in 39 minutes, the first full timed run since fix `d506a8b7`. 146,391 eligible = 18,986 ready + 127,250 remaining (7,860 queued or running) + 155 failed. No popular maps are missing. 16,511 converted songs await variants at 1.2.15. The December 13 and 17 holds are unchanged.
+
+Evidence is in `advance/live28-<difficulty>/` on Pico. The Chip kit stays. **Next:** play five repaired songs on Latest (sv949 #2268) once 81cf finishes its installs.
+
 ## December 27 — 2:39 PM ET: live December 27 Daily passed all five difficulties (4a82, ghj01 #1603)
 
 All 20 assigned workouts passed on production Latest: 80 of 80 songs in order, test account 2. All 20 Results screens were inspected: Grand Prix Sprint, four songs, 15:02. Easy, Normal and Hard ran on Spark B; Expert and ExpertPlus ran on Chip.
