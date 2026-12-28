@@ -1222,7 +1222,7 @@ function normalizeMapId(r) {
 
       // My Music (plan .plans/2026-12-02-my-music.md): PUT /v1/me/rights, GET /v1/music,
       // POST /v1/music/uploads, POST /v1/music/uploads/:sha/complete, POST /v1/music/youtube,
-      // DELETE /v1/music/:sha, POST /v1/music/playlists, PUT|DELETE /v1/music/playlists/:id,
+      // PUT|DELETE /v1/music/:sha, POST /v1/music/playlists, PUT|DELETE /v1/music/playlists/:id,
       // PUT /v1/music/playlists/:id/shares, GET /v1/music/shared/:owner/:id.
       if (music && (parts[1] === "music" || (parts[1] === "me" && parts[2] === "rights"))) {
         const principal = principalFromClaims(await checkedIdentity(token));
@@ -1259,6 +1259,7 @@ function normalizeMapId(r) {
               return { status: 200, body: out.playlist };
             }
           }
+          if (m === "PUT" && parts[2] && !parts[3] && !["playlists", "uploads", "youtube", "shared", "public"].includes(parts[2])) return { status: 200, body: await music.editSong(a, decodeURIComponent(parts[2]), b) };
           if (m === "POST" && parts[2] && parts[3] === "retry" && !parts[4]) return { status: 200, body: await music.retry(a, decodeURIComponent(parts[2]), priority) };
           if (m === "DELETE" && parts[2] && !parts[3]) return { status: 200, body: await music.remove(a, decodeURIComponent(parts[2])) };
         } catch (e) { if (e instanceof ServiceError) throw e; throw new ServiceError(/** @type {any} */ (e).code ?? "invalid_request", /** @type {Error} */ (e).message); }

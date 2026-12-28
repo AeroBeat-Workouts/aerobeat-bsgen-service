@@ -322,6 +322,40 @@ test("a failed song can be retried and its maps made", async () => {
   assert.equal(/** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body).songs[0].state, "ready");
 });
 
+test("owner edits song title and artist without quota; GET and playlists show it; others get 404", async () => {
+  const h = await harness();
+  const bytes = await tone(h.root, 950);
+  await h.upload("paid", bytes);
+  const s = sha(bytes), path = `/v1/music/${s}`;
+  const p = /** @type {any} */ ((await h.call("POST", "/v1/music/playlists", "paid", { title: "L", songs: [{ provider: "upload", mapId: s }] })).body);
+  const before = /** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body);
+  assert.equal(before.canEditSongDetails, true);
+  const ok = await h.call("PUT", path, "paid", { title: "  New Title  ", artist: " New Artist " });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(ok.body, { sha: s, title: "New Title", artist: "New Artist" });
+  const after = /** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body);
+  assert.equal(after.songs[0].title, "New Title");
+  assert.equal(after.songs[0].artist, "New Artist");
+  assert.equal(after.songs[0].songId, before.songs[0].songId);
+  assert.equal(after.songs[0].state, before.songs[0].state);
+  assert.deepEqual(after.usage, before.usage);
+  const pl = after.playlists.find((/** @type {any} */ x) => x.id === p.id);
+  assert.equal(pl.songs[0].title, "New Title");
+  // Upper-case sha and an empty artist are accepted; omitted artist keeps the current one.
+  assert.deepEqual((await h.call("PUT", `/v1/music/${s.toUpperCase()}`, "paid", { title: "T", artist: "" })).body, { sha: s, title: "T", artist: "" });
+  assert.deepEqual((await h.call("PUT", path, "paid", { title: "T2" })).body, { sha: s, title: "T2", artist: "" });
+  assert.equal((await h.call("PUT", path, "paid", { title: "x".repeat(128), artist: "y".repeat(128) })).status, 200);
+  for (const bad of [{}, { title: "" }, { title: "   " }, { title: 5 }, { title: "x".repeat(129) }, { title: "ok", artist: "y".repeat(129) }, { title: "ok", artist: 7 }]) {
+    assert.equal((await h.call("PUT", path, "paid", bad)).status, 400, JSON.stringify(bad).slice(0, 40));
+  }
+  assert.equal((await h.call("PUT", path, null, { title: "x" })).status, 401);
+  assert.equal((await h.call("PUT", path, "paid2", { title: "x" })).status, 404);
+  assert.equal((await h.call("PUT", `/v1/music/${"0".repeat(64)}`, "paid", { title: "x" })).status, 404);
+  assert.equal((/** @type {any} */ ((await h.call("GET", "/v1/music", "paid")).body)).songs[0].title, "x".repeat(128));
+  await h.call("DELETE", path, "paid");
+  assert.equal((await h.call("PUT", path, "paid", { title: "x" })).status, 404);
+});
+
 test("delete removes the file and drops the song from playlists", async () => {
   const h = await harness();
   const bytes = await tone(h.root, 900);

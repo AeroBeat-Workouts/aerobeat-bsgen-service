@@ -342,7 +342,7 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       const pending = (await social.query(P(a), "ytreq#")).map((r) => ({ youtubeId: r.videoId, title: r.title || null, state: r.state === "failed" ? "failed" : "fetching", ...(r.error ? { error: r.error } : {}), addedAt: r.requestedAt }));
       const owned = await playlists(a);
       const library = await Promise.all(list.map(s => publicSong(a, s, owned)));
-      return { tier, limits: lim, usage: await usage(a), rightsAcceptedAt: await this.rightsAcceptedAt(a),
+      return { tier, limits: lim, usage: await usage(a), rightsAcceptedAt: await this.rightsAcceptedAt(a), canEditSongDetails: true,
         songs: [...library, ...pending].sort((x, y) => String(y.addedAt).localeCompare(String(x.addedAt))),
         playlists: await Promise.all(owned.map(visiblePlaylist)), sharedWithMe: await sharedWith(a) };
     },
@@ -406,6 +406,20 @@ export function createMusic({ social, blobs, files, pipeline, picks, settings, t
       if (!(await blobs.has(e.objectKey))) throw err("audio_unavailable", "The file is missing; remove the song and add it again.");
       await writeMeta(e);
       return publicSong(a, await generate(a, { ...e, state: "generating", error: undefined }, priority));
+    },
+
+    /** PUT /v1/music/:sha {title, artist}: rename this athlete's own copy. No quota; charts are unchanged. @param {string} a @param {string} sha @param {any} body */
+    async editSong(a, sha, body) {
+      const e = await entry(a, String(sha).toLowerCase());
+      if (!e || e.removed || e.retainedObjectKey || e.state === "uploading" || e.state === "missing") throw err("provider_not_found", "that song is not in your library");
+      if (typeof body?.title !== "string") bad("title is required");
+      if (body.artist !== undefined && typeof body.artist !== "string") bad("artist must be text");
+      const tidy = (/** @type {string} */ v) => v.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+      const title = tidy(body.title), artist = body.artist === undefined ? String(e.artist ?? "") : tidy(body.artist);
+      if (!title || title.length > 128) bad("title must be 1 to 128 characters");
+      if (artist.length > 128) bad("artist must be at most 128 characters");
+      await putEntry(a, { ...e, title, artist });
+      return { sha: e.sha, title, artist };
     },
 
     /** DELETE /v1/music/:sha (or a pending YouTube id). @param {string} a @param {string} id */
