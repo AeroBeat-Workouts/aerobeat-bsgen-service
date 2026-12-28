@@ -4,14 +4,14 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 28, 12:38 PM ET
+## Current decision — December 28, 1:49 PM ET
 
 **Resume point.** Goal rev 357/358 is shortened, and this plan is its source of truth.
-- **xyquq.5 #2141:** queue groups `pins-00..14` are verified through order 5,500 (pins-13 was split once at 37 rows after a guard trip and recombined to 100/100). The serial driver `.e5-recovery/catalog-to5500/drive.sh 14 29` (log `drive.log`) is running pins-15..29. It splits only at a clean break and stops on uncertain rows or high Pico memory. After DRIVE-DONE, render the combined reader with `render-ready.sh`, test it on D, then `cmp` and install with `mv -T`, and hand it to f979 before midnight ET.
-- **sv949 #2268:** 4a82 QA passed five sampled repaired songs on Latest (emulated headset, Flow Expert). This covers five songs, not all 207 and not Create. Results covers showed as plain teal; that is flagged to bb75 for the art owner and is not a chart defect.
+- **xyquq.5 #2141 — queue through order 5,500 is done.** All 30 groups `pins-00..29` are verified, giving 2,989 extension jobs (exactly the preview count) plus 2,497 through order 2,500, for 5,486 in total. Groups 13, 18, 24 and 29 hit a D guard trip; each was split at a clean break, only the untouched rows were rerun, and each was recombined. No uncertain rows. Files: `.e5-recovery/catalog-to5500/catalog-verified-2501-5500.jsonl` (SHA prefix ce2a9bd8). The reader was rendered and tested on D (`test-gpu-ready.py` TESTS-PASS) and matches a fresh render. It was installed with `mv -T` at 1:49 PM ET: `.e5-recovery/gpu-ready.py` SHA256 `7f911907c713a7a926d90571eba8a2f40f969e691b66828c3790c66a9f041897`. Rollback: `gpu-ready.before-7f911907.py` (0c99752e). The uploader was not restarted. Queue verification is not conversion or playback proof.
+- **sv949 #2268:** 4a82 QA passed five sampled repaired songs on Latest (emulated headset, Flow Expert). This covers five songs, not all 207 and not Create. The plain teal Results covers came from the test runner blocking a read-only request; with that fixed, 184bb shows its real cover. No defect.
 - **9n43:** origin/main e12b891 already has the delete and playlist routes, kept unchanged. The missing owner-only `PUT /v1/music/:sha {title,artist}` contract was sent to c5fe; bb75 reassigned implementation to a1c9.
-- **Spark D:** a647 (bfbg.26) launches only when two readings are both ≥117,964,800 KiB. The latest reading was 117.64M KiB, so no window. 4e22 (zh3r4) needs ≥128 GiB and is moving to Spark A or C.
-- **z5u1d #2419:** originals rerun on ij51i has 6,015 of 11,529 rows, with pending-large rows still open. Windows run with `bash .e5-recovery/z5u1d/ij51i-window.sh` from the project root.
+- **Spark D:** Derrick approved a647's short ARM check (bfbg.26) with a 111 GiB floor. It passed with a minimum of 117,555,480 KiB and no scratch files kept. No further window is needed. 4e22 (zh3r4) is moving to Spark A or C.
+- **z5u1d #2419:** the originals rerun on ij51i is at 7,863 of 11,529 rows at 1:44 PM ET. The serial loop `.e5-recovery/z5u1d/window-loop.sh` (log `window-loop.log`) keeps hitting Spark A memory-guard deferrals (rc=75) but is still making small progress. Next: report counts against 2,128/500 when it reaches all-processed.
 
 ## Prior decision — December 28, 7:01 AM ET
 
