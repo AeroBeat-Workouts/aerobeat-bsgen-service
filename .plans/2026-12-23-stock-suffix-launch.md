@@ -757,3 +757,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - First six songs pass, all single-tempo. A multi-tempo song is still to be checked before A's reruns.
 - The last old-converter songs on both Sparks have been scanned. Tempo repairs total 207: 118 live, 89 staged.
 - 8:10 PM: C's 73 approved reruns were added to `watch-c`, to go first in p59. The used list is `rerun-picks-c.txt.used-p59` on Pico.
+
+## Spark A checks complete, reruns queued (Dec 27, 9:00 PM ET)
+
+- Spark A's first 41 `f97b310` songs pass. Four have several tempos: 3507d (191 segments), 4280c (5), 42db6 (61) and c3a0 (197), all matching the raw charts. Backend3's Flow check on 26b4e, 27567 and 286e0 passed.
+- A's 82 approved reruns were added to `watch-a`, to go first in p69. All 155 reruns (A 82, C 73) were rechecked on BeatSaver just before: no version had changed. The used list is `rerun-picks-a.txt.used-p69` on Pico.
