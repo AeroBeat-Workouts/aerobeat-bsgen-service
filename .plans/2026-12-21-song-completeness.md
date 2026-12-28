@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 28, 3:39 AM ET
+## Current decision — December 28, 4:36 AM ET
+
+**xyquq.5 #2141:** The first 2,000 queue entries have unique job IDs and keys, 1,000 each for A and C. Orders 466 and 1,801 remain excluded. Check pins-19 next. Batches 46–48 added 111 ordinary database and archive verifications on D (56 A, 55 C), bringing the total to 1,757. Producer comparisons remain at 811. The hour ending 3:50 AM ET had 122 database verifications including 18 repairs. Monitoring missed 3:43–4:34 AM ET. Peak memory is unknown. Neither service restarted and no out-of-memory event was recorded.
+
+**sv949 #2268:** Next intake is still offset 54, after the queue group finishes and the uploader reaches a boundary. **z5u1d #2419:** The offline comparison reached 3,093 of 11,529 before the 4:35 AM ET window. No originals published.
+
+## December 28, 3:39 AM ET
 
 **sv949 #2268:** 54 of 89 staged repairs passed authenticated lookup and package checks. The third group archived as gpu1798446604. Its 18 comparisons found no exceptions. Across the first 54 songs, all 108 requests returned 200. This verifies service responses, not playback. Do not repeat those groups. Next intake starts at offset 54. The producer reported all 82 A reruns staged, with timing checks on the available subset. The 73 C reruns await p59.
 
