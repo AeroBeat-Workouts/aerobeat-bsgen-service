@@ -45,6 +45,8 @@ page.on('response', r => {
 await page.route('**/*', route => {
   const method = route.request().method();
   if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return route.continue();
+  // Read-only despite being a POST: Search gets song covers from it. Blocking it leaves a teal square on Results.
+  if (method === 'POST' && route.request().url() === 'https://api.aerobeat-workouts.com/v1/charts/readiness') return route.continue();
   log({ blocked: method, path: new URL(route.request().url()).pathname });
   return route.abort();
 });

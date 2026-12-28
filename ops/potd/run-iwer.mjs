@@ -143,7 +143,9 @@ try {
           && ['POST','OPTIONS'].includes(request.method()) && ['/login','/oauth2/token'].includes(dest.pathname);
         const revoke = signingOut && dest.origin === 'https://aerobeat-workouts.auth.us-east-1.amazoncognito.com'
           && ['POST','OPTIONS'].includes(request.method()) && dest.pathname === '/oauth2/revoke';
-        return request.method() === 'GET' || login || revoke ? route.continue() : route.abort();
+        // Read-only: Search gets song covers from it.
+        const readiness = request.method() === 'POST' && request.url() === 'https://api.aerobeat-workouts.com/v1/charts/readiness';
+        return request.method() === 'GET' || login || revoke || readiness ? route.continue() : route.abort();
       });
       await page.addInitScript({content:`${readFileSync(process.env.AEROBEAT_IWER,'utf8')}\n;(() => {
         const d = new IWER.XRDevice(IWER.metaQuest3);

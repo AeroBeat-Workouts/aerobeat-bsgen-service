@@ -16,7 +16,7 @@ A signed-out Guest found each song through Search and played it to Results: Flow
 
 **Sync.** `ops/potd/note-audio.mjs` compares notes with loudness jumps in the decoded audio, in five parts per song. 23 of 25 parts were within 10 ms. The first part of `97eb` and the last part of `96aa` were unclear, so they missed the rule set beforehand. A follow-up using only sounds above 5 kHz put both songs within 10 ms in every part. Deliberately wrong timings failed both comparisons.
 
-**Limits.** Sync was measured, not heard. These are 5 of 207 repaired songs, in one mode and difficulty. The cover art on all five Results screens was a plain teal square; the cause was not checked. Evidence is in `advance/sv949/` on Pico.
+**Limits.** Sync was measured, not heard. These are 5 of 207 repaired songs, in one mode and difficulty. The plain teal covers on those five Results screens were caused by this test, not the game (jc3tm #2529, found by 5ba9): it blocked the read-only `POST /v1/charts/readiness`, where Search gets covers. The Guest runners now allow it. A replay of `184bb` on `integration-CfBZcxfX.js` showed the real cover (journey `Y5biVl`). Evidence is in `advance/sv949/` on Pico.
 
 ## December 28 — 10:40 AM ET: live December 28 Daily passed all five difficulties (4a82, ghj01 #1603)
 
