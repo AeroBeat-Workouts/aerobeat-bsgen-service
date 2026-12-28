@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 9:56 PM ET
+## Current decision — December 27, 10:00 PM ET
+
+**sv949 #2268:** All 118 live songs now have repaired charts. The final nine passed conditional publication on D (`run-u13616.scope`). The journal has 118 starts and 118 database verifications, with no errors. All 236 authenticated lookup and package responses passed for 118 distinct songs. This verifies serving, not playback. Both pause markers cleared and the ordinary uploader resumed with batch 1798426733. Next: verify the first 18 of 89 staged songs on D before create-only publication. Check 19496 with the producer’s 155 reruns.
+
+Pico heap stayed above 2,800 MB from 9:53 to 9:58 PM ET. Reported to both owners; no restart or out-of-memory event.
+
+### Previous decision — December 27, 9:56 PM ET
 
 **sv949 #2268:** 109 of 118 live repairs passed authenticated lookup and package checks. Offset 90 passed all 18 with no exceptions. The last nine started under the exclusive publisher window at 9:55 PM ET. Reconcile journals and signed responses before starting the 89 staged songs. No playback claim.
 
