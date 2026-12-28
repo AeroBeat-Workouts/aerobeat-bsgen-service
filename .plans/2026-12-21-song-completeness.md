@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 28, 6:07 AM ET
+## Current decision — December 28, 6:49 AM ET
+
+**sv949 #2268:** Never upload 19496, 24550 or 27b73. The live reader now skips all three even if staged. D `run-u13814.scope` tested staged fixtures on A, C and D alongside eligible songs and retained all 2,497 catalog ranks. No D GPU journal, inbox or archive entry for these IDs. Reader SHA256 `0c99752e86d144132cff6b3fd054848ba10673b2bd5e87cbbc681c9ee7b65a71` supersedes the earlier reader below. The producer removed 19496; no post-fix timing check is planned for it. C has 72 reruns for p60. The final 17 separate staged repairs passed offline intake; signed verification is pending.
+
+### December 28, 6:07 AM ET
 
 **xyquq.5 #2141:** Delivered the ordered file to the producer and installed the tested reader without restarting the uploader. There are 2,497 verified jobs through order 2,500 (1,249 A, 1,248 C). Orders 466, 1,801 and 2,424 remain excluded. Job IDs, map IDs and keys are unique. The final two groups had 100 and 97 verified writes without further skips. Queue verification is not conversion or playback proof.
 

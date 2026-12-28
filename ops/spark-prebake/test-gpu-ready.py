@@ -8,6 +8,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
+DIAGNOSTIC_ONLY = ('19496', '24550', '27b73')
+
+
 def check(root, reader, spark, ids, rows, reject=False):
     with TemporaryDirectory(dir=root) as phase:
         cwd = Path(phase)
@@ -24,6 +27,8 @@ def check(root, reader, spark, ids, rows, reject=False):
                 digest = hashlib.sha256(body.encode()).hexdigest()
                 (ready / 'manifest').write_text(digest + '\n' + body)
                 if key in {'1ddf2', '3a6c8', '37526', '36be1', '44544', '4dcd4', '2aa9c', '2972c', '3f635', '29cae', '42b85', '42a1d', '30d94', '4da55', '4b093', 'ce0f', '1cfb3', '3b02e', 'c189', '3d119'}:
+                    continue
+                if key in DIAGNOSTIC_ONLY:
                     continue
                 expected.append((str(rows[key]['rank']), spark, key,
                                  dict(spark=spark, manifest=digest, pin=pin)))
@@ -67,7 +72,7 @@ if __name__ == '__main__':
                     for other in {'a', 'c', 'd'} - {host}:
                         check(root, reader, other, ids[:1], rows, reject=True)
         # Avoid unrelated special-case replay and hold rules.
-        skip = {'7232', '349b3', '262f', '560f', '6e83', '1ddf2'}
+        skip = {'7232', '349b3', '262f', '560f', '6e83', '1ddf2', *DIAGNOSTIC_ONLY}
         skip.update({'3a6c8', '37526', '36be1', '44544', '4dcd4', '2aa9c', '2972c', '3f635', '29cae', '42b85', '42a1d', '30d94', '4da55', '4b093', 'ce0f', '1cfb3', '3b02e', 'c189', '3d119'})
         check(root, reader, 'a', ['1ddf2', '3a6c8', '44544', '4dcd4', '2aa9c', '2972c', '29cae', '42b85', '42a1d', '30d94', '4da55', '4b093', next(k for k in lists['a'] if k not in skip)], rows)
         check(root, reader, 'c', ['37526', '36be1', '3f635', 'ce0f', '1cfb3', '3b02e', 'c189', '3d119', next(k for k in lists['c'] if k not in skip)], rows)
@@ -98,4 +103,4 @@ if __name__ == '__main__':
                     ids.extend(sample)
                     check(root, reader, wrong, sample[:1], rows, reject=True)
                 check(root, reader, spark, [foreign], rows, reject=True)
-            check(root, reader, spark, ids, rows)
+            check(root, reader, spark, [*DIAGNOSTIC_ONLY, *ids], rows)
