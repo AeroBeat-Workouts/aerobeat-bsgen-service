@@ -6,7 +6,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLocalSocialStore } from "../src/local/settings-picks.js";
-import { createFriends, ageBand, checkHandleName, CODE_ALPHABET } from "../src/domain/friends.js";
+import { createFriends, ageBand, checkHandleName, checkWeight, CODE_ALPHABET, WEIGHT_CONSENT_TEXT, WEIGHT_CONSENT_VERSION } from "../src/domain/friends.js";
 import { createApi } from "../src/api/handler.js";
 import { createFriendGraph } from "../src/domain/friend-graph.js";
 
@@ -77,6 +77,66 @@ test("birthday is private own-account data; legacy corrections preserve only a m
   await h.call("PUT", "/v1/me/age", "a", { month: 4, day: 30, year: 2001 });
   assert.deepEqual((await h.call("GET", "/v1/me", "a")).body.birthday, { month: 4, day: 30 });
   assert.equal((await h.call("GET", "/v1/me", "b")).body.birthday, null);
+});
+
+test("weight: canonical kg with 1 decimal, kg or lb, 25–300 kg; errors never echo the value", () => {
+  assert.deepEqual(checkWeight({ value: 72, unit: "kg" }), { kg: 72, unit: "kg" });
+  assert.deepEqual(checkWeight({ value: 72.36, unit: "kg" }), { kg: 72.4, unit: "kg" });
+  assert.deepEqual(checkWeight({ value: 160, unit: "lb" }), { kg: 72.6, unit: "lb" });
+  assert.deepEqual(checkWeight({ value: 25, unit: "kg" }), { kg: 25, unit: "kg" });
+  assert.deepEqual(checkWeight({ value: 300, unit: "kg" }), { kg: 300, unit: "kg" });
+  for (const b of [{ value: 24.9, unit: "kg" }, { value: 300.1, unit: "kg" }, { value: 54, unit: "lb" }, { value: 662, unit: "lb" }, { value: "72", unit: "kg" },
+    { value: NaN, unit: "kg" }, { value: 72, unit: "st" }, { value: 72 }, { value: 72, unit: "kg", note: "x" }, null]) {
+    assert.throws(() => checkWeight(b), (e) => /** @type {any} */ (e).code === "invalid_request" && !/\b(24\.9|300\.1|54|662)\b/.test(/** @type {Error} */ (e).message));
+  }
+});
+
+test("weight: private own-account detail, explicit consent on first set, clear keeps consent proof", async () => {
+  const h = await harness();
+  assert.equal((await h.call("PUT", "/v1/me/weight", "a", { value: 72, unit: "kg", consent: true })).body.code, "age_required");
+  await h.call("PUT", "/v1/me/age", "a", { month: 3, year: 1988 });
+  assert.equal((await h.call("GET", "/v1/me", "a")).body.weight, null);
+  const noConsent = await h.call("PUT", "/v1/me/weight", "a", { value: 72, unit: "kg" });
+  assert.equal(noConsent.status, 400); assert.equal(noConsent.body.code, "invalid_request");
+  assert.equal((await h.call("PUT", "/v1/me/weight", "a", { value: 72, unit: "kg", consent: "yes" })).status, 400);
+  assert.equal((await h.social.getProfile("a")).weight, undefined);
+  const set = await h.call("PUT", "/v1/me/weight", "a", { value: 160, unit: "lb", consent: true });
+  assert.equal(set.status, 200);
+  assert.deepEqual(set.body, { weight: { kg: 72.6, unit: "lb" } });
+  assert.equal(set.headers["cache-control"], "private, no-store");
+  const stored = await h.social.getProfile("a");
+  assert.deepEqual(stored.weightConsent, { version: WEIGHT_CONSENT_VERSION, text: WEIGHT_CONSENT_TEXT, at: new Date(NOW).toISOString() });
+  assert.deepEqual((await h.call("GET", "/v1/me", "a")).body.weight, { kg: 72.6, unit: "lb" });
+  // Later edits need no new consent and keep the original consent record.
+  assert.equal((await h.call("PUT", "/v1/me/weight", "a", { value: 70.25, unit: "kg" })).status, 200);
+  assert.deepEqual((await h.call("GET", "/v1/me", "a")).body.weight, { kg: 70.3, unit: "kg" });
+  assert.deepEqual((await h.social.getProfile("a")).weightConsent, stored.weightConsent);
+  for (const bad of [{ value: 10, unit: "kg" }, { value: 400, unit: "kg" }, { value: 72, unit: "stone" }]) {
+    const r = await h.call("PUT", "/v1/me/weight", "a", bad);
+    assert.equal(r.status, 400); assert.equal(r.body.code, "invalid_request");
+  }
+  assert.deepEqual((await h.call("GET", "/v1/me", "a")).body.weight, { kg: 70.3, unit: "kg" }, "invalid requests must not mutate storage");
+  // Never on the own Friends profile, and never to other athletes.
+  assert.ok(!/weight/i.test(JSON.stringify((await h.call("GET", "/v1/friends/me", "a")).body)));
+  await h.call("PUT", "/v1/me/age", "b", { month: 3, year: 1988 });
+  assert.equal((await h.call("GET", "/v1/me", "b")).body.weight, null);
+  // Clearing removes the value; the consent record stays (like SMS consent proof); re-setting needs consent again.
+  const cleared = await h.call("DELETE", "/v1/me/weight", "a");
+  assert.equal(cleared.status, 200); assert.deepEqual(cleared.body, { weight: null });
+  assert.equal((await h.social.getProfile("a")).weight, undefined);
+  assert.deepEqual((await h.social.getProfile("a")).weightConsent, stored.weightConsent);
+  assert.equal((await h.call("GET", "/v1/me", "a")).body.weight, null);
+  assert.equal((await h.call("PUT", "/v1/me/weight", "a", { value: 72, unit: "kg" })).status, 400);
+  assert.equal((await h.call("DELETE", "/v1/me/weight", "a")).status, 200, "clearing is idempotent");
+  assert.equal((await h.call("PUT", "/v1/me/weight", null, { value: 72, unit: "kg", consent: true })).status, 401);
+});
+
+test("weight: teens (13+) may save it; an age correction keeps it", async () => {
+  const h = await harness();
+  await h.call("PUT", "/v1/me/age", "t", { month: 6, year: 2011 });
+  assert.equal((await h.call("PUT", "/v1/me/weight", "t", { value: 50, unit: "kg", consent: true })).status, 200);
+  await h.call("PUT", "/v1/me/age", "t", { month: 6, day: 2, year: 2011 });
+  assert.deepEqual((await h.call("GET", "/v1/me", "t")).body.weight, { kg: 50, unit: "kg" });
 });
 
 test("handles: shape and word filter (including leet spellings)", () => {

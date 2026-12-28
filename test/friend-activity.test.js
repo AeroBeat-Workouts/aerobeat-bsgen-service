@@ -131,6 +131,20 @@ test("birthday stays out of friend profiles, cards, feeds and community", async 
   assert.equal(ownProfile.body.birthday, undefined);
 });
 
+test("weight stays out of friend profiles, cards, feeds and community", async () => {
+  const h = await harness();
+  await h.setup("a"); await h.setup("b"); await h.befriend("a", "b");
+  assert.equal((await h.call("PUT", "/v1/me/weight", "b", { value: 83.4, unit: "kg", consent: true })).status, 200);
+  await h.full("b", "winter", 48200);
+  assert.deepEqual((await h.call("GET", "/v1/me", "b")).body.weight, { kg: 83.4, unit: "kg" });
+  for (const path of ["/v1/friends/me", "/v1/friends", "/v1/friends/view", "/v1/friends/feed", "/v1/community"]) {
+    const r = await h.call("GET", path, "a");
+    assert.equal(r.status, 200, path);
+    assert.ok(!/weight|83\.4/i.test(JSON.stringify(r.body)), path);
+  }
+  assert.ok(!/weight|83\.4/i.test(JSON.stringify((await h.call("GET", "/v1/friends/me", "b")).body)));
+});
+
 test("teen's score is never shown", async () => {
   const h = await harness();
   await h.setup("a"); await h.setup("t", 2011); await h.befriend("t", "a");

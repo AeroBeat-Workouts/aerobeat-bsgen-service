@@ -85,11 +85,14 @@ async function fixture(run) {
   } finally { await rm(root, { recursive: true, force: true }); }
 }
 
-test("exports owned persisted prefs/history/metadata and every real file, not another account or secrets", async () => fixture(async ({ deps, a, b, blobs, social, root }) => {
+test("exports owned persisted prefs/history/metadata and every real file, not another account or secrets", async () => fixture(async ({ deps, a, b, blobs, social, root, friends }) => {
   await social.put(`ath#${a}`, "inbox#one", { body: "Own message", token: "must-not-export", uploadUrl: "must-not-export" });
   await social.put(`ath#${a}`, "invite#synthetic-bearer-invite", { at: "2026-01-01" });
+  await friends.setWeight(a, { value: 160, unit: "lb", consent: true });
   const data = await createAccountData(deps).export(a);
   assert.equal(data.account.prefs.bodyMetrics.profiles.xr.armSpanM, 1.8);
+  assert.equal(data.profile.weight.kg, 72.6); assert.equal(data.profile.weight.unit, "lb");
+  assert.equal(data.profile.weightConsent.version, "2026-12-28"); assert.match(data.profile.weightConsent.text, /weight/);
   assert.equal(data.activity.length, 1); assert.equal(data.rating.history.length, 1);
   assert.equal(data.picks.length, 1); assert.equal(data.usage.cold, 2);
   assert.equal(data.achievements.length, 1); assert.equal(data.ghosts.length, 1);
@@ -103,7 +106,8 @@ test("exports owned persisted prefs/history/metadata and every real file, not an
   await expectCode(() => createAccountData(deps).export("missing"), "unauthenticated");
 }));
 
-test("erases populated A physical data and identities; B and shared charts survive", async () => fixture(async ({ deps, a, b, athletes, social, blobs, activity, ratings, picks, usage, kv, identityCalls }) => {
+test("erases populated A physical data and identities; B and shared charts survive", async () => fixture(async ({ deps, a, b, athletes, social, blobs, activity, ratings, picks, usage, kv, identityCalls, friends, root }) => {
+  await friends.setWeight(a, { value: 91.7, unit: "kg", consent: true });
   const out = await createAccountData(deps).remove(a);
   assert.equal(out.deleted, true); assert.equal(identityCalls(), 1);
   assert.equal(await athletes.get(a), null); assert.ok(await athletes.get(b));
@@ -128,6 +132,7 @@ test("erases populated A physical data and identities; B and shared charts survi
   assert.equal(pointer.objectKey, `library-audio/${b}/${sha}.wav`);
   assert.equal(await social.get("notifyq", "social-a"), null); assert.ok(await social.get("notifyq", "social-b"));
   assert.equal(await social.get("sms#+15550000001", "owner"), null);
+  assert.ok(!(await readFile(join(root, "social.json"), "utf8")).includes("91.7"), "weight and its consent are gone with the profile");
 }));
 
 test("ordinary deletion reports narrow legal retention rather than erasing copyright/SMS/financial evidence", async () => fixture(async ({ deps, a, b, social, blobs }) => {
