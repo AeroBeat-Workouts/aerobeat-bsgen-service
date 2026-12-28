@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 6:54 PM ET
+## Current decision — December 27, 7:05 PM ET
+
+**sv949 #2268:** 73 signed repairs. The next 18 (offset 72) are waiting for the ordinary uploader to park. Do not duplicate this request. Two new C repairs, c189 and 3d119, were held before D selected them. D tested the rendered reader with the first 100 catalog ranks retained (run-u13576.scope, 5a0608e). The installed reader SHA-256 is 8ad4e32102573398ceb4846092a9a67f42d330513b2e08efe573b49fcb93fc32. The producer now has 154 rerun checks including 25cd2 (run-u13577.scope).
+
+The 86 staged repairs (41 A, 45 C) passed local manifest and 24-object checks. No D archive, inbox or journal conflicts were found. Next: receive and verify the repaired copies on D under both locks, separately from the current live repair window. No staged repair has been published. The Boxing clipped-wall follow-up is 4liox; it is separate from tempo repairs.
+
+### Previous decision — December 27, 6:54 PM ET
 
 **sv949 #2268:** 73/118 repaired songs passed signed lookup and package checks. Offset 54 (D run-u13572.scope) switched 18/18, with 19 records per song and no signed exceptions. The pause cleared and ordinary uploads resumed in batch 1798415167. Next: offset 72 at a batch boundary, stopping at the first failure. D found no conflicting outputs for 84 repaired staged songs. The producer has 153 rerun checks including 2d47f (run-u13571.scope); recheck current versions at use.
 
