@@ -4,7 +4,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 28, 5:48 AM ET
+## Current decision — December 28, 6:00 AM ET
+
+**sv949 #2268:** The fourth group passed. D archived 18 songs in `gpu1798454923` and verified all 19 charts per song. The final song was `2629a`. Signed lookup and package responses matched the expected versions and keys with no exceptions. The first 72 of 89 staged songs now have 144 successful responses, two per song. This verifies serving, not playback. Receive the remaining 17 at offset 72 in a separate window before publishing them.
+
+**xyquq.5 #2141:** The hour ending 5:50 AM ET had 116 database verifications (57 A, 59 C), including repairs. One C song was in progress. No journal alerts or error output. A and C staging counts were unavailable under memory limits. Ordinary batch 53 resumed after the repairs. Finish the final two queue groups through order 2,500, then test the reader and hand off the ordered file.
+
+**z5u1d #2419:** The offline comparison reached 3,785 before the next window. Of ten oversized charts, all passed the first comparison, eight need palette review and one needs timing review. Only `290a6` ExpertPlus passed both checks. No originals published.
+
+## December 28, 5:48 AM ET
 
 **xyquq.5 #2141:** Verified 2,300 unique jobs through order 2,302, split evenly. After the fourth repair window, finish groups 22 and 23 and test reader ranks through order 2,500. Exclude orders 466, 1,801 and 2,424. Batches 49–52 added 148 database and archive checks on D (73 A, 75 C). Total 1,905, with 811 producer comparisons. These checks do not establish playback. Monitoring missed 5:02–5:45 AM ET. Peak unknown, no recorded out-of-memory events or restarts.
 
