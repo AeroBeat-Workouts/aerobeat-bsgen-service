@@ -4,7 +4,16 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 28, 7:01 AM ET
+## Current decision — December 28, 12:38 PM ET
+
+**Resume point.** Goal rev 357/358 is shortened, and this plan is its source of truth.
+- **xyquq.5 #2141:** queue groups `pins-00..14` are verified through order 5,500 (pins-13 was split once at 37 rows after a guard trip and recombined to 100/100). The serial driver `.e5-recovery/catalog-to5500/drive.sh 14 29` (log `drive.log`) is running pins-15..29. It splits only at a clean break and stops on uncertain rows or high Pico memory. After DRIVE-DONE, render the combined reader with `render-ready.sh`, test it on D, then `cmp` and install with `mv -T`, and hand it to f979 before midnight ET.
+- **sv949 #2268:** 4a82 QA passed five sampled repaired songs on Latest (emulated headset, Flow Expert). This covers five songs, not all 207 and not Create. Results covers showed as plain teal; that is flagged to bb75 for the art owner and is not a chart defect.
+- **9n43:** origin/main e12b891 already has the delete and playlist routes, kept unchanged. The missing owner-only `PUT /v1/music/:sha {title,artist}` contract was sent to c5fe; bb75 reassigned implementation to a1c9.
+- **Spark D:** a647 (bfbg.26) launches only when two readings are both ≥117,964,800 KiB. The latest reading was 117.64M KiB, so no window. 4e22 (zh3r4) needs ≥128 GiB and is moving to Spark A or C.
+- **z5u1d #2419:** originals rerun on ij51i has 6,015 of 11,529 rows, with pending-large rows still open. Windows run with `bash .e5-recovery/z5u1d/ij51i-window.sh` from the project root.
+
+## Prior decision — December 28, 7:01 AM ET
 
 **sv949 #2268:** All 207 repaired songs passed signed lookup and package checks: 118 live replacements and 89 newly published families. Exactly 414 HTTP 200 responses across 207 distinct IDs. The last 17 passed comparison without exceptions after D archived `gpu1798458711` (`run-u13820.scope` through `run-u13822.scope`). This verifies serving, not installed playback. The separate 82 A and 72 C reruns are not included.
 
