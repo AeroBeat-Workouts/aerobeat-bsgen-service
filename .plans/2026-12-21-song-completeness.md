@@ -4,7 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 27, 7:05 PM ET
+## Current decision — December 27, 8:14 PM ET
+
+**t40nt #2444:** Spark C’s first fixed phase p56 passed the producer check. On D, run-u13583.scope verified 57 package digests and 285 distinct Flow streams for 2b9b7, 2d195 and 2f0d7. None had a same-hand axis conflict. Simulating the camera hand reassignment still produced conflicts in 57 streams before mode masks. This is not playback proof. The producer has clearance to switch A; check its first finished songs next.
+
+**sv949 #2268:** 91 of 118 live repairs passed signed reads. Offset 72 returned 18 verified families, no errors and no signed exceptions. Next offsets 90 and 108, one at a time. The standing uploader resumed; through 27 full batches, 999 families passed D archive checks, 720 also matched producer archives. The hour ending 7:50 PM ET had 100 new database verifications and no alerts. A and C deferred further checks at the memory floor.
+
+All 89 staged repairs passed local checks. D had not selected the three new A holds (30d94, 4da55, 4b093). The tested reader fb326a6 excludes them and retains all first 100 ranks (run-u13584.scope). No staged publication yet. The producer has 155 rerun checks including fef5 (run-u13585.scope).
+
+**xyquq.5 #2141:** The supplied 5,393 pins match catalog order through 5,500 with seven gaps. Orders 101–2,500 passed local eligibility checks in 24 groups (1,199 A, 1,198 C). Leave orders 466, 1,801 and 2,424 empty. The first extension group started; reconcile the exclusive log before advancing. Never replay a creation. **z5u1d #2419:** 1,195 offline candidate comparisons saved. Resume with 1973b at the A guard floor. No originals writes.
+
+### Previous decision — December 27, 7:05 PM ET
 
 **sv949 #2268:** 73 signed repairs. The next 18 (offset 72) are waiting for the ordinary uploader to park. Do not duplicate this request. Two new C repairs, c189 and 3d119, were held before D selected them. D tested the rendered reader with the first 100 catalog ranks retained (run-u13576.scope, 5a0608e). The installed reader SHA-256 is 8ad4e32102573398ceb4846092a9a67f42d330513b2e08efe573b49fcb93fc32. The producer now has 154 rerun checks including 25cd2 (run-u13577.scope).
 
