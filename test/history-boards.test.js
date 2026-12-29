@@ -176,3 +176,31 @@ test("local stores: finish rows list/remove per athlete; tombstones per athlete 
   await activity.remove("a");
   assert.equal(await activity.isRunForgotten("a", "r"), false, "account deletion clears tombstones");
 }));
+
+test("runId: a 3-song run plus its playlist finish is one history row, and DELETE removes all 4 events", () => fixture(async ({ social, activity, post, remove, join, call }) => {
+  await join("a");
+  for (const [i, points] of [[1, 100], [2, 200], [3, 0]]) await post("a", song(`song-${i}`, points, { runId: "run-9", song: `beatsaver:57${i}`, leaderboard: { id: `57${i}` } }));
+  await post("a", playlistRun("run-9", 300));
+  await post("a", song("other", 5, { leaderboard: undefined }));
+  assert.equal((await activity.recent("a", "0")).filter((/** @type {any} */ e) => e.runId === "run-9").length, 3, "runId stored on each song_play");
+  const page = (await call("GET", "me/history", "a")).body;
+  assert.deepEqual(page.items.map((/** @type {any} */ r) => [r.id, r.kind, r.songs.length]), [["other", "song", 1], ["run-9", "playlist", 3]]);
+  assert.deepEqual((await social.listFinishes("song", "a")).map((/** @type {any} */ f) => f.completionId).sort(), ["song-1", "song-2", "song-3"], "each song keeps its own leaderboard finish");
+  assert.equal((await remove("a", "run-9")).removed, 4);
+  assert.deepEqual((await activity.recent("a", "0")).map((/** @type {any} */ e) => e.completionId), ["other"]);
+  for (const id of ["571", "572", "573"]) assert.equal(await social.get(`song#${id}`, "best#a"), null, `song#${id} row removed`);
+  assert.deepEqual(await social.listFinishes("song", "a"), []);
+  assert.deepEqual(await social.listFinishes("global", "a"), []);
+  // A late retry of one of the run's songs carries the run id: accepted, credits nothing.
+  await post("a", song("song-1", 100, { runId: "run-9", song: "beatsaver:571", leaderboard: { id: "571" } }));
+  assert.equal((await activity.recent("a", "0")).length, 1);
+  assert.equal(await social.get("song#571", "best#a"), null);
+}));
+
+test("runId is validated like completionId and kept only on song_play", async () => {
+  const { normalizeEvent } = await import("../src/domain/activity.js");
+  const now = () => Date.parse("2026-12-01T00:00:00Z");
+  assert.equal(normalizeEvent({ kind: "song_play", song: "beatsaver:1", runId: "r-1.x:y_z" }, "a", now).runId, "r-1.x:y_z");
+  for (const runId of ["bad id!", "", 7, "x".repeat(129)]) assert.throws(() => normalizeEvent({ kind: "song_play", song: "beatsaver:1", runId }, "a", now), /runId/);
+  assert.equal(normalizeEvent({ kind: "playlist_play", playlist: "daily", runId: "r" }, "a", now).runId, undefined, "the finish uses completionId");
+});

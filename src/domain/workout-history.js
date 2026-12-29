@@ -1,8 +1,9 @@
 // @ts-check
 // Personal workout history (aerobeat-web-ui-bfbg.50): one row per run, newest first.
 //
-// A run is every song_play/playlist_play sharing a completionId (the playlist finish plus its
-// songs). An event without a completionId is its own single-song row. Rows use the stored
+// A run is the playlist finish (its completionId) plus every song_play naming it in runId; a
+// song_play's own completionId is its per-song id. Older songs without runId group by
+// completionId. An event with neither is its own single-song row. Rows use the stored
 // Results summary (`run` on the playlist finish) when present, else only what the events
 // themselves say; unknown values are null, never guessed.
 //
@@ -18,15 +19,17 @@ const HIDDEN_CONTEXTS = new Set(["preview", "test"]);
 const bad = (/** @type {string} */ m) => { throw Object.assign(new Error(m), { code: "invalid_request" }); };
 
 /** History events: song and playlist plays that really ran. @param {any} e */
-// Without a completionId only a song_play is a row (one row per song); a lone playlist_play is not.
+// Without a run id only a song_play is a row (one row per song); a lone playlist_play is not.
 const historyEvent = (e) => (e.kind === "song_play" || (e.kind === "playlist_play" && e.completionId)) && !e.loadFailed && !HIDDEN_CONTEXTS.has(e.context);
 
-/** Row id of an event: its run's completionId, or its own id. @param {any} e */
-export const runId = (e) => e.completionId || e.id;
+/** Row id of an event: its run id (runId, else completionId), or its own id. @param {any} e */
+export const runId = (e) => e.runId || e.completionId || e.id;
 
-/** Every stored activity event of one run (what DELETE removes). @param {any[]} events @param {string} id */
+/** Every stored activity event of one run (what DELETE removes): completionId or runId equals id,
+ * or, for an event with neither, its own id. @param {any[]} events @param {string} id */
 export function runEvents(events, id) {
-  return events.filter((e) => (e.kind === "song_play" || e.kind === "playlist_play") && (e.completionId ? e.completionId === id : e.id === id));
+  return events.filter((e) => (e.kind === "song_play" || e.kind === "playlist_play") &&
+    (e.completionId === id || e.runId === id || (!e.completionId && !e.runId && e.id === id)));
 }
 
 const finished = (/** @type {any} */ e) => e.completed === true && e.partial === false;
@@ -56,7 +59,7 @@ function buildRow(id, group) {
   const seen = new Set();
   const songs = byTime.filter((e) => e.kind === "song_play" && !seen.has(e.song) && seen.add(e.song));
   const playlist = finish?.playlist ?? byTime.find((e) => e.playlist)?.playlist ?? null;
-  const kind = group[0].completionId && playlist && !isSongWorkout(playlist) ? "playlist" : "song";
+  const kind = (group[0].runId || group[0].completionId) && playlist && !isSongWorkout(playlist) ? "playlist" : "song";
   const lone = songs.length === 1 && kind === "song" ? songs[0] : null;
   const first = (/** @type {(e: any) => any} */ get) => { for (const e of byTime) { const v = get(e); if (v !== undefined && v !== null) return v; } return null; };
   const scoreOf = (/** @type {any} */ e) => e?.score ?? {};

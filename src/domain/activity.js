@@ -39,7 +39,7 @@ const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]
 
 /**
  * @typedef {{athleteId: string, at: string, id: string, schema: number, kind: string, testAccount?: boolean|string, song?: string, playlist?: string,
- *   durationSec?: number, feverSec?: number, completed?: boolean, completionId?: string, context?: string, partial?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
+ *   durationSec?: number, feverSec?: number, completed?: boolean, completionId?: string, runId?: string, context?: string, partial?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
  *   stationId?: string, stationDate?: string, slot?: number, joinedAtSec?: number, loadFailed?: boolean, failReason?: string,
  *   score?: {points?: number, accuracy?: number, combo?: number, grade?: string, feverKept?: boolean}, finishAccuracy?: boolean, calories?: number}} ActivityEvent
  * @typedef {{add: (e: ActivityEvent) => Promise<void>, recent: (athleteId: string, sinceIso: string) => Promise<ActivityEvent[]>,
@@ -60,6 +60,9 @@ export function normalizeEvent(b, athleteId, now) {
   if (b.input !== undefined && !INPUTS.has(b.input)) bad("unknown input");
   const num = (/** @type {any} */ v, /** @type {number} */ max) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined);
   if (b.completionId !== undefined && (typeof b.completionId !== "string" || !/^[A-Za-z0-9_.:-]{1,128}$/.test(b.completionId))) bad("completionId must be a stable 1–128 character workout ID");
+  // bfbg.50: a song_play inside a playlist run names that run; the finished playlist_play's
+  // completionId is the same id. completionId keeps its per-song meaning (leaderboard dedupe).
+  if (b.runId !== undefined && (typeof b.runId !== "string" || !/^[A-Za-z0-9_.:-]{1,128}$/.test(b.runId))) bad("runId must be a stable 1–128 character workout ID");
   if (b.context !== undefined && !["workout", "preview", "test", "replay", "radio"].includes(b.context)) bad("unknown activity context");
   if (b.context === 'radio') {
     if (b.kind !== 'song_play' || !/^beatsaver:[a-f0-9]{1,16}$/i.test(b.song)
@@ -92,6 +95,7 @@ export function normalizeEvent(b, athleteId, now) {
     ...(feverSec !== undefined ? { feverSec } : {}),
     ...(typeof b.completed === "boolean" ? { completed: b.completed } : {}),
     ...(b.completionId ? { completionId: b.completionId } : {}),
+    ...(b.kind === "song_play" && b.runId ? { runId: b.runId } : {}),
     ...(b.context ? { context: b.context } : {}),
     ...(b.context === 'radio' ? { stationId: b.stationId, stationDate: b.stationDate, slot: b.slot, joinedAtSec: b.joinedAtSec } : {}),
     ...(typeof b.partial === "boolean" ? { partial: b.partial } : {}),

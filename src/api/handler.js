@@ -892,7 +892,7 @@ function normalizeMapId(r) {
         let e; try { e = normalizeEvent(request.body, principal.subject, now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
         if (e.context === 'radio') await checkRadioPlay(await radioFor(principal.tier), Date.parse(e.at), e);
         // A run the athlete removed from history stays removed: a late retry is accepted and credits nothing.
-        if (e.completionId && await activity.isRunForgotten?.(principal.subject, e.completionId)) return { status: 201, body: { id: e.id } };
+        for (const run of [e.completionId, e.runId]) if (run && await activity.isRunForgotten?.(principal.subject, run)) return { status: 201, body: { id: e.id } };
         if (isTestAccount(me)) e.testAccount = true;
         const fixed = e.difficulty?.mode === "fixed";
         if (fixed && me.tier !== "paid") throw new ServiceError("forbidden_tier", "Fixed difficulty is part of AeroBeat Premium.");
@@ -1167,7 +1167,7 @@ function normalizeMapId(r) {
       }
 
       // GET /v1/me/history?cursor&limit&q&from&to&mode&input&grade — personal workout history (bfbg.50).
-      // DELETE /v1/me/history/<id> — remove one run (its completionId, or a single event id).
+      // DELETE /v1/me/history/<id> — remove one run (events whose completionId or runId is id, or a single event id).
       if (parts[1] === "me" && parts[2] === "history" && activity?.recent &&
           ((request.method === "GET" && parts.length === 3) || (request.method === "DELETE" && parts.length === 4))) {
         const me = await checkedIdentity(token);
@@ -1189,7 +1189,7 @@ function normalizeMapId(r) {
         // no completionId and need none). Then derived rows, events last: if anything fails, a retried
         // DELETE still finds the run and recomputes the same result. Rating: replay what remains when
         // the run counted toward it (rated sections or rated play time); otherwise leave it as it is.
-        if (removed[0].completionId && activity.forgetRunId) await activity.forgetRunId(me.subject, removed[0].completionId);
+        if (removed.some((e) => e.completionId === id || e.runId === id) && activity.forgetRunId) await activity.forgetRunId(me.subject, id);
         let record = ratings ? await ratings.get(me.subject) : null;
         if (ratings && removed.some((e) => e.kind === "song_play" && e.ratingKey && e.difficulty?.mode !== "fixed" && (e.sections?.length || e.durationSec))) {
           record = replayRatings(remaining, now(), record);
