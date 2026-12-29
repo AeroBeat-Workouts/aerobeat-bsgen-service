@@ -871,3 +871,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - The 453 generator-only run then passed: 8:28:45 to 8:30:42 PM, all five levels, exit 0, no driver error, nothing stored.
 - p67 launched at 8:31:02 PM with 2,667 rows, exactly p66's remainder, no held or excluded song. First songs 1fa21, 3dd3 and 12dc3 staged with no driver error. Supervisor 1543342, `assigned.json` SHA-256 `cdd0b2168b52540c88a0fa53c43b97625a752f23b776be140d27585457f10764`. Stops taking songs at 7:31 PM ET Dec 29.
 - The problem can return as the file cache refills. Watch MemFree and `journalctl -k` for NV_ERR_NO_MEMORY.
+
+## Uploads without pausing Spark C (Dec 28, 9:09 PM ET)
+
+- Trial batch, 8:37:45 to 9:09 PM, while C converted: 36 of 37 archived; the last missed the publish time window. C's lowest available memory was 107.2 GiB, against the 106 GiB stop line.
+- bb75 approved back-to-back batches until 1:00 AM with guards unchanged (109 GiB to start, stop below 106). The 9:58 and 11:58 PM pauses are cancelled. If a batch is refused or stops on memory, go back to pausing C.
