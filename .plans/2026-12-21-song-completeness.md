@@ -17,6 +17,12 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
   - f979 confirmed that orders 2,501–5,500 are live on both Sparks (A p72, C p62). 7 rows were left out on purpose because the catalog lists them as `active`: 5654a, 3921c, 33941, 23c80, 5648f, 56591, 5617f. The other 4 rows had unusable audio.
   - In 5,501–8,500, 2,995 rows are missing and 5 are active (6324 562a4, 6583 55b34, 6664 5639d, 7895 5653c, 8159 5617d). No other holds apply.
   - Scripts are ready. `catalog-extension-8500.sh` and `-result.sh` match an existing pins-20 preview exactly. `.e5-recovery/catalog-to8500/intake.sh <digest> <sha256>` builds groups of 100 from the in-order covered rows and refuses gaps. It passed a synthetic 150-row split, and it refuses the old digest file. After intake, run `drive.sh 00 NN`, then `finish.sh` (renders first + 2501–5500 + 5501–8500, then tests on D). Install with `mv -T` and keep a rollback copy.
+- **Parked for the Spark C memory clear, 8:28 PM ET:**
+  - Derrick approved clearing C's memory (relayed by bb75 at 8:00 PM ET). The uploader is parked: `sv949.pause` and `c-hold` are set and no unit is active.
+  - Batch `gpu1798503989` published 36/37 (3c27e unstarted). Batch `gpu1798505937` published 35/37 (34f58 and 35466 unstarted). Both stopped at the intake window, each was checked directly on D, and the unstarted songs wait in D's inbox.
+  - Uploads since 4:23 PM ET: 218.
+  - `idle-c-batches.sh` now relaunches one unit under the resume-r724 guards after a window stop. reset-failed stays manual.
+  - Next: after f979 reports C cleared and tested, remove `c-hold` and restart the loop (or follow the pause schedule if C relaunches). No batch after 1:00 AM ET.
 - **C idle, back-to-back batches, from 6:55 PM ET:**
   - C stopped converting after its third GPU out-of-memory crash today (f979, 6:53 PM ET).
   - bb75 directed back-to-back batches while C is idle and at ≥109 GiB, one at a time, none after 1:00 AM ET.
