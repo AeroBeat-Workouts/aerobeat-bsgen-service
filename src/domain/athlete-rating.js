@@ -1,5 +1,5 @@
 // @ts-check
-// Vendored from aerobeat-web-gameplay src/athlete-rating.js @ 21bdbf8 (pure module; keep in sync).
+// Vendored from aerobeat-web-gameplay src/athlete-rating.js (pure rating functions in sync @ fix/bfbg49-rating-guards; the server uses only these, not the controller).
 
 /**
  * Athlete rating model and adaptive difficulty controller.
@@ -192,7 +192,7 @@ export function guardSongRating(start, end, sections) {
   let notes = 0, weighted = 0;
   for (const section of sections) { notes += section.notes; weighted += section.s * section.notes; }
   if (notes > 0 && weighted / notes < C.skipSongBelow) return before;
-  const R = Math.max(C.ratingFloor, before.R + Math.max(after.R - before.R, -C.maxSongDrop));
+  const R = Math.max(C.ratingFloor, after.R, before.R - C.maxSongDrop);
   return R === after.R ? after : Object.freeze({ ...after, R });
 }
 

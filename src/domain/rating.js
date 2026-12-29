@@ -48,7 +48,7 @@ export function claimGuest(rec, guest, now) {
     const g = guest?.[k]; if (!g) continue;
     const R = Number(g.R), sigma = Number(g.sigma), sections = Number(g.sections ?? 0);
     if (![R, sigma, sections].every(Number.isFinite)) continue;
-    ratings[k] = { R: Math.min(6.5, Math.max(0, R)), sigma: Math.max(0.5, Math.min(1.5, sigma)), sections: Math.max(0, Math.min(10000, Math.floor(sections))), updatedAt: at };
+    ratings[k] = { R: Math.min(6.5, Math.max(2, R)), sigma: Math.max(0.5, Math.min(1.5, sigma)), sections: Math.max(0, Math.min(10000, Math.floor(sections))), updatedAt: at };
   }
   if (Object.keys(ratings).length === 0) return null;
   return { ratings, playSeconds30d: {}, claimedAt: at, updatedAt: at };
