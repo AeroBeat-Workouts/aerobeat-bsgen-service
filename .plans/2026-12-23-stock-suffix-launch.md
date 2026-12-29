@@ -889,3 +889,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p67 staged 167, held 2 (310, 522: notes past audio), and was paused cleanly at 12:10:48 AM for one last upload batch. That batch was cancelled: Pico's DSH server ran out of memory and restarted at 11:52 PM. No uploads until after the Daily, at about 10:30 AM.
 - p68 launched at 12:27:42 AM with 2,498 rows, exactly p67's remainder. First song 12fa2 staged. Supervisor 2819158, `assigned.json` SHA-256 `d3a719a948ea30f3f0dbd85824b7f44af52dfcea536ae1530721f67d8ad2011d`. Stops taking songs at 11:27 PM ET Dec 29. Holds file: 220 IDs.
 - Spark A and both watchers were not affected by the DSH restart. c88f held in p75 (notes past audio).
+
+## Quiet window and Spark C p69 (Dec 29, 2:46 AM ET)
+
+- Both watchers were off from 1:24 to 2:46 AM. p68 staged 61, then ended at 1:57:21 AM on 8ad7: no eligible section anchor before the final 30 seconds. C sat idle for 49 minutes.
+- The watcher held 8ad7 and launched p69 at 2:46:36 AM with 2,436 rows, exactly p68's remainder. First song 2dd staged. Supervisor 3425854, `assigned.json` SHA-256 `77648e39567f868aa6382e5120b78b95948c8a609e2927faf9e796fce9d34b6f`. Stops taking songs at 1:46 AM ET Dec 30. Holds file: 221 IDs.
+- Spark A p75 kept running; 3c9a held (notes past audio). A had only 13.5 GiB truly free with about 85 GiB of file cache, similar to C before its GPU memory crashes, but no driver errors. bb75 asked about clearing A's cache at the 11:15 AM stop.
