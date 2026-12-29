@@ -2,6 +2,18 @@
 
 **Date:** 2026-12-10
 
+## December 29 — 12:19 PM ET: Chip's USB drive returned one silent bad read (4a82, ghj01 #1603)
+
+A build-tool file in 81cf's `upload3ar6` folder on Chip looked corrupted. The file on the drive is good. Only Chip's in-memory copy was bad: a 16 KiB stretch of the file's own text, mostly shifted by 1 KiB. Nothing appeared in the kernel log.
+
+- **When:** the file was created at 9:31 PM ET on December 28, after that morning's drive drop (6:14 to 6:32 AM ET). It is a separate fault.
+- **Likely cause (not proven):** the USB path (hub, cable or drive bridge) returned bad data without an error.
+- **Repeat-read test:** 0 bad reads in 5.7 GB on an idle Chip. This does not clear the drive; it did not reproduce build load.
+- **Not checked:** SMART health data (no tool on Chip), and whether any published build used the bad copy. bb75 and 81cf have both points.
+- **For Daily runs:** check the test kit by direct read and by normal read before starting.
+
+Both versions of the file, the test script and its log are on Pico in `/media/derrick/gambit-sdxc/aerobeat-4a82/chip-corruption-1229`.
+
 ## December 29 — 9:56 AM ET: live December 29 Daily passed all five difficulties (4a82, ghj01 #1603)
 
 All 20 assigned workouts passed on production Latest: 80 of 80 songs in order, test account 2, Chip slot 1. All 20 Results screens were inspected: Hero of Time, four songs, 15:49. Every workout ran on `integration-CsbG4KRA.js` (game `31b8e2e68`).
