@@ -1,6 +1,36 @@
 # Proposal: publish the BeatSaver original charts that passed the rerun
 
-December 29, 2026 • Proposal, not approved • Backend3 `pico/session-ddfe8229-ee45-4ebc-a769-5b38c96c8df0` • z5u1d #2419, ij51i #2428 • For bb75 to take to Derrick
+December 29, 2026 • Approved with changes, publishing • Backend3 `pico/session-ddfe8229-ee45-4ebc-a769-5b38c96c8df0` • z5u1d #2419, ij51i #2428
+
+## Decisions and status (updated 4:52 PM ET Dec 29)
+
+Derrick's decisions, relayed by bb75, changed this proposal in four ways:
+
+1. **Palette review is not a hold.** The theme or avatar sets the colors in AeroBeat, so the 100-chart palette sample in section 2 is dropped. Charts held only for palette publish with the strict passes.
+2. **Fix bad data the way Beat Saber does** (Bead acea9). Converter `199f3098`, from 1916, drops zero- and negative-length arcs and chains, uses each difficulty's default jump speed, and reads "Expert+" as ExpertPlus. With that converter, all 393 failed charts now convert. 164 of them on 110 songs are publishable; the rest keep their usual timing, tempo or custom-event holds. One chart stays held: 3601f ExpertPlus, where an arc tail sits off the grid.
+3. **Easy is included.** Easy charts are built and indexed now. They serve once the route accepts Easy (Bead `aerobeat-web-assembly-4397v`, owner 1916).
+4. **Two publish sets:**
+   - Set 1 is 6,810 charts on 3,662 songs: the strict passes plus the palette-only holds (`z5u1d/publish-set-1.jsonl`, b8ba76ef).
+   - Set 2 is the 164 acea9 charts (`z5u1d/acea9/publish-set-2.jsonl`, d2948ba0).
+   - 22 songs have levels in both sets. They publish as one bundle per song.
+
+**What was done:**
+- **Offline checks:** bundles are rebuilt to the Dec 17 format byte for byte, checked against 28 live bundles, and served through the unchanged `stored-original.js`.
+- **Canary (2:20 PM ET):** 20 songs and 45 charts went live, and all 42 non-Easy charts served correctly.
+- **Quest 2 playback (5ba9, 2:36–2:43 PM ET):** 1082 Normal, 102d0 Expert and 1181f ExpertPlus all played the original chart, with no fallback and no page errors.
+- **bb75 GO (2:44 PM ET):** publish the rest in batches of about 300 charts, with the same checks.
+
+**How each batch runs** (`.e5-recovery/originals-publish/publish-batch.py`, loop `aerobeat-obp-loop`):
+1. Check every staged bundle's package hash against the publish sets.
+2. Upload create-only with a checksum, and read each object back.
+3. Back up the index to S3, then swap it with an ETag condition.
+4. After 35 s, fetch every non-Easy chart live.
+
+The loop stops at the first failure and retries nothing.
+
+**Progress at 4:52 PM ET:** batches 1–4 are live, 636 songs and 1,135 charts counting the canary. The index has 7,983 songs, and every batch served with 0 bad. Batches continue as Spark A builds; set 1 should finish building around 10–11 PM ET, followed by set 2 and the merged songs.
+
+Sections 1–3 below are the original proposal, kept for the record.
 
 ## What we have
 
