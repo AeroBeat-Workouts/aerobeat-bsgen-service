@@ -235,10 +235,11 @@ test("day rows follow the athlete's zone when DELETE passes the same tz as POST"
   h.setClock("2026-12-02T06:00:00.000Z");
   await h.post(song("beatsaver:2", { completionId: "early" }));  // Dec 2 01:00 in New York
   assert.equal((await h.social.query("achievements#a", "day#")).length, 2);
-  await h.call("DELETE", "/v1/me/history/late", "a", undefined, { tz: "America/New_York" });
+  // "early" shares a UTC day with "late" but not a New York day, so only the zone decides.
+  await h.call("DELETE", "/v1/me/history/early", "a", undefined, { tz: "America/New_York" });
   const days = await h.social.query("achievements#a", "day#");
-  assert.equal(days.length, 1, "New York Dec 1 removed; Dec 2 kept although it is the same UTC day");
-  assert.ok(days[0].at.startsWith("2026-12-02T06"));
+  assert.equal(days.length, 1, "New York Dec 2 removed; Dec 1 kept although it is the same UTC day");
+  assert.ok(days[0].at.startsWith("2026-12-02T03"));
 });
 
 test("from/to refuse impossible calendar days", async () => {

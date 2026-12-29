@@ -179,7 +179,7 @@ checks, not installed/public acceptance. Leaderboards are out of scope.
 
 - `POST /v1/activity`: `song_play` may carry `completionId` (groups the songs of one run). A finished `playlist_play` may carry an optional `run` Results summary: `{title, mode, input, grade, accuracy, feverKept, points, durationSec, calories, songs: [{song, title, artist, score, grade, accuracy, hits, misses}]}`. Invalid summary fields are dropped.
 - `GET /v1/me/history?cursor=&limit=&q=&from=&to=&mode=&input=&grade=` (signed-in, private/no-store) returns `{items, nextCursor}`, newest first. One row per `completionId`; a song without one is its own row. Unknown values are `null`. `limit` defaults to 20 (max 50). `from`/`to` are UTC days, inclusive.
-- `DELETE /v1/me/history/<id>` removes that run's events and returns `{removed, rating}`. The rating is replayed from the remaining plays. The run's completion and weekly-goal day rows are removed. Earned badges and themes stay. Stats, points and streaks follow automatically. Leaderboard and Friends summaries keep the run (follow-up). A missing id returns 404 `provider_not_found`.
+- `DELETE /v1/me/history/<id>?tz=<IANA>` (pass the same `tz` as on POST; default UTC) removes that run's events and returns `{removed, rating}`. The rating is replayed from the remaining plays. The run's completion and weekly-goal day rows are removed. Earned badges and themes stay. Stats, points and streaks follow automatically. Leaderboard and Friends summaries keep the run (follow-up). A missing id returns 404 `provider_not_found`.
 - Each history request reads the athlete's whole activity partition (fine at current volumes).
 
 ## Account achievements
