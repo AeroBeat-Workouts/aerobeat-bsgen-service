@@ -852,3 +852,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Approved retries for Spark C, one attempt each, in this order: `453=p63:generator 10f87=p65:generator 1a67e=p66:generator`. Name each song only once: a repeat fails after the stop and leaves C idle.
 - If one crashes again, the phase ends before the later ones are tried. Those stay first in the next phase and keep their one attempt, so hold only the song that crashed.
 - `extend-phase.sh` needs a running phase. p66 has ended, so C needs a healthy launch first, after its GPU memory problem is dealt with.
+
+## Spark C crash cause confirmed (Dec 28, 7:23 PM ET)
+
+- Generator-only run on 453, 7:23:36 to 7:23:48 PM, with C otherwise idle: it crashed with `torch.AcceleratorError: CUDA error: out of memory` while moving the map model onto the GPU. The driver logged NV_ERR_NO_MEMORY at 7:23:45 PM. Nothing was stored and no process was left.
+- The same song finished at 5:21 PM, so the cause is Spark C's memory state, not the songs. C had about 109 GiB available but only about 36 GiB free. Why the GPU could not use the cached memory is not proven.
+- C stays stopped until its memory is cleared or it is rebooted (both need Derrick). It is used for upload batches meanwhile, none after 1:00 AM ET. Repeat the 453 run before relaunching, if bb75 agrees.
