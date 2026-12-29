@@ -877,3 +877,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Trial batch, 8:37:45 to 9:09 PM, while C converted: 36 of 37 archived; the last missed the publish time window. C's lowest available memory was 107.2 GiB, against the 106 GiB stop line.
 - bb75 approved back-to-back batches until 1:00 AM with guards unchanged (109 GiB to start, stop below 106). The 9:58 and 11:58 PM pauses are cancelled. If a batch is refused or stops on memory, go back to pausing C.
 - 9:52 PM: the guard stopped batch 1798512116 on one reading of 105.9 GiB, a normal dip while a song was generated. bb75 kept C converting; the guard now needs two low readings in a row, about 10 seconds apart. Batches restarted at 10:02 PM. If it trips twice more before 1:00 AM, uploads without a pause end for the night and C is paused once at 11:58 PM.
+
+## Spark A p75 (Dec 28, 11:08 PM ET)
+
+- p74 staged 124, held 2 (360f, 877: notes past audio), then ended at 11:08:23 PM on 27f: no eligible section anchor before the final 30 seconds. All three are held.
+- The watcher launched p75 at 11:08:52 PM with 2,435 rows: p74's 2,434 left plus 1d26 for its one retry after the 8:21 PM dropped connection. 1d26 staged. Supervisor 527950, `assigned.json` SHA-256 `1c755e750c6aed3def09e03885f665bd082f28647e93433faccef58ccb9390df`. Stops taking songs at 10:08 PM ET Dec 29. Holds file: 218 IDs.
+- Spark C: 310 held in p67 (notes past audio). Uploads without a pause ended at 10:33 PM after two more guard trips. C pauses at about 11:55 PM for one last batch.
