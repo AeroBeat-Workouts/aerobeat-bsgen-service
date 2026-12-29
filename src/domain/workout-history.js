@@ -52,7 +52,7 @@ function buildRow(id, group) {
   // The first finish wins (retries repeat it); a later retry may be the one carrying the summary.
   const finish = finishes[0] ?? null;
   const run = finishes.find((e) => e.run)?.run ?? null;
-  // Retries repeat a song with the same run ID; keep each song's first play.
+  // Retries repeat a song with the same run ID; keep each song's first play (as athlete-stats does).
   const seen = new Set();
   const songs = byTime.filter((e) => e.kind === "song_play" && !seen.has(e.song) && seen.add(e.song));
   const playlist = finish?.playlist ?? byTime.find((e) => e.playlist)?.playlist ?? null;
@@ -91,8 +91,10 @@ function decodeCursor(c) {
 }
 /** @param {any} v @param {string} name */
 function day(v, name) {
-  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v) || !Number.isFinite(Date.parse(`${v}T00:00:00Z`))) bad(`${name} must be a YYYY-MM-DD date`);
-  return Date.parse(`${v}T00:00:00Z`);
+  const t = typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(`${v}T00:00:00Z`) : NaN;
+  // Round-trip so 2026-02-31 is refused rather than rolled into March.
+  if (!Number.isFinite(t) || new Date(t).toISOString().slice(0, 10) !== v) bad(`${name} must be a YYYY-MM-DD date`);
+  return t;
 }
 
 /** Code-unit order, the same order the cursor comparison uses. @param {string} x @param {string} y */
@@ -116,7 +118,12 @@ export function historyPage(events, query = {}) {
   const q = typeof query.q === "string" && query.q.trim() ? query.q.trim().toLowerCase() : null;
 
   /** @type {Map<string, any[]>} */ const groups = new Map();
-  for (const e of events) if (historyEvent(e)) (groups.get(runId(e)) ?? groups.set(runId(e), []).get(runId(e)))?.push(e);
+  for (const e of events) {
+    if (!historyEvent(e)) continue;
+    const key = runId(e);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)?.push(e);
+  }
   const rows = [...groups].map(([id, group]) => buildRow(id, group)).filter((row) => {
     const at = Date.parse(row.at);
     if (from !== null && !(at >= from)) return false;

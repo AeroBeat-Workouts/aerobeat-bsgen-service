@@ -106,7 +106,7 @@ function selectedResult(record) {
  * @param {{has: (a: string, s: string) => Promise<boolean>, add: (a: string, s: string, via: string) => Promise<boolean>, countedToday: (a: string) => Promise<number>}} [deps.picks]
  *   Retains private/legacy pick entitlements; public Flow uses normal provider
  *   intake without account pick counts.
- * @param {{get: (a: string) => Promise<any>, put: (a: string, rec: any) => Promise<void>}} [deps.ratings]  Athlete rating records.
+ * @param {{get: (a: string) => Promise<any>, put: (a: string, rec: any) => Promise<void>, remove: (a: string) => Promise<void>}} [deps.ratings]  Athlete rating records.
  * @param {{presignPut: (key: string, maxBytes: number) => Promise<string>, presignGet: (key: string) => Promise<string>}} [deps.captures]  Capture file storage.
  * @param {ReturnType<typeof import("../domain/device-auth.js").createDeviceAuth>} [deps.deviceAuth]  Device-code sign-in (headsets).
  * @param {() => number} [deps.forYouNow]
@@ -1181,17 +1181,19 @@ function normalizeMapId(r) {
         try { id = decodeURIComponent(parts[3]); } catch { throw new ServiceError("invalid_request", "invalid history ID"); }
         const removed = runEvents(events, id);
         if (!removed.length || !activity.removeEvents) throw new ServiceError("provider_not_found", "no such workout");
-        await activity.removeEvents(me.subject, removed.map((e) => e.id));
         const gone = new Set(removed);
         const remaining = events.filter((e) => !gone.has(e));
-        // Rating: replay what remains, only when the removed run moved it.
+        // Derived rows first, events last: if anything fails, a retried DELETE still finds the run
+        // and recomputes the same result. Rating: replay what remains when the run counted toward it
+        // (rated sections or rated play time); otherwise leave the record as it is.
         let record = ratings ? await ratings.get(me.subject) : null;
-        if (ratings && removed.some((e) => e.kind === "song_play" && e.ratingKey && e.sections?.length && e.difficulty?.mode !== "fixed")) {
+        if (ratings && removed.some((e) => e.kind === "song_play" && e.ratingKey && e.difficulty?.mode !== "fixed" && (e.sections?.length || e.durationSec))) {
           record = replayRatings(remaining, now(), record);
           if (record) await ratings.put(me.subject, record); else await ratings.remove(me.subject);
         }
-        // Weekly goal / completion count; earned badges and themes stay.
+        // Weekly goal / completion count; earned badges and themes stay. Pass the tz used on POST.
         if (achievements?.forgetRun) await achievements.forgetRun(me.subject, removed, remaining, request.query?.tz);
+        await activity.removeEvents(me.subject, removed.map((e) => e.id));
         // Points, level, streaks, minutes, calories, Daily completion and personal bests read activity, so they follow.
         // TODO(bfbg.50 follow-up): song/playlist leaderboard rows (best#/latest#/global#) and Friends weekly
         // summaries keep the removed run; rebuilding a best needs the athlete's other runs per board.

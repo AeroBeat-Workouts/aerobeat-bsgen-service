@@ -12,7 +12,7 @@ import { normalizeEvent } from "../src/domain/activity.js";
 import { applyPlay, replayRatings } from "../src/domain/rating.js";
 import { historyPage } from "../src/domain/workout-history.js";
 
-async function harness(start = "2026-12-01T10:00:00.000Z") {
+async function harness(start = "2026-12-01T10:00:00.000Z", tz = undefined) {
   const root = await mkdtemp(join(tmpdir(), "history-"));
   let clock = Date.parse(start);
   const social = createLocalSocialStore({ root });
@@ -23,7 +23,7 @@ async function harness(start = "2026-12-01T10:00:00.000Z") {
     resolveIdentity: async (t) => t && /** @type {any} */ (who)[t] ? { .../** @type {any} */ (who)[t], roles: [], prefs: {} } : null });
   const call = (/** @type {string} */ method, /** @type {string} */ path, /** @type {string | null} */ tok, /** @type {any} */ body, /** @type {any} */ query) =>
     api.handle({ method, path, query, headers: tok ? { authorization: `Bearer ${tok}` } : {}, body }).then((r) => /** @type {any} */ (r));
-  const post = async (/** @type {any} */ body, tok = "a", stepMs = 60_000) => { clock += stepMs; return call("POST", "/v1/activity", tok, body); };
+  const post = async (/** @type {any} */ body, tok = "a", stepMs = 60_000) => { clock += stepMs; return call("POST", "/v1/activity", tok, body, tz ? { tz } : undefined); };
   const history = (/** @type {any} */ query = {}, tok = "a") => call("GET", "/v1/me/history", tok, undefined, query);
   return { call, post, history, social, ratings, activity, setClock: (/** @type {string} */ iso) => { clock = Date.parse(iso); } };
 }
@@ -212,4 +212,37 @@ test("historyPage is a pure function over stored events", () => {
   const events = [{ ...base, at: "2026-12-01T00:00:00.000Z", id: "2026-12-01T00:00:00.000Z#a" }, { ...base, at: "2026-12-01T00:00:00.000Z", id: "2026-12-01T00:00:00.000Z#b", context: "preview" },
     { ...base, at: "2026-12-02T00:00:00.000Z", id: "x", loadFailed: true }, { athleteId: "a", kind: "capture", at: "2026-12-03T00:00:00.000Z", id: "c" }];
   assert.deepEqual(historyPage(events).items.map((r) => r.id), ["2026-12-01T00:00:00.000Z#a"], "previews, failed loads and captures are not history");
+});
+
+test("a failure partway through DELETE leaves the run in place, so a retry completes it", async () => {
+  const h = await harness();
+  await h.post(rated(1, { completionId: "keep" }));
+  await h.post(rated(0.3, { completionId: "drop" }));
+  await h.post(finish("drop"));
+  const put = h.ratings.put;
+  h.ratings.put = async () => { throw new Error("synthetic storage failure"); };
+  assert.equal((await h.call("DELETE", "/v1/me/history/drop", "a")).status, 500);
+  assert.equal((await h.history()).body.items.length, 2, "events are removed last");
+  h.ratings.put = put;
+  const retry = await h.call("DELETE", "/v1/me/history/drop", "a");
+  assert.deepEqual([retry.status, retry.body.removed], [200, 2]);
+  assert.equal((await h.call("GET", "/v1/me/achievements", "a")).body.completedWorkouts, 0);
+});
+
+test("day rows follow the athlete's zone when DELETE passes the same tz as POST", async () => {
+  const h = await harness("2026-12-02T03:00:00.000Z", "America/New_York");
+  await h.post(song("beatsaver:1", { completionId: "late" }));   // Dec 1 evening in New York, Dec 2 in UTC
+  h.setClock("2026-12-02T06:00:00.000Z");
+  await h.post(song("beatsaver:2", { completionId: "early" }));  // Dec 2 01:00 in New York
+  assert.equal((await h.social.query("achievements#a", "day#")).length, 2);
+  await h.call("DELETE", "/v1/me/history/late", "a", undefined, { tz: "America/New_York" });
+  const days = await h.social.query("achievements#a", "day#");
+  assert.equal(days.length, 1, "New York Dec 1 removed; Dec 2 kept although it is the same UTC day");
+  assert.ok(days[0].at.startsWith("2026-12-02T06"));
+});
+
+test("from/to refuse impossible calendar days", async () => {
+  const h = await harness();
+  assert.equal((await h.history({ from: "2026-02-31" })).status, 400);
+  assert.equal((await h.history({ from: "2026-02-28" })).status, 200);
 });
