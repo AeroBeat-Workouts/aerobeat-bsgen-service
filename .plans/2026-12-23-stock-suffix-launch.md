@@ -905,3 +905,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - 453, 10f87 and 1a67e, which crashed on Dec 28, went first in p70 and all staged. They are in `watch-c.retried`, so they get no further retry.
 - New launch-file hash for both Sparks: `e2d84a86831cd0b939968cbf65df09c0bac4fd206efc3856f319d51540460957`. The service tree is unchanged.
 - New songs are taken in until 10:05 AM ET (A) and 10:08 AM ET (C) on Dec 30.
+
+## Upload pauses on Spark C, network drop, A p77 and C p71 (Dec 29, 11:33 to 11:46 AM ET)
+
+- bb75 chose planned C pauses because upload batches kept tripping C's 106 GiB guard. Agreed with Backend3: one pause an hour at about :35, one batch each, last at 12:35 AM ET, none until the Daily ends. Guards are unchanged.
+- Spark C: p70 staged 21 and was paused cleanly at 11:33 AM. The batch archived 11 songs, then D lost DNS for about 30 seconds and it stopped. p71 (supervisor 1874596) started at 11:46 AM with 3,534 songs.
+- Spark A: p76 staged 22, held 1 (b473, notes past audio), then failed on 3aa01 at 11:40:28 AM ("socket hang up"). Pico could not reach A, C or D for a short time, so the watcher exited without a relaunch.
+- The watcher's first restart was refused by its network probe. After a clean 36-request test on Pico, A, C and D, the second restart launched p77 (supervisor 1488302) with 3,375 songs. 3aa01 is held and gets its one network retry in the next phase.
