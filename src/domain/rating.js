@@ -1,11 +1,19 @@
 // @ts-check
 // Server side of the athlete rating: apply a song_play's sections to the stored rating.
 // The math is the shared pure module (vendored, see athlete-rating.js).
-import { newRating, updateRating, inflateIdle, blendScore, guardSongRating } from "./athlete-rating.js";
+import { athleteRatingConstants, newRating, updateRating, inflateIdle, blendScore, guardSongRating } from "./athlete-rating.js";
 import { RATING_KEYS } from "./activity.js";
 
 /** @typedef {{R: number, sigma: number, sections: number}} Rating */
 /** @typedef {{ratings: Record<string, Rating & {updatedAt?: string}>, playSeconds30d: Record<string, number>, mostRecentKey?: string, claimedAt?: string, updatedAt?: string}} RatingRecord */
+
+const SKIP_SONG_BELOW = athleteRatingConstants.skipSongBelow;
+/** Note-weighted hit rate of a song's posted sections; 1 when there are no notes (nothing to skip). @param {{notes: number, s: number}[]} sections */
+function songAccuracy(sections) {
+  let notes = 0, weighted = 0;
+  for (const sec of sections) { notes += sec.notes; weighted += sec.s * sec.notes; }
+  return notes > 0 ? weighted / notes : 1;
+}
 
 export const emptyRecord = () => /** @type {RatingRecord} */ ({ ratings: {}, playSeconds30d: {} });
 
@@ -19,13 +27,17 @@ export function applyPlay(rec, event, ctx) {
   // Fixed play counts as exercise, never as adaptive rating evidence (including blend weights).
   if (event.difficulty?.mode === "fixed" || !key || !Array.isArray(event.sections) || event.sections.length === 0) return { record: r, before: null, after: null };
   const prev = r.ratings[key];
+  // bfbg.49: a song under 25% weighted hits over its posted sections (a deliberate fail test or lost
+  // tracking) leaves the rating exactly as it was: no new rating, no idle inflation, same updatedAt.
+  // Its play time still counts toward the blend weights.
+  if (songAccuracy(event.sections) < SKIP_SONG_BELOW) return { record: { ...r, playSeconds30d: ctx.playSeconds30d }, before: prev?.R ?? null, after: prev?.R ?? null };
   const idleDays = prev?.updatedAt ? (ctx.now - Date.parse(prev.updatedAt)) / 86_400_000 : 0;
   let cur = prev ? inflateIdle({ R: prev.R, sigma: prev.sigma, sections: prev.sections }, idleDays) : newRating();
   const before = cur.R, start = cur;
   let elapsed = 0;
   for (const sec of event.sections) { cur = updateRating(cur, sec, { sessionMinutes: elapsed / 60 }); elapsed += (event.durationSec ?? 0) / event.sections.length; }
   // bfbg.49: skip a near-zero song, cap one song's drop at 0.5, floor at Easy (same rule as the game).
-  cur = guardSongRating(start, cur, event.sections.filter((/** @type {any} */ sec) => sec.notes >= 6));
+  cur = guardSongRating(start, cur, event.sections);
   const at = new Date(ctx.now).toISOString();
   const record = { ...r, ratings: { ...r.ratings, [key]: { ...cur, updatedAt: at } }, playSeconds30d: ctx.playSeconds30d, mostRecentKey: key, updatedAt: at };
   return { record, before, after: cur.R };

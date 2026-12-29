@@ -9,8 +9,8 @@ import { createApi } from "../src/api/handler.js";
 
 async function harness() {
   const root = await mkdtemp(join(tmpdir(), "rc-"));
-  const prefs = { a: {}, b: {}, p: {} };
-  const who = { a: { subject: "a", tier: "free", verified: true }, b: { subject: "b", tier: "paid", verified: true } };
+  const prefs = { a: {}, b: {}, c: {}, p: {} };
+  const who = { a: { subject: "a", tier: "free", verified: true }, b: { subject: "b", tier: "paid", verified: true }, c: { subject: "c", tier: "free", verified: true } };
   const api = createApi({ pipeline: /** @type {any} */ ({}), activity: createLocalActivityStore({ root }), ratings: createLocalRatingStore({ root }),
     captures: { presignPut: async (k) => `https://s3/put/${k}`, presignGet: async (k) => `https://s3/get/${k}` },
     tiers: /** @type {any} */ ({ setPrefs: async (id, p) => { Object.assign(prefs[id], p); } }),
@@ -40,6 +40,8 @@ test("bfbg.49: a near-zero song leaves the rating unchanged, one song drops at m
   assert.ok(good > 4, `perfect Expert play lifts R (${good})`);
   const fail = /** @type {any} */ ((await h.call("POST", "/v1/activity", "a", at(32, 0.002, 2))).body);
   assert.equal(fail.rating.ratings["flow-vr"].R, good, "a deliberate fail test does not move R");
+  const fresh = /** @type {any} */ ((await h.call("POST", "/v1/activity", "c", at(32, 0.002, 2))).body);
+  assert.equal(fresh.rating.ratings["flow-vr"], null, "a first song that is a fail test creates no rating");
   const poor = /** @type {any} */ ((await h.call("POST", "/v1/activity", "a", at(14, 0.3))).body);
   assert.ok(Math.abs(poor.rating.ratings["flow-vr"].R - (good - 0.5)) < 1e-9, "one poor song lowers R by at most 0.5");
   for (let i = 0; i < 40; i++) await h.call("POST", "/v1/activity", "b", at(14, 0.3, 2));
