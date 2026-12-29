@@ -120,7 +120,11 @@ export function createLocalActivityStore({ root }) {
     /** @param {string} a @param {string} since */
     async recent(a, since) { return ((await f.load()).events ?? []).filter((/** @type {any} */ e) => e.athleteId === a && e.at >= since); },
     /** @param {string} a */
-    async remove(a) { const d = await f.load(); d.events = (d.events ?? []).filter((e) => e.athleteId !== a); await f.save(d); },
+    async remove(a) { const d = await f.load(); d.events = (d.events ?? []).filter((e) => e.athleteId !== a); delete d.forgotten?.[a]; await f.save(d); },
+    /** Removed-run tombstone (bfbg.50): a later post of this completionId credits nothing. @param {string} a @param {string} completionId */
+    async forgetRunId(a, completionId) { const d = await f.load(); ((d.forgotten ??= {})[a] ??= {})[completionId] = new Date().toISOString(); await f.save(d); },
+    /** @param {string} a @param {string} completionId */
+    async isRunForgotten(a, completionId) { return Boolean((await f.load()).forgotten?.[a]?.[completionId]); },
     /** One workout-history run (bfbg.50): only these event ids of this athlete. @param {string} a @param {string[]} ids */
     async removeEvents(a, ids) { const drop = new Set(ids); const d = await f.load(); d.events = (d.events ?? []).filter((e) => e.athleteId !== a || !drop.has(e.id)); await f.save(d); },
     /** @param {string} since */
@@ -230,7 +234,8 @@ export function createLocalSocialStore({ root }) {
       const finishes = items[`song-finish#${athleteId}`] ??= {};
       const finish = `run#${completionId}`;
       if (finishes[finish]) return false;
-      finishes[finish] = {};
+      // The finish row keeps what this run wrote, so a history removal can rebuild the board.
+      finishes[finish] = { d: { board, points, achievedAt, epoch, ...details } };
       const scores = items[board] ??= {};
       const best = `best#${athleteId}`, latest = `latest#${athleteId}`, global = `global#${athleteId}`;
       const row = sk => ({ d: { athleteId, points, achievedAt, epoch, sk, ...(sk === best ? details : {}) } });
@@ -245,13 +250,25 @@ export function createLocalSocialStore({ root }) {
       const items = x.items ??= {};
       const finishes = items[`global-finish#${athleteId}`] ??= {};
       if (Object.hasOwn(finishes, completionId)) return false;
-      Object.defineProperty(finishes, completionId, { value: {}, enumerable: true });
+      Object.defineProperty(finishes, completionId, { value: { d: { board, points, epoch } }, enumerable: true, configurable: true });
       const scores = items[board] ??= {};
       const key = `best#${athleteId}#${epoch}`;
       const improved = !scores[key] || points > scores[key].d.points;
       if (improved) scores[key] = { d: { athleteId, points, epoch } };
       await f.save(x);
       return improved;
+    },
+    /** Leaderboard finishes of one athlete (bfbg.50 history removal). Older rows have only the id.
+     * @param {"song"|"global"} kind @param {string} athleteId */
+    async listFinishes(kind, athleteId) {
+      const rows = (await f.load()).items?.[`${kind}-finish#${athleteId}`] ?? {};
+      return Object.entries(rows).map(([sk, v]) => ({ ...(v?.d ?? {}), completionId: kind === "song" ? sk.slice(4) : sk }));
+    },
+    /** @param {"song"|"global"} kind @param {string} athleteId @param {string} completionId */
+    async removeFinish(kind, athleteId, completionId) {
+      const x = await f.load();
+      delete x.items?.[`${kind}-finish#${athleteId}`]?.[kind === "song" ? `run#${completionId}` : completionId];
+      await f.save(x);
     },
     // Generic items (friend graph): pk/sk with data and an optional expiry (epoch seconds).
     /** @param {string} pk @param {string} sk @param {any} d @param {number} [exp] */
@@ -277,7 +294,7 @@ export function createLocalSocialStore({ root }) {
   // HTTP decisions have the same conditional-claim behavior as the Dynamo store,
   // without losing items or racing the temporary-file rename.
   let tail = Promise.resolve();
-  for (const name of ["putProfile", "deleteProfile", "saveHandle", "claim", "release", "put", "putIfAbsent", "recordSong", "recordGlobal", "del", "bump", "clearCounters"]) {
+  for (const name of ["putProfile", "deleteProfile", "saveHandle", "claim", "release", "put", "putIfAbsent", "recordSong", "recordGlobal", "removeFinish", "del", "bump", "clearCounters"]) {
     const operation = store[name];
     store[name] = (...args) => {
       const result = tail.then(() => operation(...args));

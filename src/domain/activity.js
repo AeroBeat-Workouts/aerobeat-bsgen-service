@@ -44,7 +44,8 @@ const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]
  *   score?: {points?: number, accuracy?: number, combo?: number, grade?: string, feverKept?: boolean}, finishAccuracy?: boolean, calories?: number}} ActivityEvent
  * @typedef {{add: (e: ActivityEvent) => Promise<void>, recent: (athleteId: string, sinceIso: string) => Promise<ActivityEvent[]>,
  *   since: (sinceIso: string) => Promise<ActivityEvent[]>, putPopularity: (window: string, rows: any[]) => Promise<void>,
- *   getPopularity: (window: string) => Promise<any[]>, removeEvents?: (athleteId: string, ids: string[]) => Promise<void>}} ActivityStore
+ *   getPopularity: (window: string) => Promise<any[]>, removeEvents?: (athleteId: string, ids: string[]) => Promise<void>,
+ *   forgetRunId?: (athleteId: string, completionId: string) => Promise<void>, isRunForgotten?: (athleteId: string, completionId: string) => Promise<boolean>}} ActivityStore
  */
 
 /** @param {any} b @param {string} athleteId @param {() => number} now @returns {ActivityEvent} */

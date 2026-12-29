@@ -69,6 +69,16 @@ export function applyEvent(s, e) {
   return out;
 }
 
+/**
+ * The summary that folding these events in time order gives (bfbg.50 history removal). Pure.
+ * Same fold as onActivity; failed radio loads were never folded, so they are skipped here too.
+ * @param {any[]} events
+ */
+export function rebuildFriendSummary(events) {
+  const ordered = events.filter((e) => !e.loadFailed).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return ordered.reduce((s, e) => applyEvent(s, e), applyEvent(null, {}));
+}
+
 /** The streak as of now (0 once a whole day was missed). @param {any} s @param {number} now */
 export const liveStreak = (s, now) => (s?.lastDay && s.lastDay >= addDays(dayOf(now), -1) ? s.streakDays : 0);
 
@@ -130,6 +140,21 @@ export function createFriendActivity({ social, score, playlistTitle, now = Date.
       const p = await social.getProfile(e.athleteId);
       if (!p?.ageBand) return;
       await social.put(P(e.athleteId), "summary", applyEvent(await getSummary(e.athleteId), e));
+    },
+
+    /**
+     * Workout-history removal (bfbg.50): rebuild the summary from the remaining events and drop
+     * reactions on the removed workouts. Only events since the Friends profile was created count,
+     * as onActivity only started folding then (profiles without createdAt fold everything).
+     * @param {string} a @param {any[]} removed @param {any[]} remaining
+     */
+    async forgetRun(a, removed, remaining) {
+      const p = await social.getProfile(a);
+      if (!p?.ageBand || !(await getSummary(a))) return;
+      const since = typeof p.createdAt === "string" ? p.createdAt : "";
+      await social.put(P(a), "summary", rebuildFriendSummary(remaining.filter((e) => e.at >= since)));
+      const ids = new Set(removed.map((e) => workoutId(e.id)));
+      for (const r of await social.query(P(a), "react#")) if (ids.has(String(r.sk).split("#")[1])) await social.del(P(a), r.sk);
     },
 
     /** Friends' shared summaries plus the weekly card (self first, then most recent play; no ranks). @param {string} a */

@@ -220,6 +220,92 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
       return social.recordGlobal(key, event.athleteId, event.completionId, points, profile.globalEpoch);
     },
 
+    /**
+     * Workout-history removal (bfbg.50): take one deleted run off this athlete's boards and rebuild
+     * from what remains. Only rows the removed run produced change; other athletes are untouched.
+     * Finish rows written since bfbg.50 store their board, points, time, epoch and details. Older
+     * finish rows store only the run id, so (documented limits, nothing is invented):
+     * - song boards: an older remaining run is rebuilt from its own song_play event (points, time,
+     *   details); its sharing epoch was never stored, so it can refill best#/latest# but not global#;
+     * - playlist boards: an older removed run's board is found by scanning that playlist's boards for
+     *   this athlete's best at the removed points (a full social-table scan, only for old rows); older
+     *   remaining runs are not candidates because their board was never stored.
+     * @param {string} athleteId @param {any[]} removed @param {any[]} remaining
+     */
+    async forgetRun(athleteId, removed, remaining) {
+      for (const e of removed) {
+        if (e.context === 'radio' && e.stationId && e.completionId) await social.del(`station#${e.stationId}`, `play#${athleteId}#${e.completionId}`);
+      }
+      const gone = new Set(removed.map(e => e.completionId).filter(Boolean));
+      if (!gone.size || !social.listFinishes || !social.removeFinish) return;
+      const firstOf = (events, kind, completionId) => events.filter(e => e.kind === kind && e.completionId === completionId)
+        .sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0)[0];
+
+      // Song boards.
+      const songBoards = song => {
+        const id = String(song).slice(String(song).indexOf(':') + 1);
+        return BEATSAVER_MAP_ID.test(id) ? [...new Set([id.toLowerCase(), id.toUpperCase(), id])].map(x => `song#${x}`) : [`song#${id}`];
+      };
+      const candidate = (f, events) => {
+        if (f.board) return { boards: [f.board], points: f.points, achievedAt: f.achievedAt, epoch: f.epoch ?? null, details: songDetails(f) };
+        const e = firstOf(events, 'song_play', f.completionId);
+        if (!e?.song || !Number.isInteger(e.score?.points)) return null;
+        return { boards: songBoards(e.song), points: e.score.points, achievedAt: e.at, epoch: undefined,
+          details: /^(beatsaver|aerobeat):/.test(e.song) ? songDetails(e.score) : {} };
+      };
+      const [songs, globals] = await Promise.all([social.listFinishes('song', athleteId), social.listFinishes('global', athleteId)]);
+      const left = songs.filter(f => !gone.has(f.completionId)).map(f => candidate(f, remaining)).filter(Boolean);
+      /** @type {Map<string, Set<string>>} board → removed achievedAt values */
+      const touched = new Map();
+      for (const f of songs.filter(f => gone.has(f.completionId))) {
+        const c = candidate(f, removed);
+        for (const board of c?.boards ?? []) (touched.get(board) ?? touched.set(board, new Set()).get(board)).add(c.achievedAt);
+      }
+      for (const [board, removedAt] of touched) {
+        const pool = left.filter(c => c.boards.includes(board));
+        for (const kind of ['best', 'latest', 'global']) {
+          const sk = `${kind}#${athleteId}`;
+          const row = await social.get(board, sk);
+          // Only a row this run wrote changes; a row from an unreadable older run is left as it is.
+          if (!row || !removedAt.has(row.achievedAt)) continue;
+          const options = kind === 'global' ? pool.filter(c => c.epoch && c.epoch === row.epoch) : pool;
+          const pick = options.reduce((p, c) => !p ? c : kind === 'latest'
+            ? (c.achievedAt > p.achievedAt ? c : p)
+            : (c.points > p.points || (c.points === p.points && c.achievedAt < p.achievedAt) ? c : p), null);
+          if (!pick) { await social.del(board, sk); continue; }
+          await social.put(board, sk, { athleteId, points: pick.points, achievedAt: pick.achievedAt, epoch: pick.epoch ?? null, sk,
+            ...(kind === 'best' ? pick.details : {}) });
+        }
+      }
+
+      // Playlist global boards: one best per athlete, board and sharing epoch.
+      const kept = globals.filter(f => !gone.has(f.completionId));
+      const oldPoints = (k, playlist) => {
+        const e = firstOf(remaining, 'playlist_play', k.completionId);
+        return e?.playlist === playlist ? e.score?.points : undefined;
+      };
+      for (const f of globals.filter(f => gone.has(f.completionId))) {
+        const e = firstOf(removed, 'playlist_play', f.completionId);
+        const playlist = e?.playlist, points = f.board ? f.points : e?.score?.points;
+        if (!Number.isInteger(points) || (!f.board && !playlist)) continue;
+        // An older remaining run of this playlist at the same points may own the row: keep it.
+        if (playlist && kept.some(k => !k.board && oldPoints(k, playlist) === points)) continue;
+        const rows = f.board ? [{ pk: f.board, sk: `best#${athleteId}#${f.epoch}` }]
+          : (await social.scan(`global#${playlist}#`)).filter(r => r.athleteId === athleteId && String(r.sk).startsWith(`best#${athleteId}#`) && r.points === points);
+        for (const { pk: board, sk } of rows) {
+          const row = await social.get(board, sk);
+          if (!row || row.points > points) continue; // absent, or another run holds this best
+          const best = kept.filter(k => k.board === board && k.epoch === row.epoch && Number.isInteger(k.points))
+            .reduce((p, k) => !p || k.points > p.points ? k : p, null);
+          if (best) await social.put(board, sk, { athleteId, points: best.points, epoch: row.epoch });
+          else await social.del(board, sk);
+        }
+      }
+      // Finish rows last: a retried removal after a failure still finds them and rebuilds the same way.
+      for (const f of songs) if (gone.has(f.completionId)) await social.removeFinish('song', athleteId, f.completionId);
+      for (const f of globals) if (gone.has(f.completionId)) await social.removeFinish('global', athleteId, f.completionId);
+    },
+
     async top(id, choices) {
       const { key } = await board(id, choices);
       return globalTop([key], "best#");

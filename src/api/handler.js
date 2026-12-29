@@ -891,6 +891,8 @@ function normalizeMapId(r) {
         if (!principal) throw new ServiceError("unauthenticated", "not signed in");
         let e; try { e = normalizeEvent(request.body, principal.subject, now); } catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
         if (e.context === 'radio') await checkRadioPlay(await radioFor(principal.tier), Date.parse(e.at), e);
+        // A run the athlete removed from history stays removed: a late retry is accepted and credits nothing.
+        if (e.completionId && await activity.isRunForgotten?.(principal.subject, e.completionId)) return { status: 201, body: { id: e.id } };
         if (isTestAccount(me)) e.testAccount = true;
         const fixed = e.difficulty?.mode === "fixed";
         if (fixed && me.tier !== "paid") throw new ServiceError("forbidden_tier", "Fixed difficulty is part of AeroBeat Premium.");
@@ -1183,9 +1185,11 @@ function normalizeMapId(r) {
         if (!removed.length || !activity.removeEvents) throw new ServiceError("provider_not_found", "no such workout");
         const gone = new Set(removed);
         const remaining = events.filter((e) => !gone.has(e));
-        // Derived rows first, events last: if anything fails, a retried DELETE still finds the run
-        // and recomputes the same result. Rating: replay what remains when the run counted toward it
-        // (rated sections or rated play time); otherwise leave the record as it is.
+        // Tombstone first (a retried POST of this run must not credit it again; single-song rows have
+        // no completionId and need none). Then derived rows, events last: if anything fails, a retried
+        // DELETE still finds the run and recomputes the same result. Rating: replay what remains when
+        // the run counted toward it (rated sections or rated play time); otherwise leave it as it is.
+        if (removed[0].completionId && activity.forgetRunId) await activity.forgetRunId(me.subject, removed[0].completionId);
         let record = ratings ? await ratings.get(me.subject) : null;
         if (ratings && removed.some((e) => e.kind === "song_play" && e.ratingKey && e.difficulty?.mode !== "fixed" && (e.sections?.length || e.durationSec))) {
           record = replayRatings(remaining, now(), record);
@@ -1193,11 +1197,13 @@ function normalizeMapId(r) {
         }
         // Weekly goal / completion count; earned badges and themes stay. Pass the tz used on POST.
         if (achievements?.forgetRun) await achievements.forgetRun(me.subject, removed, remaining, request.query?.tz);
+        // Song, playlist and radio boards, then the Friends summary, rebuilt from what remains.
+        if (leaderboard?.forgetRun) await leaderboard.forgetRun(me.subject, removed, remaining);
+        if (friendActivity?.forgetRun) await friendActivity.forgetRun(me.subject, removed, remaining);
         await activity.removeEvents(me.subject, removed.map((e) => e.id));
         // Points, level, streaks, minutes, calories, Daily completion and personal bests read activity, so they follow.
-        // TODO(bfbg.50 follow-up): song/playlist leaderboard rows (best#/latest#/global#) and Friends weekly
-        // summaries keep the removed run; rebuilding a best needs the athlete's other runs per board.
-        // A retried POST with the removed completionId is accepted as a new run.
+        // Follow-up (P3): GET /v1/rating/history reads the rating stored on each event, so remaining
+        // events keep the before/after values they had when they were played.
         return { status: 200, headers, body: { removed: removed.length, rating: ratingView(record) } };
       }
 
