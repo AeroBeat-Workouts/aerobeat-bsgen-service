@@ -61,6 +61,8 @@ try {
     // A long session needs token refresh. The login form is open only during login.
     if (dest.origin === hosted && method === 'POST' && ((phase === 'login' && dest.pathname === '/login') ||
       (phase !== 'guest' && dest.pathname === '/oauth2/token') || (phase === 'logout' && dest.pathname === '/oauth2/revoke'))) return route.continue();
+    // Read-only cover and chart status. Blocking it shows plain cover art.
+    if (method === 'POST' && request.url() === api + '/v1/charts/readiness') return route.continue();
     let body = null;
     if (dest.origin === api) try { body = request.postDataJSON(); } catch { /* Not a permitted write. */ }
     if (current && athleteWrite(method, request.url(), body, current.journey)) {

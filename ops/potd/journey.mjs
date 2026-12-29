@@ -305,13 +305,14 @@ function observe() {
         results: !r && x.round5.route === 'results' && [...x.round5.kit.items].some(p =>
           ['results-panel', 'results-grade-panel'].includes(p.key ?? p.name) && p.alive && !p.removing && !p.hidden && p.show > 0) };
       if (!r || state !== 'playing' || !clock.playing) return frame;
+      // Newer builds measure the song file's length without decoding it. They keep decodedFacts only when they decode.
       const decoded = source?.decodedFacts;
       frame.play = { index: r.position, purpose: r.purpose, playlist: r.playlist.id, map: r.map.mapId,
         queue: r.queue.map(m => m.provider === 'beatsaver' ? m.mapId : null), recipe: r.recipe.musicalVariants,
         fixed: r.settings.difficulty, knees: g.desiredGameSetup.kneeStrikesEnabled, authored: g.authoredTransitionSelection,
         mode: native.selectedVariant?.mode ?? g.activeGameplayConfiguration?.selectedVariant?.mode,
         difficulty: content.siblingCharts?.activeDifficulty ?? content.lineage?.difficulty,
-        decodedSeconds: decoded?.length / decoded?.sampleRate, lead: source?.playbackTransform?.leadSeconds ?? 0,
+        decodedSeconds: decoded ? decoded.length / decoded.sampleRate : source?.durationSeconds, lead: source?.playbackTransform?.leadSeconds ?? 0,
         packageId: content.packageId, provider: content.lineage?.provider, sourceMap: content.lineage?.sourceId,
         audio: source?.id, duration: clock.durationSeconds, seconds: clock.positionSeconds, rate: a.getPlaybackRate() };
       return frame;
