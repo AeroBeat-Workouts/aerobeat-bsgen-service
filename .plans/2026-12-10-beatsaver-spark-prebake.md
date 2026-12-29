@@ -2,6 +2,28 @@
 
 **Date:** 2026-12-10
 
+## December 29 — 9:56 AM ET: live December 29 Daily passed all five difficulties (4a82, ghj01 #1603)
+
+All 20 assigned workouts passed on production Latest: 80 of 80 songs in order, test account 2, Chip slot 1. All 20 Results screens were inspected: Hero of Time, four songs, 15:49. Every workout ran on `integration-CsbG4KRA.js` (game `31b8e2e68`).
+
+| Difficulty | Flow | Boxing | Mixed | Mixed 90° with knees |
+| --- | --- | --- | --- | --- |
+| Easy | `Wushbe` | `g3F1K5` | `hLmCjx` | `RhvP1x` |
+| Normal | `Zbay9u` | `UlHDYO` | `GKbUgk` | `ygSZRW` |
+| Hard | `zFQQDM` | `qjoGTo` | `UD3UXQ` | `k7TdCl` |
+| Expert | `OTxp1t` | `SSDLy0` | `6pfPLa` | `5pqPRS` |
+| ExpertPlus | `OOTC8a` | `UWPu91` | `hGj4W3` | `W9Jkmn` |
+
+Turns and knees are off unless stated.
+
+**Limits.** Emulated headset, so no Quest credit. The service accepted all 80 `song_play` records (201); they were not read back. These are 20 of the date's 90 workouts.
+
+**Test runner changes for the new build** (`92da710`, `6a63c07`). Choosing Mouse now goes straight Home. Sign out moved into an Account group. The game now measures a song's length without fully decoding it, so the runner uses that length; its other playback checks are unchanged. The runner also allows the read-only request that loads covers. A first Easy attempt at 4:23 AM ET failed all four workouts at the start of song 1 because of the length change. That was a runner fault and is not counted. It left four playlist starts and no song plays on account 2.
+
+**Account 2.** The app cannot sign out other sessions, so all account 2 sessions were ended on the server at 4:12 AM ET. That retires the unverified December 28 session. A second server sign-out at 4:22 AM ET ended a check that could not find the moved button. Every later sign-out was verified.
+
+**Ledger, 5:09 AM ET.** 146,508 eligible = 20,225 ready + 126,128 remaining (13,083 queued or running) + 155 failed. Popular songs missing: 0. Waiting for 1.2.15 variants: 17,714 songs, plus 46 unresolved. December 13 and 17 holds are unchanged. The scheduled 4:00 AM ET job failed at its count step because AWS packages it borrowed from a shared folder were gone. It now has its own copy (`e1b1fad`), and the count step was rerun by hand. The next scheduled run is the first test of that fix.
+
 ## December 28 — 12:03 PM ET: five repaired songs play correctly on Latest (4a82, sv949 #2268)
 
 A signed-out Guest found each song through Search and played it to Results: Flow, Expert, turns and knees off. Chip, emulated headset, build `integration-CosVPlMQ.js` (game `2858555d2`). All first and last note times match Backend3's within 1 ms.
