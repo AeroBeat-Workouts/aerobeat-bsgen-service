@@ -912,3 +912,11 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Spark C: p70 staged 21 and was paused cleanly at 11:33 AM. The batch archived 11 songs, then D lost DNS for about 30 seconds and it stopped. p71 (supervisor 1874596) started at 11:46 AM with 3,534 songs.
 - Spark A: p76 staged 22, held 1 (b473, notes past audio), then failed on 3aa01 at 11:40:28 AM ("socket hang up"). Pico could not reach A, C or D for a short time, so the watcher exited without a relaunch.
 - The watcher's first restart was refused by its network probe. After a clean 36-request test on Pico, A, C and D, the second restart launched p77 (supervisor 1488302) with 3,375 songs. 3aa01 is held and gets its one network retry in the next phase.
+
+## Spark C paused by day for uploads (Dec 29, from 12:35 PM ET)
+
+- bb75's decision: getting songs live matters more than converting them early. Spark C stays paused from about 10:30 AM to 12:35 AM ET each day while Backend3 runs batches back to back, and converts overnight. Spark A converts all day. This replaces the hourly pauses.
+- p71 staged songs from 11:46 AM and was paused cleanly at 12:35:19 PM. 45da is held (notes past audio); the next resume adds it to the holds file. C had 115.6 GiB available.
+- To resume C: wait for Backend3's "uploads done" (last batch starts by 12:35 AM), then run `pause-phase.sh c p71 1874596 PIN TREE resume` before 1:20 AM ET, or after 2:45 AM. Never resume while a batch is running.
+- To get C back early: create `.e5-recovery/standing55/c-hold` and wait for Backend3 to say the running batch has archived.
+- Estimates to check after 3 hours: up to about 1,800 songs uploaded and 1,600 converted a day.
