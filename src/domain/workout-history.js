@@ -1,0 +1,134 @@
+// @ts-check
+// Personal workout history (aerobeat-web-ui-bfbg.50): one row per run, newest first.
+//
+// A run is every song_play/playlist_play sharing a completionId (the playlist finish plus its
+// songs). An event without a completionId is its own single-song row. Rows use the stored
+// Results summary (`run` on the playlist finish) when present, else only what the events
+// themselves say; unknown values are null, never guessed.
+//
+// Cost (v1): the caller passes the athlete's whole activity partition (one key query per
+// request) and this groups, filters and pages it in memory. Fine at current per-athlete
+// volumes; a per-run index row is the follow-up if a partition grows large.
+import { isSongWorkout } from "./activity.js";
+
+export const HISTORY_DEFAULT_LIMIT = 20, HISTORY_MAX_LIMIT = 50;
+// Previews and dev test plays are not workouts the athlete would expect to see.
+const HIDDEN_CONTEXTS = new Set(["preview", "test"]);
+
+const bad = (/** @type {string} */ m) => { throw Object.assign(new Error(m), { code: "invalid_request" }); };
+
+/** History events: song and playlist plays that really ran. @param {any} e */
+// Without a completionId only a song_play is a row (one row per song); a lone playlist_play is not.
+const historyEvent = (e) => (e.kind === "song_play" || (e.kind === "playlist_play" && e.completionId)) && !e.loadFailed && !HIDDEN_CONTEXTS.has(e.context);
+
+/** Row id of an event: its run's completionId, or its own id. @param {any} e */
+export const runId = (e) => e.completionId || e.id;
+
+/** Every stored activity event of one run (what DELETE removes). @param {any[]} events @param {string} id */
+export function runEvents(events, id) {
+  return events.filter((e) => (e.kind === "song_play" || e.kind === "playlist_play") && (e.completionId ? e.completionId === id : e.id === id));
+}
+
+const finished = (/** @type {any} */ e) => e.completed === true && e.partial === false;
+const n = (/** @type {any} */ v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const orNull = (/** @type {any} */ v) => (v === undefined ? null : v);
+
+/** @param {any} s stored run song or derived song */
+const songRow = (s) => ({ song: s.song, title: orNull(s.title), artist: orNull(s.artist), score: n(s.score), grade: orNull(s.grade),
+  accuracy: n(s.accuracy), hits: n(s.hits), misses: n(s.misses) });
+
+/** Sum of a field when every item reports it; otherwise null. @param {any[]} items @param {(x: any) => any} get */
+function total(items, get) {
+  if (!items.length) return null;
+  let sum = 0;
+  for (const x of items) { const v = n(get(x)); if (v === null) return null; sum += v; }
+  return sum;
+}
+
+/** @param {string} id @param {any[]} group one run's events */
+function buildRow(id, group) {
+  const byTime = [...group].sort((a, b) => cmp(a.at, b.at) || cmp(a.id, b.id));
+  const finishes = byTime.filter((e) => e.kind === "playlist_play" && finished(e));
+  // The first finish wins (retries repeat it); a later retry may be the one carrying the summary.
+  const finish = finishes[0] ?? null;
+  const run = finishes.find((e) => e.run)?.run ?? null;
+  // Retries repeat a song with the same run ID; keep each song's first play.
+  const seen = new Set();
+  const songs = byTime.filter((e) => e.kind === "song_play" && !seen.has(e.song) && seen.add(e.song));
+  const playlist = finish?.playlist ?? byTime.find((e) => e.playlist)?.playlist ?? null;
+  const kind = group[0].completionId && playlist && !isSongWorkout(playlist) ? "playlist" : "song";
+  const lone = songs.length === 1 && kind === "song" ? songs[0] : null;
+  const first = (/** @type {(e: any) => any} */ get) => { for (const e of byTime) { const v = get(e); if (v !== undefined && v !== null) return v; } return null; };
+  const scoreOf = (/** @type {any} */ e) => e?.score ?? {};
+  const accuracyOf = (/** @type {any} */ e) => (e?.finishAccuracy === true ? n(e.score?.accuracy) : null);
+  const derivedSongs = songs.map((e) => songRow({ song: e.song, score: e.score?.points, grade: e.score?.grade, accuracy: accuracyOf(e), hits: e.hits }));
+  const source = finish ?? lone;
+  return {
+    id, kind,
+    at: finish?.at ?? byTime[byTime.length - 1].at,
+    playlist,
+    title: run?.title ?? null,
+    mode: run?.mode ?? first((e) => e.mode),
+    input: run?.input ?? first((e) => e.input),
+    grade: run?.grade ?? orNull(scoreOf(source).grade),
+    accuracy: run?.accuracy ?? accuracyOf(source),
+    feverKept: run?.feverKept ?? orNull(scoreOf(source).feverKept),
+    points: run?.points ?? n(scoreOf(source).points) ?? total(songs, (e) => e.score?.points),
+    durationSec: run?.durationSec ?? n(finish?.durationSec) ?? total(songs, (e) => e.durationSec),
+    calories: run?.calories ?? n(finish?.calories) ?? total(songs, (e) => e.calories),
+    songs: run?.songs ? run.songs.map(songRow) : derivedSongs,
+  };
+}
+
+/** @param {string} at @param {string} id */
+const encodeCursor = (at, id) => Buffer.from(`${at}|${id}`).toString("base64url");
+/** @param {string} c */
+function decodeCursor(c) {
+  const text = Buffer.from(c, "base64url").toString("utf8");
+  const bar = text.indexOf("|");
+  if (bar < 1 || !/^\d{4}-\d{2}-\d{2}T/.test(text)) bad("invalid cursor");
+  return { at: text.slice(0, bar), id: text.slice(bar + 1) };
+}
+/** @param {any} v @param {string} name */
+function day(v, name) {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v) || !Number.isFinite(Date.parse(`${v}T00:00:00Z`))) bad(`${name} must be a YYYY-MM-DD date`);
+  return Date.parse(`${v}T00:00:00Z`);
+}
+
+/** Code-unit order, the same order the cursor comparison uses. @param {string} x @param {string} y */
+const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+/** Newest first; ties by id so paging never skips or repeats. @param {any} a @param {any} b */
+const newestFirst = (a, b) => cmp(b.at, a.at) || cmp(b.id, a.id);
+
+/**
+ * One page of the athlete's history.
+ * from/to are UTC calendar days, both inclusive. q matches run title, song titles and song keys.
+ * @param {any[]} events one athlete's stored activity
+ * @param {{cursor?: string, limit?: string|number, q?: string, from?: string, to?: string, mode?: string, input?: string, grade?: string}} [query]
+ */
+export function historyPage(events, query = {}) {
+  const limitText = query.limit ?? String(HISTORY_DEFAULT_LIMIT);
+  if (!/^\d{1,4}$/.test(String(limitText)) || Number(limitText) < 1) bad("limit must be a positive integer");
+  const limit = Math.min(HISTORY_MAX_LIMIT, Number(limitText));
+  const from = query.from ? day(query.from, "from") : null;
+  const to = query.to ? day(query.to, "to") + 86_400_000 : null;
+  const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+  const q = typeof query.q === "string" && query.q.trim() ? query.q.trim().toLowerCase() : null;
+
+  /** @type {Map<string, any[]>} */ const groups = new Map();
+  for (const e of events) if (historyEvent(e)) (groups.get(runId(e)) ?? groups.set(runId(e), []).get(runId(e)))?.push(e);
+  const rows = [...groups].map(([id, group]) => buildRow(id, group)).filter((row) => {
+    const at = Date.parse(row.at);
+    if (from !== null && !(at >= from)) return false;
+    if (to !== null && !(at < to)) return false;
+    if (query.mode && row.mode !== query.mode) return false;
+    if (query.input && row.input !== query.input) return false;
+    if (query.grade && row.grade !== query.grade) return false;
+    if (q && ![row.title, ...row.songs.flatMap((/** @type {any} */ s) => [s.title, s.song])].some((t) => typeof t === "string" && t.toLowerCase().includes(q))) return false;
+    return true;
+  }).sort(newestFirst);
+  const start = cursor ? rows.findIndex((r) => r.at < cursor.at || (r.at === cursor.at && r.id < cursor.id)) : 0;
+  const page = start < 0 ? [] : rows.slice(start, start + limit);
+  const more = start >= 0 && start + limit < rows.length;
+  return { items: page, nextCursor: more ? encodeCursor(page[page.length - 1].at, page[page.length - 1].id) : null };
+}

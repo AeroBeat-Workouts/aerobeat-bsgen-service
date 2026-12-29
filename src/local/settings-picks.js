@@ -121,6 +121,8 @@ export function createLocalActivityStore({ root }) {
     async recent(a, since) { return ((await f.load()).events ?? []).filter((/** @type {any} */ e) => e.athleteId === a && e.at >= since); },
     /** @param {string} a */
     async remove(a) { const d = await f.load(); d.events = (d.events ?? []).filter((e) => e.athleteId !== a); await f.save(d); },
+    /** One workout-history run (bfbg.50): only these event ids of this athlete. @param {string} a @param {string[]} ids */
+    async removeEvents(a, ids) { const drop = new Set(ids); const d = await f.load(); d.events = (d.events ?? []).filter((e) => e.athleteId !== a || !drop.has(e.id)); await f.save(d); },
     /** @param {string} since */
     async since(since) { return ((await f.load()).events ?? []).filter((/** @type {any} */ e) => e.at >= since); },
     /** @param {string} w @param {any[]} rows */

@@ -44,7 +44,7 @@ const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]
  *   score?: {points?: number, accuracy?: number, combo?: number, grade?: string, feverKept?: boolean}, finishAccuracy?: boolean, calories?: number}} ActivityEvent
  * @typedef {{add: (e: ActivityEvent) => Promise<void>, recent: (athleteId: string, sinceIso: string) => Promise<ActivityEvent[]>,
  *   since: (sinceIso: string) => Promise<ActivityEvent[]>, putPopularity: (window: string, rows: any[]) => Promise<void>,
- *   getPopularity: (window: string) => Promise<any[]>}} ActivityStore
+ *   getPopularity: (window: string) => Promise<any[]>, removeEvents?: (athleteId: string, ids: string[]) => Promise<void>}} ActivityStore
  */
 
 /** @param {any} b @param {string} athleteId @param {() => number} now @returns {ActivityEvent} */
@@ -119,7 +119,26 @@ export function normalizeEvent(b, athleteId, now) {
     ...(num(b.avgStars, 10) !== undefined ? { avgStars: num(b.avgStars, 10) } : {}),
     ...(b.captureId ? { captureId: String(b.captureId).slice(0, 64) } : {}),
     ...(typeof b.bytes === "number" ? { bytes: num(b.bytes, 20e6) } : {}),
+    // bfbg.50 (workout history): a finished playlist may carry its Results summary.
+    ...(b.kind === "playlist_play" && finish && b.run && typeof b.run === "object" ? { run: normalizeRun(b.run) } : {}),
   };
+}
+
+/** Bounded copy of a finished run's Results summary; invalid fields are dropped, never guessed.
+ * @param {any} r */
+function normalizeRun(r) {
+  const num = (/** @type {any} */ v, /** @type {number} */ max) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined);
+  const text = (/** @type {any} */ v, /** @type {number} */ max) => (typeof v === "string" && v.trim() ? v.slice(0, max) : undefined);
+  const grade = (/** @type {any} */ v) => (typeof v === "string" && v.length >= 1 && v.length <= 4 ? v : undefined);
+  /** @param {Record<string, unknown>} o */
+  const defined = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+  const songs = Array.isArray(r.songs) ? r.songs.slice(0, 64)
+    .filter((/** @type {any} */ s) => s && typeof s.song === "string" && /^[a-z]+:[^\s]{1,80}$/.test(s.song))
+    .map((/** @type {any} */ s) => defined({ song: canonicalSongKey(s.song), title: text(s.title, 200), artist: text(s.artist, 200),
+      score: num(s.score, 1e9), grade: grade(s.grade), accuracy: num(s.accuracy, 100), hits: num(s.hits, 100000), misses: num(s.misses, 100000) })) : undefined;
+  return defined({ title: text(r.title, 200), mode: MODES.has(r.mode) ? r.mode : undefined, input: INPUTS.has(r.input) ? r.input : undefined,
+    grade: grade(r.grade), accuracy: num(r.accuracy, 100), feverKept: typeof r.feverKept === "boolean" ? r.feverKept : undefined,
+    points: num(r.points, 1e9), durationSec: num(r.durationSec, 6 * 3600), calories: num(r.calories, 10000), songs });
 }
 
 /** @param {unknown} key */

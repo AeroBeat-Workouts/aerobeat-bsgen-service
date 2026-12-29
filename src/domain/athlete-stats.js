@@ -56,7 +56,7 @@ const completedWorkout = (e) => e.kind === "playlist_play" && e.completed === tr
   Boolean(e.completionId) && e.context === "workout";
 
 /** An activity that marks a workout day, the same rule as achievements' day# rows. @param {any} e */
-function marksDay(e) {
+export function marksDay(e) {
   if (completedWorkout(e)) return true;
   if (e.kind !== "song_play" || e.completed !== true || e.partial === true) return false;
   return !e.context || e.context === "workout" || (e.context === "radio" && e.partial === false && e.joinedAtSec === 0);

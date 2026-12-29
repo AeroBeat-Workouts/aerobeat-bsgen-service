@@ -2,6 +2,7 @@
 // Account achievements derive from immutable, retry-stable workout completions.
 // No client grant route and no guessed historical/browser-storage backfill.
 import { createHash } from "node:crypto";
+import { marksDay } from "./athlete-stats.js";
 
 const CATALOG = [
   { id: "first-steps", name: "First Steps", requirement: { completedWorkouts: 1 } },
@@ -153,6 +154,27 @@ export function createAchievements({ social, now = Date.now }) {
       return { completedWorkouts: rows.length, earnedThemeIds: achievements.filter((a) => a.earnedAt && a.reward).map((a) => a.reward.id),
         canEquipRewards: tier === "paid" || tier === "admin", achievements: [...achievements, ...badges, ...radioBadges(chronological)],
         grandfathering: { status: "no_reliable_server_evidence" } };
+    },
+    /**
+     * History removal (bfbg.50): drop the run's completion# row, and a day# row the run wrote only
+     * when no remaining activity marks that day (days counted in `timeZone`; pass the tz used on POST). Earned
+     * level#, radio and award rows stay: a removed run never takes back a badge or theme.
+     * @param {string} athlete @param {any[]} removed @param {any[]} remaining @param {string} [timeZone]
+     */
+    async forgetRun(athlete, removed, remaining, timeZone = "UTC") {
+      for (const id of new Set(removed.filter((e) => e.kind === "playlist_play" && e.completionId).map((e) => e.completionId))) {
+        await social.del(PK(athlete), completionKey(id));
+      }
+      let localDay;
+      try { localDay = dayIn(timeZone); } catch (error) { if (!(error instanceof RangeError)) throw error; localDay = dayIn("UTC"); }
+      // The day row keeps the first marking play's time, which may be an earlier removed run.
+      const removedAt = new Set(removed.map((e) => e.at));
+      const removedDays = new Set(removed.filter(marksDay).map((e) => localDay(Date.parse(e.at))));
+      for (const row of await social.query(PK(athlete), "day#")) {
+        const day = Number(row.sk.slice(4));
+        if (!removedAt.has(row.at) && !removedDays.has(day)) continue;
+        if (!remaining.some((e) => marksDay(e) && localDay(Date.parse(e.at)) === day)) await social.del(PK(athlete), row.sk);
+      }
     },
     /** Account deletion only; turning Friends off must retain account awards. */
     async forget(athlete) { for (const row of await social.query(PK(athlete), "")) await social.del(PK(athlete), row.sk); },

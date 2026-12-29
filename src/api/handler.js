@@ -22,7 +22,8 @@ import { checkPlaylist } from "../domain/playlist-check.js";
 import { createForYouWorkouts } from "../domain/for-you-service.js";
 import { readRadio, radioServes, checkRadioPlay } from "../domain/radio-read.js";
 import { summarizeReviewQueue } from "../domain/dmca-review.js";
-import { applyPlay, ratingView, claimGuest } from "../domain/rating.js";
+import { applyPlay, ratingView, claimGuest, replayRatings } from "../domain/rating.js";
+import { historyPage, runEvents } from "../domain/workout-history.js";
 import { randomUUID, createHash } from "node:crypto";
 import { normalizeMusicalVariants } from "../domain/musical-variants.js";
 import { normalizeRecipe } from "../domain/identity.js";
@@ -1161,6 +1162,41 @@ function normalizeMapId(r) {
         const body = await athleteStats({ events: await activity.recent(me.subject, "0"), timeZone: tz, now: now(), weeks,
           songInfo: activity.getSongInfo ? (song) => activity.getSongInfo(song) : undefined, playlistTitle });
         return { status: 200, headers: { "cache-control": "private, no-store" }, body };
+      }
+
+      // GET /v1/me/history?cursor&limit&q&from&to&mode&input&grade — personal workout history (bfbg.50).
+      // DELETE /v1/me/history/<id> — remove one run (its completionId, or a single event id).
+      if (parts[1] === "me" && parts[2] === "history" && activity?.recent &&
+          ((request.method === "GET" && parts.length === 3) || (request.method === "DELETE" && parts.length === 4))) {
+        const me = await checkedIdentity(token);
+        if (!me?.subject || me.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        const headers = { "cache-control": "private, no-store" };
+        // v1 reads the athlete's whole partition per request (one key query); see workout-history.js.
+        const events = await activity.recent(me.subject, "0");
+        if (request.method === "GET") {
+          try { return { status: 200, headers, body: historyPage(events, request.query ?? {}) }; }
+          catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+        }
+        let id;
+        try { id = decodeURIComponent(parts[3]); } catch { throw new ServiceError("invalid_request", "invalid history ID"); }
+        const removed = runEvents(events, id);
+        if (!removed.length || !activity.removeEvents) throw new ServiceError("provider_not_found", "no such workout");
+        await activity.removeEvents(me.subject, removed.map((e) => e.id));
+        const gone = new Set(removed);
+        const remaining = events.filter((e) => !gone.has(e));
+        // Rating: replay what remains, only when the removed run moved it.
+        let record = ratings ? await ratings.get(me.subject) : null;
+        if (ratings && removed.some((e) => e.kind === "song_play" && e.ratingKey && e.sections?.length && e.difficulty?.mode !== "fixed")) {
+          record = replayRatings(remaining, now(), record);
+          if (record) await ratings.put(me.subject, record); else await ratings.remove(me.subject);
+        }
+        // Weekly goal / completion count; earned badges and themes stay.
+        if (achievements?.forgetRun) await achievements.forgetRun(me.subject, removed, remaining, request.query?.tz);
+        // Points, level, streaks, minutes, calories, Daily completion and personal bests read activity, so they follow.
+        // TODO(bfbg.50 follow-up): song/playlist leaderboard rows (best#/latest#/global#) and Friends weekly
+        // summaries keep the removed run; rebuilding a best needs the athlete's other runs per board.
+        // A retried POST with the removed completionId is accepted as a new run.
+        return { status: 200, headers, body: { removed: removed.length, rating: ratingView(record) } };
       }
 
       // GET /v1/me/trends  (paid) — weekly minutes, songs and points over 26 weeks.

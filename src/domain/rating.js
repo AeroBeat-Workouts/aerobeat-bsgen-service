@@ -5,7 +5,7 @@ import { athleteRatingConstants, newRating, updateRating, inflateIdle, blendScor
 import { RATING_KEYS } from "./activity.js";
 
 /** @typedef {{R: number, sigma: number, sections: number}} Rating */
-/** @typedef {{ratings: Record<string, Rating & {updatedAt?: string}>, playSeconds30d: Record<string, number>, mostRecentKey?: string, claimedAt?: string, updatedAt?: string}} RatingRecord */
+/** @typedef {{ratings: Record<string, Rating & {updatedAt?: string}>, playSeconds30d: Record<string, number>, mostRecentKey?: string, claimedAt?: string, claimSeed?: Record<string, Rating & {updatedAt?: string}>, updatedAt?: string}} RatingRecord */
 
 const SKIP_SONG_BELOW = athleteRatingConstants.skipSongBelow;
 /** Note-weighted hit rate of a song's posted sections; 1 when there are no notes (nothing to skip). @param {{notes: number, s: number}[]} sections */
@@ -43,6 +43,40 @@ export function applyPlay(rec, event, ctx) {
   return { record, before, after: cur.R };
 }
 
+/** Rated play time per key over the 30 days before `at`, as POST /v1/activity counts it. @param {any[]} events @param {number} at */
+function playSeconds30dAt(events, at) {
+  const since = new Date(at - 30 * 86_400_000).toISOString();
+  /** @type {Record<string, number>} */ const out = {};
+  for (const x of events) if (x.at >= since && Date.parse(x.at) <= at && x.difficulty?.mode !== "fixed" && x.ratingKey && x.durationSec) out[x.ratingKey] = (out[x.ratingKey] ?? 0) + x.durationSec;
+  return out;
+}
+
+/**
+ * Rebuild a rating record from the remaining activity (history removal, bfbg.50): replay every
+ * rated song_play oldest-first through applyPlay at its own server time. A claimed guest rating
+ * (claimSeed, kept since bfbg.50) is the starting point when present; an older claimed record
+ * without a seed restarts from the plays but keeps claimedAt so the claim cannot repeat.
+ * Returns null when nothing rated (and no claim) remains.
+ * @param {any[]} events one athlete's remaining activity @param {number} now
+ * @param {RatingRecord | null} [current] the stored record (only its claim is kept)
+ */
+export function replayRatings(events, now, current = null) {
+  const claimed = current?.claimedAt ? { ratings: current.claimSeed ?? {}, playSeconds30d: {}, claimedAt: current.claimedAt,
+    ...(current.claimSeed ? { claimSeed: current.claimSeed } : {}), updatedAt: current.claimedAt } : null;
+  // A claim needs an account without ratings, so plays before it never moved the rating.
+  const rated = events.filter((e) => e.kind === "song_play" && e.ratingKey && Array.isArray(e.sections) && e.sections.length && e.difficulty?.mode !== "fixed"
+    && (!claimed || e.at >= claimed.claimedAt))
+    .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  /** @type {RatingRecord | null} */ let rec = claimed;
+  for (const e of rated) {
+    const at = Date.parse(e.at);
+    rec = applyPlay(rec, e, { now: at, playSeconds30d: playSeconds30dAt(events, at) }).record;
+  }
+  if (!rec || (!Object.keys(rec.ratings).length && !rec.claimedAt)) return null;
+  // Blend weights describe the last 30 days from now, as on a fresh play.
+  return { ...rec, playSeconds30d: playSeconds30dAt(events, now) };
+}
+
 /** Public view: four ratings (R×100 for dev display is the client's job), blended, score. @param {RatingRecord | null} rec */
 export function ratingView(rec) {
   const r = rec ?? emptyRecord();
@@ -63,5 +97,6 @@ export function claimGuest(rec, guest, now) {
     ratings[k] = { R: Math.min(6.5, Math.max(2, R)), sigma: Math.max(0.5, Math.min(1.5, sigma)), sections: Math.max(0, Math.min(10000, Math.floor(sections))), updatedAt: at };
   }
   if (Object.keys(ratings).length === 0) return null;
-  return { ratings, playSeconds30d: {}, claimedAt: at, updatedAt: at };
+  // claimSeed lets a history removal replay plays on top of the claim (bfbg.50).
+  return { ratings, playSeconds30d: {}, claimedAt: at, claimSeed: ratings, updatedAt: at };
 }
