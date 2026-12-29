@@ -17,6 +17,20 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
   - f979 confirmed that orders 2,501–5,500 are live on both Sparks (A p72, C p62). 7 rows were left out on purpose because the catalog lists them as `active`: 5654a, 3921c, 33941, 23c80, 5648f, 56591, 5617f. The other 4 rows had unusable audio.
   - In 5,501–8,500, 2,995 rows are missing and 5 are active (6324 562a4, 6583 55b34, 6664 5639d, 7895 5653c, 8159 5617d). No other holds apply.
   - Scripts are ready. `catalog-extension-8500.sh` and `-result.sh` match an existing pins-20 preview exactly. `.e5-recovery/catalog-to8500/intake.sh <digest> <sha256>` builds groups of 100 from the in-order covered rows and refuses gaps. It passed a synthetic 150-row split, and it refuses the old digest file. After intake, run `drive.sh 00 NN`, then `finish.sh` (renders first + 2501–5500 + 5501–8500, then tests on D). Install with `mv -T` and keep a rollback copy.
+- **Planned C pauses from 11:33 AM ET Dec 29 (bb75 option 2, 11:31 AM ET):**
+  - **First hour (10:30–11:30 AM ET):** 66 songs were uploaded, db-verified with 19 charts each, and archived on D and A/C (35 A, 31 C). There were no 429s, 503s or failed songs, and 4 first-attempt ECONNRESETs all succeeded on retry.
+    - Batch 1 `gpu1798558273` archived 37 of 37.
+    - Batch 2 `gpu1798559399` archived 9 songs; 28 never started. The C guard tripped at 10:55 AM ET with 104.4 GiB, then 102.0 GiB.
+    - Batch 3 `gpu1798560956` archived 20 songs; 16 never started and 4b02a is uncertain. The C guard tripped at 11:25 AM ET with 104.0 GiB on 2 readings in a row.
+  - Spark C's free memory drops about 6 GiB as each song loads, so without pauses the 106 GiB guard trips about every 25 minutes.
+  - **Schedule agreed with f979:** one C pause an hour, starting at about :35. The last pause starts at 12:35 AM ET. No batches between 1:30 and 2:45 AM ET or during the Daily.
+    - f979 sends "C paused", and I run `standing55/pause-batch.sh`. The script clears D STOP and lifts `c-hold` for one batch. It sets `c-hold` again as soon as that batch starts.
+    - I tell f979 when the batch archives or stops. The guard and the 109 GiB start check are unchanged.
+  - First paused batch: `batch1798562044`, started 11:34 AM ET.
+  - **Uncertain songs** (read-only AWS TransactGet; the worker profile has no BatchGet permission):
+    - **c962:** queue job 32d66cad is still queued, with 0 attempts and no lease, and 0 of its 19 charts are in the catalog. The publisher opens each journal with `wx`, so before clearing the hold I must move `gpu-journal/c962.jsonl` aside under both locks.
+    - **4b02a:** queue job 31b0b98f is leased, with 1 attempt, and 0 of its 19 charts are in the catalog. It's held in reader 346939a8, with rollback copy `gpu-ready.before-4b02a.py`. Re-check it after the lease expires.
+  - On Pico, read_bytes jumps of 4–11 GB per 10 minutes don't move memory. Keep logging them, and flag them if RSS starts following.
 - **Daytime resume set for 10:30 AM ET Dec 29 (bb75, 10:00 AM ET):**
   - The Daily finished at 9:56 AM ET (20/20). Uploads and the originals loop resume under the heap rule. 81cf pauses at 4.2 GB heap. The emergency line is 4.6 GB heap or 6 GB RSS. The 5,700 MB RSS watcher stays on.
   - Timer `aerobeat-day-start` (10:30 AM ET) runs `standing55/day-start.sh`. The script:
