@@ -17,6 +17,14 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
   - f979 confirmed that orders 2,501–5,500 are live on both Sparks (A p72, C p62). 7 rows were left out on purpose because the catalog lists them as `active`: 5654a, 3921c, 33941, 23c80, 5648f, 56591, 5617f. The other 4 rows had unusable audio.
   - In 5,501–8,500, 2,995 rows are missing and 5 are active (6324 562a4, 6583 55b34, 6664 5639d, 7895 5653c, 8159 5617d). No other holds apply.
   - Scripts are ready. `catalog-extension-8500.sh` and `-result.sh` match an existing pins-20 preview exactly. `.e5-recovery/catalog-to8500/intake.sh <digest> <sha256>` builds groups of 100 from the in-order covered rows and refuses gaps. It passed a synthetic 150-row split, and it refuses the old digest file. After intake, run `drive.sh 00 NN`, then `finish.sh` (renders first + 2501–5500 + 5501–8500, then tests on D). Install with `mv -T` and keep a rollback copy.
+- **Overnight batches while C converts, from 9:11 PM ET (bb75 9:09 PM ET):**
+  - Trial batch `gpu1798508262` (8:37–9:06 PM ET, no C pause): 36/37 checked directly on D, then the usual intake-window stop (Bead 7b33m). 2dc25 never started and waits in D's inbox. C's lowest was 107.2 GiB against the 106 GiB stop line. Uploads since 4:23 PM ET: 254.
+  - bb75: a window stop is not an early stop, so the trial passed. Batches run back to back until 1:00 AM ET with the guard on, and f979's 9:58 PM and 11:58 PM ET pauses are cancelled (f979 told).
+  - Running as systemd user units (the earlier nohup loop and C tracker died at about 8:42 PM ET):
+    - `standing55/overnight.sh` runs `idle-c-batches.sh`. After an "Outside intake window" stop with at least one song archived, it runs reset-failed and continues. Any other stop leaves the unit failed and exits 8 or 9. No new batch starts within 32 minutes of 1:00 AM ET.
+    - `standing55/night-guard.sh` logs C every 10 s to `c-min-night.log` and places D STOP if C drops below 106 GiB.
+  - Pause hook for f979: `c-hold`.
+  - The originals loop stays paused overnight. It resumes after the Daily, about 10:30 AM ET Dec 29, under the same heap rule (bb75).
 - **Parked for the Spark C memory clear, 8:28 PM ET:**
   - Derrick approved clearing C's memory (relayed by bb75 at 8:00 PM ET). The uploader is parked: `sv949.pause` and `c-hold` are set and no unit is active.
   - Batch `gpu1798503989` published 36/37 (3c27e unstarted). Batch `gpu1798505937` published 35/37 (34f58 and 35466 unstarted). Both stopped at the intake window, each was checked directly on D, and the unstarted songs wait in D's inbox.
