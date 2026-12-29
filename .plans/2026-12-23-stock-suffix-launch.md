@@ -920,3 +920,11 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - To resume C: wait for Backend3's "uploads done" (last batch starts by 12:35 AM), then run `pause-phase.sh c p71 1874596 PIN TREE resume` before 1:20 AM ET, or after 2:45 AM. Never resume while a batch is running.
 - To get C back early: create `.e5-recovery/standing55/c-hold` and wait for Backend3 to say the running batch has archived.
 - Estimates to check after 3 hours: up to about 1,800 songs uploaded and 1,600 converted a day.
+
+## Upload speed-up and Spark C's return to daytime conversion (agreed Dec 29, 3:39 PM ET)
+
+- Measured: about 110 songs an hour uploaded (288 songs in 8 batches since 12:37 PM ET). bb75 approved parallel object uploads and 100-song batches, after an offline suite and a canary. Backend3 owns that change; canary expected around 6 to 7 PM ET.
+- Until the switch, C stays paused from after the Daily (about 10:30 AM ET) until the night's last batch archives (last start 12:35 AM, done by 1:20 AM).
+- Switch: when fewer than 500 songs wait on A and C together, Backend3 sets `c-hold`, the Lead confirms the count, and C resumes after the running batch archives.
+- After the switch C converts by default. At 800 or more waiting, the Lead pauses C and sends "C paused"; Backend3 runs batches until fewer than 300 wait, then sends "uploads done". No batches from 1:30 AM until the Daily ends. Guards and the stop rule are unchanged.
+- Finish date: about mid-March at today's rate; about late February projected with the speed-up. Recalculate from the measured rates.
