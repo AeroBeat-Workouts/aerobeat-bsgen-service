@@ -17,6 +17,14 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
   - f979 confirmed that orders 2,501–5,500 are live on both Sparks (A p72, C p62). 7 rows were left out on purpose because the catalog lists them as `active`: 5654a, 3921c, 33941, 23c80, 5648f, 56591, 5617f. The other 4 rows had unusable audio.
   - In 5,501–8,500, 2,995 rows are missing and 5 are active (6324 562a4, 6583 55b34, 6664 5639d, 7895 5653c, 8159 5617d). No other holds apply.
   - Scripts are ready. `catalog-extension-8500.sh` and `-result.sh` match an existing pins-20 preview exactly. `.e5-recovery/catalog-to8500/intake.sh <digest> <sha256>` builds groups of 100 from the in-order covered rows and refuses gaps. It passed a synthetic 150-row split, and it refuses the old digest file. After intake, run `drive.sh 00 NN`, then `finish.sh` (renders first + 2501–5500 + 5501–8500, then tests on D). Install with `mv -T` and keep a rollback copy.
+- **C guard trip and resume, 9:52–10:02 PM ET:**
+  - Batch `gpu1798510316` archived 37/37 (checked directly on D).
+  - At 9:52:23 PM ET, C read 105.9 GiB once. The loop placed D STOP, which stopped batch `gpu1798512116`.
+    - 7 songs were db-verified and archived on D and on A/C with the normal checks: 51c7b, 531d9, 6aab, 706d, 94c1, bf11, c0b4.
+    - Song c962 was started and then marked uncertain: the publisher's STOP check aborted it before it claimed its queue job. A read-only AWS check shows queue job 32d66cad still queued with 0 attempts and no lease, and 0 of its 19 charts in the catalog.
+    - c962 is held in `.e5-recovery/gpu-ready.py` (SHA prefix 1e25dc69; rollback copy `gpu-ready.before-c962.py`) until bb75 clears it. 29 songs never started.
+  - bb75 (9:58 PM ET) kept the 106 GiB line. Both guards now trip only after 2 consecutive readings below 106 GiB, about 10 s apart. If the guard trips 2 more times before 1:00 AM ET, uploads stop for the night (counted in `standing55/c-guard-trips`).
+  - Resumed at 10:02 PM ET with batch `gpu1798513362` (37 rows; no c962, 1ddf2 or 262f). Uploads since 4:23 PM ET: 301.
 - **Overnight batches while C converts, from 9:11 PM ET (bb75 9:09 PM ET):**
   - Trial batch `gpu1798508262` (8:37–9:06 PM ET, no C pause): 36/37 checked directly on D, then the usual intake-window stop (Bead 7b33m). 2dc25 never started and waits in D's inbox. C's lowest was 107.2 GiB against the 106 GiB stop line. Uploads since 4:23 PM ET: 254.
   - bb75: a window stop is not an early stop, so the trial passed. Batches run back to back until 1:00 AM ET with the guard on, and f979's 9:58 PM and 11:58 PM ET pauses are cancelled (f979 told).
