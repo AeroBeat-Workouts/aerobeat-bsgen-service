@@ -895,3 +895,13 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Both watchers were off from 1:24 to 2:46 AM. p68 staged 61, then ended at 1:57:21 AM on 8ad7: no eligible section anchor before the final 30 seconds. C sat idle for 49 minutes.
 - The watcher held 8ad7 and launched p69 at 2:46:36 AM with 2,436 rows, exactly p68's remainder. First song 2dd staged. Supervisor 3425854, `assigned.json` SHA-256 `77648e39567f868aa6382e5120b78b95948c8a609e2927faf9e796fce9d34b6f`. Stops taking songs at 1:46 AM ET Dec 30. Holds file: 221 IDs.
 - Spark A p75 kept running; 3c9a held (notes past audio). A had only 13.5 GiB truly free with about 85 GiB of file cache, similar to C before its GPU memory crashes, but no driver errors. bb75 asked about clearing A's cache at the 11:15 AM stop.
+
+## Planned restarts: Spark A p76 and Spark C p70 (Dec 29, 11:05 and 11:08 AM ET)
+
+- `restart-dec29` was merged as `f843c5a`. New phases no longer copy the old `archive` folder, and generator errors are logged at up to 2,100 characters.
+- Spark A: p75 stopped after 531 songs (528 staged; late songs c88f, 3c9a and 277b7 held). p76 (supervisor 1437844) started at 11:05 AM with 3,399 songs, 1,495 of them from `catalog-3-a.json`.
+- A's file cache was cleared during the stop, under Derrick's standing approval `apr-82b45cacd988`. Free memory went from 19.9 to 111.5 GiB; available memory went from 111.4 to 112.0 GiB.
+- Spark C: p69 stopped after 380 songs, all staged. p70 (supervisor 1694773) started at 11:08 AM with 3,555 songs, 1,496 of them from `catalog-3-c.json`.
+- 453, 10f87 and 1a67e, which crashed on Dec 28, went first in p70 and all staged. They are in `watch-c.retried`, so they get no further retry.
+- New launch-file hash for both Sparks: `e2d84a86831cd0b939968cbf65df09c0bac4fd206efc3856f319d51540460957`. The service tree is unchanged.
+- New songs are taken in until 10:05 AM ET (A) and 10:08 AM ET (C) on Dec 30.
