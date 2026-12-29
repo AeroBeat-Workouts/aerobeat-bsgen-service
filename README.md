@@ -181,13 +181,14 @@ checks, not installed/public acceptance. Leaderboards are out of scope.
 - `GET /v1/me/history?cursor=&limit=&q=&from=&to=&mode=&input=&grade=` (signed-in, private/no-store) returns `{items, nextCursor}`, newest first. One row per run (`runId`, else `completionId`); a song with neither is its own row. Unknown values are `null`. `limit` defaults to 20 (max 50). `from`/`to` are UTC days, inclusive.
 - `DELETE /v1/me/history/<id>?tz=<IANA>` (pass the same `tz` as on POST; default UTC) removes every event whose `completionId` or `runId` is `<id>` and returns `{removed, rating}`. A missing id returns 404 `provider_not_found`. What follows the removal:
   - Rating: replayed from the remaining plays.
-  - Achievements: the run's completion and weekly-goal day rows go. Earned badges and themes stay.
+  - Achievements: the run's completion row goes, and so does its weekly-goal day row unless another remaining play marks that day. The completed-workouts count drops. Earned badges and themes stay: before the rows go, each achievement already earned (First Steps, Aero, holiday badges) gets a permanent `award#` row with its first earned time, and level and radio badges are never removed.
   - Stats, points and streaks read activity, so they follow automatically.
   - Song leaderboards: this athlete's Best, Latest and Global rows are rebuilt from their remaining runs of that song, or removed when none remain.
   - Playlist Global leaderboards: the run's finish goes, and the athlete's best for that board and sharing period is rebuilt from their remaining finishes, or removed.
   - Radio station boards: the run's play rows go.
   - Friends summary (streak, weekly minutes, playlist bests, recent feed): rebuilt from the remaining events. Reactions on the removed workout go.
   - A tombstone keeps the run removed: a later `POST /v1/activity` whose `completionId` or `runId` is that id returns 201 and credits nothing.
+- Order and partial failure: the tombstone is written first, then rating, achievements, leaderboards and Friends are updated, and the events are removed last. If a step fails, DELETE returns 500 and the run stays in history, so retrying the same DELETE finishes the job.
 - Limits: runs recorded before this change stored no per-board data, so their boards are rebuilt only from what their own events say (no Global song row, no playlist best from an older remaining run). `GET /v1/rating/history` keeps the before/after values stored on remaining plays (follow-up).
 - Each history request reads the athlete's whole activity partition (fine at current volumes).
 

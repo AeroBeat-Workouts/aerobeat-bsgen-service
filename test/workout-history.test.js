@@ -171,8 +171,30 @@ test("delete removes the run: rating replays, stats and weekly goal drop, badges
 
   const again = await h.call("DELETE", "/v1/me/history/bad", "a");
   assert.deepEqual([again.status, again.body.code], [404, "provider_not_found"]);
-  // A retried POST of the removed run is accepted as a new run.
+  // A retried POST of the removed run answers 201 but is dropped by the tombstone.
   assert.equal((await h.post(finish("bad"))).status, 201);
+  assert.equal((await view()).completedWorkouts, 1, "the tombstoned retry is not counted again");
+});
+
+test("deleting runs never takes back an earned achievement or theme", async () => {
+  const h = await harness("2026-12-20T10:00:00.000Z");
+  for (let i = 1; i <= 5; i++) await h.post(finish(`run-${i}`));
+  const view = async () => (await h.call("GET", "/v1/me/achievements", "a")).body;
+  const earned = async () => Object.fromEntries((await view()).achievements.filter((/** @type {any} */ x) => x.id in want).map((/** @type {any} */ x) => [x.id, x.earnedAt]));
+  /** @type {Record<string, any>} */ const want = { "first-steps": null, aero: null, "winter-visitor": null };
+  const before = await earned();
+  assert.ok(before.aero && before["first-steps"] && before["winter-visitor"]);
+  assert.deepEqual((await view()).earnedThemeIds.sort(), ["frutiger-aero", "winter-holidays"]);
+
+  assert.equal((await h.call("DELETE", "/v1/me/history/run-5", "a")).status, 200, "the run that earned Aero");
+  assert.deepEqual(await earned(), before, "Aero keeps its first earned time");
+  assert.deepEqual((await view()).earnedThemeIds.sort(), ["frutiger-aero", "winter-holidays"], "and its theme");
+  assert.equal((await view()).completedWorkouts, 4, "only the count drops");
+
+  for (let i = 1; i <= 4; i++) assert.equal((await h.call("DELETE", `/v1/me/history/run-${i}`, "a")).status, 200);
+  assert.deepEqual(await earned(), before, "First Steps and Winter Visitor stay after every run is gone");
+  assert.deepEqual([(await view()).completedWorkouts, (await view()).earnedThemeIds.sort()], [0, ["frutiger-aero", "winter-holidays"]]);
+  assert.equal((await h.social.get("achievements#a", "award#aero")).at, before.aero, "insert-only award rows");
 });
 
 test("deleting a single-song row keeps a day another play still marks; last rated run removes the rating", async () => {

@@ -67,6 +67,20 @@ function inWindow(id, at) {
   return at >= w.from && at < w.to;
 }
 
+const awardKey = (id) => `award#${id}`;
+/** @param {any[]} rows */
+const sortByTime = (rows) => rows.filter(r => Number.isFinite(Date.parse(r.at))).sort((a, b) => a.at.localeCompare(b.at));
+/** Catalog earn times: computed from completion# rows, or a permanent award# row (bfbg.50), whichever is earlier.
+ * @param {any[]} chronological */
+function catalogEarned(chronological) {
+  const rows = chronological.filter(r => r.sk.startsWith('completion#'));
+  return CATALOG.map((item) => {
+    const computed = (item.requirement ? rows[item.requirement.completedWorkouts - 1] : rows.find((r) => inWindow(item.id, r.at)))?.at;
+    const award = chronological.find((r) => r.sk === awardKey(item.id))?.at;
+    return { item, earnedAt: [computed, award].filter(Boolean).sort()[0] ?? null };
+  });
+}
+
 // Compare calendar dates, not elapsed hours: DST weeks can be 167 or 169 hours.
 /** @param {string} timeZone */
 function dayIn(timeZone) {
@@ -132,12 +146,10 @@ export function createAchievements({ social, now = Date.now }) {
     /** @param {string} athlete @param {string} tier @param {Record<number,string>} [crossings] */
     async view(athlete, tier, crossings = {}) {
       const awards = await social.query(PK(athlete), "");
-      const chronological = awards.filter(r => Number.isFinite(Date.parse(r.at))).sort((a, b) => a.at.localeCompare(b.at));
+      const chronological = sortByTime(awards);
       const rows = chronological.filter(r => r.sk.startsWith('completion#'));
-      const achievements = CATALOG.map((item) => {
-        const earned = item.requirement ? rows[item.requirement.completedWorkouts - 1] : rows.find((r) => inWindow(item.id, r.at));
-        return { ...item, earnedAt: earned?.at ?? null, ...(!item.requirement ? { window: earningWindow(item.id, now()) } : {}) };
-      });
+      const achievements = catalogEarned(chronological).map(({ item, earnedAt }) =>
+        ({ ...item, earnedAt, ...(!item.requirement ? { window: earningWindow(item.id, now()) } : {}) }));
       const badges = [];
       for (const { level, name } of LEVEL_BADGES) {
         const key = `level#${level}`;
@@ -157,11 +169,15 @@ export function createAchievements({ social, now = Date.now }) {
     },
     /**
      * History removal (bfbg.50): drop the run's completion# row, and a day# row the run wrote only
-     * when no remaining activity marks that day (days counted in `timeZone`; pass the tz used on POST). Earned
-     * level#, radio and award rows stay: a removed run never takes back a badge or theme.
+     * when no remaining activity marks that day (days counted in `timeZone`; pass the tz used on POST).
+     * A removed run never takes back a badge or theme: first, every catalog achievement already earned
+     * gets a permanent award# row (insert-only), and level# and radio rows are never touched.
      * @param {string} athlete @param {any[]} removed @param {any[]} remaining @param {string} [timeZone]
      */
     async forgetRun(athlete, removed, remaining, timeZone = "UTC") {
+      for (const { item, earnedAt } of catalogEarned(sortByTime(await social.query(PK(athlete), "")))) {
+        if (earnedAt) await social.putIfAbsent(PK(athlete), awardKey(item.id), { at: earnedAt });
+      }
       for (const id of new Set(removed.filter((e) => e.kind === "playlist_play" && e.completionId).map((e) => e.completionId))) {
         await social.del(PK(athlete), completionKey(id));
       }
