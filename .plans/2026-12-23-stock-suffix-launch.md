@@ -883,3 +883,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p74 staged 124, held 2 (360f, 877: notes past audio), then ended at 11:08:23 PM on 27f: no eligible section anchor before the final 30 seconds. All three are held.
 - The watcher launched p75 at 11:08:52 PM with 2,435 rows: p74's 2,434 left plus 1d26 for its one retry after the 8:21 PM dropped connection. 1d26 staged. Supervisor 527950, `assigned.json` SHA-256 `1c755e750c6aed3def09e03885f665bd082f28647e93433faccef58ccb9390df`. Stops taking songs at 10:08 PM ET Dec 29. Holds file: 218 IDs.
 - Spark C: 310 held in p67 (notes past audio). Uploads without a pause ended at 10:33 PM after two more guard trips. C pauses at about 11:55 PM for one last batch.
+
+## Spark C p68 (Dec 29, 12:27 AM ET)
+
+- p67 staged 167, held 2 (310, 522: notes past audio), and was paused cleanly at 12:10:48 AM for one last upload batch. That batch was cancelled: Pico's DSH server ran out of memory and restarted at 11:52 PM. No uploads until after the Daily, at about 10:30 AM.
+- p68 launched at 12:27:42 AM with 2,498 rows, exactly p67's remainder. First song 12fa2 staged. Supervisor 2819158, `assigned.json` SHA-256 `d3a719a948ea30f3f0dbd85824b7f44af52dfcea536ae1530721f67d8ad2011d`. Stops taking songs at 11:27 PM ET Dec 29. Holds file: 220 IDs.
+- Spark A and both watchers were not affected by the DSH restart. c88f held in p75 (notes past audio).
