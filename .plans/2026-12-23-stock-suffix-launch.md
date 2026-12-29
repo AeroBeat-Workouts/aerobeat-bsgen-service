@@ -863,3 +863,11 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - p73 staged 72, then ended at 8:21:24 PM on 1d26: dropped connection ("socket hang up"). The watcher held it for its one automatic retry and launched p74 at 8:22:03 PM with 2,561 rows, exactly p73's remainder. First songs 13d0a and bd1d staged. Supervisor 295758, `assigned.json` SHA-256 `12e46d4e63b81095bf9f597720a800d94757ba4b9a8bb0016afb13067a3054f6`. Stops taking songs at 7:22 PM ET Dec 29. Holds file: 216 IDs.
 - Spark C: Derrick approved clearing its memory at 8:00 PM. It waits for upload batch1798505937 to finish. Then the 453 test, and a relaunch only if it passes. No reboot.
+
+## Spark C memory cleared, p67 running (Dec 28, 8:28 to 8:35 PM ET)
+
+- Derrick approved the clear. With no upload active: `sync`, drop file cache, compact memory, restart `polkit.service`. No reboot.
+- Free memory went from 31.2 to 116.5 GiB, available from 109.3 to 116.0 GiB, and polkitd from 6.3 GiB to 10 MiB. Large free blocks (4 MB and up) came back: almost none before, over 4,900 after. Compacting changed nothing after the cache drop.
+- The 453 generator-only run then passed: 8:28:45 to 8:30:42 PM, all five levels, exit 0, no driver error, nothing stored.
+- p67 launched at 8:31:02 PM with 2,667 rows, exactly p66's remainder, no held or excluded song. First songs 1fa21, 3dd3 and 12dc3 staged with no driver error. Supervisor 1543342, `assigned.json` SHA-256 `cdd0b2168b52540c88a0fa53c43b97625a752f23b776be140d27585457f10764`. Stops taking songs at 7:31 PM ET Dec 29.
+- The problem can return as the file cache refills. Watch MemFree and `journalctl -k` for NV_ERR_NO_MEMORY.
