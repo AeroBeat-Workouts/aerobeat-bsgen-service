@@ -5,27 +5,30 @@ import { suite, test } from "../scripts/run-tests.js";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createLocalActivityStore, createLocalRatingStore, createLocalSocialStore } from "../src/local/settings-picks.js";
+import { createLocalActivityStore, createLocalPlaylistStore, createLocalRatingStore, createLocalSettingsStore, createLocalSocialStore } from "../src/local/settings-picks.js";
+import { createPlaylists } from "../src/domain/playlists.js";
 import { createAchievements } from "../src/domain/achievements.js";
 import { createApi } from "../src/api/handler.js";
 import { normalizeEvent } from "../src/domain/activity.js";
 import { applyPlay, replayRatings } from "../src/domain/rating.js";
 import { historyPage } from "../src/domain/workout-history.js";
 
-async function harness(start = "2026-12-01T10:00:00.000Z", tz = undefined) {
+async function harness(start = "2026-12-01T10:00:00.000Z", tz = undefined, withPlaylists = false) {
   const root = await mkdtemp(join(tmpdir(), "history-"));
   let clock = Date.parse(start);
+  const playlistStore = withPlaylists ? createLocalPlaylistStore({ root }) : undefined;
+  const playlists = playlistStore ? createPlaylists({ store: playlistStore, settings: createLocalSettingsStore({ root }), now: () => clock }) : undefined;
   const social = createLocalSocialStore({ root });
   const activity = createLocalActivityStore({ root }), ratings = createLocalRatingStore({ root });
   const who = { a: { subject: "a", tier: "free", verified: true }, b: { subject: "b", tier: "free", verified: true }, admin: { subject: "admin-token", tier: "admin", verified: true } };
-  const api = createApi({ pipeline: /** @type {any} */ ({}), activity, ratings, social: undefined, achievements: createAchievements({ social, now: () => clock }),
+  const api = createApi({ pipeline: /** @type {any} */ ({}), activity, ratings, playlists, social: undefined, achievements: createAchievements({ social, now: () => clock }),
     now: () => clock,
     resolveIdentity: async (t) => t && /** @type {any} */ (who)[t] ? { .../** @type {any} */ (who)[t], roles: [], prefs: {} } : null });
   const call = (/** @type {string} */ method, /** @type {string} */ path, /** @type {string | null} */ tok, /** @type {any} */ body, /** @type {any} */ query) =>
     api.handle({ method, path, query, headers: tok ? { authorization: `Bearer ${tok}` } : {}, body }).then((r) => /** @type {any} */ (r));
   const post = async (/** @type {any} */ body, tok = "a", stepMs = 60_000) => { clock += stepMs; return call("POST", "/v1/activity", tok, body, tz ? { tz } : undefined); };
   const history = (/** @type {any} */ query = {}, tok = "a") => call("GET", "/v1/me/history", tok, undefined, query);
-  return { call, post, history, social, ratings, activity, setClock: (/** @type {string} */ iso) => { clock = Date.parse(iso); } };
+  return { call, post, history, social, ratings, activity, playlistStore, setClock: (/** @type {string} */ iso) => { clock = Date.parse(iso); } };
 }
 
 const song = (/** @type {string} */ key, /** @type {any} */ extra = {}) => ({ kind: "song_play", song: key, completed: true, partial: false, context: "workout", mode: "flow", input: "webcam", durationSec: 180, ...extra });
@@ -268,4 +271,45 @@ test("from/to refuse impossible calendar days", async () => {
   const h = await harness();
   assert.equal((await h.history({ from: "2026-02-31" })).status, 400);
   assert.equal((await h.history({ from: "2026-02-28" })).status, 200);
+});
+
+test("AR runs are recorded and filter by input=ar (aerobeat-web-ui-kp69)", async () => {
+  const h = await harness();
+  assert.equal((await h.post(song("beatsaver:a1", { input: "ar", completionId: "ar-run" }))).status, 201);
+  assert.equal((await h.post(finish("ar-run", { run: summary({ input: "ar" }) }))).status, 201);
+  await h.post(song("beatsaver:w1", { completionId: "cam-run" }));
+  assert.equal((await h.post(song("beatsaver:x", { input: "hologram" }))).status, 400, "unknown inputs are still refused");
+  const ids = async (/** @type {any} */ q) => (await h.history(q)).body.items.map((/** @type {any} */ r) => [r.id, r.input]);
+  assert.deepEqual(await ids({ input: "ar" }), [["ar-run", "ar"]]);
+  assert.deepEqual(await ids({ input: "webcam" }), [["cam-run", "webcam"]]);
+});
+
+test("rows without a summary are named from stored playlist titles and cached song info; unknown stays null (aerobeat-web-ui-7ok0)", async () => {
+  const h = await harness("2026-12-20T10:00:00.000Z", undefined, true);
+  const store = /** @type {any} */ (h.playlistStore);
+  await store.put({ id: "winter", title: "Winter Nights", cover: "https://cdn.example/winter.webp", status: "scheduled", date: "2026-12-01", songs: [], log: [] });
+  await store.put({ id: "future", title: "Unreleased Secret", status: "scheduled", date: "2027-02-01", songs: [], log: [] });
+  await h.activity.putSongInfo("beatsaver:ab1", { title: "Neon Lights", artist: "Synth Kid", tags: ["pop"] });
+  await h.activity.putSongInfo("beatsaver:c3", { title: "Solo Song", artist: "Lone" });
+  await h.activity.putSongInfo("beatsaver:t1", { title: "Cached Title", artist: "Cached Artist" });
+  // Playlist run without a stored summary (older client / partial run data).
+  await h.post(song("beatsaver:ab1", { completionId: "run-w" }));
+  await h.post(song("beatsaver:zz9", { completionId: "run-w" }));
+  await h.post(finish("run-w", { playlist: "winter" }));
+  // Unreleased playlist: its title must not leak.
+  await h.post(song("beatsaver:ab1", { completionId: "run-f" }));
+  await h.post(finish("run-f", { playlist: "future" }));
+  // Single song with cached info, and one with none.
+  await h.post(song("beatsaver:c3"));
+  await h.post(song("beatsaver:nope"));
+  // A stored run summary keeps its own names; the cache never overwrites them.
+  await h.post(song("beatsaver:t1", { completionId: "run-s" }));
+  await h.post(finish("run-s", { playlist: "winter", run: summary({ title: "My Own Title", songs: [{ song: "beatsaver:t1", title: "Summary Song", artist: "Summary Artist" }] }) }));
+  const rows = Object.fromEntries((await h.history()).body.items.map((/** @type {any} */ r) => [r.songs[0].song === "beatsaver:nope" ? "unknown" : r.songs[0].song === "beatsaver:c3" ? "single" : r.id, r]));
+  assert.deepEqual([rows["run-w"].kind, rows["run-w"].title, rows["run-w"].cover], ["playlist", "Winter Nights", "https://cdn.example/winter.webp"]);
+  assert.deepEqual(rows["run-w"].songs.map((/** @type {any} */ s) => [s.song, s.title, s.artist]), [["beatsaver:ab1", "Neon Lights", "Synth Kid"], ["beatsaver:zz9", null, null]]);
+  assert.deepEqual([rows["run-f"].title, rows["run-f"].cover, rows["run-f"].songs[0].title], [null, null, "Neon Lights"], "an unreleased playlist stays unnamed");
+  assert.deepEqual([rows.single.kind, rows.single.title, rows.single.songs[0].artist], ["song", "Solo Song", "Lone"]);
+  assert.deepEqual([rows.unknown.title, rows.unknown.cover, rows.unknown.songs[0].title, rows.unknown.songs[0].artist], [null, null, null, null], "nothing is made up");
+  assert.deepEqual([rows["run-s"].title, rows["run-s"].songs[0].title, rows["run-s"].songs[0].artist, rows["run-s"].cover], ["My Own Title", "Summary Song", "Summary Artist", "https://cdn.example/winter.webp"]);
 });

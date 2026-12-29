@@ -66,19 +66,20 @@ export function createAccounts({ identity, athletes, billing, adminToken, sessio
   };
 
   const api = billing ? {
-    /** @param {{subject: string, trialDays?: number}} p  trialDays: a referred friend's free month. */
+    /** @param {{subject: string, trialDays?: number, returnPath?: string}} p  trialDays: a referred friend's free month.
+     *  returnPath: same-site page to return to; the billing provider allowlists it (else the site root). */
     async checkout(p) {
       const a = await athletes.get(p.subject);
       if (!a) throw Object.assign(new Error("sign in again"), { code: "unauthenticated" });
-      const { url, billingRef } = await billing.checkout(a, p.trialDays ? { trialDays: p.trialDays } : {});
+      const { url, billingRef } = await billing.checkout(a, { ...(p.trialDays ? { trialDays: p.trialDays } : {}), ...(typeof p.returnPath === "string" ? { returnPath: p.returnPath } : {}) });
       if (billingRef !== a.billingRef) await athletes.setBillingRef(a.athleteId, billingRef);
       return { url };
     },
-    /** @param {{subject: string}} p */
+    /** @param {{subject: string, returnPath?: string}} p */
     async portal(p) {
       const a = await athletes.get(p.subject);
       if (!a) throw Object.assign(new Error("sign in again"), { code: "unauthenticated" });
-      return billing.portal(a);
+      return billing.portal(a, typeof p.returnPath === "string" ? { returnPath: p.returnPath } : {});
     },
     /** @param {Uint8Array | string} raw @param {string | undefined} sig */
     webhook(raw, sig) {

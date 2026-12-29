@@ -23,7 +23,7 @@ import { createForYouWorkouts } from "../domain/for-you-service.js";
 import { readRadio, radioServes, checkRadioPlay } from "../domain/radio-read.js";
 import { summarizeReviewQueue } from "../domain/dmca-review.js";
 import { applyPlay, ratingView, claimGuest, replayRatings } from "../domain/rating.js";
-import { historyPage, runEvents } from "../domain/workout-history.js";
+import { historyPage, nameRows, runEvents } from "../domain/workout-history.js";
 import { randomUUID, createHash } from "node:crypto";
 import { normalizeMusicalVariants } from "../domain/musical-variants.js";
 import { normalizeRecipe } from "../domain/identity.js";
@@ -146,6 +146,14 @@ export function createApi({ forYouNow, radio, now = Date.now, leaderboard, pipel
   const queueFields = async (job) => (queueEstimate && (await queueEstimate.estimate(job))) || {};
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
+  // An AeroBeat playlist athletes can already see: released, or the released-then-removed card.
+  // Private My Music and For You mixes are not in this store, so they have no name here.
+  const shownPlaylist = async (/** @type {string} */ id) => {
+    const p = playlists ? await playlists.get(id) : null;
+    const shown = p && p.date && p.date <= await playlists.today() &&
+      (p.status === "scheduled" || (p.status === "removed" && p.removed?.previousStatus === "scheduled"));
+    return shown ? p : null;
+  };
 /** One song, one key: BeatSaver ids lowercase; YouTube URLs reduced to the 11-char video id. @param {{provider: string, mapId: string}} r */
 function normalizeMapId(r) {
   const id = String(r.mapId);
@@ -530,11 +538,14 @@ function normalizeMapId(r) {
         const principal = principalFromClaims(await checkedIdentity(token));
         if (!principal) throw new ServiceError("unauthenticated", "sign in to subscribe");
         const claims = /** @type {any} */ (await checkedIdentity(token));
+        // Optional {returnPath}: a same-site path to come back to (the game). The billing
+        // provider allowlists it and falls back to the site root; it never names a host.
+        const returnPath = typeof (/** @type {any} */ (request.body))?.returnPath === "string" ? /** @type {any} */ (request.body).returnPath : undefined;
         if (parts[2] === "checkout") {
           const trialDays = referrals ? await referrals.trialDays(principal.subject).catch(() => 0) : 0;
-          return { status: 200, body: { ...(await billing.checkout({ subject: principal.subject, email: claims?.email, trialDays })), ...(trialDays ? { trialDays } : {}) } };
+          return { status: 200, body: { ...(await billing.checkout({ subject: principal.subject, email: claims?.email, trialDays, returnPath })), ...(trialDays ? { trialDays } : {}) } };
         }
-        if (parts[2] === "portal") return { status: 200, body: await billing.portal({ subject: principal.subject }) };
+        if (parts[2] === "portal") return { status: 200, body: await billing.portal({ subject: principal.subject, returnPath }) };
         throw new ServiceError("invalid_request", `no billing route for ${request.path}`);
       }
 
@@ -1154,14 +1165,7 @@ function normalizeMapId(r) {
         const rawWeeks = request.query?.weeks ?? String(DEFAULT_WEEKS);
         const weeks = /^\d{1,2}$/.test(rawWeeks) ? Number(rawWeeks) : NaN;
         if (!(weeks >= 1 && weeks <= MAX_WEEKS)) throw new ServiceError("invalid_request", `weeks must be an integer from 1 through ${MAX_WEEKS}`);
-        const playlistTitle = async (/** @type {string} */ id) => {
-          const p = playlists ? await playlists.get(id) : null;
-          // Only AeroBeat titles athletes can already see: released, or the released-then-removed
-          // card. Private My Music and For You mixes are not in this store, so their title is null.
-          const shown = p && p.date && p.date <= await playlists.today() &&
-            (p.status === "scheduled" || (p.status === "removed" && p.removed?.previousStatus === "scheduled"));
-          return shown ? p.title : null;
-        };
+        const playlistTitle = async (/** @type {string} */ id) => (await shownPlaylist(id))?.title ?? null;
         const body = await athleteStats({ events: await activity.recent(me.subject, "0"), timeZone: tz, now: now(), weeks,
           songInfo: activity.getSongInfo ? (song) => activity.getSongInfo(song) : undefined, playlistTitle });
         return { status: 200, headers: { "cache-control": "private, no-store" }, body };
@@ -1177,8 +1181,12 @@ function normalizeMapId(r) {
         // v1 reads the athlete's whole partition per request (one key query); see workout-history.js.
         const events = await activity.recent(me.subject, "0");
         if (request.method === "GET") {
-          try { return { status: 200, headers, body: historyPage(events, request.query ?? {}) }; }
+          let page;
+          try { page = historyPage(events, request.query ?? {}); }
           catch (err) { throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); }
+          // Names from stored metadata only (aerobeat-web-ui-7ok0); no provider fetch on this route.
+          const items = await nameRows(page.items, { songInfo: activity.getSongInfo ? (song) => activity.getSongInfo(song) : undefined, playlist: shownPlaylist });
+          return { status: 200, headers, body: { ...page, items } };
         }
         let id;
         try { id = decodeURIComponent(parts[3]); } catch { throw new ServiceError("invalid_request", "invalid history ID"); }

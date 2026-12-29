@@ -46,8 +46,10 @@
 /**
  * Payment provider. Works in athlete ids; never sets tiers itself.
  * @typedef {object} BillingProvider
- * @property {(athlete: Athlete) => Promise<{url: string, billingRef: string}>} checkout
- * @property {(athlete: Athlete) => Promise<{url: string}>} portal
+ * @property {(athlete: Athlete, opts?: {trialDays?: number, returnPath?: string}) => Promise<{url: string, billingRef: string}>} checkout
+ * @property {(athlete: Athlete, opts?: {returnPath?: string}) => Promise<{url: string}>} portal
+ *   returnPath: optional same-site path to return to; the provider must allowlist it and fall
+ *   back to the site root, never to another host.
  * @property {(rawBody: Uint8Array | string, signature: string | undefined) => {athleteId: string, entitled: boolean | null, event: string, subscription?: SubscriptionFacts} | null} interpret
  *   Verifies a provider event; returns whether the athlete is now entitled to paid
  *   (null: no tier change) and any subscription facts to record.

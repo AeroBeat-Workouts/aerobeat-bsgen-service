@@ -35,7 +35,8 @@ export function canonicalSongKey(key) {
 export function isSongWorkout(key) {
   return typeof key === 'string' && /^(?:beatsaver:[a-z0-9]+|upload:upload-[a-z0-9-]+)$/.test(key);
 }
-const INPUTS = new Set(["webcam", "vr", "mouse", "touch", "gamepad", "keyboard"]);
+// "ar": the game's AR mode (aerobeat-web-ui-kp69).
+const INPUTS = new Set(["webcam", "vr", "ar", "mouse", "touch", "gamepad", "keyboard"]);
 
 /**
  * @typedef {{athleteId: string, at: string, id: string, schema: number, kind: string, testAccount?: boolean|string, song?: string, playlist?: string,

@@ -15,15 +15,16 @@ const identity = async (/** @type {string | undefined} */ t) => (t?.startsWith("
 async function harness() {
   const athletes = createLocalAthleteStore({ root: await mkdtemp(join(tmpdir(), "athletes-")) });
   /** @type {any} */ let next = null;
+  /** @type {any[]} */ const billingOpts = [];
   const billing = {
-    async checkout(/** @type {any} */ a) { return { url: `https://pay/${a.athleteId}`, billingRef: a.billingRef ?? `cus_${a.athleteId}` }; },
-    async portal(/** @type {any} */ a) { return { url: `https://portal/${a.billingRef}` }; },
+    async checkout(/** @type {any} */ a, /** @type {any} */ o) { billingOpts.push(["checkout", o]); return { url: `https://pay/${a.athleteId}`, billingRef: a.billingRef ?? `cus_${a.athleteId}` }; },
+    async portal(/** @type {any} */ a, /** @type {any} */ o) { billingOpts.push(["portal", o]); return { url: `https://portal/${a.billingRef}` }; },
     interpret() { return next; },
   };
   const accounts = createAccounts({ identity, athletes, billing, adminToken: "root-token" });
   const api = createApi({ pipeline: /** @type {any} */ ({}), ...accounts });
   const hook = async (/** @type {any} */ r) => { next = r; return api.handle({ method: "POST", path: "/v1/billing/webhook", headers: { "stripe-signature": "x" }, body: new Uint8Array() }); };
-  return { athletes, accounts, api, hook };
+  return { athletes, accounts, api, hook, billingOpts };
 }
 
 suite("accounts");
@@ -68,6 +69,17 @@ test("checkout stores the billing reference; payment events set paid/free; admin
   await hook({ athleteId: amy.subject, entitled: false, event: "x" });
   assert.equal((await athletes.get(amy.subject))?.tier, "admin");
   assert.equal((await hook({ athleteId: "deleted-athlete", entitled: false, event: "x" })).status, 200, "unknown athletes are acknowledged");
+});
+
+test("checkout and portal pass the game's returnPath to the billing provider; non-strings are dropped", async () => {
+  const h = await harness();
+  const post = (/** @type {string} */ route, /** @type {any} */ body) => h.api.handle({ method: "POST", path: `/v1/billing/${route}`, headers: { authorization: "Bearer id:amy" }, body });
+  assert.equal((await post("checkout", { returnPath: "/play/" })).status, 200);
+  assert.equal((await post("portal", { returnPath: "/play/" })).status, 200);
+  await post("checkout", { returnPath: { host: "evil.com" } });
+  await post("portal", undefined);
+  assert.deepEqual(h.billingOpts, [["checkout", { returnPath: "/play/" }], ["portal", { returnPath: "/play/" }], ["checkout", {}], ["portal", {}]],
+    "the provider allowlists the path and falls back to the site root");
 });
 
 test("GET /v1/me returns the signed-in athlete", async () => {

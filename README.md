@@ -12,6 +12,10 @@ BeatSaver packages carry verified source instructions, not hosted audio. Use `re
 
 **DO NOT DEPLOY main.** Complete aerobeat-web-ui-bfbg.26 first: verify Radio year data packaging, restart behavior against DynamoDB Local or equivalent, and parity with deployed ZIP `0c899c38`. Production deployment also requires Derrick’s explicit approval.
 
+## Billing return path (source only, not deployed)
+
+`POST /v1/billing/checkout` and `POST /v1/billing/portal` accept an optional JSON body `{"returnPath": "/play/"}`. The billing provider (aerobeat-vendor-stripe) accepts only a plain same-site path (letters, digits, `.`, `_`, `-`, `/`; no `//` or `..`) and appends it to the site URL. Checkout then returns to `<site><path>?billing=success` or `?billing=cancelled`, and the portal to `<site><path>?billing=portal`. A missing, non-string or rejected path keeps the site-root URLs. It is never an error and can never name another host.
+
 ## Subscription status (source only, not deployed)
 
 Signed-in `GET /v1/billing/status` returns the caller's own plan state:
@@ -179,6 +183,8 @@ checks, not installed/public acceptance. Leaderboards are out of scope.
 
 - `POST /v1/activity`: a `song_play` inside a playlist run carries `runId` (same format as `completionId`), equal to the finished `playlist_play`'s `completionId`. A song's own `completionId` keeps its per-song meaning (leaderboard dedupe). A finished `playlist_play` may carry an optional `run` Results summary: `{title, mode, input, grade, accuracy, feverKept, points, durationSec, calories, songs: [{song, title, artist, score, grade, accuracy, hits, misses}]}`. Invalid summary fields are dropped.
 - `GET /v1/me/history?cursor=&limit=&q=&from=&to=&mode=&input=&grade=` (signed-in, private/no-store) returns `{items, nextCursor}`, newest first. One row per run (`runId`, else `completionId`); a song with neither is its own row. Unknown values are `null`. `limit` defaults to 20 (max 50). `from`/`to` are UTC days, inclusive.
+- History names (7ok0): `song_play` events carry no title or artist. When a row lacks them, the server fills them from what it already stores, for that page only: a playlist row gets its playlist's `title` and `cover` (released AeroBeat playlists only, the same rule as `/v1/me/stats`); each song gets the cached BeatSaver `title`/`artist` (`songinfo#` rows); a single-song row takes its song's title. No provider is fetched on this route, and a name from the stored run summary is never replaced. Anything unknown stays `null`, so the client names the rest (for example My Music playlists). `cover` is `null` for song rows. `q` still searches only the stored names.
+- `input` accepts `webcam`, `vr`, `ar` (kp69), `mouse`, `touch`, `gamepad`, `keyboard`; the history `input=` filter matches the row's value exactly.
 - `DELETE /v1/me/history/<id>?tz=<IANA>` (pass the same `tz` as on POST; default UTC) removes every event whose `completionId` or `runId` is `<id>` and returns `{removed, rating}`. A missing id returns 404 `provider_not_found`. What follows the removal:
   - Rating: replayed from the remaining plays.
   - Achievements: the run's completion row goes, and so does its weekly-goal day row unless another remaining play marks that day. The completed-workouts count drops. Earned badges and themes stay: before the rows go, each achievement already earned (First Steps, Aero, holiday badges) gets a permanent `award#` row with its first earned time, and level and radio badges are never removed.

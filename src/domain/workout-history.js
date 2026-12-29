@@ -7,6 +7,11 @@
 // Results summary (`run` on the playlist finish) when present, else only what the events
 // themselves say; unknown values are null, never guessed.
 //
+// Names (aerobeat-web-ui-7ok0): song_play events carry no title or artist, so rows without a
+// stored summary have none. nameRows fills the missing ones for one page from what the server
+// already stores (released playlist titles and covers, cached BeatSaver song info); it never
+// fetches a provider and never overwrites a name the run summary supplied.
+//
 // Cost (v1): the caller passes the athlete's whole activity partition (one key query per
 // request) and this groups, filters and pages it in memory. Fine at current per-athlete
 // volumes; a per-run index row is the follow-up if a partition grows large.
@@ -71,6 +76,7 @@ function buildRow(id, group) {
     at: finish?.at ?? byTime[byTime.length - 1].at,
     playlist,
     title: run?.title ?? null,
+    cover: null,
     mode: run?.mode ?? first((e) => e.mode),
     input: run?.input ?? first((e) => e.input),
     grade: run?.grade ?? orNull(scoreOf(source).grade),
@@ -141,4 +147,41 @@ export function historyPage(events, query = {}) {
   const page = start < 0 ? [] : rows.slice(start, start + limit);
   const more = start >= 0 && start + limit < rows.length;
   return { items: page, nextCursor: more ? encodeCursor(page[page.length - 1].at, page[page.length - 1].id) : null };
+}
+
+export const NAME_LOOKUP_MAX = 200;
+const NAME_CONCURRENCY = 8;
+
+/**
+ * Fill missing names on one page of rows from stored metadata only. A playlist row takes its
+ * playlist's title and cover; a single-song row takes its song's title; every song takes its
+ * cached title and artist. Unknown stays null; a failed lookup is treated as unknown.
+ * @param {any[]} rows one page from historyPage
+ * @param {{songInfo?: (song: string) => Promise<{title?: unknown, artist?: unknown} | null | undefined>,
+ *   playlist?: (id: string) => Promise<{title?: unknown, cover?: unknown} | null | undefined>}} lookups
+ */
+export async function nameRows(rows, { songInfo, playlist } = {}) {
+  const text = (/** @type {unknown} */ v) => (typeof v === "string" && v.trim() ? v : null);
+  /** @template T @param {string[]} keys @param {((k: string) => Promise<T>) | undefined} get @returns {Promise<Map<string, T | null>>} */
+  async function lookup(keys, get) {
+    /** @type {Map<string, T | null>} */ const out = new Map();
+    if (!get) return out;
+    const list = [...new Set(keys)].slice(0, NAME_LOOKUP_MAX);
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(NAME_CONCURRENCY, list.length) }, async () => {
+      while (next < list.length) { const k = list[next++]; out.set(k, await get(k).catch(() => null)); }
+    }));
+    return out;
+  }
+  const playlists = await lookup(rows.filter((r) => r.kind === "playlist" && r.playlist && (r.title === null || r.cover === null)).map((r) => r.playlist), playlist);
+  const songs = await lookup(rows.flatMap((r) => r.songs.filter((/** @type {any} */ s) => s.title === null || s.artist === null).map((/** @type {any} */ s) => s.song)), songInfo);
+  return rows.map((r) => {
+    const named = r.songs.map((/** @type {any} */ s) => {
+      const info = songs.get(s.song);
+      return info ? { ...s, title: s.title ?? text(info.title), artist: s.artist ?? text(info.artist) } : s;
+    });
+    const p = r.kind === "playlist" ? playlists.get(r.playlist) : null;
+    const title = r.title ?? (r.kind === "playlist" ? text(p?.title) : named.length === 1 ? named[0].title : null);
+    return { ...r, title, cover: r.cover ?? text(p?.cover), songs: named };
+  });
 }
