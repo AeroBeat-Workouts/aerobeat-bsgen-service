@@ -1,7 +1,7 @@
 // @ts-check
 // Server side of the athlete rating: apply a song_play's sections to the stored rating.
 // The math is the shared pure module (vendored, see athlete-rating.js).
-import { newRating, updateRating, inflateIdle, blendScore } from "./athlete-rating.js";
+import { newRating, updateRating, inflateIdle, blendScore, guardSongRating } from "./athlete-rating.js";
 import { RATING_KEYS } from "./activity.js";
 
 /** @typedef {{R: number, sigma: number, sections: number}} Rating */
@@ -21,9 +21,11 @@ export function applyPlay(rec, event, ctx) {
   const prev = r.ratings[key];
   const idleDays = prev?.updatedAt ? (ctx.now - Date.parse(prev.updatedAt)) / 86_400_000 : 0;
   let cur = prev ? inflateIdle({ R: prev.R, sigma: prev.sigma, sections: prev.sections }, idleDays) : newRating();
-  const before = cur.R;
+  const before = cur.R, start = cur;
   let elapsed = 0;
   for (const sec of event.sections) { cur = updateRating(cur, sec, { sessionMinutes: elapsed / 60 }); elapsed += (event.durationSec ?? 0) / event.sections.length; }
+  // bfbg.49: skip a near-zero song, cap one song's drop at 0.5, floor at Easy (same rule as the game).
+  cur = guardSongRating(start, cur, event.sections.filter((/** @type {any} */ sec) => sec.notes >= 6));
   const at = new Date(ctx.now).toISOString();
   const record = { ...r, ratings: { ...r.ratings, [key]: { ...cur, updatedAt: at } }, playSeconds30d: ctx.playSeconds30d, mostRecentKey: key, updatedAt: at };
   return { record, before, after: cur.R };

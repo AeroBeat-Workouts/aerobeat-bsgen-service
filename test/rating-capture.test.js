@@ -32,6 +32,21 @@ test("song_play v2 updates the rating and returns it; GET /v1/rating; history is
   assert.equal(hist.points.length, 1);
   assert.equal((await h.call("POST", "/v1/activity", "a", { ...play(0.9), ratingKey: "nope" })).status, 400);
 });
+test("bfbg.49: a near-zero song leaves the rating unchanged, one song drops at most 0.5, R never below Easy", async () => {
+  const h = await harness();
+  const at = (n, s, stars = 5) => ({ kind: "song_play", song: "beatsaver:1", ratingKey: "flow-vr", durationSec: 200, sections: Array.from({ length: n }, () => ({ stars, notes: 16, s })) });
+  for (let i = 0; i < 6; i++) await h.call("POST", "/v1/activity", "a", at(12, 1));
+  const good = /** @type {any} */ ((await h.call("GET", "/v1/rating", "a")).body).ratings["flow-vr"].R;
+  assert.ok(good > 4, `perfect Expert play lifts R (${good})`);
+  const fail = /** @type {any} */ ((await h.call("POST", "/v1/activity", "a", at(32, 0.002, 2))).body);
+  assert.equal(fail.rating.ratings["flow-vr"].R, good, "a deliberate fail test does not move R");
+  const poor = /** @type {any} */ ((await h.call("POST", "/v1/activity", "a", at(14, 0.3))).body);
+  assert.ok(Math.abs(poor.rating.ratings["flow-vr"].R - (good - 0.5)) < 1e-9, "one poor song lowers R by at most 0.5");
+  for (let i = 0; i < 40; i++) await h.call("POST", "/v1/activity", "b", at(14, 0.3, 2));
+  const floor = /** @type {any} */ ((await h.call("GET", "/v1/rating", "b")).body);
+  assert.equal(floor.ratings["flow-vr"].R, 2, "R stops at Easy");
+  assert.equal(floor.score, 10, "the score never shows 0");
+});
 test("claim: once, only for a new account, bounded", async () => {
   const h = await harness();
   const c = /** @type {any} */ ((await h.call("POST", "/v1/rating/claim", "a", { ratings: { "boxing-webcam": { R: 9, sigma: 0.1, sections: 5 } } })).body);
