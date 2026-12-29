@@ -78,6 +78,14 @@ async function chooseMouse(page) {
   }, null, { timeout: 15000 });
   if (await shown.jsonValue() === 'setup-show-all') await select(page, 'setup-show-all');
   await select(page, 'setup-mouse');
+  // Newer builds go straight Home. Older ones show a Next button first.
+  const after = await page.waitForFunction(() => {
+    const x = window.__integration.round5;
+    if (x.route === 'home') return 'home';
+    return [...x.kit.items].some(p => p.alive && !p.removing && (p.key ?? p.name) === 'mouse-next') && 'mouse-next';
+  }, null, { timeout: 15000 });
+  if (await after.jsonValue() === 'mouse-next') await select(page, 'mouse-next');
+  await page.waitForFunction(() => window.__integration.round5.route === 'home');
 }
 
 // Mouse browsing ends on reload. The real hosted login returns to input setup,
@@ -90,8 +98,6 @@ export async function signInPro(page, url) {
   let stage = 'mouse setup';
   try {
     await chooseMouse(page);
-    await select(page, 'mouse-next');
-    await page.waitForFunction(() => window.__integration.round5.route === 'home');
     stage = 'account';
     await select(page, 'v2-top-bar');
     await select(page, 'account-signin');
@@ -121,9 +127,13 @@ export async function signOutPro(page, url) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__integration?.auth?.signedIn && window.__integration.round5?.route === 'setup');
   await chooseMouse(page);
-  await select(page, 'mouse-next');
-  await page.waitForFunction(() => window.__integration.round5.route === 'home');
   await select(page, 'v2-top-bar');
+  // Newer builds group Account rows. Sign out is in the Account group.
+  const layout = await page.waitForFunction(() => {
+    const keys = [...window.__integration.round5.kit.items].filter(p => p.alive && !p.removing).map(p => p.key ?? p.name);
+    return ['account-category-account', 'account-sign-out'].find(k => keys.includes(k));
+  }, null, { timeout: 15000 });
+  if (await layout.jsonValue() === 'account-category-account') await select(page, 'account-category-account');
   const hosted = 'https://aerobeat-workouts.auth.us-east-1.amazoncognito.com';
   await Promise.all([
     page.waitForResponse(r => r.url() === hosted + '/oauth2/revoke' && r.request().method() === 'POST' && r.ok()),
