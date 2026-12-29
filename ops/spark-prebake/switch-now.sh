@@ -29,7 +29,7 @@ PIN=4db809161df699037106a7df148ae4499564e46c548c29cede9d31a1cbbb55ce TREE=539a7a
 if [[ $MODE != check ]] && { systemctl --user is-active --quiet aero-chain-$L || systemctl --user is-active --quiet aero-switch-$L; }; then echo "stop its service first" >&2; exit 1; fi
 read -r SO SP PICK <"$S"; [[ $SO == "$O" && $SP == "$PID" ]]; test ! -e "$S.pins"
 exec 9>"$XDG_RUNTIME_DIR/aerobeat-relaunch.lock"; flock 9
-git pull -q --ff-only; git diff --quiet f01afca -- next-suffix.py; git diff --quiet HEAD -- .
+git pull -q --ff-only; git diff --quiet 713c535 -- next-suffix.py; git diff --quiet HEAD -- .
 if [[ $MODE != resume ]]; then
 ssh $H "cd $C && kill -0 $PID && test \$(cat $O/supervise.pid) = $PID && test ! -e $O/STOP && test ! -e $N"
 # Check everything while the phase still runs, so a wrong value never leaves the Spark idle.

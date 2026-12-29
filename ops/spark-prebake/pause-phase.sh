@@ -16,7 +16,7 @@ C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
 if [[ $MODE != check ]] && { systemctl --user is-active --quiet aero-chain-$L || systemctl --user is-active --quiet aero-switch-$L; }; then echo "stop the watcher first" >&2; exit 1; fi
 read -r SO SP PICK <"$S"; [[ $SO == "$O" && $SP == "$PID" ]]
 exec 9>"$XDG_RUNTIME_DIR/aerobeat-relaunch.lock"; flock 9
-git pull -q --ff-only; git diff --quiet f01afca -- next-suffix.py; git diff --quiet HEAD -- .
+git pull -q --ff-only; git diff --quiet 713c535 -- next-suffix.py; git diff --quiet HEAD -- .
 # Same converter and launch-file checks before the pause and before the resume.
 ssh $H "cd $C && test ! -e $N && test \$(cd service/; find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1) = $TREE &&
  test \$(cd $O; sha256sum *.mjs *.py launch.sh stage-batch.mjs | sha256sum | cut -d' ' -f1) = $PIN"
@@ -45,7 +45,7 @@ p='stock-holds.json'; s=set(json.load(open(p))); s|=set(sys.argv[1].replace('-',
 json.dump(sorted(s),open(p,'w')); print('holds',len(s))
 Y
 git diff --quiet -- stock-holds.json || git commit -qm "Hold late songs from Spark ${L^^} $O" -- stock-holds.json
-git push -q
+git push -q || { { git pull -q --rebase || { git rebase --abort; false; }; } && git push -q; } || echo "PUSH HOLDS BY HAND NOW" >&2
 scp -q next-suffix.py stock-holds.json $H:/tmp/
 ssh -o ServerAliveInterval=30 $H "bash -s $L $O $N $PIN $TREE" <<'R' | tee "$S.out" || true
 set -eu; umask 077; L=$1 O=$2 N=$3 PIN=$4 TREE=$5

@@ -62,7 +62,7 @@ if [[ $CAUSE == 'Network error: '* ]]; then
 fi
 [[ -z $DRY ]] || exit 0
 exec 9>"$XDG_RUNTIME_DIR/aerobeat-relaunch.lock"; flock 9
-git pull -q --ff-only; git diff --quiet f01afca -- next-suffix.py
+git pull -q --ff-only; git diff --quiet 713c535 -- next-suffix.py
 python3 - "$BAD" "$HELD" <<'Y'
 import json,sys
 p='stock-holds.json'; s=set(json.load(open(p))); s|={sys.argv[1],*sys.argv[2].replace('-','').split(',')}-{''}
