@@ -43,6 +43,18 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
     - Canary `batch1798579451`: songs now take 7–11 s each. Connection resets rose to about 0.5% of requests, against about 0.07% before. All of them recovered on the first retry.
     - Next: decide whether to run 3 or 5 objects at a time from the canary's full counts, then batch size 100 (change 2).
     - C switch agreed with f979: when fewer than 500 songs are waiting, C converts again. Upload windows then run from 800 waiting down to 300.
+  - **Resume point before the ~6:00 PM ET Pico DSH restart (5:51 PM ET):**
+    - Uploads run on 100-song batches. Change 2 went in at 4:43 PM ET (`standing55/pre-batch100-1798580279/` holds the old scripts). The batches measure about 255–265 songs an hour.
+    - Units are `aerobeat-overnight-1798584231` and `aerobeat-d-standing-1798584308`, plus the read-only `aerobeat-stop-watch`, which logs to `standing55/stop-watch.log`.
+    - 1b86f stopped at 5:36 PM ET on a BeatSaver socket close before the claim. Queued, 0 attempts, 0 catalog entries. Cleared under the stop rule; journal in `gpu-journal-uncertain/1b86f-gpu1798583495.jsonl`.
+    - Originals: batches 1–7 are live, 8,462 index rows. Batch 5's stop came from a checker bug: the API gzips responses. Fixed in `publish-batch.py`, and a re-check passed 281/281.
+    - Builder loops are now systemd units `aerobeat-obp-build-set1` and `aerobeat-obp-after-set1`.
+    - Derrick's bookmarks (bb75 GO, private input from a647; IDs only):
+      - 128 covers written for 29be2 and 5666f; 4 BeatSaver ZIPs on A at `~/aerobeat-bookmarks-20261229/`.
+      - The 9-song variant repair (aa3, af9 add; 29be2, 2b4e6, 5666f, b7aa, c7b2, e7c1, 1bf76 replace) moved to the CPU stored-variant route. The GPU route fails on recipe-named base keys, the staging refusal and duplicate done jobs.
+      - Worker b497dfbc runs it on A under f979's limits. Nothing is written until the suites, two reviews, a dry run and a 1-song canary pass.
+      - 8d90 original screen is queued with the builder.
+      - bb75 (5:51 PM ET): variants only; base charts stay as they are.
   - **Originals bundle build (child eab1a017):** the offline output matches the Dec 17 format byte for byte against 28 live bundles. Its rules are recorded in the child's report. It is staging on A at `~/aerobeat-originals-stage-20261229/`. Scripts are in `.e5-recovery/originals-publish/`, and `finalize.sh` writes the manifest. At 1 to 2 songs a minute, with A sitting at its memory floor, it would take 3 to 5 days. The child is told to include Easy, run songs back to back while the guard allows, and hand over a 20-song canary early.
 - **Planned C pauses from 11:33 AM ET Dec 29 (bb75 option 2, 11:31 AM ET):**
   - **First hour (10:30–11:30 AM ET):** 66 songs were uploaded, db-verified with 19 charts each, and archived on D and A/C (35 A, 31 C). There were no 429s, 503s or failed songs, and 4 first-attempt ECONNRESETs all succeeded on retry.
