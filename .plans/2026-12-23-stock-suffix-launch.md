@@ -858,3 +858,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Generator-only run on 453, 7:23:36 to 7:23:48 PM, with C otherwise idle: it crashed with `torch.AcceleratorError: CUDA error: out of memory` while moving the map model onto the GPU. The driver logged NV_ERR_NO_MEMORY at 7:23:45 PM. Nothing was stored and no process was left.
 - The same song finished at 5:21 PM, so the cause is Spark C's memory state, not the songs. C had about 109 GiB available but only about 36 GiB free. Why the GPU could not use the cached memory is not proven.
 - C stays stopped until its memory is cleared or it is rebooted (both need Derrick). It is used for upload batches meanwhile, none after 1:00 AM ET. Repeat the 453 run before relaunching, if bb75 agrees.
+
+## Spark A p74 (Dec 28, 8:22 PM ET)
+
+- p73 staged 72, then ended at 8:21:24 PM on 1d26: dropped connection ("socket hang up"). The watcher held it for its one automatic retry and launched p74 at 8:22:03 PM with 2,561 rows, exactly p73's remainder. First songs 13d0a and bd1d staged. Supervisor 295758, `assigned.json` SHA-256 `12e46d4e63b81095bf9f597720a800d94757ba4b9a8bb0016afb13067a3054f6`. Stops taking songs at 7:22 PM ET Dec 29. Holds file: 216 IDs.
+- Spark C: Derrick approved clearing its memory at 8:00 PM. It waits for upload batch1798505937 to finish. Then the 453 test, and a relaunch only if it passes. No reboot.
