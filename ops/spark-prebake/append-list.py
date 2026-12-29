@@ -4,7 +4,7 @@ python3 append-list.py <continuous-64> <new phase> <holds.json> <list.json>
 A list file named front-... goes to the front, in its own order. Use that only for a few priority songs.
 Run after next-suffix.py and before launch. It changes only the new phase's two list files.
 With "check" as the phase, it only checks the list and changes nothing. Do that before stopping a phase.
-The current songs keep their order, so approved reruns stay first. New songs follow in the list's own order.
+The current songs keep their order, so approved reruns stay first (after a front-... list). New songs follow in the list's own order.
 Later phases inherit the longer list through next-suffix.py.
 """
 import json

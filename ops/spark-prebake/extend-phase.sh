@@ -1,11 +1,11 @@
 #!/bin/bash
 # Pico: extend-phase.sh a|c OLD_PHASE SUPERVISOR_PID PIN SERVICE_TREE LIST.json [NEW_PIN [<id>=<phase>:generator ...]]
-# NEW_PIN: also apply error-tail.py to the new phase; this is its launch-file hash. Without a change, leave it out or repeat PIN.
+# NEW_PIN: also apply error-tail.py and replace-live.py to the new phase; this is its launch-file hash. Without a change, leave it out or repeat PIN.
 # After a launch with NEW_PIN, write "NEW_PIN SERVICE_TREE" to watch-<spark>.pins before starting the watcher.
 # The optional songs are approved single retries of generator crashes. They go first; their holds are released after the stop.
 # If nothing launched after that, put the songs back in stock-holds.json.
-# One planned stop to add LIST.json to the end of the current list. The current song finishes,
-# then the new phase starts with the unprocessed songs, followed by the new ones. The converter does not change.
+# One planned stop to add LIST.json to the end of the current list, or to its front if the file is named front-... The current song finishes,
+# then the new phase starts with the unprocessed songs, followed by the new ones (before them for front-...). The converter does not change.
 # Commit the list first, named <anything>-a.json or <anything>-c.json for its Spark. Run well before the current list ends:
 # an empty list cannot be extended. PIN and TREE are in watch-<spark>.pins, or watch-chain.sh if that file does not exist.
 # Stop this Spark's watcher first. After the launch, write "<new phase> <new pid> <old third field, unchanged>" to the
@@ -24,12 +24,12 @@ C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
 if systemctl --user is-active --quiet aero-watch-$L-$O || systemctl --user is-active --quiet aero-chain-$L || systemctl --user is-active --quiet aero-switch-$L; then echo "stop the watcher first" >&2; exit 1; fi
 exec 9>"$XDG_RUNTIME_DIR/aerobeat-relaunch.lock"; flock 9
 git pull -q --ff-only; git diff --quiet 713c535 -- next-suffix.py; git diff --quiet HEAD -- .; git ls-files --error-unmatch $LIST >/dev/null
-scp -q next-suffix.py append-list.py requeue.py error-tail.py stock-holds.json $LIST $H:/tmp/
+scp -q next-suffix.py append-list.py requeue.py error-tail.py replace-live.py stock-holds.json $LIST $H:/tmp/
 ssh $H "cd $C && kill -0 $PID && test \$(cat $O/supervise.pid) = $PID && test ! -e $O/STOP && test ! -e $N"
 # Check everything while the phase still runs, so a wrong value or list never leaves the Spark idle.
 ssh $H "cd $C && test \$(cd service/; find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1) = $TREE &&
  test \$(cd $O; sha256sum *.mjs *.py launch.sh stage-batch.mjs | sha256sum | cut -d' ' -f1) = $PIN && nice -n19 python3 -B /tmp/append-list.py . check /tmp/stock-holds.json /tmp/$LIST"
-if [[ $NPIN != "$PIN" ]]; then ssh $H "set -e; D=\$(mktemp -d); cp $C/$O/{*.mjs,*.py,launch.sh} \$D; python3 -B /tmp/error-tail.py \$D; cd \$D; test \$(sha256sum *.mjs *.py launch.sh stage-batch.mjs | sha256sum | cut -d' ' -f1) = $NPIN; rm -r \$D"; fi
+if [[ $NPIN != "$PIN" ]]; then ssh $H "set -e; D=\$(mktemp -d); cp $C/$O/{*.mjs,*.py,launch.sh} \$D; python3 -B /tmp/error-tail.py \$D; python3 -B /tmp/replace-live.py \$D; cd \$D; test \$(sha256sum *.mjs *.py launch.sh stage-batch.mjs | sha256sum | cut -d' ' -f1) = $NPIN; rm -r \$D"; fi
 for x in $RETRY; do ID=${x%%=*} RP=${x#*=}; RP=${RP%:*}; ssh -n $H "cd $C && test -z \"\$(ls -d p*/{spool,archive}/$ID.ready 2>/dev/null)\" && grep -q '^Error: Stage $ID: generation_failed: bsgen run failed: ' $RP/supervise.log"; done
 # A STOP in a song's first seconds makes a good song fail, so wait until one is 10 to 30 seconds in.
 ssh $H "cd $C/$O; for i in \$(seq 900); do a=\$(( \$(date +%s) - \$(stat -c %Y pilot-0.jsonl) )); if (( a >= 10 && a <= 30 )); then kill -0 $PID && touch STOP && date; exit; fi; sleep 1; done; exit 1"
@@ -61,7 +61,7 @@ test "$(cd service/; find . -type f | LC_ALL=C sort | xargs sha256sum | sha256su
 python3 -B /tmp/next-suffix.py . $O $N /tmp/stock-holds.json
 if [ -n "$RETRY" ]; then python3 -B /tmp/requeue.py . $O $N /tmp/stock-holds.json $RETRY; fi
 python3 -B /tmp/append-list.py . $N /tmp/stock-holds.json /tmp/$LIST
-if [ $NPIN != $PIN ]; then python3 -B /tmp/error-tail.py $N; fi
+if [ $NPIN != $PIN ]; then python3 -B /tmp/error-tail.py $N; python3 -B /tmp/replace-live.py $N; fi
 cd $N; test "$(sha256sum *.mjs *.py launch.sh stage-batch.mjs | sha256sum | cut -d' ' -f1)" = $NPIN; echo tree and pin ok; sha256sum assigned.json
 export IQ566_STAGE_BATCH=$L CHART_BUCKET=aerobeat-charts-843645575621
 bash launch.sh offline; bash launch.sh cleared "$(cat gpu-claim)"; date
