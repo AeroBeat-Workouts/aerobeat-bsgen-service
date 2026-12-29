@@ -192,6 +192,19 @@ checks, not installed/public acceptance. Leaderboards are out of scope.
 - Limits: runs recorded before this change stored no per-board data, so their boards are rebuilt only from what their own events say (no Global song row, no playlist best from an older remaining run). `GET /v1/rating/history` keeps the before/after values stored on remaining plays (follow-up).
 - Each history request reads the athlete's whole activity partition (fine at current volumes).
 
+## Bookmarks (source only, not deployed; aerobeat-web-ui-8ok2)
+
+Bookmarks are songs and playlists an athlete saved for later. They are stored on the account, so every signed-in device sees the same list. Guests and the admin token get 401. Successful responses are `cache-control: private, no-store`.
+
+- An id is an API playlist id (1–128 letters, digits, `_`, `.`, `-`; not `.`, `..` or `merge`) or `beatsaver:<mapId>` for a song (1–16 hex characters, stored lowercase). Anything else returns 400.
+- `GET /v1/me/bookmarks` returns `{items: [{id, kind: "playlist"|"song", at, song?}]}`, newest first. `song` holds display facts only: `provider, mapId, versionHash, name, songName, artist, mapper, seconds, bpm, cover, coverVariants, beatsaverDifficulties, previewUrl`. Other keys are dropped, strings are bounded, and URLs must be `https`. A `song` with nothing displayable left (only provider, map id or version hash) counts as no facts.
+- `PUT /v1/me/bookmarks/<id>` with optional body `{song}` adds a bookmark. Adding it again keeps the first `at` and replaces the song facts when new ones are sent.
+- `DELETE /v1/me/bookmarks/<id>` returns 200 even when the bookmark is already gone.
+- `POST /v1/me/bookmarks/merge` with `{items: [{id, song?, at?}]}` (at most 500) is the one-time upload a device makes on first sign-in to recover its local bookmarks. It only adds, never deletes, and returns the full list in the GET shape. Invalid ids in the upload are skipped. A row that already exists keeps its song facts (a device's copy may be stale; fresh facts come through PUT) and takes the upload's facts only when it has none. Its time moves only to an earlier device time; an `at` that is unreadable, in the future or before 2020 becomes the server time.
+- Each athlete can keep 500 bookmarks. A PUT or merge that would pass 500 returns 400 with a message, and a merge then adds nothing.
+- Storage: the social table, one partition per athlete (`bookmarks#<athleteId>`, sort key `b#<id>`). Writes are one PutItem per row (the API role has no BatchWriteItem).
+- Account export (`GET /v1/me/data`) includes `bookmarks`. Deleting the account, or an under-13 answer at the age step, removes every bookmark row.
+
 ## Account achievements
 
 `GET /v1/me/achievements` requires an athlete identity and returns

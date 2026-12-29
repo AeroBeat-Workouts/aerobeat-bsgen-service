@@ -117,6 +117,7 @@ function selectedResult(record) {
  * @param {any} [deps.activity]  ActivityStore (+ song-info cache): athlete activity profile.
  * @param {ReturnType<typeof import("../domain/achievements.js").createAchievements>} [deps.achievements] Account completion awards.
  * @param {ReturnType<typeof import("../domain/ghosts.js").createGhosts>} [deps.ghosts] Per-run opt-in numeric Friends ghosts.
+ * @param {ReturnType<typeof import("../domain/bookmarks.js").createBookmarks>} [deps.bookmarks] Account bookmarks shared across devices.
  * @param {(song: string, options?: {packageProbe: boolean}) => Promise<{tags?: string[], bpm?: number, artist?: string, title?: string, seconds?: number, available?: boolean, nsfw?: boolean, rangeTimedOut?: boolean, sourceVersionHash?: string, nps?: number | null, npsDifficulty?: string | null} | null>} [deps.fetchSongInfo]  Provider metadata lookup (cached).
  * @param {{export:(athleteId:string)=>Promise<any>,remove:(athleteId:string)=>Promise<any>}} [deps.accountData] Authenticated self-service export and deletion.
  * @param {any} [deps.playlists]  createPlaylists(): daily, archive, isServed(song, athlete, via, tier), transitions.
@@ -141,7 +142,7 @@ function publicPlaylist(p) {
     theme: p.theme, ...(p.themeId ? { themeId: p.themeId } : {}), date: p.date, songs: p.songs, ...(p.fallback ? { fallback: true } : {}), ...(p.swapped ? { swapped: true } : {}) };
 }
 
-export function createApi({ forYouNow, radio, now = Date.now, leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, recordings, ghosts, isKnownPublicSong, accountData, queueEstimate, options = {} }) {
+export function createApi({ forYouNow, radio, now = Date.now, leaderboard, pipeline, resolveIdentity, usage, usedToday, uploads, tiers, billing, onQueued, settings, picks, playlists, activity, fetchSongInfo, ratings, captures, deviceAuth, friends, graph, friendActivity, referrals, notify, catalogMaps, dmca, music, achievements, recordings, ghosts, bookmarks, isKnownPublicSong, accountData, queueEstimate, options = {} }) {
   const queueFields = async (job) => (queueEstimate && (await queueEstimate.estimate(job))) || {};
   /** @param {{provider: string, mapId: string}} ref */
   const songKey = (ref) => `${ref.provider}:${normalizeMapId(ref)}`;
@@ -1103,7 +1104,7 @@ function normalizeMapId(r) {
         const wrap = async (/** @type {() => Promise<any>} */ fn) => { try { return await fn(); } catch (err) { const c = /** @type {any} */ (err).code; if (c === "invalid_request" || c === "age_required") throw new ServiceError(c, /** @type {Error} */ (err).message); throw err; } };
         if (parts[2] === "age" && request.method === "PUT") {
           const result = await wrap(() => friends.setAge(a, request.body));
-          if (result.band === "under13") { if (recordings) await recordings.forget(a); if (achievements) await achievements.forget(a); if (ghosts) await ghosts.forget(a); await forgetSocial(a); }
+          if (result.band === "under13") { if (recordings) await recordings.forget(a); if (achievements) await achievements.forget(a); if (ghosts) await ghosts.forget(a); if (bookmarks) await bookmarks.forget(a); await forgetSocial(a); }
           return { status: 200, body: result };
         }
         if (parts[2] === "weight" && !parts[3]) {
@@ -1205,6 +1206,26 @@ function normalizeMapId(r) {
         // Follow-up (P3): GET /v1/rating/history reads the rating stored on each event, so remaining
         // events keep the before/after values they had when they were played.
         return { status: 200, headers, body: { removed: removed.length, rating: ratingView(record) } };
+      }
+
+      // Bookmarks (aerobeat-web-ui-8ok2), signed-in athletes only, private/no-store:
+      // GET /v1/me/bookmarks, PUT|DELETE /v1/me/bookmarks/<id>, POST /v1/me/bookmarks/merge {items}.
+      if (bookmarks && parts[1] === "me" && parts[2] === "bookmarks" && parts.length <= 4) {
+        const me = await checkedIdentity(token);
+        if (!me?.subject || me.subject === "admin-token") throw new ServiceError("unauthenticated", "not signed in");
+        const headers = { "cache-control": "private, no-store" };
+        const run = async (/** @type {() => Promise<any>} */ fn) => {
+          try { return { status: 200, headers, body: await fn() }; }
+          catch (err) { if (/** @type {any} */ (err).code === "invalid_request") throw new ServiceError("invalid_request", /** @type {Error} */ (err).message); throw err; }
+        };
+        if (parts.length === 3 && request.method === "GET") return await run(() => bookmarks.list(me.subject));
+        if (parts.length === 4 && parts[3] === "merge" && request.method === "POST") return await run(() => bookmarks.merge(me.subject, request.body));
+        if (parts.length === 4 && (request.method === "PUT" || request.method === "DELETE")) {
+          let id;
+          try { id = decodeURIComponent(parts[3]); } catch { throw new ServiceError("invalid_request", "invalid bookmark ID"); }
+          return await run(() => request.method === "PUT" ? bookmarks.add(me.subject, id, request.body) : bookmarks.remove(me.subject, id));
+        }
+        throw new ServiceError("invalid_request", `no bookmarks route for ${request.method} ${request.path}`);
       }
 
       // GET /v1/me/trends  (paid) — weekly minutes, songs and points over 26 weeks.

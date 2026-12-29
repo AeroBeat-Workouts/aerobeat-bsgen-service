@@ -1,6 +1,7 @@
 // Account export/removal over the actual application stores. Authentication belongs to
 // the caller: pass only the current, checked athlete ID, never a request-body owner.
 import { stopSms } from "./notify.js";
+import { forgetBookmarks, listBookmarkRows, newestFirst } from "./bookmarks.js";
 
 export const ACCOUNT_DATA_RETENTION = Object.freeze({
   copyright: "Protected copyright notices, account decisions/strikes, delivery evidence and already-quarantined copyright files remain for legal handling; they are not restored to a deleted library.",
@@ -66,6 +67,7 @@ export function createAccountData({ athletes, social, activity, ratings, picks, 
         invitations: own.filter(r => r.sk.startsWith("invite#")).map(r => ({ at: r.at, ...(r.exp ? { exp: r.exp } : {}) })),
         reactions, activity: await activity.recent(a, ""), rating: await ratings.get(a), picks: await picks.list(a), usage: await usage.export(a),
         achievements: await query(`achievements#${a}`), ghosts: ghostRows,
+        bookmarks: (await listBookmarkRows(social, a)).map(({ sk: _s, ...r }) => r).sort(newestFirst),
         moderation: await query(`moderation#${a}`), referrals, reports, smsProof,
         notifications: (await query("notifyq")).filter(r => r.athleteId === a).map(({ sk: _s, ...r }) => r),
         retention: ACCOUNT_DATA_RETENTION,
@@ -120,6 +122,7 @@ export function createAccountData({ athletes, social, activity, ratings, picks, 
       }
       await achievements.forget(a);
       for (const r of await query(`achievements#${a}`)) await social.del(`achievements#${a}`, r.sk);
+      await forgetBookmarks(social, a);
       await friendActivity.forget(a);
       await graph.forget(a);
       // Cross-account references only: do not erase another user's workout,
