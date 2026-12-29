@@ -1,6 +1,7 @@
-"""Add a prepared list to the end of a prepared, unlaunched phase.
+"""Add a prepared list to the end of a prepared, unlaunched phase, or to its front.
 
 python3 append-list.py <continuous-64> <new phase> <holds.json> <list.json>
+A list file named front-... goes to the front, in its own order. Use that only for a few priority songs.
 Run after next-suffix.py and before launch. It changes only the new phase's two list files.
 With "check" as the phase, it only checks the list and changes nothing. Do that before stopping a phase.
 The current songs keep their order, so approved reruns stay first. New songs follow in the list's own order.
@@ -23,7 +24,7 @@ def check(root, ids):
         raise ValueError(f'{len(used & set(ids))} songs already used here')
 
 
-def append(root, new, holds, ids):
+def append(root, new, holds, ids, front=False):
     root = Path(root)
     check(root, ids)
     held = [i for i in ids if i in holds]
@@ -37,14 +38,14 @@ def append(root, new, holds, ids):
     if [row['mapId'] for row in rows] != assigned['mapIds']:
         raise ValueError('assignment mismatch')
     more = [{'mapId': i, 'status': 'active'} for i in ids if i not in holds]
-    rows += more
+    rows = more + rows if front else rows + more
     (new / 'eligible.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in rows))
     (new / 'assigned.json').write_text(
         json.dumps({'spark': assigned['spark'], 'mapIds': [row['mapId'] for row in rows]}) + '\n')
-    return dict(phase=new.name, added=len(more), held=held, rows=len(rows))
+    return dict(phase=new.name, added=len(more), front=front, held=held, rows=len(rows))
 
 
 if __name__ == '__main__':
     root, new, *files = sys.argv[1:]
     holds, ids = (json.loads(Path(name).read_text()) for name in files)
-    print(json.dumps(append(root, new, set(holds), ids)))
+    print(json.dumps(append(root, new, set(holds), ids, Path(files[1]).name.startswith('front-'))))
