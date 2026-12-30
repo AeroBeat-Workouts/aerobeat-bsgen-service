@@ -66,7 +66,8 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
     - Dry run passed for all 9 songs. Live mode was built in `routea-1798588062/w/route-a.mjs` (bef3b469) and passed the 45/45 suite. A fresh review (261e12c6) gave GO.
     - 29be2 went live at 8:06 PM ET between batches, holding both uploader locks; the upload loop was held with `c-hold`. All 18 variants are now 1.2.17 with 5 difficulties each. The 2 base records are unchanged against `bookmarks/29be2-before.json`.
     - The guest serving check returned 403 `forbidden_tier`, because variant lookups are Premium. The untouched 2b4e6 and 5666f return the same 403. This is an access limit, not a bad switch.
-    - Held: the other 8 songs, until bb75 chooses how to prove playback (installed Latest on Premium, a signed check, or catalog readback only).
+    - Playback proof: 35d5 played 29be2 on installed Latest on Chip with a Pro account, at 8:29 PM ET. Flow and Boxing each played about 30 s with no fallback or errors. The evidence is in `phone-proof-driver/bm-29be2/run3/`.
+    - **Done at 8:43 PM ET:** the other 8 went live one at a time after batch gpu1798592999 (2b4e6, 5666f, b7aa, c7b2, e7c1, 1bf76, then aa3 and af9). Each committed with 18/18 readback at 1.2.17 and passed the base serve check. A separate catalog check of all 9 found 18 variants at 1.2.17 with 5 difficulties each, and every base package hash unchanged. The pre-run snapshots are `bookmarks/<id>-before.json`. Uploads resumed at 8:44 PM ET. bb75 filed the follow-ups: 81cf (tooltip) and a1c9 (repeated merge calls). A low-priority Bead covers the unused route-a DynamoDB clients. 11d08 is still held.
     - Non-blocking review follow-ups:
       - A failed transaction condition is logged as `uncertain`; it should say `false`.
       - Rename `.ready` after `live-ok`.
