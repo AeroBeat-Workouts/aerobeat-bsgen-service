@@ -995,3 +995,5 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - bb75 approved the relaunch. p81 launched by hand at 9:28:33 AM ET with the same script and files: supervisor 1499916, 2,363 songs. A was idle for about 19 minutes.
 - bb75 also approved a watcher change, after a fresh review: an unreadable cover holds that one song and the next phase launches.
 - Separate proposal, later: repair or strip the corrupt colour profile in the cover step so 121d0 and 1a96d can convert, the way BeatSaver handles it.
+- **Unreadable-cover hold, live 9:36 AM ET December 30 (9cc2006; bb75 approved, fresh review GO):** when the cover step fails, the watcher downloads the song again and reopens its cover. Only `UnidentifiedImageError` holds the song and launches the next phase. Anything else still stops for the Lead. Only the watchers were restarted.
+- Known limit: the "song changed" check does nothing while the lists carry no version hash. A republished song with another unreadable cover would be held, which is harmless.
