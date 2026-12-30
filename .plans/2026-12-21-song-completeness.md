@@ -158,6 +158,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
       - Step 4, live writes: needs bb75's GO after the final count and the review. First set ≤20; c-hold upload gaps; writes stop by 1:20 AM ET.
       - Missing covers: write-if-absent, made with bake-cover.py.
       - Songs held by chart sanity: stay held and are listed.
+      - **Step 1 done:** `/tmp/sv949-bulk/fetch.sh` + `tools/build-any.mjs` (read-only). 75ba rebuilds byte-identical; 40eeb differs only in the order of 3 optional record keys (all 24 objects identical).
+      - **Step 3 done:** D `tempo-bulk` (35edaed1…) is tempo-75ba with only the SNAPSHOTS map changed (`/tmp/sv949-bulk/variant-bulk.diff`, 26 lines).
+        - Sample of 10: 10f96 11b01 10450 20b11 4759 4818b 1c8c0 4ba2c 30ef 29b0c. All reconverted on C (≥114.9 GB free) and offline-checked; none held.
+        - 4909 left out: its 128 px cover is missing.
+        - Fresh standalone review 302ad659: GO on all 10, no defects. readActiveFamily(prior) refuses on a changed live row.
+      - **Set 1 live (bb75 GO 5:27 PM ET):** `sv949-bulk-live.sh` VERIFIED 10/10, 5:37:20–5:45:20 PM ET (about 48 s per song).
+        - Served /package segments equal raw events + 1 for all 10. Catalog has 18 variants at 1.2.17 each (some songs also keep an untouched orphan base row).
+        - 10450's 9 knee variants now have knee strikes (heuristic 1.2.5 → 1.2.17). bb75 accepted: normal current output.
+        - 35d5 playback of 20b11, 4759 and 4818b requested.
+      - **4909 cover:** bb75 OK (write-if-absent plus readback). Offline regeneration by standalone subagent f647fdf8, which must reproduce 75ba's 128 first. 4909 goes in a later set.
+      - **Later sets:** each needs a bb75 GO, ≤20 songs.
     - **zh3r4 Spark C blocks (4e22, `pico/session-4e2252c4-e0db-4ca7-acbe-f683be732275`):**
       - Dec 30: bb75 gave GO via f979. c-hold was set after gpu1798659700. The block ran 3:05–3:40 PM ET and returned 85 minutes early. Clean check passed: 121.0 GB available, no GPU apps, no leftover processes. Uploads resumed at 3:41 PM ET.
       - Dec 31 round 2, approved by bb75 and agreed by f979 and Backend3: up to 2.5 hours on C. It starts at the first gap after f979's "C paused" following the Daily, and no earlier than 10:30 AM ET. Latest start 8:30 PM ET, hard stop 11:00 PM ET.
