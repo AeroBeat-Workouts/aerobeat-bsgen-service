@@ -88,6 +88,16 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
       - Loop and dns-watch stopped. D unit parked on `sv949.pause`, `c-hold` set, D locks free.
       - "Uploads done" sent to f979 and bb75.
       - **Resume:** nothing starts until f979 sends "C paused" after the Daily.
+  - **Day resume, Dec 30 (10:25 AM ET):**
+    - The Daily ended at 10:22 AM ET (bb75). f979 paused C at 10:25 AM ET with 115.4 GiB available.
+    - bb75 asked for the Dec 29 day-start pattern with no Pico restart. `standing55/day-start-1230.sh` is `day-start.sh` with four changes:
+      - It accepts a missing D STOP. Any STOP other than the C guard's is still refused.
+      - It skips the finished originals loop.
+      - The last batch starts by 12:35 AM ET.
+      - It refuses to start a duplicate guard.
+    - Units 1798644347 are running: night-guard, overnight and day-rss. The first batch, batch1798644408, started at 10:26:49 AM ET on the parked D unit.
+    - f979's rule: if fewer than 500 songs wait on A and C combined, set `c-hold` and tell f979. After the last start, send "uploads done".
+    - The 9:54 AM ET "killed by the OOM killer" lines on the DSH slices were replayed by another session's daemon-reload. The kernel log shows no new kill, so OOM checks now read `journalctl -k`.
   - **Originals bundle build (child eab1a017):** the offline output matches the Dec 17 format byte for byte against 28 live bundles. Its rules are recorded in the child's report. It is staging on A at `~/aerobeat-originals-stage-20261229/`. Scripts are in `.e5-recovery/originals-publish/`, and `finalize.sh` writes the manifest. At 1 to 2 songs a minute, with A sitting at its memory floor, it would take 3 to 5 days. The child is told to include Easy, run songs back to back while the guard allows, and hand over a 20-song canary early.
 - **Planned C pauses from 11:33 AM ET Dec 29 (bb75 option 2, 11:31 AM ET):**
   - **First hour (10:30–11:30 AM ET):** 66 songs were uploaded, db-verified with 19 charts each, and archived on D and A/C (35 A, 31 C). There were no 429s, 503s or failed songs, and 4 first-attempt ECONNRESETs all succeeded on retry.
