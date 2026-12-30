@@ -5,7 +5,7 @@ set -euo pipefail
 L=$1 O=$2 PID=$3; shift 3; N=p$(( ${O#p} + 1 )); H=dgx-spark-$L
 PIN=${PIN:-8003871ca9021b57b52ccaf72e0deed74635513883f1c94cc477857526c6d977}; [[ $PIN =~ ^[0-9a-f]{64}$ ]]
 TREE=${TREE:-8fd1cef5cb5d4f71a75cb7a470508f64ceea926b41fde3ece513cf05438345ef}; [[ $TREE =~ ^[0-9a-f]{64}$ ]]
-for p in "$@"; do [[ $p =~ ^[0-9a-f]{1,16}=p[0-9]+(:network|:generator|:timing)?$ ]]; done; (( $# ))
+for p in "$@"; do [[ $p =~ ^[0-9a-f]{1,16}=p[0-9]+(:network|:generator|:timing|:cover)?$ ]]; done; (( $# ))
 cd /home/derrick/.dsh/projects/aerobeat/.e5-song-service/ops/spark-prebake
 OUT=$(./auto-relaunch.sh $L $O $PID $PIN $TREE dry); echo "$OUT"
 BAD=$(sed -nE 's/^.* ended on ([0-9a-f]{1,16}); next .*/\1/p' <<<"$OUT"); HELD=$(sed -nE 's/^.*; held earlier: ([0-9a-f,-]+);.*/\1/p' <<<"$OUT")
@@ -21,7 +21,7 @@ h(){ sha256sum "$1" | cut -d" " -f1; }; F=bsgen/bsgen/rhythm.py
 if [ "$(h $F)" != $N ]; then test "$(h $F)" = $O; test "$(h rhythm.py.5b4e363c)" = $N; cp -p $F rhythm.py.34d3b175; cp -p rhythm.py.5b4e363c $F.new; mv $F.new $F; fi
 test "$(h $F)" = $N; echo "generator fix installed"; date'
 exec 9>"$XDG_RUNTIME_DIR/aerobeat-relaunch.lock"; flock 9
-git pull -q --ff-only; git diff --quiet 713c535 -- next-suffix.py; echo 'b1d85317b24932d4941fa977935913fd62c55039e95630b545dd44cb3db778ea  requeue.py' | sha256sum -c --quiet
+git pull -q --ff-only; git diff --quiet 713c535 -- next-suffix.py; echo 'e934e003f90b2bf4264988bb047607260f8e7038d2d3eb70bab167b89cfe4895  requeue.py' | sha256sum -c --quiet
 python3 - "$BAD" "$HELD" "$@" <<'Y'
 import json,sys
 bad,held,*picks=sys.argv[1:]; p='stock-holds.json'; s=set(json.load(open(p)))
