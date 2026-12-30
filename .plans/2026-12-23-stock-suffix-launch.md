@@ -966,3 +966,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Backend3 finished uploads at 12:36 AM ET (1,182 songs since 7:27 PM). p71 was patched with the download retry, then resumed as p72: supervisor 2566661, 3,495 songs, launched 12:39:55 AM ET. 45da is on the hold list.
 - C's new launch pin is the same as A's: `cae8f4e60e59e614324f1625416d771c816a34d98e1f1559039d022ba80997f9` (in `watch-c.pins`). The tree hash is unchanged.
 - C converts until after the Daily on December 30 (about 10:30 AM ET). Then the Lead pauses it for daytime uploads.
+
+## Spark C p72 → p73: dropped connection in the quiet window, December 30, 2:46 AM ET
+
+- p72 ended at 1:37:56 AM ET on 31239: an AWS request was cut off ("socket hang up"). It staged 52 songs and failed 1. Nothing relaunches between 1:30 and 2:45 AM ET, so C was idle for about 69 minutes.
+- Both watchers were off from 1:25 to 2:46 AM ET. C's restarted watcher passed its probe and launched p73 at 2:46:34 AM ET: supervisor 3279219, 3,442 songs. 31239 gets its one retry in p74.
+- A's p80 kept running through the window.
