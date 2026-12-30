@@ -149,6 +149,10 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
       - k5hog.3: stale Dec 1 75ba base row; no delete without a GO.
       - k5hog.4: a3b1 has 6 variants marked too short for lane changes.
     - **Tally for the 9 newly found songs:** 8 live, 34ca6 held. 75ba is live too.
+    - **zh3r4 Spark C blocks (4e22, `pico/session-4e2252c4-e0db-4ca7-acbe-f683be732275`):**
+      - Dec 30: bb75 gave GO via f979. c-hold was set after gpu1798659700. The block ran 3:05–3:40 PM ET and returned 85 minutes early. Clean check passed: 121.0 GB available, no GPU apps, no leftover processes. Uploads resumed at 3:41 PM ET.
+      - Dec 31 round 2, approved by bb75 and agreed by f979 and Backend3: up to 2.5 hours on C. It starts at the first gap after f979's "C paused" following the Daily, and no earlier than 10:30 AM ET. Latest start 8:30 PM ET, hard stop 11:00 PM ET.
+      - Rules: zh3r4 waits for my explicit hold with start and stop times. Its limits are 60 GiB, cores 4–9, nice 19, one GPU job. The same clean check runs before uploads resume.
   - **Originals bundle build (child eab1a017):** the offline output matches the Dec 17 format byte for byte against 28 live bundles. Its rules are recorded in the child's report. It is staging on A at `~/aerobeat-originals-stage-20261229/`. Scripts are in `.e5-recovery/originals-publish/`, and `finalize.sh` writes the manifest. At 1 to 2 songs a minute, with A sitting at its memory floor, it would take 3 to 5 days. The child is told to include Easy, run songs back to back while the guard allows, and hand over a 20-song canary early.
 - **Planned C pauses from 11:33 AM ET Dec 29 (bb75 option 2, 11:31 AM ET):**
   - **First hour (10:30–11:30 AM ET):** 66 songs were uploaded, db-verified with 19 charts each, and archived on D and A/C (35 A, 31 C). There were no 429s, 503s or failed songs, and 4 first-attempt ECONNRESETs all succeeded on retry.
