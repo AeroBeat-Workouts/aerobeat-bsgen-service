@@ -979,3 +979,7 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p74 ended at 3:43:27 AM ET on e8ef, a dropped connection ("socket hang up"). It staged 29 songs. The watcher refused to relaunch because C had launched twice within the hour.
 - The Lead's poller alert arrived only at the 4:27 AM ET wake-up, so C was idle for 44 minutes. The restarted watcher passed its probe and launched p75 at 4:27:51 AM ET: supervisor 3789859, 3,399 songs. e8ef gets its one retry in p76.
 - Until the Daily, the Lead checks both Sparks every 20 minutes.
+
+## Spark C p75 → p76, December 30, 7:00 AM ET
+
+- p75 ended at 7:00:01 AM ET on 6798 (no section anchor in the final 30 seconds). It staged 115 songs. The watcher launched p76 16 seconds later: supervisor 400428, 3,284 songs, e8ef first. e8ef converted on its one retry.
