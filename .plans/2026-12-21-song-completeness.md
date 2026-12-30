@@ -132,7 +132,20 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
         - Move these 6 to the 75ba variant path: a live-read input, then a conditional replace.
         - Run a read-only reconciliation of 40eeb.
         - Keep 34ca6 held.
-      - 75ba variant: standalone subagent 0123acc8, offline. The diff and review go to bb75 first.
+      - 40eeb was reconciled read-only. The catalog was unchanged, and all 19 new package keys were absent (HEAD 404). Its journal is in D `recovered/40eeb-sv949-1798656570/`.
+    - **Live-read variant: 75ba plus the 6 (bb75 GOs at 1:51 PM, 1:55 PM and 2:10 PM ET):**
+      - D `tempo-75ba` (fingerprint 63d33d9d…) is a copy of tempo-305314e. Only the prior-family loader changes: it reads `snapshot/<id>.ready`, built from a fresh catalog and S3 read and pinned by a per-song manifest digest. readActiveFamily(prior) against live is unchanged. Diff: `/tmp/sv949-75ba/variant.diff` (54 lines).
+      - Built by standalone subagent 0123acc8. A fresh standalone review gave GO for the 6 and NO-GO for 75ba until its missing 128 px cover was in S3 (the replace treats covers as read-only).
+      - At 2:10 PM ET (option a), the 75ba 128 px KTX2 cover was put write-if-absent (If-None-Match `*`, sha 1cdf0625…, bake-cover.py). It read back OK.
+      - `sv949-liveread6-live.sh` returned VERIFIED 6/6 (2:14:54–2:16:59 PM ET), and `sv949-75ba-live.sh` returned VERIFIED for 75ba (2:17 PM ET), both in the gap after gpu1798656736.
+      - Public /package serves the corrected segments: 40eeb 5, 1e8ba 5, abf9 72, 301fa 3, 9fc0 9, a3b1 3, 75ba 5. Each catalog has 18 variants at 1.2.17.
+      - 35d5's spot playback check of 40eeb and 75ba on fe3f53d8e has been requested.
+    - **New Beads:**
+      - k5hog.1 (1a77a intro tempo): closed by f979; the intro fits the music.
+      - k5hog.2: 34ca6 held, notes run 0.4 s past the end of the audio; needs a decision.
+      - k5hog.3: stale Dec 1 75ba base row; no delete without a GO.
+      - k5hog.4: a3b1 has 6 variants marked too short for lane changes.
+    - **Tally for the 9 newly found songs:** 8 live, 34ca6 held. 75ba is live too.
   - **Originals bundle build (child eab1a017):** the offline output matches the Dec 17 format byte for byte against 28 live bundles. Its rules are recorded in the child's report. It is staging on A at `~/aerobeat-originals-stage-20261229/`. Scripts are in `.e5-recovery/originals-publish/`, and `finalize.sh` writes the manifest. At 1 to 2 songs a minute, with A sitting at its memory floor, it would take 3 to 5 days. The child is told to include Easy, run songs back to back while the guard allows, and hand over a 20-song canary early.
 - **Planned C pauses from 11:33 AM ET Dec 29 (bb75 option 2, 11:31 AM ET):**
   - **First hour (10:30–11:30 AM ET):** 66 songs were uploaded, db-verified with 19 charts each, and archived on D and A/C (35 A, 31 C). There were no 429s, 503s or failed songs, and 4 first-attempt ECONNRESETs all succeeded on retry.
