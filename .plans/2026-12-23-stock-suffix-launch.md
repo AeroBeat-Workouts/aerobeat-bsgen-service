@@ -1011,4 +1011,11 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Spark A: still on the old folder. User service `aero-switch-a` runs `cover-switch.sh`: when p81 ends by itself, it links the new folder, puts 121d0 and 1a96d first in p82 and starts the watcher. Until then an inactive `aero-chain-a` is correct.
 - Spark C: linked to the new folder while paused at p77, and `watch-c.pins` updated. Resume with the pins file as usual.
 - Not proven yet: the two songs converting live on A.
-- To go back: follow the notes at the top of `cover-switch.sh`.
+
+## Cover step live on Spark A, December 30, 1:20 PM ET
+
+- p81 ended by itself at 1:19:50 PM on 1d69d (Mixed has no section anchor; held). 191 processed: 186 staged, 4 held, 1 failed.
+- p82 started at 1:20:09 PM on `service-a74b30b-cover-flow`, supervisor 1922749, 2,174 rows, watcher active.
+- 121d0 and 1a96d went first and are both staged. Their 256 px PNG was checked by eye and all three texture sizes are present, so the fix is proven live.
+- `cover-switch.sh` did its one job and is deleted; it stays in Git at 0a7e20c.
+- To go back: pause A, link `service` to `../service-a74b30b-flow`, put tree `539a7a9a…` in `watch-a.pins`, then resume with it.
