@@ -125,8 +125,9 @@ export function normalizeEvent(b, athleteId, now) {
     ...(num(b.avgStars, 10) !== undefined ? { avgStars: num(b.avgStars, 10) } : {}),
     ...(b.captureId ? { captureId: String(b.captureId).slice(0, 64) } : {}),
     ...(typeof b.bytes === "number" ? { bytes: num(b.bytes, 20e6) } : {}),
-    // bfbg.50 (workout history): a finished playlist may carry its Results summary.
-    ...(b.kind === "playlist_play" && finish && b.run && typeof b.run === "object" ? { run: normalizeRun(b.run) } : {}),
+    // bfbg.50 (workout history): a completed playlist may carry its Results summary. jc61: a partial
+    // run (ended early or skipped songs) keeps it too; only history reads it, partial still counts nowhere.
+    ...(b.kind === "playlist_play" && b.completed === true && b.run && typeof b.run === "object" ? { run: normalizeRun(b.run) } : {}),
   };
 }
 
