@@ -3,7 +3,7 @@
 # Waits for one phase to end, holds its failed song, launches the next phase, then exits.
 # It relaunches at most once, for known single-song failures, or for one network error if
 # a connectivity probe passes and fewer than 2 phases started here in the past hour. Anything else
-# exits non-zero without launching, so the Lead decides.
+# exits non-zero without launching, so the Lead decides. So does a second BeatSaver timeout within an hour.
 # Sparks A and C only (fcb). Each watcher applies the stop rules to its own machine.
 # Stops when three phases in a row each staged fewer than 5 songs. launch.sh and
 # relaunch.sh check free disk, memory and code pins. Relaunches go in auto-relaunch.log.
@@ -25,14 +25,19 @@ held=[r['mapId'] for r in rows if r['status']=='held' and r['reason']=='notes_pa
 assert rows[-1]['status']=='failed' and sum(r['status']=='staged' for r in rows)+len(held)==len(rows)-1, 'unexpected rows: Lead must review'
 m=rows[-1]['mapId']; nojob='AssertionError [ERR_ASSERTION]: No unique queued job or intake closed'
 err=[l for l in log if l.startswith('Error: Stage ') or l==nojob]
-# A dropped connection or failed lookup is not a song fault. It must be the only error in the log.
-net=[l for l in log if l=='Error [TimeoutError]: socket hang up' or l.startswith('Error: getaddrinfo EAI_AGAIN ')]
+# A dropped connection, failed lookup or BeatSaver timeout is not a song fault. It must be the only error in the log.
+beat='Error: The operation was aborted due to timeout'
+net=[l for l in log if l in ('Error [TimeoutError]: socket hang up',beat) or l.startswith('Error: getaddrinfo EAI_AGAIN ')]
 net=len(net)==1 and net==[l for l in log if re.match(r'\w*Error\b.*: ',l)]
 if net:
  err=['Network error: '+l for l in log if re.match(r'\w*Error\b.*: ',l)]
  starts=[json.loads(l)['et'] for f in Path('..').glob('p*/supervise.log') for l in f.open() if l.startswith('{"event": "start"')]
  recent=sum(datetime.fromisoformat(t).timestamp()>time.time()-3600 for t in starts)
  assert recent<2, f'network error after {recent} launches in the past hour'
+ if beat in log:
+  ends=[json.loads(t[-1])['et'] for t in (f.read_text().splitlines() for f in Path('..').glob('p*/supervise.log')) if beat in t and '"event": "done"' in t[-1]]
+  late=sum(datetime.fromisoformat(t).timestamp()>time.time()-3600 for t in ends)
+  assert late<2, f'{late} BeatSaver timeouts in the past hour: hold the song and tell the Coordinator'
 assert re.fullmatch('[0-9a-f]{1,16}',m) and len(err)==1, err
 known=[r'Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0',
        r'Lane rulebook cannot fit an outward/return route around higher-priority windows and genuine moments: candidates=\d+ accepted=\d+$',

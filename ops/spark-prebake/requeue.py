@@ -1,8 +1,8 @@
 """Put approved held songs at the front of a prepared, unlaunched phase.
 
 python3 requeue.py <continuous-64> <old phase> <new phase> <holds.json> <id>=<phase that held it>[:network|:generator|:timing] ...
-Add :network only for a song whose phase ended on a failed name lookup (EAI_AGAIN)
-or a dropped connection (socket hang up), not a song fault.
+Add :network only for a song whose phase ended on a failed name lookup (EAI_AGAIN),
+a dropped connection (socket hang up) or a BeatSaver timeout, not a song fault.
 Add :generator only for a song that crashed bsgen, after the generator is fixed.
 Add :timing only for a song that failed on late notes, from before late songs were held.
 Run after next-suffix.py and before launch. It changes only the new phase's two list files.
@@ -41,7 +41,8 @@ def requeue(root, old, new, holds, picks):
             errors = [line for line in log if line.startswith(('Error: ', 'Error ['))]
             if (len(held) != 1 or held[0]['status'] != 'failed' or lines(root / phase / 'pilot-0.jsonl')[-1] != held[0]
                     or len(errors) != 1 or not (errors[0].startswith('Error: getaddrinfo EAI_AGAIN ')
-                                                or errors[0] == 'Error [TimeoutError]: socket hang up')):
+                                                or errors[0] in ('Error [TimeoutError]: socket hang up',
+                                                                 'Error: The operation was aborted due to timeout'))):
                 raise ValueError(f'{map_id} did not fail on the network in {phase}')
         elif len(held) != 1 or held[0]['status'] != 'held' or held[0]['reason'] != 'notes_past_audio':
             raise ValueError(f'{map_id} was not held in {phase}')
