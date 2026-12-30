@@ -53,7 +53,7 @@ export function lifetimeWorkoutTotals(events) {
 
 /** A completed scored workout, the same rule as achievements' completion# rows. @param {any} e */
 const completedWorkout = (e) => e.kind === "playlist_play" && e.completed === true && e.partial === false &&
-  Boolean(e.completionId) && e.context === "workout";
+  Boolean(e.completionId) && e.context === "workout" && e.combined !== true; // enm7: combined finishes are not workouts
 
 /** An activity that marks a workout day, the same rule as achievements' day# rows. @param {any} e */
 export function marksDay(e) {

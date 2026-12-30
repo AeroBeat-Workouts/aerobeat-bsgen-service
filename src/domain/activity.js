@@ -42,7 +42,8 @@ const INPUTS = new Set(["webcam", "vr", "ar", "mouse", "touch", "gamepad", "keyb
  * @typedef {{athleteId: string, at: string, id: string, schema: number, kind: string, testAccount?: boolean|string, song?: string, playlist?: string,
  *   durationSec?: number, feverSec?: number, completed?: boolean, completionId?: string, runId?: string, context?: string, partial?: boolean, mode?: string, input?: string, difficulty?: string | {mode: "automatic"} | {mode: "fixed", level: string},
  *   stationId?: string, stationDate?: string, slot?: number, joinedAtSec?: number, loadFailed?: boolean, failReason?: string,
- *   score?: {points?: number, accuracy?: number, combo?: number, grade?: string, feverKept?: boolean}, finishAccuracy?: boolean, calories?: number}} ActivityEvent
+ *   score?: {points?: number, accuracy?: number, combo?: number, grade?: string, feverKept?: boolean}, finishAccuracy?: boolean, calories?: number,
+ *   board?: {mode: string, difficulty: number, provider: string}, combined?: boolean, run?: any}} ActivityEvent
  * @typedef {{add: (e: ActivityEvent) => Promise<void>, recent: (athleteId: string, sinceIso: string) => Promise<ActivityEvent[]>,
  *   since: (sinceIso: string) => Promise<ActivityEvent[]>, putPopularity: (window: string, rows: any[]) => Promise<void>,
  *   getPopularity: (window: string) => Promise<any[]>, removeEvents?: (athleteId: string, ids: string[]) => Promise<void>,
@@ -61,6 +62,8 @@ export function normalizeEvent(b, athleteId, now) {
   if (b.input !== undefined && !INPUTS.has(b.input)) bad("unknown input");
   const num = (/** @type {any} */ v, /** @type {number} */ max) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined);
   if (b.completionId !== undefined && (typeof b.completionId !== "string" || !/^[A-Za-z0-9_.:-]{1,128}$/.test(b.completionId))) bad("completionId must be a stable 1–128 character workout ID");
+  // enm7: combined:<playlist> is the server-built combined finish.
+  if (typeof b.completionId === "string" && b.completionId.startsWith("combined:")) bad("completionId combined: is reserved");
   // bfbg.50: a song_play inside a playlist run names that run; the finished playlist_play's
   // completionId is the same id. completionId keeps its per-song meaning (leaderboard dedupe).
   if (b.runId !== undefined && (typeof b.runId !== "string" || !/^[A-Za-z0-9_.:-]{1,128}$/.test(b.runId))) bad("runId must be a stable 1–128 character workout ID");
@@ -84,7 +87,9 @@ export function normalizeEvent(b, athleteId, now) {
     if (!(num(b.durationSec, 6 * 3600) > 0) || b.failReason !== undefined) bad('invalid radio play');
   }
   const songFinish = b.kind === 'song_play' && (!b.context || b.context === 'workout') && /^(beatsaver|aerobeat):/.test(b.song);
-  const finish = (b.kind === 'playlist_play' || songFinish) && b.completed === true && b.partial === false;
+  // enm7: a completed song inside a playlist run sends no partial:false; it keeps its grade too.
+  // Ranking still needs body.leaderboard + completionId (leaderboard.record), never these fields.
+  const finish = b.completed === true && (b.kind === 'playlist_play' ? b.partial === false : songFinish && b.partial !== true);
   const accuracy = num(b.score?.accuracy, finish || b.context === 'radio' ? 100 : 1e9);
   const feverSec = b.context === 'radio' ? num(b.feverSec, b.durationSec) : undefined;
   const at = new Date(now()).toISOString();
@@ -125,11 +130,17 @@ export function normalizeEvent(b, athleteId, now) {
     ...(num(b.avgStars, 10) !== undefined ? { avgStars: num(b.avgStars, 10) } : {}),
     ...(b.captureId ? { captureId: String(b.captureId).slice(0, 64) } : {}),
     ...(typeof b.bytes === "number" ? { bytes: num(b.bytes, 20e6) } : {}),
+    // enm7: Global board facts of an in-playlist song, for a combined finish; invalid facts are dropped.
+    ...(b.kind === "song_play" && validBoard(b.board) ? { board: { mode: b.board.mode, difficulty: b.board.difficulty, provider: b.board.provider } } : {}),
     // bfbg.50 (workout history): a completed playlist may carry its Results summary. jc61: a partial
     // run (ended early or skipped songs) keeps it too; only history reads it, partial still counts nowhere.
     ...(b.kind === "playlist_play" && b.completed === true && b.run && typeof b.run === "object" ? { run: normalizeRun(b.run) } : {}),
   };
 }
+
+/** @param {any} b */
+const validBoard = (b) => Boolean(b) && typeof b === "object" && ["flow", "boxing"].includes(b.mode) &&
+  [1, 2, 3, 4, 5].includes(b.difficulty) && ["aerobeat", "beatsaver"].includes(b.provider);
 
 /** Bounded copy of a finished run's Results summary; invalid fields are dropped, never guessed.
  * @param {any} r */
@@ -160,7 +171,7 @@ export function isPrivateActivityKey(key) {
 export function popularity(events) {
   /** @type {Map<string, Set<string>>} */ const pl = new Map(); /** @type {Map<string, Set<string>>} */ const so = new Map();
   for (const e of events) {
-    if (e.loadFailed) continue;
+    if (e.loadFailed || e.combined === true) continue;
     if (e.playlist && !isPrivateActivityKey(e.playlist)) (pl.get(e.playlist) ?? pl.set(e.playlist, new Set()).get(e.playlist))?.add(e.athleteId);
     if (e.song && !isPrivateActivityKey(e.song)) (so.get(e.song) ?? so.set(e.song, new Set()).get(e.song))?.add(e.athleteId);
   }
@@ -230,7 +241,7 @@ export function communityTotals(events) {
   const global = blank(); /** @type {Map<string, any>} */ const region = new Map(); /** @type {Map<string, any>} */ const playlist = new Map(); /** @type {Map<string, any>} */ const song = new Map();
   const add = (/** @type {any} */ t, /** @type {any} */ e) => { t.athletes.add(e.athleteId); if (e.kind === "song_play") { t.plays++; t.seconds += e.durationSec ?? 0; t.punches += e.punches ?? 0; t.hits += e.hits ?? e.punches ?? 0; } };
   for (const e of events) {
-    if (e.loadFailed) continue;
+    if (e.loadFailed || e.combined === true) continue;
     if (e.kind !== "song_play" && e.kind !== "playlist_play") continue;
     add(global, e);
     if (e.region) add(region.get(e.region) ?? region.set(e.region, blank()).get(e.region), e);
