@@ -10,7 +10,8 @@
 // partial run that finished every song (for example after a rewind) spans 1 run, so it doesn't combine.
 // An athlete keeps at most one combined finish per playlist: a better total replaces it.
 // A combined finish is never a workout: popularity, achievements, athlete stats, community totals,
-// workout history and rating ignore it. Pure: callers load the events and the playlist.
+// workout history and rating ignore it. One deliberate exception: the playlist's own personal
+// Preview completion line counts it once. Pure: callers load the events and the playlist.
 import { canonicalSongKey, canonicalMapId, isSongWorkout } from "./activity.js";
 
 /** @param {any} e */
