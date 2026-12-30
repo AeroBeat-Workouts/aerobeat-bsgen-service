@@ -952,3 +952,11 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - The Lead did not relaunch. Downloads were stalling too often for a relaunch to be likely to last.
 - Test downloads, 9:05 to 9:10 PM ET, 18 per machine. Over 30 seconds: A 5, C 2, Pico 1. One of A's 4 test downloads from another site (speed.cloudflare.com) also stalled; C and Pico had none.
 - Correction: `pilot.mjs` creates the BeatSaver provider with `attempts: 1`. Each download gets one 30-second try, not three. This corrects "the last of the converter's built-in tries" in the p77 entry above.
+
+## Spark A p80 with download retry, December 29, 9:19 PM ET
+
+- p80 launched at 9:19:38 PM ET: supervisor 257503, 2,935 songs, 2a097 and 47871 first for their one song-level retry. 3aa01 stays held for good. A was idle for about 18 minutes after p79.
+- **Launch-file change (bb75 approved, fresh review GO):** `retry-pilot.py` (dacf711) makes `pilot.mjs` retry a timed-out BeatSaver request, up to 3 tries in total, waiting 5 then 10 seconds. Only the exact error "The operation was aborted due to timeout" is retried. A 429, 503 or any other error still fails at once. Each retry writes a `download-retry` line to `supervise.log`; its time is UTC.
+- **New launch pin for A:** `cae8f4e60e59e614324f1625416d771c816a34d98e1f1559039d022ba80997f9` (in `watch-a.pins`). The service tree hash is unchanged. p79's `pilot.mjs` was patched after p79 ended, and later phases copy it.
+- Test downloads on A just before launch: 1 of 12 stalled.
+- **Spark C, before tonight's resume:** run `retry-pilot.py` on p71, write the same new pin to `watch-c.pins`, then `pause-phase.sh c p71 1874596 <new pin> <tree> resume`. The script has no quiet-window guard, so do not run it between 1:30 and 2:45 AM ET.
