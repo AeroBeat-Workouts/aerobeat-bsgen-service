@@ -82,6 +82,12 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
     - The last batch, gpu1798607844, started at 12:17 AM ET with 4edc5 in it. `c-hold` is set, so no batch follows.
     - `standing55/dns-watch.sh` places D STOP on any EAI_AGAIN, per bb75: stop and hold until morning.
     - Bead da54-dae covers the repeated D DNS blips: 735c, 18bb2, 4b02a and 4edc5.
+    - **Night done, 12:39 AM ET:**
+      - gpu1798607844 archived 98 with 0 reconciliation and 0 EAI_AGAIN. 4edc5 has 19 catalog rows.
+      - Since 7:27 PM ET: 1,182 songs in 13 batches.
+      - Loop and dns-watch stopped. D unit parked on `sv949.pause`, `c-hold` set, D locks free.
+      - "Uploads done" sent to f979 and bb75.
+      - **Resume:** nothing starts until f979 sends "C paused" after the Daily.
   - **Originals bundle build (child eab1a017):** the offline output matches the Dec 17 format byte for byte against 28 live bundles. Its rules are recorded in the child's report. It is staging on A at `~/aerobeat-originals-stage-20261229/`. Scripts are in `.e5-recovery/originals-publish/`, and `finalize.sh` writes the manifest. At 1 to 2 songs a minute, with A sitting at its memory floor, it would take 3 to 5 days. The child is told to include Easy, run songs back to back while the guard allows, and hand over a 20-song canary early.
 - **Planned C pauses from 11:33 AM ET Dec 29 (bb75 option 2, 11:31 AM ET):**
   - **First hour (10:30–11:30 AM ET):** 66 songs were uploaded, db-verified with 19 charts each, and archived on D and A/C (35 A, 31 C). There were no 429s, 503s or failed songs, and 4 first-attempt ECONNRESETs all succeeded on retry.
