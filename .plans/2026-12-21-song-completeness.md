@@ -62,6 +62,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
     - Originals: batches 10 and 11 are live, 9,088 index rows, 0 bad. Easy charts are not served yet (Bead 4397v).
     - 8d90 passed the original-chart screen and is staged on A. It sits in `z5u1d/publish-set-3-bookmarks.jsonl`, which `publish-batch.py` does not read by default, so it is held until bb75 decides.
     - Route A (b497dfbc) was resumed after the restart. It stops at its dry run with no live writes.
+  - **Route A canary (8:10 PM ET):**
+    - Dry run passed for all 9 songs. Live mode was built in `routea-1798588062/w/route-a.mjs` (bef3b469) and passed the 45/45 suite. A fresh review (261e12c6) gave GO.
+    - 29be2 went live at 8:06 PM ET between batches, holding both uploader locks; the upload loop was held with `c-hold`. All 18 variants are now 1.2.17 with 5 difficulties each. The 2 base records are unchanged against `bookmarks/29be2-before.json`.
+    - The guest serving check returned 403 `forbidden_tier`, because variant lookups are Premium. The untouched 2b4e6 and 5666f return the same 403. This is an access limit, not a bad switch.
+    - Held: the other 8 songs, until bb75 chooses how to prove playback (installed Latest on Premium, a signed check, or catalog readback only).
+    - Non-blocking review follow-ups:
+      - A failed transaction condition is logged as `uncertain`; it should say `false`.
+      - Rename `.ready` after `live-ok`.
+      - Add an offline test for the pre-switch recheck.
+      - Write lock refusals to the jsonl log.
+      - Remove the unused DynamoDB clients.
   - **Originals bundle build (child eab1a017):** the offline output matches the Dec 17 format byte for byte against 28 live bundles. Its rules are recorded in the child's report. It is staging on A at `~/aerobeat-originals-stage-20261229/`. Scripts are in `.e5-recovery/originals-publish/`, and `finalize.sh` writes the manifest. At 1 to 2 songs a minute, with A sitting at its memory floor, it would take 3 to 5 days. The child is told to include Easy, run songs back to back while the guard allows, and hand over a 20-song canary early.
 - **Planned C pauses from 11:33 AM ET Dec 29 (bb75 option 2, 11:31 AM ET):**
   - **First hour (10:30–11:30 AM ET):** 66 songs were uploaded, db-verified with 19 charts each, and archived on D and A/C (35 A, 31 C). There were no 429s, 503s or failed songs, and 4 first-attempt ECONNRESETs all succeeded on retry.
