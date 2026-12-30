@@ -14,7 +14,7 @@ H=dgx-spark-$L N=p$(( ${O#p} + 1 )); cd "$(dirname "$(readlink -f "$0")")"
 C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
 ssh -o ServerAliveInterval=30 $H "tail --pid=$PID -s 5 -f /dev/null"
 BAD=$(ssh $H "cd $C/$O && test ! -e STOP && python3 -B - ${MIN_STAGED:-5}" <<'Y'
-import json,re,sys,time
+import json,re,subprocess,sys,tempfile,time,urllib.request
 from datetime import datetime
 from pathlib import Path
 log=open('supervise.log').read().splitlines()
@@ -47,6 +47,20 @@ if 'timingOnly' in Path('gpu-split.mjs').read_text(): known=known[:2]
 else:
  assert not held, 'held rows without hold-and-continue code'
  known.append(r'chart failed sanity: \w+/\w+: notes end at [\d.]+s, audio ends at [\d.]+s;')
+# The log cuts a cover failure off before its cause, so open the song's cover again. Hold the song only if the
+# image library cannot identify that file. A readable cover, a new song version or any other error is unknown.
+cover=re.match(rf'Error: Stage {m}: generation_failed: Command failed: (/\S+/python) (/\S+/src/pipeline/bake-cover\.py) ',err[0])
+if cover and not net:
+ def fetch(url): return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'curl/8'}),timeout=60).read()
+ live=[v for v in json.loads(fetch(f'https://api.beatsaver.com/maps/id/{m}'))['versions'] if v['state']=='Published']
+ row=[r for r in map(json.loads,open('eligible.jsonl')) if r['mapId']==m]
+ assert len(live)==len(row)==1 and row[0].get('sourceVersionHash') in (None,live[0]['hash']), 'cover check: song changed'
+ with tempfile.NamedTemporaryFile(suffix='.zip') as z:
+  z.write(fetch(live[0]['downloadURL'])); z.flush()
+  run=subprocess.run(['nice','-n19',cover[1],'-B','-c',"import runpy,sys; runpy.run_path(sys.argv[1])['artwork'](sys.argv[2])",cover[2],z.name],capture_output=True,text=True,timeout=60)
+ last=(run.stderr.strip().splitlines() or [''])[-1]
+ assert run.returncode==1 and last.startswith('PIL.UnidentifiedImageError: cannot identify image file'), 'cover check: '+(last or 'cover is readable')
+ err=[f'Error: Stage {m}: generation_failed: unreadable cover image']; known=['unreadable cover image$']
 # The same message covers closed intake, so it counts as a single-song failure only while intake was open.
 # Usually the song was updated on BeatSaver after it was queued.
 if err[0]==nojob:
