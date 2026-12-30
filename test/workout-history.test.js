@@ -289,6 +289,7 @@ test("rows without a summary are named from stored playlist titles and cached so
   const store = /** @type {any} */ (h.playlistStore);
   await store.put({ id: "winter", title: "Winter Nights", cover: "https://cdn.example/winter.webp", status: "scheduled", date: "2026-12-01", songs: [], log: [] });
   await store.put({ id: "future", title: "Unreleased Secret", status: "scheduled", date: "2027-02-01", songs: [], log: [] });
+  await store.put({ id: "gone", title: "Removed Mix", cover: "https://cdn.example/gone.webp", status: "removed", date: "2026-12-01", removed: { previousStatus: "scheduled", at: "2026-12-10T00:00:00Z" }, songs: [], log: [] });
   await h.activity.putSongInfo("beatsaver:ab1", { title: "Neon Lights", artist: "Synth Kid", tags: ["pop"] });
   await h.activity.putSongInfo("beatsaver:c3", { title: "Solo Song", artist: "Lone" });
   await h.activity.putSongInfo("beatsaver:t1", { title: "Cached Title", artist: "Cached Artist" });
@@ -299,6 +300,9 @@ test("rows without a summary are named from stored playlist titles and cached so
   // Unreleased playlist: its title must not leak.
   await h.post(song("beatsaver:ab1", { completionId: "run-f" }));
   await h.post(finish("run-f", { playlist: "future" }));
+  // Removed after a copyright notice: title as on the public card, but no cover art.
+  await h.post(song("beatsaver:ab1", { completionId: "run-g" }));
+  await h.post(finish("run-g", { playlist: "gone" }));
   // Single song with cached info, and one with none.
   await h.post(song("beatsaver:c3"));
   await h.post(song("beatsaver:nope"));
@@ -309,6 +313,7 @@ test("rows without a summary are named from stored playlist titles and cached so
   assert.deepEqual([rows["run-w"].kind, rows["run-w"].title, rows["run-w"].cover], ["playlist", "Winter Nights", "https://cdn.example/winter.webp"]);
   assert.deepEqual(rows["run-w"].songs.map((/** @type {any} */ s) => [s.song, s.title, s.artist]), [["beatsaver:ab1", "Neon Lights", "Synth Kid"], ["beatsaver:zz9", null, null]]);
   assert.deepEqual([rows["run-f"].title, rows["run-f"].cover, rows["run-f"].songs[0].title], [null, null, "Neon Lights"], "an unreleased playlist stays unnamed");
+  assert.deepEqual([rows["run-g"].title, rows["run-g"].cover], ["Removed Mix", null], "a removed playlist keeps its title, not its cover");
   assert.deepEqual([rows.single.kind, rows.single.title, rows.single.songs[0].artist], ["song", "Solo Song", "Lone"]);
   assert.deepEqual([rows.unknown.title, rows.unknown.cover, rows.unknown.songs[0].title, rows.unknown.songs[0].artist], [null, null, null, null], "nothing is made up");
   assert.deepEqual([rows["run-s"].title, rows["run-s"].songs[0].title, rows["run-s"].songs[0].artist, rows["run-s"].cover], ["My Own Title", "Summary Song", "Summary Artist", "https://cdn.example/winter.webp"]);

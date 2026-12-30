@@ -154,11 +154,11 @@ const NAME_CONCURRENCY = 8;
 
 /**
  * Fill missing names on one page of rows from stored metadata only. A playlist row takes its
- * playlist's title and cover; a single-song row takes its song's title; every song takes its
+ * playlist's title and cover (no cover once the playlist was removed); a single-song row takes its song's title; every song takes its
  * cached title and artist. Unknown stays null; a failed lookup is treated as unknown.
  * @param {any[]} rows one page from historyPage
  * @param {{songInfo?: (song: string) => Promise<{title?: unknown, artist?: unknown} | null | undefined>,
- *   playlist?: (id: string) => Promise<{title?: unknown, cover?: unknown} | null | undefined>}} lookups
+ *   playlist?: (id: string) => Promise<{title?: unknown, cover?: unknown, status?: unknown} | null | undefined>}} lookups
  */
 export async function nameRows(rows, { songInfo, playlist } = {}) {
   const text = (/** @type {unknown} */ v) => (typeof v === "string" && v.trim() ? v : null);
@@ -182,6 +182,7 @@ export async function nameRows(rows, { songInfo, playlist } = {}) {
     });
     const p = r.kind === "playlist" ? playlists.get(r.playlist) : null;
     const title = r.title ?? (r.kind === "playlist" ? text(p?.title) : named.length === 1 ? named[0].title : null);
-    return { ...r, title, cover: r.cover ?? text(p?.cover), songs: named };
+    // A removed playlist keeps its title but not its art, as on the public playlist card.
+    return { ...r, title, cover: r.cover ?? (p?.status === "removed" ? null : text(p?.cover)), songs: named };
   });
 }
