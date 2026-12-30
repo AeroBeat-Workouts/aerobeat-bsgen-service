@@ -6,8 +6,25 @@ import struct
 import subprocess
 import sys
 import zipfile
+import zlib
 
 from PIL import Image, ImageCms, ImageOps
+
+
+def drop_corrupt_profile(data):
+    """Remove a PNG colour profile whose checksum is wrong; Pillow refuses the whole file over it."""
+    if not data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return data
+    at = 8
+    while at + 12 <= len(data):
+        end = at + 12 + int.from_bytes(data[at:at + 4], 'big')
+        kind = data[at + 4:at + 8]
+        if kind == b'IDAT' or end > len(data):
+            break
+        if kind == b'iCCP' and zlib.crc32(data[at + 4:end - 4]) != int.from_bytes(data[end - 4:end], 'big'):
+            return data[:at] + data[end:]
+        at = end
+    return data
 
 
 def artwork(archive):
@@ -22,7 +39,7 @@ def artwork(archive):
         name = names[str(PurePosixPath(info).parent / image).lower()]
         if z.getinfo(name).file_size > 50_000_000:
             raise ValueError('Oversized cover')
-        with Image.open(io.BytesIO(z.read(name))) as src:
+        with Image.open(io.BytesIO(drop_corrupt_profile(z.read(name)))) as src:
             oriented = ImageOps.exif_transpose(src)
             rgb = oriented.convert('RGB')
             profile = rgb.info.get('icc_profile')
