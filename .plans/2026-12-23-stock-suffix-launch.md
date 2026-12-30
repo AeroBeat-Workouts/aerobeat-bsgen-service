@@ -935,5 +935,6 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - The watcher does not know this error ("The operation was aborted due to timeout"), so it stopped without relaunching, as designed.
 - Checks before relaunch: 12 of 12 test requests from Spark A succeeded, the 47871 ZIP downloaded in 1.3 seconds, and 36 of 36 requests from Pico succeeded.
 - The Lead relaunched by hand with the usual script. p78 is supervisor 89745 with 2,972 songs; intake closes about 7:03 PM ET on December 30. First song 48445 staged.
-- 47871 and the five late songs (7fb3, 58f, 2e1b, 8331, 2859d) are on the hold list, now 229 songs. 47871 has not had its one retry: `requeue.py` does not accept this error yet.
-- 3aa01 still gets its retry in the phase after p78.
+- 47871 and the five late songs (7fb3, 58f, 2e1b, 8331, 2859d) are on the hold list, now 229 songs. 47871 and 3aa01 each get their one retry at the front of p79.
+- **Watcher change, live 8:10 PM ET (891b2b5; bb75 approved, fresh review GO):** this exact timeout now counts as a dropped connection, with the same probe, one retry per song and no relaunch after 2 launches in an hour. A second BeatSaver timeout within an hour stops the relaunch, and the Lead holds the song and tells bb75. Only the watcher was restarted; p78 kept running.
+- Known limit: the hour is counted back from when the check runs. After a late watcher restart, compare the two failure times by hand.
