@@ -5,6 +5,20 @@ import { createApi } from '../src/api/handler.js';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 
+test('BeatSaver packages reject originalDifficulty instead of silently returning generated charts', async () => {
+  const pipeline = { lookup: async () => ({ hit: true, record: {} }), fetchPackage: async () => Buffer.from('{}') };
+  const api = createApi({ pipeline, fetchSongInfo: async () => ({ available: true, nsfw: false }) });
+  const get = query => api.handle({ method: 'GET', path: '/v1/maps/beatsaver/570/package', query });
+  assert.equal((await get({})).status, 200);
+  for (const query of [{ originalDifficulty: 'Expert' }, { originalDifficulty: '' },
+    { originalDifficulty: 'Hard', charts: 'beatsaver', difficulty: '4' }]) {
+    const result = await get(query);
+    assert.equal(result.status, 400);
+    assert.equal(result.body.code, 'invalid_request');
+    assert.match(result.body.message, /charts=beatsaver&difficulty=2-5/);
+  }
+});
+
 test('Stored mapper charts use exact levels, original audio and normal moderation without generated lookup', async () => {
   const id = '570', hash = 'a'.repeat(40);
   const source = { provider: 'beatsaver', sourceId: id, sourceVersionHash: hash };
@@ -23,6 +37,7 @@ test('Stored mapper charts use exact levels, original audio and normal moderatio
   assert.equal(result.status, 200);
   const bundle = JSON.parse(result.body);
   assert.deepEqual(bundle.packages.map(p => p.difficulty), ['Expert']);
+  assert.equal(bundle.chartOrigin, 'beatsaver');
   assert.equal(bundle.chartFallback, false);
   assert.equal(bundle.audioManifest.source.archiveSha256, 'd'.repeat(64));
   assert.equal(bundle.audioManifest.verify.sha256, 'b'.repeat(64));

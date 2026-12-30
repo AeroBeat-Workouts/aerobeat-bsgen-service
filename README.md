@@ -66,14 +66,7 @@ Each readiness result also has `beatsaverDifficulties`, independent of `ready`. 
 
 Use `GET /v1/maps/beatsaver/570/package?charts=beatsaver&difficulty=4` for the exact mapper chart. A missing map or level returns 404, never a generated substitute. Success returns one chart, `chartOrigin: "beatsaver"`, `chartFallback: false` and the audio manifest. The client verifies the original audio hash. No conversion runs on request. Omit `charts` for generated packages.
 
-### Manual chart choice (superseded local experiment, do not deploy)
-
-For a manual BeatSaver choice only, append `originalDifficulty=Normal`, `Hard`, `Expert` or `ExpertPlus` to `GET /v1/maps/beatsaver/:mapId/package`. Keep the same encoded `musicalVariants` for selected-v1. Omit `originalDifficulty` for Auto, Easy and AeroBeat. The normal access and eligibility rules still apply.
-
-- `chartOrigin: "beatsaver", chartFallback: false`: one exact Standard chart using original timing. Use the returned package and its bindings, not the generated lookup metadata.
-- `chartOrigin: "aerobeat", chartFallback: true`: the cached generated family. This includes missing levels, missing request-local ZIP, incompatible audio or unavailable selected analysis. Do not label it original.
-
-Separate client cache entries by difficulty and selection. The package response SHA-256 covers the returned bytes. The service does not fetch a second ZIP, analyze audio or store converted originals.
+Remove the retired `originalDifficulty` parameter. BeatSaver package requests that include it return HTTP 400 `invalid_request`, even when the value is empty. Use `charts=beatsaver` with one numeric `difficulty` from 2 through 5 instead.
 
 ## Playlist song video
 

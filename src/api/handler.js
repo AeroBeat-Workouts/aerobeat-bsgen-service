@@ -805,6 +805,9 @@ function normalizeMapId(r) {
       if (request.method === "GET" && parts[1] === "maps" && parts[4] === "package") {
         const ref = parseMapPath(parts);
         if (!ref) throw new ServiceError("invalid_request", "malformed map path");
+        if (ref.provider === 'beatsaver' && Object.hasOwn(request.query ?? {}, 'originalDifficulty')) {
+          throw new ServiceError('invalid_request', 'originalDifficulty is no longer supported. Use charts=beatsaver&difficulty=2-5 (choose one level).');
+        }
         const recipe = recipeFromQuery(request.query ?? {});
         if (request.query?.charts === 'beatsaver') {
           if (ref.provider !== 'beatsaver' || !publicRef(ref) || !/^[2-5]$/.test(request.query.difficulty)) {
