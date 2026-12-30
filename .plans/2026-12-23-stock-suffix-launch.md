@@ -938,3 +938,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - 47871 and the five late songs (7fb3, 58f, 2e1b, 8331, 2859d) are on the hold list, now 229 songs. 47871 and 3aa01 each get their one retry at the front of p79.
 - **Watcher change, live 8:10 PM ET (891b2b5; bb75 approved, fresh review GO):** this exact timeout now counts as a dropped connection, with the same probe, one retry per song and no relaunch after 2 launches in an hour. A second BeatSaver timeout within an hour stops the relaunch, and the Lead holds the song and tells bb75. Only the watcher was restarted; p78 kept running.
 - Known limit: the hour is counted back from when the check runs. After a late watcher restart, compare the two failure times by hand.
+
+## Spark A p78 → p79: second BeatSaver timeout within an hour, December 29, 9:01 PM ET
+
+- p78 ended at 8:54:50 PM ET on 2a097, 54 minutes after the first timeout. The watcher stopped, as the new rule requires. p78 staged 38 songs and failed 1. A was idle for about 7 minutes.
+- Test downloads from Spark A and Pico: 18 of 20 took 0.8 to 2 seconds, one took 17 seconds (Pico) and one stalled past 30 seconds (A). The cause is not known. It is not one bad song.
+- bb75 approved the relaunch. The restarted watcher passed its probe and launched p79 at 9:01:25 PM ET: supervisor 238374, 2,935 songs, 3aa01 and 47871 first for their one retry. 2a097 is held and gets its one retry in p80.
+- **For tonight only, until 9:00 AM ET December 30 (bb75):** after a second timeout within an hour, the Lead holds the song, runs the probe, relaunches by hand and then tells bb75. A third within an hour stops A until bb75 answers. Any 429 or 503 from BeatSaver stops A at once. No relaunch between 1:30 and 2:45 AM ET.
