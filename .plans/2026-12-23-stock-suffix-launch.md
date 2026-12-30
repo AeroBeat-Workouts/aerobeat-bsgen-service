@@ -945,3 +945,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Test downloads from Spark A and Pico: 18 of 20 took 0.8 to 2 seconds, one took 17 seconds (Pico) and one stalled past 30 seconds (A). The cause is not known. It is not one bad song.
 - bb75 approved the relaunch. The restarted watcher passed its probe and launched p79 at 9:01:25 PM ET: supervisor 238374, 2,935 songs, 3aa01 and 47871 first for their one retry. 2a097 is held and gets its one retry in p80.
 - **For tonight only, until 9:00 AM ET December 30 (bb75):** after a second timeout within an hour, the Lead holds the song, runs the probe, relaunches by hand and then tells bb75. A third within an hour stops A until bb75 answers. Any 429 or 503 from BeatSaver stops A at once. No relaunch between 1:30 and 2:45 AM ET.
+
+## Spark A p79 ended on its first song; A stays stopped, December 29, 9:01 PM ET
+
+- p79 ended at 9:01:57 PM ET, 32 seconds after launch: 3aa01's download timed out. 3aa01 has now used its one retry and stays held. 47871 was not tried, so it still has its retry and is first in line. 2a097 still has its retry.
+- The Lead did not relaunch. Downloads were stalling too often for a relaunch to be likely to last.
+- Test downloads, 9:05 to 9:10 PM ET, 18 per machine. Over 30 seconds: A 5, C 2, Pico 1. One of A's 4 test downloads from another site (speed.cloudflare.com) also stalled; C and Pico had none.
+- Correction: `pilot.mjs` creates the BeatSaver provider with `attempts: 1`. Each download gets one 30-second try, not three. This corrects "the last of the converter's built-in tries" in the p77 entry above.
