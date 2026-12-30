@@ -4,9 +4,12 @@
 # Waits for the running phase to end by itself on a known failure, points the service link at the new folder,
 # puts 121d0 and 1a96d first in the next phase and starts the watcher, which does the launch and all its checks.
 # The launch pin does not change: only the service tree does.
-# If it stops before "switched", nothing changed: start the watcher as usual. After "switched", if the watcher
-# did not launch, follow the notes at the top of watch-chain.sh. To go back before a launch: link service to
-# ../service-a74b30b-flow, put the old tree in watch-a.pins and remove both songs from the state file.
+# If it stops before "switched": check the service link first. If it already names the new folder, link it back to
+# ../service-a74b30b-flow. Then start the watcher as usual.
+# After "switched", if the watcher did not launch, follow the notes at the top of watch-chain.sh.
+# To go back before a launch: if the songs' release was committed, put both back in stock-holds.json, commit, push and
+# remove the unlaunched new phase folder. Then link the old folder, put the old tree in watch-a.pins and remove both
+# songs from the state file.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"; S=$HOME/.local/state/aerobeat/watch-a H=dgx-spark-a
 C='~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
