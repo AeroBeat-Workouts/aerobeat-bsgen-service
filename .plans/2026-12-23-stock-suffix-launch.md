@@ -960,3 +960,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - **New launch pin for A:** `cae8f4e60e59e614324f1625416d771c816a34d98e1f1559039d022ba80997f9` (in `watch-a.pins`). The service tree hash is unchanged. p79's `pilot.mjs` was patched after p79 ended, and later phases copy it.
 - Test downloads on A just before launch: 1 of 12 stalled.
 - **Spark C, before tonight's resume:** run `retry-pilot.py` on p71, write the same new pin to `watch-c.pins`, then `pause-phase.sh c p71 1874596 <new pin> <tree> resume`. The script has no quiet-window guard, so do not run it between 1:30 and 2:45 AM ET.
+
+## Spark C resumed overnight as p72, December 30, 12:39 AM ET
+
+- Backend3 finished uploads at 12:36 AM ET (1,182 songs since 7:27 PM). p71 was patched with the download retry, then resumed as p72: supervisor 2566661, 3,495 songs, launched 12:39:55 AM ET. 45da is on the hold list.
+- C's new launch pin is the same as A's: `cae8f4e60e59e614324f1625416d771c816a34d98e1f1559039d022ba80997f9` (in `watch-c.pins`). The tree hash is unchanged.
+- C converts until after the Daily on December 30 (about 10:30 AM ET). Then the Lead pauses it for daytime uploads.
