@@ -39,14 +39,16 @@ async function main() {
   if (write && !store) { console.error("--write needs --store <local data root>"); process.exit(2); }
   const today = arg("--today") ?? new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
   const takedownsPath = arg("--takedowns");
-  const { released, rows } = plan({ events: await read(eventsPath), playlists: await read(playlistsPath), today,
+  const events = await read(eventsPath);
+  const { released, rows } = plan({ events, playlists: await read(playlistsPath), today,
     takedowns: takedownsPath ? await read(takedownsPath) : [] });
   const activity = write ? (await import("../src/local/settings-picks.js")).createLocalActivityStore({ root: /** @type {string} */ (store) }) : null;
   let total = 0, unproven = 0;
   console.log(`released playlists (last 30 days): ${released}; ${write ? "WRITE" : "dry run (nothing written)"}`);
   for (const row of rows) {
     total += row.writes.length; unproven += row.unproven;
-    console.log(`athlete ${short(row.athleteId)}: combined finishes ${row.writes.length}, older in-playlist 100% without grade ${row.unproven}`);
+    const test = row.writes.length && events.some((e) => e.athleteId === row.athleteId && (e.testAccount === true || String(e.testAccount ?? '').startsWith('AB-Test-Discovery-')));
+    console.log(`athlete ${short(row.athleteId)}${test ? ' (test account)' : ''}: combined finishes ${row.writes.length} [grades ${row.writes.map((w) => w.event.score.grade ?? '-').join(',')}; Global ${row.writes.filter((w) => w.leaderboard).length}], older in-playlist 100% without grade ${row.unproven}`);
     if (!activity) continue;
     for (const w of row.writes) {
       // At most one combined finish per playlist: a better total replaces the saved one.
