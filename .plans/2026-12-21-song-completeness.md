@@ -74,6 +74,14 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
       - Add an offline test for the pre-switch recheck.
       - Write lock refusals to the jsonl log.
       - Remove the unused DynamoDB clients.
+  - **4edc5 reconciliation and last batch (Dec 30, 12:17 AM ET):**
+    - At 11:50 PM ET, batch gpu1798605955 archived 6 songs. 4edc5 then claimed its job and hit a D DNS blip (EAI_AGAIN) at publish, so the loop stopped (recon=1).
+    - Read-only checks showed the job leased with 1 attempt and an expired lease, 0 of 19 catalog rows, 0 of 24 S3 objects, and a journal of started then uncertain.
+    - bb75 GO at 12:11 AM ET. I ran the bounded reset, `reset-lease/once-4edc5.mjs` (a copy of once.mjs with only the allow-list changed), dry, then live under both locks. 4edc5 is queued with 0 attempts, and its records are in D `recovered/4edc5-1798605955/`.
+    - False start at 12:13 AM ET: I left the reset script in `gpu-1933b98`, which changed the D module fingerprint. gpu-gap refused before taking its lock, with 0 writes. I moved the script into `recovered/` (fingerprint back to 6990af65) and relaunched.
+    - The last batch, gpu1798607844, started at 12:17 AM ET with 4edc5 in it. `c-hold` is set, so no batch follows.
+    - `standing55/dns-watch.sh` places D STOP on any EAI_AGAIN, per bb75: stop and hold until morning.
+    - Bead da54-dae covers the repeated D DNS blips: 735c, 18bb2, 4b02a and 4edc5.
   - **Originals bundle build (child eab1a017):** the offline output matches the Dec 17 format byte for byte against 28 live bundles. Its rules are recorded in the child's report. It is staging on A at `~/aerobeat-originals-stage-20261229/`. Scripts are in `.e5-recovery/originals-publish/`, and `finalize.sh` writes the manifest. At 1 to 2 songs a minute, with A sitting at its memory floor, it would take 3 to 5 days. The child is told to include Easy, run songs back to back while the guard allows, and hand over a 20-song canary early.
 - **Planned C pauses from 11:33 AM ET Dec 29 (bb75 option 2, 11:31 AM ET):**
   - **First hour (10:30–11:30 AM ET):** 66 songs were uploaded, db-verified with 19 charts each, and archived on D and A/C (35 A, 31 C). There were no 429s, 503s or failed songs, and 4 first-attempt ECONNRESETs all succeeded on retry.
