@@ -997,3 +997,8 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Separate proposal, later: repair or strip the corrupt colour profile in the cover step so 121d0 and 1a96d can convert, the way BeatSaver handles it.
 - **Unreadable-cover hold, live 9:36 AM ET December 30 (9cc2006; bb75 approved, fresh review GO):** when the cover step fails, the watcher downloads the song again and reopens its cover. Only `UnidentifiedImageError` holds the song and launches the next phase. Anything else still stops for the Lead. Only the watchers were restarted.
 - Known limit: the "song changed" check does nothing while the lists carry no version hash. A republished song with another unreadable cover would be held, which is harmless.
+
+## Spark C paused for day uploads, December 30, 10:25 AM ET
+
+- The Daily finished at 10:22 AM ET (bb75). C's p77 stopped cleanly at 10:25:31 AM ET: 57 songs staged, none held or failed, 3,120 left. Supervisor was 1075166. C's watcher is off.
+- C resumes from p77 after tonight's last upload batch, before 1:20 AM or after 2:45 AM ET, or earlier if fewer than 500 songs wait to upload.
