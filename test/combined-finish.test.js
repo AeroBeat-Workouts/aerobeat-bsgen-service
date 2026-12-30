@@ -31,13 +31,13 @@ async function fixture(check, { takenDown = [] } = {}) {
     const now = () => clock;
     const social = createLocalSocialStore({ root }), activity = createLocalActivityStore({ root });
     const playlists = { today: async () => "2026-12-30", get: async (/** @type {string} */ id) => (id.startsWith("daily-") ? playlistOf(id) : null),
-      archive: async () => [playlistOf(DAILY), playlistOf(OTHER)] };
+      archive: async () => [playlistOf(DAILY), playlistOf(OTHER)], store: { all: async () => [playlistOf(DAILY), playlistOf(OTHER)] } };
     const leaderboard = createLeaderboard({ social, athletes: { get: async () => ({}) }, playlists, now });
     const friendActivity = createFriendActivity({ social: /** @type {any} */ (social), now });
     const achievements = createAchievements({ social, now });
     const pipeline = { isTakenDown: async (/** @type {any} */ s) => takenDown.includes(s.mapId) };
     const { handle } = createApi({ pipeline: /** @type {any} */ (pipeline), leaderboard, friendActivity, achievements, activity, playlists: /** @type {any} */ (playlists), now,
-      resolveIdentity: async (/** @type {string} */ id) => (id ? /** @type {any} */ ({ subject: id, tier: "paid", verified: true, roles: [], prefs: {} }) : null) });
+      resolveIdentity: async (/** @type {string} */ id) => (id ? /** @type {any} */ ({ subject: id, tier: id === "boss" ? "admin" : "paid", verified: true, roles: [], prefs: {} }) : null) });
     const call = (/** @type {string} */ method, /** @type {string} */ path, /** @type {string|null} */ id, /** @type {any} */ body, /** @type {any} */ query) =>
       handle({ method, path: `/v1/${path}`, body, query, headers: id ? { authorization: `Bearer ${id}` } : {} }).then((/** @type {any} */ r) => r);
     const post = async (/** @type {any} */ body, id = "a") => { clock += 60_000; const r = await call("POST", "activity", id, body); assert.equal(r.status, 201); return r; };
@@ -330,3 +330,21 @@ test("plays saved before enm7 (no grade, no finishAccuracy) still give the combi
   const stopped = /** @type {any} */ (combinedFinish([1, 2, 3, 4].map((n) => ({ ...ev(n, 99), completed: n !== 2 })), playlistOf(DAILY)));
   assert.equal(stopped, null, "a stopped song never counts");
 });
+
+test("admin catch-up: dry run counts hashed athletes and writes nothing; write saves once, through the normal path; others are refused", () => fixture(async ({ activity, call, combined, personal }) => {
+  // Plays stored before the deploy: written straight to the store, so no combined finish exists yet.
+  const at = (/** @type {number} */ n) => `2026-12-30T1${n}:00:00.000Z`;
+  for (const [n, runId] of [[1, "r1"], [2, "r1"], [3, "r1"], [4, "r2"]]) await activity.add(/** @type {any} */ ({ athleteId: "a", id: `${at(n)}#x${n}`, at: at(n), schema: 3,
+    kind: "song_play", song: `beatsaver:a${n}`, playlist: DAILY, runId, completed: true, durationSec: 100, score: { points: n * 100, accuracy: 96 } }));
+  assert.equal((await call("POST", "admin/enm7-catchup", "a", {})).status, 403, "athletes can't run it");
+  const dry = (await call("POST", "admin/enm7-catchup", "boss", {})).body;
+  assert.deepEqual([dry.dryRun, dry.athletes, dry.combined, dry.written, dry.rows[0].grades], [true, 1, 1, 0, ["A+"]]);
+  assert.match(dry.rows[0].athlete, /^[0-9a-f]{10}$/, "athletes are hashed, never raw ids");
+  assert.equal((await combined()).length, 0, "a dry run writes nothing");
+  const other = (await call("POST", "admin/enm7-catchup", "boss", { write: true, athletes: ["0000000000"] })).body;
+  assert.equal(other.written, 0, "the write is limited to the listed hashes");
+  const wrote = (await call("POST", "admin/enm7-catchup", "boss", { write: true, athletes: [dry.rows[0].athlete] })).body;
+  assert.equal(wrote.written, 1);
+  assert.deepEqual([(await combined()).length, (await personal()).mine.points, (await personal()).mine.grade], [1, 1000, "A+"]);
+  assert.equal((await call("POST", "admin/enm7-catchup", "boss", { write: true })).body.written, 0, "running it again writes nothing more");
+}));

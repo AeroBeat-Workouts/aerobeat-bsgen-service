@@ -18,7 +18,7 @@ import { normalizeBodyMetrics } from "../domain/body-metrics.js";
 import { appearanceUpdate, friendResponse, publicAppearance } from "../domain/profile-appearance.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
 import { normalizeEvent, popularity, forYou, communityTotals, isPrivateActivityKey, isTestAccount, isSongWorkout, canonicalSongKey, ACTIVITY_SCHEMA } from "../domain/activity.js";
-import { combinedFinish, isCombined } from "../domain/combined-finish.js";
+import { combinedFinish, isCombined, planCatchup } from "../domain/combined-finish.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
 import { createForYouWorkouts } from "../domain/for-you-service.js";
 import { readRadio, radioServes, checkRadioPlay } from "../domain/radio-read.js";
@@ -663,6 +663,39 @@ function normalizeMapId(r) {
           }
         }
         // Referrals: POST /v1/admin/referrals/run (nightly job, also on a schedule), POST /v1/admin/referrals/:invitee/void {reason}
+        // enm7 catch-up: POST /v1/admin/enm7-catchup {write?: boolean, athletes?: string[] (hashes)}. Plans the combined
+        // finishes earned by plays of released playlists in the last 30 days (scripts/enm7-catchup.js plan()). Dry run by
+        // default: counts per hashed athlete, nothing written. write: true saves them through the same path as a song POST
+        // (activity, playlist boards, Friends); `athletes` limits the write to those hashes.
+        if (parts[2] === "enm7-catchup" && request.method === "POST" && activity?.since && playlists) {
+          const body = /** @type {any} */ (request.body) ?? {};
+          const today = await playlists.today();
+          const from = new Date(Date.parse(`${today}T00:00:00Z`) - 31 * 86_400_000).toISOString();
+          const down = [];
+          const all = await playlists.store.all();
+          for (const p of all) for (const s of p.songs ?? []) if (await pipeline?.isTakenDown?.(s)) down.push(s);
+          const { released, rows } = planCatchup({ events: await activity.since(from), playlists: all, today, takedowns: down });
+          const hash = (/** @type {string} */ id) => createHash("sha256").update(id).digest("hex").slice(0, 10);
+          const only = Array.isArray(body.athletes) ? new Set(body.athletes.map(String)) : null;
+          const out = [];
+          for (const row of rows) {
+            const h = hash(row.athleteId);
+            let written = 0;
+            if (body.write === true && (!only || only.has(h))) {
+              for (const w of row.writes) {
+                const events = await activity.recent(row.athleteId, "0");
+                const fresh = await buildCombined(await releasedCatalog(w.playlist), w.playlist, events);
+                if (!fresh) continue; // already saved, or no longer earned
+                const prev = events.filter((x) => isCombined(x) && x.playlist === w.playlist);
+                if (prev.length) await dropCombined(row.athleteId, prev, events);
+                await saveCombined(row.athleteId, fresh, events.some((x) => x.testAccount === true));
+                written++;
+              }
+            }
+            out.push({ athlete: h, combined: row.writes.length, grades: row.writes.map((w) => w.event.score.grade ?? null), global: row.writes.filter((w) => w.leaderboard).length, unprovableS: row.unproven, written });
+          }
+          return { status: 200, headers: { "cache-control": "no-store" }, body: { dryRun: body.write !== true, released, athletes: out.filter((r) => r.combined).length, combined: out.reduce((n, r) => n + r.combined, 0), unprovableS: out.reduce((n, r) => n + r.unprovableS, 0), written: out.reduce((n, r) => n + r.written, 0), rows: out } };
+        }
         if (referrals && parts[2] === "referrals" && request.method === "POST") {
           if (parts[3] === "run") return { status: 200, body: await referrals.run() };
           const body = /** @type {any} */ (request.body) ?? {};

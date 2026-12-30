@@ -11,7 +11,7 @@
 // An athlete keeps at most one combined finish per playlist: a better total replaces it.
 // A combined finish is never a workout: popularity, achievements, athlete stats, community totals,
 // workout history and rating ignore it. Pure: callers load the events and the playlist.
-import { canonicalSongKey } from "./activity.js";
+import { canonicalSongKey, canonicalMapId, isSongWorkout } from "./activity.js";
 
 /** @param {any} e */
 export const isCombined = (e) => e?.kind === "playlist_play" && e.combined === true;
@@ -90,4 +90,29 @@ export function combinedFinish(events, playlist, { isTakenDown = () => false } =
     },
   } : null;
   return { event, leaderboard };
+}
+
+/**
+ * Catch-up plan (enm7): the combined finishes earned by plays of playlists released in the last 30 days.
+ * Used by scripts/enm7-catchup.js and POST /v1/admin/enm7-catchup.
+ * @param {{events: any[], playlists: any[], today: string, takedowns?: any[]}} o
+ */
+export function planCatchup({ events, playlists, today, takedowns = [] }) {
+  const from = new Date(Date.parse(`${today}T00:00:00Z`) - 30 * 86_400_000).toISOString().slice(0, 10);
+  const released = playlists.filter((p) => p.status === "scheduled" && p.date && p.date <= today && p.date >= from && p.songs?.length && !isSongWorkout(p.id));
+  const down = new Set(takedowns.map((t) => `${t.provider}:${canonicalMapId(String(t.mapId))}`));
+  const isTakenDown = (/** @type {any} */ s) => down.has(`${s.provider}:${canonicalMapId(String(s.mapId))}`);
+  /** @type {Map<string, any[]>} */ const byAthlete = new Map();
+  for (const e of events) if (e?.athleteId) (byAthlete.get(e.athleteId) ?? byAthlete.set(e.athleteId, []).get(e.athleteId))?.push(e);
+  const rows = [];
+  for (const [athleteId, mine] of byAthlete) {
+    const writes = [];
+    for (const p of released) {
+      const c = combinedFinish(mine, p, { isTakenDown });
+      if (c) writes.push({ playlist: p.id, ...c });
+    }
+    const unproven = mine.filter((e) => released.some((p) => inPlaylistFinish(e, p.id)) && e.score?.accuracy === 100 && !e.score?.grade).length;
+    if (writes.length || unproven) rows.push({ athleteId, writes, unproven });
+  }
+  return { released: released.length, rows };
 }
