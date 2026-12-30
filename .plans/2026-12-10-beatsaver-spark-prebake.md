@@ -2,6 +2,28 @@
 
 **Date:** 2026-12-10
 
+## December 30 — 10:22 AM ET: live December 30 Daily passed all five difficulties (4a82, ghj01 #1603)
+
+All 20 assigned workouts passed on production Latest: 80 of 80 songs in order, test account 2, Chip slot 1. All 20 Results screens were inspected: Party Prep, four songs, 15:58. Every workout ran on `integration-Ch4GcN3m.js` (game `eeafad5b5`, menus `fe59eb3`).
+
+| Difficulty | Flow | Boxing | Mixed | Mixed 90° with knees |
+| --- | --- | --- | --- | --- |
+| Easy | `vw2Mjm` | `jXNNJ9` | `VXQOkM` | `m0sRrW` |
+| Normal | `Fqy2Ol` | `T98PUw` | `K91Pr3` | `76UrK4` |
+| Hard | `5QuYX3` | `hZc9Jy` | `zchEj7` | `4IUX8H` |
+| Expert | `pEr9aR` | `ytAIGe` | `G24TIm` | `gAU1fr` |
+| ExpertPlus | `WMZdCO` | `NyiM3G` | `jaAJbM` | `RJhoRg` |
+
+Turns and knees are off unless stated.
+
+**Limits.** Emulated headset, so no Quest credit. The service accepted all 80 `song_play` records (201); they were not read back. These are 20 of the date's 90 workouts.
+
+**Test runner fix** (`d7d88c8`). Easy Boxing, Mixed and Mixed 90° failed at first, before any song loaded. Since #2519 a saved headset calibration opens Home at once, and the runner was still waiting for the setup screen. It now accepts Home in VR; the song checks are unchanged. The failed attempts are kept in Easy run `a` and not counted.
+
+**Account 2.** All its sessions were ended on the server at 4:09 AM ET. Every later sign-out was verified.
+
+**Ledger, 4:40 AM ET.** The scheduled job passed, its first scheduled run since the December 29 fix. 146,616 eligible = 22,550 ready + 123,911 remaining (10,759 queued or running) + 155 failed. Popular songs missing: 0. Waiting for 1.2.15 variants: 20,085, including 46 unresolved. December 13 and 17 holds are unchanged.
+
 ## December 29 — 12:19 PM ET: Chip's USB drive returned one silent bad read (4a82, ghj01 #1603)
 
 A build-tool file in 81cf's `upload3ar6` folder on Chip looked corrupted. The file on the drive is good. Only Chip's in-memory copy was bad: a 16 KiB stretch of the file's own text, mostly shifted by 1 KiB. Nothing appeared in the kernel log.
