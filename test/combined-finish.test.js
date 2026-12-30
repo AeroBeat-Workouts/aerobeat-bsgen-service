@@ -348,3 +348,13 @@ test("admin catch-up: dry run counts hashed athletes and writes nothing; write s
   assert.deepEqual([(await combined()).length, (await personal()).mine.points, (await personal()).mine.grade], [1, 1000, "A+"]);
   assert.equal((await call("POST", "admin/enm7-catchup", "boss", { write: true })).body.written, 0, "running it again writes nothing more");
 }));
+
+test("jc61: a partial finish that names its run gives that run's history row its grade", () => fixture(async ({ call, post }) => {
+  await post(play("r1", 1, 100));
+  await post({ ...partial("r1"), runId: "r1", run: { title: "Mix", grade: "B", accuracy: 85, points: 100, songs: [{ song: "beatsaver:a1", score: 100, grade: "A" }] } });
+  const rows = (await call("GET", "me/history", "a")).body.items;
+  assert.deepEqual(rows.map((/** @type {any} */ r) => [r.id, r.kind, r.grade]), [["r1", "playlist", "B"]], "one run row, graded from the partial summary");
+  const del = await call("DELETE", "me/history/r1", "a");
+  assert.equal(del.status, 200);
+  assert.equal((await call("GET", "me/history", "a")).body.items.length, 0, "DELETE removes the partial finish with its run");
+}));

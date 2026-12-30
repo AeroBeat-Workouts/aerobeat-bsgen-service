@@ -101,7 +101,8 @@ export function normalizeEvent(b, athleteId, now) {
     ...(feverSec !== undefined ? { feverSec } : {}),
     ...(typeof b.completed === "boolean" ? { completed: b.completed } : {}),
     ...(b.completionId ? { completionId: b.completionId } : {}),
-    ...(b.kind === "song_play" && b.runId ? { runId: b.runId } : {}),
+    // jc61: a partial playlist_play names its run too (it has no completionId), so its Results summary joins the run row.
+    ...((b.kind === "song_play" || (b.kind === "playlist_play" && b.partial === true)) && b.runId ? { runId: b.runId } : {}),
     ...(b.context ? { context: b.context } : {}),
     ...(b.context === 'radio' ? { stationId: b.stationId, stationDate: b.stationDate, slot: b.slot, joinedAtSec: b.joinedAtSec } : {}),
     ...(typeof b.partial === "boolean" ? { partial: b.partial } : {}),

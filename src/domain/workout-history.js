@@ -26,7 +26,7 @@ const bad = (/** @type {string} */ m) => { throw Object.assign(new Error(m), { c
 /** History events: song and playlist plays that really ran. @param {any} e */
 // Without a run id only a song_play is a row (one row per song); a lone playlist_play is not.
 // enm7: a combined playlist finish is server-built from other runs; it has no row of its own.
-const historyEvent = (e) => (e.kind === "song_play" || (e.kind === "playlist_play" && e.completionId)) && !e.loadFailed && !HIDDEN_CONTEXTS.has(e.context) && e.combined !== true;
+const historyEvent = (e) => (e.kind === "song_play" || (e.kind === "playlist_play" && (e.completionId || e.runId))) && !e.loadFailed && !HIDDEN_CONTEXTS.has(e.context) && e.combined !== true;
 
 /** Row id of an event: its run id (runId, else completionId), or its own id. @param {any} e */
 export const runId = (e) => e.runId || e.completionId || e.id;

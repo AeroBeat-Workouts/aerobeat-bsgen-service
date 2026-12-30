@@ -672,9 +672,11 @@ function normalizeMapId(r) {
           const today = await playlists.today();
           const from = new Date(Date.parse(`${today}T00:00:00Z`) - 31 * 86_400_000).toISOString();
           const down = [];
-          const all = await playlists.store.all();
+          // Takedowns only for songs of playlists the plan can use (released, last 30 days).
+          const all = (await playlists.store.all()).filter((/** @type {any} */ p) => p.status === "scheduled" && p.date && p.date <= today && p.date >= from.slice(0, 10));
           for (const p of all) for (const s of p.songs ?? []) if (await pipeline?.isTakenDown?.(s)) down.push(s);
-          const { released, rows } = planCatchup({ events: await activity.since(from), playlists: all, today, takedowns: down });
+          const events = (await activity.since(from)).filter((/** @type {any} */ e) => e.athleteId !== "admin-token");
+          const { released, rows } = planCatchup({ events, playlists: all, today, takedowns: down });
           const hash = (/** @type {string} */ id) => createHash("sha256").update(id).digest("hex").slice(0, 10);
           const only = Array.isArray(body.athletes) ? new Set(body.athletes.map(String)) : null;
           const out = [];
@@ -684,7 +686,9 @@ function normalizeMapId(r) {
             if (body.write === true && (!only || only.has(h))) {
               for (const w of row.writes) {
                 const events = await activity.recent(row.athleteId, "0");
-                const fresh = await buildCombined(await releasedCatalog(w.playlist), w.playlist, events);
+                const p = await releasedCatalog(w.playlist);
+                if (!p) continue; // no longer released
+                const fresh = await buildCombined(p, w.playlist, events);
                 if (!fresh) continue; // already saved, or no longer earned
                 const prev = events.filter((x) => isCombined(x) && x.playlist === w.playlist);
                 if (prev.length) await dropCombined(row.athleteId, prev, events);
