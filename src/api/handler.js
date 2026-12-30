@@ -403,8 +403,9 @@ function normalizeMapId(r) {
         for (const event of await activity.recent(me.subject, "0")) {
           if (event.kind !== "playlist_play" || canonicalSongKey(event.playlist) !== id || event.completed !== true || event.partial !== false) continue;
           if (standalone && event.context && event.context !== 'workout') continue;
-          // enm7: a combined finish counts for mine/last, but it is not another completion.
-          if (!isCombined(event)) completions.add(event.completionId || event);
+          // enm7: this playlist's own Preview line counts a combined finish once (its id is
+          // combined:<playlist>, one per playlist); athlete stats and achievements still exclude it.
+          completions.add(event.completionId || event);
           const points = event.score?.points;
           if (typeof points !== "number" || !Number.isFinite(points) || points < 0) continue;
           keepEarliest(scores, standalone ? event.completionId : undefined, { points, at: event.at, event });

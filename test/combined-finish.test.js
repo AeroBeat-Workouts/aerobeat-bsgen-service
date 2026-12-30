@@ -113,7 +113,7 @@ test("improvement: a better later play replaces it; a worse one doesn't; Friends
   assert.equal(summary.recent.filter((/** @type {any} */ r) => r.playlist === DAILY && !r.partial).length, 1, "one feed entry per combined playlist");
   assert.equal(summary.bests[DAILY].points, 1300, "the best follows the improvement");
   const board = await personal();
-  assert.deepEqual([board.mine.points, board.completionCount], [1300, 0], "a combined finish is not a completion");
+  assert.deepEqual([board.mine.points, board.completionCount], [1300, 1], "the playlist's own Preview line counts the combined finish once (bb75)");
 }));
 
 test("exclusions: popularity, community, achievements, athlete stats and workout counts ignore it", () => fixture(async ({ call, post, combined, social }) => {
