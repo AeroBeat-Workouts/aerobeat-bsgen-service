@@ -55,6 +55,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
       - Worker b497dfbc runs it on A under f979's limits. Nothing is written until the suites, two reviews, a dry run and a 1-song canary pass.
       - 8d90 original screen is queued with the builder.
       - bb75 (5:51 PM ET): variants only; base charts stay as they are.
+  - **After the Pico restart (7:21 PM ET):**
+    - Pico DSH restarted cleanly at 5:54 PM ET as PID 3500993. All aerobeat units survived.
+    - Uploads: six 100-song batches completed back to back, each archiving 98 with 0 reconciliation. That's about 250–265 songs an hour. `gpu1798589890` started at 7:18 PM ET.
+    - Never-upload: 1ddf2 and 262f sit in D's `gpu-inbox`, but `gpu-ready.py` skips them by name and they are not in the catalog.
+    - Originals: batches 10 and 11 are live, 9,088 index rows, 0 bad. Easy charts are not served yet (Bead 4397v).
+    - 8d90 passed the original-chart screen and is staged on A. It sits in `z5u1d/publish-set-3-bookmarks.jsonl`, which `publish-batch.py` does not read by default, so it is held until bb75 decides.
+    - Route A (b497dfbc) was resumed after the restart. It stops at its dry run with no live writes.
   - **Originals bundle build (child eab1a017):** the offline output matches the Dec 17 format byte for byte against 28 live bundles. Its rules are recorded in the child's report. It is staging on A at `~/aerobeat-originals-stage-20261229/`. Scripts are in `.e5-recovery/originals-publish/`, and `finalize.sh` writes the manifest. At 1 to 2 songs a minute, with A sitting at its memory floor, it would take 3 to 5 days. The child is told to include Easy, run songs back to back while the guard allows, and hand over a 20-song canary early.
 - **Planned C pauses from 11:33 AM ET Dec 29 (bb75 option 2, 11:31 AM ET):**
   - **First hour (10:30–11:30 AM ET):** 66 songs were uploaded, db-verified with 19 charts each, and archived on D and A/C (35 A, 31 C). There were no 429s, 503s or failed songs, and 4 first-attempt ECONNRESETs all succeeded on retry.
