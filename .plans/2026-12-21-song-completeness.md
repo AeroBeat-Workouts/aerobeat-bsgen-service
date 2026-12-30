@@ -119,8 +119,20 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
       - Steps: D archive copied to C `in/pilot-1a77a`, then `reconvert.mjs`, then `sv949-pilot-1a77a-stage.sh` (the unchanged sv949-stage path), which passed the offline check.
       - Timing: 1 → 3 tempo segments. The last note at beat 761.5 moves from 140.74 s to 224.00 s on all 5 levels (audio is 235.4 s).
       - `sv949-pilot-1a77a-live.sh` is sv949-window.sh restricted to 1a77a, and it requires c-hold plus a parked loop. It ran in the 1:18 PM ET gap and returned VERIFIED 1/1 (journal started → db-verified). The catalog has 19 records at 1.2.17. Public /package serves 3 segments.
-      - 35d5's Flow playback check is requested on Latest a7b8c09fb.
-      - bb75 releases the other 8 once 35d5 passes. 75ba needs a live-read input plus a replace-tool variant; the diff and review come first.
+      - 35d5 Flow check on Latest a7b8c09 (1:35–1:40 PM ET): PASS. 812 notes, the last at 3:44.0. The notes after 1:09 sit on the 150 BPM grid within 1.7 ms and match the source within about 4 ms. Evidence: `phone-proof-driver/bm-1a77a/run1/`.
+      - 35d5 noticed the intro (0:00–1:09) differs from the mapper's Expert chart. That is the generator's own 324.64 BPM tempo, and sv949 left it unchanged. f979 checked it against the audio: it fits the music. k5hog.1 is closed.
+    - **The other 8 (bb75 GO 1:44 PM ET):**
+      - Reconvert on C (`in/pilot8`, then `out/pilot8/live`): 7 rebuilt. 34ca6 was held by chart sanity, because its notes end 0.4 s after the audio does.
+      - `sv949-pilot8-stage.sh` passed the offline check for all 7.
+      - `sv949-pilot8-live.sh` (allow-list of the 7) ran in the 1:49 PM ET gap:
+        - 1fc10: VERIFIED. Public /package serves 5 segments.
+        - 40eeb: refused at the pre-switch live check (`inactive_pointer`). Nothing was written, but its journal reads started → uncertain.
+      - The other 5 (1e8ba, abf9, 301fa, 9fc0, a3b1) were not run. Like 40eeb, they have 1–4 live records that the Dec 29 1.2.17 repair rewrote, so D's Dec 23 archive no longer matches the live family.
+      - Proposed to bb75 (1:51 PM ET):
+        - Move these 6 to the 75ba variant path: a live-read input, then a conditional replace.
+        - Run a read-only reconciliation of 40eeb.
+        - Keep 34ca6 held.
+      - 75ba variant: standalone subagent 0123acc8, offline. The diff and review go to bb75 first.
   - **Originals bundle build (child eab1a017):** the offline output matches the Dec 17 format byte for byte against 28 live bundles. Its rules are recorded in the child's report. It is staging on A at `~/aerobeat-originals-stage-20261229/`. Scripts are in `.e5-recovery/originals-publish/`, and `finalize.sh` writes the manifest. At 1 to 2 songs a minute, with A sitting at its memory floor, it would take 3 to 5 days. The child is told to include Easy, run songs back to back while the guard allows, and hand over a 20-song canary early.
 - **Planned C pauses from 11:33 AM ET Dec 29 (bb75 option 2, 11:31 AM ET):**
   - **First hour (10:30–11:30 AM ET):** 66 songs were uploaded, db-verified with 19 charts each, and archived on D and A/C (35 A, 31 C). There were no 429s, 503s or failed songs, and 4 first-attempt ECONNRESETs all succeeded on retry.
