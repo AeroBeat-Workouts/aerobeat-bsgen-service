@@ -321,3 +321,12 @@ test("a full finish that removes the mid-run copy keeps itself in Friends even w
   assert.equal(summary.bests[DAILY].points, 2000);
   assert.equal(summary.recent.filter((/** @type {any} */ r) => r.playlist === DAILY && r.points === 2000).length, 1);
 }));
+
+test("plays saved before enm7 (no grade, no finishAccuracy) still give the combined finish an accuracy grade, never S", () => {
+  const ev = (/** @type {number} */ n, /** @type {number} */ accuracy) => ({ kind: "song_play", song: `beatsaver:a${n}`, playlist: DAILY, runId: n < 4 ? "r1" : "r2", completed: true,
+    at: `2026-12-30T0${n}:00:00.000Z`, score: { points: n * 10, accuracy } });
+  const r = /** @type {any} */ (combinedFinish([1, 2, 3, 4].map((n) => ev(n, n === 4 ? 100 : 96)), playlistOf(DAILY)));
+  assert.deepEqual([r.event.score.grade, r.event.score.accuracy], ["A+", 97]);
+  const stopped = /** @type {any} */ (combinedFinish([1, 2, 3, 4].map((n) => ({ ...ev(n, 99), completed: n !== 2 })), playlistOf(DAILY)));
+  assert.equal(stopped, null, "a stopped song never counts");
+});

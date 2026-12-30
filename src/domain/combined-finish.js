@@ -24,7 +24,10 @@ export const inPlaylistFinish = (e, id) => e.kind === "song_play" && e.completed
 export const gradeFor = (accuracy) => accuracy < 60 ? "E" : accuracy < 70 ? "D" : accuracy < 80 ? "C" : accuracy < 90 ? "B" : accuracy < 95 ? "A" : "A+";
 
 const pointsOf = (/** @type {any} */ e) => (typeof e.score?.points === "number" && Number.isFinite(e.score.points) ? e.score.points : 0);
-const accuracyOf = (/** @type {any} */ e) => (e.finishAccuracy === true && typeof e.score?.accuracy === "number" ? e.score.accuracy : undefined);
+// Plays saved before enm7 lost their grade but kept score.accuracy: on a completed in-playlist song the host merges the
+// Results awards (grade, accuracy) into score, so that accuracy is the Results one. It can never prove S (no grade kept).
+const accuracyOf = (/** @type {any} */ e) => (typeof e.score?.accuracy === "number" && e.score.accuracy >= 0 && e.score.accuracy <= 100
+  && (e.finishAccuracy === true || (e.kind === "song_play" && e.completed === true)) ? e.score.accuracy : undefined);
 /** @param {Record<string, unknown>} o */
 const defined = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 
