@@ -972,3 +972,10 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - p72 ended at 1:37:56 AM ET on 31239: an AWS request was cut off ("socket hang up"). It staged 52 songs and failed 1. Nothing relaunches between 1:30 and 2:45 AM ET, so C was idle for about 69 minutes.
 - Both watchers were off from 1:25 to 2:46 AM ET. C's restarted watcher passed its probe and launched p73 at 2:46:34 AM ET: supervisor 3279219, 3,442 songs. 31239 gets its one retry in p74.
 - A's p80 kept running through the window.
+
+## Spark C p73 → p74 → p75, December 30, 3:01 and 4:27 AM ET
+
+- p73 ended at 3:01:21 AM ET on 3c3b (no section anchor in the final 30 seconds). It staged 13 songs. The watcher launched p74 14 seconds later, with 31239 first; 31239 converted on its one retry.
+- p74 ended at 3:43:27 AM ET on e8ef, a dropped connection ("socket hang up"). It staged 29 songs. The watcher refused to relaunch because C had launched twice within the hour.
+- The Lead's poller alert arrived only at the 4:27 AM ET wake-up, so C was idle for 44 minutes. The restarted watcher passed its probe and launched p75 at 4:27:51 AM ET: supervisor 3789859, 3,399 songs. e8ef gets its one retry in p76.
+- Until the Daily, the Lead checks both Sparks every 20 minutes.
