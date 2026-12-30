@@ -166,7 +166,19 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
       - **Set 1 live (bb75 GO 5:27 PM ET):** `sv949-bulk-live.sh` VERIFIED 10/10, 5:37:20–5:45:20 PM ET (about 48 s per song).
         - Served /package segments equal raw events + 1 for all 10. Catalog has 18 variants at 1.2.17 each (some songs also keep an untouched orphan base row).
         - 10450's 9 knee variants now have knee strikes (heuristic 1.2.5 → 1.2.17). bb75 accepted: normal current output.
-        - 35d5 playback of 20b11, 4759 and 4818b requested.
+        - 35d5 playback on Latest 6a61939, Flow Expert, full song: 20b11, 4759 and 4818b all PASS. Notes are on the grid within 0.00 ms after every tempo change. Last notes at 4:27.0, 3:44.0 and 4:06.1, and each song ran to "completed". Evidence: `phone-proof-driver/bm-1a77a/sv4/`.
+      - **Set 2 (bb75 GO 6:16 PM ET; standing GO for later sets if the previous set's checks pass):**
+        - 15 songs: 71ea 54f3 69d3 4ff8 658c 8101 9b1b 22397 5129a 362d0 16042 43743 1a8 17907 4909.
+        - 4858c was held because its 128 px cover is missing.
+        - 4909's 128 px cover was written write-if-absent at 6:02 PM ET (sha 9ee5b3b6…). It came from `aerobeat-bsgen-service/src/pipeline/bake-cover.py`, which reproduces 75ba's 1cdf0625 cover and 4909's other three covers byte for byte.
+        - All 15 were reconverted on C (none held) and staged in D `tempo-bulk2` (16682209…, map-only diff `/tmp/sv949-bulk/variant-bulk2.diff`). All 15 are offline-checked and READY.
+        - Live runs are split into 2 gaps of at most 8 songs each (`sv949-bulk2-live.sh`).
+        - **Live:** VERIFIED 15/15 in one gap (2a, 8 songs, 6:32:47–6:35:40 PM ET; 2b, 7 songs, until 6:38:12 PM ET), about 22 s per song.
+        - Every song's /package segment count equals raw events + 1, and every catalog has 18 variants at 1.2.17.
+      - **Final S3 count (done 6:30 PM ET, 9,768/9,768, 0 errors, about $0.02):** 279 affected (87 drift over 10 s, 164 drift 1–10 s, 28 drift 0.1–1 s). 601 more drift 0.1 s or less and are left alone.
+      - **Total affected live: 288** (279 here + 9 local). 34 repaired live today. 34ca6 and 4858c (missing 128 px cover) are held. **254 remain**, listed worst-first in `/tmp/sv949-bulk/remaining.json`.
+      - **Running the remaining sets:** `/tmp/sv949-bulk/prep-set.sh N` does the offline prep for set N: pick 15, fetch/build, reconvert on C (only if C ≥112 GiB), create D `tempo-bulkN` (map-only change), stage, offline check, then write `.e5-recovery/sv949-bulkN-live.sh`. Live writes go in c-hold gaps of ≤8 songs per call.
+      - **Rules from f979:** all reconverts finish before "uploads done". No reconverts on C after that until f979 sends "C paused". Keep them out of zh3r4's block on Dec 31.
       - **4909 cover:** bb75 OK (write-if-absent plus readback). Offline regeneration by standalone subagent f647fdf8, which must reproduce 75ba's 128 first. 4909 goes in a later set.
       - **Later sets:** each needs a bb75 GO, ≤20 songs.
     - **zh3r4 Spark C blocks (4e22, `pico/session-4e2252c4-e0db-4ca7-acbe-f683be732275`):**
