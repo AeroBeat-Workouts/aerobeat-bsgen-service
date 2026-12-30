@@ -102,6 +102,25 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
     - **k5hog hold, 11:24 AM ET:** f979 asked for C's GPU for 21 test generations. Per bb75 the hold stays under an hour. `c-hold` was set, the running batch finished, and C was reported idle at 11:34:43 AM ET. Resume by removing `c-hold` when f979 sends "k5hog block done".
     - **75ba original chart (Bead da54-4d1, assigned to a647):** `?originalDifficulty=` was removed in 85194f1, and the API now silently returns the generated package. The supported route is `?charts=beatsaver&difficulty=2-5`; for 75ba Expert it returns the mapper's 925 notes. The fix is to return 400 on the old parameter, in a647's next server batch. This branch is 107 commits behind the 85194f1 lineage (and 919 ahead), so the sync is a real merge, to be done in a quiet window.
     - **Pico:** RSS 4.3–4.6 GB, 0 restarts, 0 kernel kills. Heap peaked at 3,399 MB at 10:34 AM ET. read_bytes burst to 29 GB in the 10 minutes before 10:55 AM ET with no RSS rise.
+    - **Pico crash at 12:01:51 PM ET:**
+      - The DSH service ran out of JavaScript heap (5.1 GB, V8 fatal; the kernel did not kill it) and restarted itself at 12:01:54 PM ET.
+      - The RSS watch placed D STOP `pico-rss-6000`. Batch gpu1798649566 stopped after 32 of 98 songs. All 32 were db-verified with clean journals; the other 66 were untouched in the D inbox.
+      - Recovery under bb75's 12:27 PM ET GO:
+        - `standing55/archive-only-1798649566.sh` (the gpu-gap.sh lock and archive steps only) archived 32 of 32.
+        - D STOP was cleared.
+        - `day-start-1230.sh`, unchanged, started units 1798652086. batch1798652134 started at 12:35 PM ET.
+      - Rule from bb75: if the heap crosses 4.6 GB, stop at once and report.
+    - **Tempo-fault count (k5hog/sv949, bb75 option (c), read-only):**
+      - The D upload archive holds 13,082 songs. 127 drift more than 0.1 s; 118 of those are in the 207 already repaired.
+      - 9 are new, all made Dec 23–24: 1a77a, 40eeb, 34ca6, 1e8ba, 1fc10, abf9, 301fa, 9fc0, a3b1. Another 607 drift only 0.02–0.06 s and are left alone (bb75).
+      - Catalog scan (projection only, $0.007): 22,991 live BeatSaver songs. 9,768 have no local generated chart; that includes C's Dec 21 batch of 1,863 (75ba is in it).
+      - The S3 pass (`/tmp/sv949-count/s3-pass.py`, 1/s, read-only) started at 1:02 PM ET. It writes to `/tmp/sv949-count/s3.jsonl`.
+    - **1a77a sv949 pilot (option B, bb75 GOs at 12:53 PM and 12:57 PM ET):**
+      - Steps: D archive copied to C `in/pilot-1a77a`, then `reconvert.mjs`, then `sv949-pilot-1a77a-stage.sh` (the unchanged sv949-stage path), which passed the offline check.
+      - Timing: 1 → 3 tempo segments. The last note at beat 761.5 moves from 140.74 s to 224.00 s on all 5 levels (audio is 235.4 s).
+      - `sv949-pilot-1a77a-live.sh` is sv949-window.sh restricted to 1a77a, and it requires c-hold plus a parked loop. It ran in the 1:18 PM ET gap and returned VERIFIED 1/1 (journal started → db-verified). The catalog has 19 records at 1.2.17. Public /package serves 3 segments.
+      - 35d5's Flow playback check is requested on Latest a7b8c09fb.
+      - bb75 releases the other 8 once 35d5 passes. 75ba needs a live-read input plus a replace-tool variant; the diff and review come first.
   - **Originals bundle build (child eab1a017):** the offline output matches the Dec 17 format byte for byte against 28 live bundles. Its rules are recorded in the child's report. It is staging on A at `~/aerobeat-originals-stage-20261229/`. Scripts are in `.e5-recovery/originals-publish/`, and `finalize.sh` writes the manifest. At 1 to 2 songs a minute, with A sitting at its memory floor, it would take 3 to 5 days. The child is told to include Easy, run songs back to back while the guard allows, and hand over a 20-song canary early.
 - **Planned C pauses from 11:33 AM ET Dec 29 (bb75 option 2, 11:31 AM ET):**
   - **First hour (10:30–11:30 AM ET):** 66 songs were uploaded, db-verified with 19 charts each, and archived on D and A/C (35 A, 31 C). There were no 429s, 503s or failed songs, and 4 first-attempt ECONNRESETs all succeeded on retry.
