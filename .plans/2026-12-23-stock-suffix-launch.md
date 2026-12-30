@@ -1002,3 +1002,13 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 
 - The Daily finished at 10:22 AM ET (bb75). C's p77 stopped cleanly at 10:25:31 AM ET: 57 songs staged, none held or failed, 3,120 left. Supervisor was 1075166. C's watcher is off.
 - C resumes from p77 after tonight's last upload batch, before 1:20 AM or after 2:45 AM ET, or earlier if fewer than 500 songs wait to upload.
+
+## Cover step repaired, December 30, 12:49 PM ET (Bead da54-njq)
+
+- Why: 121d0 and 1a96d failed because the colour-profile block in `cover.png` has a bad checksum, and the image library then refuses the whole file. The picture is intact.
+- Fix: `bake-cover.py` drops that block, only when its checksum is wrong. Every other file is read as before. Commit 8f3bf5e, branch `fix/cover-bad-iccp`. bb75 gave the GO at 12:36 PM; a fresh reviewer said GO at 12:49 PM.
+- New service folder on A and C: `service-a74b30b-cover-flow`, tree `5bd82d1b…`. It differs from `service-a74b30b-flow` only in that file. The launch pin stays `cae8f4e6…`.
+- Spark A: still on the old folder. User service `aero-switch-a` runs `cover-switch.sh`: when p81 ends by itself, it links the new folder, puts 121d0 and 1a96d first in p82 and starts the watcher. Until then an inactive `aero-chain-a` is correct.
+- Spark C: linked to the new folder while paused at p77, and `watch-c.pins` updated. Resume with the pins file as usual.
+- Not proven yet: the two songs converting live on A.
+- To go back: follow the notes at the top of `cover-switch.sh`.
