@@ -139,7 +139,10 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
       - At 2:10 PM ET (option a), the 75ba 128 px KTX2 cover was put write-if-absent (If-None-Match `*`, sha 1cdf0625…, bake-cover.py). It read back OK.
       - `sv949-liveread6-live.sh` returned VERIFIED 6/6 (2:14:54–2:16:59 PM ET), and `sv949-75ba-live.sh` returned VERIFIED for 75ba (2:17 PM ET), both in the gap after gpu1798656736.
       - Public /package serves the corrected segments: 40eeb 5, 1e8ba 5, abf9 72, 301fa 3, 9fc0 9, a3b1 3, 75ba 5. Each catalog has 18 variants at 1.2.17.
-      - 35d5's spot playback check of 40eeb and 75ba on fe3f53d8e has been requested.
+      - 35d5 checked playback on Latest fe3f53d (Flow, Expert, full song; 2:20–2:31 PM ET). Both PASS:
+        - 40eeb: last note at 3:55.38, notes on the grid within 0.00 ms after all 4 tempo changes.
+        - 75ba: last note at 3:58.80, on the grid after both tempo-change sections, and the new cover shows.
+        - Evidence: `phone-proof-driver/bm-1a77a/sv2/` and `sv3/`.
     - **New Beads:**
       - k5hog.1 (1a77a intro tempo): closed by f979; the intro fits the music.
       - k5hog.2: 34ca6 held, notes run 0.4 s past the end of the audio; needs a decision.
