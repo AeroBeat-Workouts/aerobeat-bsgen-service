@@ -983,3 +983,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 ## Spark C p75 → p76, December 30, 7:00 AM ET
 
 - p75 ended at 7:00:01 AM ET on 6798 (no section anchor in the final 30 seconds). It staged 115 songs. The watcher launched p76 16 seconds later: supervisor 400428, 3,284 songs, e8ef first. e8ef converted on its one retry.
+
+## Spark A stopped on an unreadable cover; Spark C p76 → p77, December 30
+
+- A: p80 ended at 9:09:49 AM ET on 121d0. It staged 570 songs, held 1 (3b392, late notes) and failed 1. The worker's Pillow cannot open the song's `cover.png` (`UnidentifiedImageError`, reproduced from a fresh download). A song fault, the same kind as 1a96d on December 25. The watcher refused the unknown failure.
+- bb75's December 25 rule: a second song failing at the cover step stops that Spark until bb75 answers. A is stopped and bb75 is asked.
+- C: p76 ended at 9:14:27 AM ET on a23b (no section anchor in the final 30 seconds). It staged 105 songs and held 2afc. The watcher launched p77 8 seconds later: supervisor 1075166, 3,177 songs.
