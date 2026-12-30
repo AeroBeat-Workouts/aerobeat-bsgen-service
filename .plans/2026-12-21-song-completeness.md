@@ -149,6 +149,15 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
       - k5hog.3: stale Dec 1 75ba base row; no delete without a GO.
       - k5hog.4: a3b1 has 6 variants marked too short for lane changes.
     - **Tally for the 9 newly found songs:** 8 live, 34ca6 held. 75ba is live too.
+    - **Bulk tempo repair (bb75 GO 4:45 PM ET for steps 1 and 3 only):**
+      - S3 count of songs with no local copy: 6,661/9,768 checked at 4:45 PM ET, 182 affected (about 2.7%); due about 6:30 PM ET.
+      - Expected total: about 265 in that set, plus the 9 local ones.
+      - Step 1, live-read input builder: standalone subagent 0db75138 is building `/tmp/sv949-bulk/tools/build-any.mjs` plus `fetch.sh`. It must rebuild 75ba and 40eeb byte-identically, then 3 new songs.
+      - Step 2, reconvert on C: sets of 20, only with C ≥115 GB free. Must not touch tonight's C conversion resume or the quiet window from 1:30 AM to the Daily.
+      - Step 3: a variant with a larger per-song digest map, plus a fresh review covering the diff and a 10-song sample.
+      - Step 4, live writes: needs bb75's GO after the final count and the review. First set ≤20; c-hold upload gaps; writes stop by 1:20 AM ET.
+      - Missing covers: write-if-absent, made with bake-cover.py.
+      - Songs held by chart sanity: stay held and are listed.
     - **zh3r4 Spark C blocks (4e22, `pico/session-4e2252c4-e0db-4ca7-acbe-f683be732275`):**
       - Dec 30: bb75 gave GO via f979. c-hold was set after gpu1798659700. The block ran 3:05–3:40 PM ET and returned 85 minutes early. Clean check passed: 121.0 GB available, no GPU apps, no leftover processes. Uploads resumed at 3:41 PM ET.
       - Dec 31 round 2, approved by bb75 and agreed by f979 and Backend3: up to 2.5 hours on C. It starts at the first gap after f979's "C paused" following the Daily, and no earlier than 10:30 AM ET. Latest start 8:30 PM ET, hard stop 11:00 PM ET.
