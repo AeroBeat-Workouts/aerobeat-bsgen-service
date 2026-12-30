@@ -161,7 +161,11 @@ export async function signOutPro(page, url) {
 export async function onboardIwer(page) {
   await page.waitForFunction(() => window.__integration?.round5?.route === 'setup');
   await select(page, 'setup-vr');
-  await page.waitForFunction(() => window.__integration.round5.route === 'setup-vr' && window.__integration.menu.xr.available);
+  // A saved calibration can be restored so fast that the game is already Home in VR.
+  await page.waitForFunction(() => {
+    const { round5, menu } = window.__integration;
+    return round5.route === 'setup-vr' && menu.xr.available || round5.route === 'home' && menu.xr.active;
+  });
   if (!await page.evaluate(() => window.__integration.menu.xr.active)) await select(page, 'enter-vr');
   await page.waitForFunction(() => window.__integration.menu.xr.active && window.__integration.menu.app.xr.session);
   await page.evaluate(() => {
@@ -177,10 +181,11 @@ export async function onboardIwer(page) {
   });
   try {
     // A reload can restore the saved calibration and open Home before the T-pose is held long enough.
+    // The game opens Home only with a complete saved calibration, then ends the capture (`cancelled`).
     await page.waitForFunction(() => {
       const { game, round5 } = window.__integration, s = game.getBodyCalibrationSnapshot();
       return s.source === 'xr' && (s.status === 'measured' && s.fresh && s.tracking && !!s.calibrationId ||
-        s.status === 'restored' && round5.route === 'home');
+        ['restored', 'cancelled'].includes(s.status) && round5.route === 'home');
     });
   } finally {
     await page.evaluate(() => { for (const hand of ['left','right']) window.__xrDevice.controllers[hand].updateButtonValue('squeeze',0); });
