@@ -928,3 +928,12 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - Switch: when fewer than 500 songs wait on A and C together, Backend3 sets `c-hold`, the Lead confirms the count, and C resumes after the running batch archives.
 - After the switch C converts by default. At 800 or more waiting, the Lead pauses C and sends "C paused"; Backend3 runs batches until fewer than 300 wait, then sends "uploads done". No batches from 1:30 AM until the Daily ends. Guards and the stop rule are unchanged.
 - Finish date: about mid-March at today's rate; about late February projected with the speed-up. Recalculate from the measured rates.
+
+## Spark A p77 → p78: BeatSaver download timeout, December 29, 8:03 PM ET
+
+- p77 ended at 8:00:45 PM ET on song 47871. Its BeatSaver download timed out on the last of the converter's built-in tries. p77 staged 397 songs, held 5 for late notes and failed 1.
+- The watcher does not know this error ("The operation was aborted due to timeout"), so it stopped without relaunching, as designed.
+- Checks before relaunch: 12 of 12 test requests from Spark A succeeded, the 47871 ZIP downloaded in 1.3 seconds, and 36 of 36 requests from Pico succeeded.
+- The Lead relaunched by hand with the usual script. p78 is supervisor 89745 with 2,972 songs; intake closes about 7:03 PM ET on December 30. First song 48445 staged.
+- 47871 and the five late songs (7fb3, 58f, 2e1b, 8331, 2859d) are on the hold list, now 229 songs. 47871 has not had its one retry: `requeue.py` does not accept this error yet.
+- 3aa01 still gets its retry in the phase after p78.
