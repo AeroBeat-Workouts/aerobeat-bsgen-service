@@ -989,3 +989,9 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - A: p80 ended at 9:09:49 AM ET on 121d0. It staged 570 songs, held 1 (3b392, late notes) and failed 1. The worker's Pillow cannot open the song's `cover.png` (`UnidentifiedImageError`, reproduced from a fresh download). A song fault, the same kind as 1a96d on December 25. The watcher refused the unknown failure.
 - bb75's December 25 rule: a second song failing at the cover step stops that Spark until bb75 answers. A is stopped and bb75 is asked.
 - C: p76 ended at 9:14:27 AM ET on a23b (no section anchor in the final 30 seconds). It staged 105 songs and held 2afc. The watcher launched p77 8 seconds later: supervisor 1075166, 3,177 songs.
+
+## Spark A p81, December 30, 9:28 AM ET
+
+- bb75 approved the relaunch. p81 launched by hand at 9:28:33 AM ET with the same script and files: supervisor 1499916, 2,363 songs. A was idle for about 19 minutes.
+- bb75 also approved a watcher change, after a fresh review: an unreadable cover holds that one song and the next phase launches.
+- Separate proposal, later: repair or strip the corrupt colour profile in the cover step so 121d0 and 1a96d can convert, the way BeatSaver handles it.
