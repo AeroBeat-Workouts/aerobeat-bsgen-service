@@ -10,10 +10,18 @@ const scoreFile = /^song-scores\/v1\/[a-f0-9]{64}\.json\.gz$/;
 // throws: a score failure must not fail or roll back a published family.
 // Service code loads lazily so a service copy without it only logs a failure.
 export async function putBaseScores({blobs, put, baseKey, baseSha, mapId,
-  log = event => console.info(JSON.stringify(event))}) {
+  log = event => console.info(JSON.stringify(event)), timeoutMs = 60000}) {
   const note = event => { try { log(event); } catch {} };
-  let key = null;
+  let key = null, timer;
+  // Bound the whole step: a hung S3 call must not hold a publish open (review A2).
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), timeoutMs); });
   try {
+    return await Promise.race([timeout, work()]);
+  } catch (error) {
+    note({mapId, key, status:'score-failure', reason:String(error?.message ?? error).slice(0, 200)});
+    return {status:'score-failure'};
+  } finally { clearTimeout(timer); }
+  async function work() {
     const {packageScores, scoreKey} = await import('../service/src/pipeline/score-package.js');
     key = scoreKey(baseSha);
     const bytes = await blobs.get(baseKey);
@@ -30,9 +38,19 @@ export async function putBaseScores({blobs, put, baseKey, baseSha, mapId,
     await put(key, body);
     note({mapId, key, status:'score-written', bytes:body.length});
     return {status:'score-written'};
+  }
+}
+
+// One place for opt-in setup (review A3/A5): any failure returns undefined and publishing continues.
+export async function scorePutFromEnv(env, log) {
+  if (env.SCORE_PUT !== 'GO') return undefined;
+  try {
+    const vendor = createRequire(new URL('../vendor/src/index.js', import.meta.url));
+    const {sparkS3Config} = await import('./put-transport.mjs');
+    return createScorePut(new (vendor('@aws-sdk/client-s3').S3Client)(sparkS3Config()), env.CHART_BUCKET);
   } catch (error) {
-    note({mapId, key, status:'score-failure', reason:String(error?.message ?? error).slice(0, 200)});
-    return {status:'score-failure'};
+    try { log({status:'score-setup-failure', reason:String(error?.message ?? error).slice(0, 200)}); } catch {}
+    return undefined;
   }
 }
 

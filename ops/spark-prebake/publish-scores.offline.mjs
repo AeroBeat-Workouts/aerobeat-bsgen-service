@@ -40,6 +40,22 @@ test('writes the base score file the service reads', async () => {
   assert.deepEqual(events, [{mapId:'ac1', key, status:'score-written', bytes:expected.length}]);
 });
 
+test('a hung write is bounded and only logs a failure', async () => {
+  const {events, args} = harness(() => new Promise(() => {}));
+  assert.deepEqual(await putBaseScores({...args, timeoutMs:50}), {status:'score-failure'});
+  assert.equal(events.at(-1).reason, 'timeout');
+});
+
+test('setup is opt-in and never throws', async () => {
+  const {scorePutFromEnv} = await import('./publish-scores.mjs');
+  assert.equal(await scorePutFromEnv({}, assert.fail), undefined);
+  const events = [];
+  // A broken setup (bad bucket config can still construct; force a failure with a throwing env getter).
+  const env = {SCORE_PUT:'GO', get CHART_BUCKET() { throw Error('no bucket'); }};
+  assert.equal(await scorePutFromEnv(env, event => events.push(event)), undefined);
+  assert.equal(events[0].status, 'score-setup-failure');
+});
+
 test('a changed or missing base is skipped without a write', async () => {
   for (const bytes of [Buffer.from('other'), null]) {
     let puts = 0;

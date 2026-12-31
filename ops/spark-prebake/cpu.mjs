@@ -65,14 +65,6 @@ if (mode === 'offline') {
       const doc = DynamoDBDocumentClient.from(new DynamoDBClient({maxAttempts:1}),
         {marshallOptions:{removeUndefinedValues:true}});
       const publishFamily = createFamilyPublisher({doc,catalogTable:'aerobeat-catalog',takedownTable:'aerobeat-takedowns'});
-      if (env.SCORE_PUT === 'GO') {
-        // Never let score setup fail an upload (he4qe review): journal and continue without scores.
-        try {
-          const {sparkS3Config} = await import('./put-transport.mjs');
-          const {createScorePut} = await import('./publish-scores.mjs');
-          stores.scorePut = createScorePut(new (vendor('@aws-sdk/client-s3').S3Client)(sparkS3Config()), env.CHART_BUCKET);
-        } catch (error) { journal({event:'score-setup-failure',reason:String(error?.message ?? error).slice(0,200)}); }
-      }
       stores.sourceDetail = async id=>{
         journal({event:'source-check'});
         const response = await fetch(`https://api.beatsaver.com/maps/id/${encodeURIComponent(id)}`,
@@ -80,7 +72,12 @@ if (mode === 'offline') {
         assert.equal(response.status,200);
         return response.json();
       };
-      if (!family) return uploadShard({rows,tier,stores,publishFamily,begin,log,stopped});
+      // Scores only on the shard path, which publishes outside any queue lease (review A1).
+      if (!family) {
+        const {scorePutFromEnv} = await import('./publish-scores.mjs');
+        stores.scorePut = await scorePutFromEnv(env, event => journal({event:'score', ...event}));
+        return uploadShard({rows,tier,stores,publishFamily,begin,log,stopped});
+      }
       const {runAssignedFamily} = await import('./player-family.mjs');
       const {createDynamoQueueStore} = await import('../player/vendor/src/index.js');
       const queue = createDynamoQueueStore({doc,table:'aerobeat-queue'});

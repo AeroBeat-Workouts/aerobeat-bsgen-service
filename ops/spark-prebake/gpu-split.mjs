@@ -5,7 +5,6 @@ import {stageNewFamily} from './gpu-stage.mjs';
 import {readReady,writeReady} from './cpu-spool.mjs';
 import {verifyObject} from './cpu-split.mjs';
 import {activeId,keyedClaim} from './keyed-claim.mjs';
-import {putBaseScores} from './publish-scores.mjs';
 
 // Frozen popular rows name a map, not a lease. Resolve only that map and
 // require a unique untouched job before allowing the local compute step.
@@ -223,7 +222,13 @@ export async function publishEligible(dir,{row,recipe,update,start,cutoff,now=Da
   checkLease();
   await queue.complete(job.id,job.leaseId);
   // Opt-in (SCORE_PUT=GO), after the lease work. Logs its own outcome and never throws.
-  if (scorePut) await putBaseScores({blobs,put:scorePut,baseKey:out.record.packageBlobKey,
+  if (scorePut) await scoreStep({blobs,put:scorePut,baseKey:out.record.packageBlobKey,
     baseSha:out.record.packageSha256,mapId:row.mapId,log});
   return {status:'switched',mapId:row.mapId};
+}
+
+// Lazy and guarded: a missing publish-scores.mjs can never fail a publish (review A4).
+async function scoreStep(args) {
+  try { await (await import('./publish-scores.mjs')).putBaseScores(args); }
+  catch (error) { try { args.log?.({mapId:args.mapId, status:'score-failure', reason:String(error?.message ?? error).slice(0,200)}); } catch {} }
 }
