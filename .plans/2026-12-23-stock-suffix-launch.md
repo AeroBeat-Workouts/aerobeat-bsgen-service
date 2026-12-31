@@ -1047,3 +1047,10 @@ DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep run
 - **Spark C:** p78, supervisor 2879942, 3,120 songs, pin `c5f69e2a…`, tree `7eeab20e…` (late-note cut). Started one minute after Backend3's last upload batch. The 39 reruns go first in p79. No repairs on C until "C paused".
 - The first staged song, 70b6, has a correct source ZIP: file, index and manifest hashes match. No save errors. da54-5h2 is closed; building the originals is da54-9gb (Backend3).
 - Stop `aero-switch-a` and `aero-chain-c` at 1:25 AM ET; start both again just after 2:45 AM.
+
+## Late-note cut live on both Sparks, December 31, 3:12 AM ET
+
+- p86 on A ended by itself at 3:12 AM ET on 9a51 (known rulebook limit, now held). The switch ran as planned and p87 started 15 seconds later: supervisor 3441830, 1,526 songs (1,462 left plus the 64 reruns, which go first), tree `7eeab20e…`.
+- Checked outputs: f66 on C (a new song), 2648c and 2634c on A (reruns). All 19 charts of each end within the audio, titles are kept, and only 1 or 2 late walls were cut.
+- a698 was held 0.46 s late in p86, just before the switch. It gets one rerun in p88 (`a698=p86` in `watch-a`).
+- `late-switch.sh` is deleted. Rollback stays: at a phase end link `../service-a74b30b-cover-flow` and put tree `5bd82d1b…` in `watch-a.pins`.
