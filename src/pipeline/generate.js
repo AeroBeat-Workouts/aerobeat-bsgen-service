@@ -775,8 +775,8 @@ export function createPipeline(deps) {
       let scores = await cachedScores(blobs, record.packageSha256, selection, record.basePackageSha256);
       let bundle;
       if (!scores && !readOnly && catalog) {
-        bundle = JSON.parse(Buffer.from(plain).toString());
-        scores = await scoresOnPlay(record, bundle, selection);
+        const computed = await scoresOnPlay(record, () => JSON.parse(Buffer.from(plain).toString()), selection);
+        if (computed) ({ scores, bundle } = computed);
       }
       if (!scores) return plain;
       bundle ??= JSON.parse(Buffer.from(plain).toString());

@@ -118,3 +118,38 @@ test('a broken stored score file or failing compute never breaks playback', asyn
   assert.equal(s.puts.length, 0);
   assert.match(s.warnings.join('\n'), /compute failed/);
 });
+
+test('a stored package that is not JSON still plays (review finding 1)', async () => {
+  const s = store();
+  const bad = new Uint8Array(gzipSync('not json'));
+  s.files.set('converted/bad.json.gz', bad);
+  const row = { ...baseRow, packageBlobKey: 'converted/bad.json.gz', packageSha256: sha256Hex(bad) };
+  assert.equal(await served(s, row), 'not json');
+  assert.equal(s.puts.length, 0);
+});
+
+test('ineligible or recently failed packages are not re-parsed (review finding 2)', async () => {
+  const { scoreOnPlay } = await import('../src/pipeline/score-package.js');
+  let parses = 0;
+  const read = () => { parses++; return baseBundle; };
+  const scoresFor = scoreOnPlay({ blobs: { async put() { throw new Error('denied'); } }, catalog: {}, log: { warn() {} } });
+  assert.equal(await scoresFor({ ...variantRow, selectedMusicalProfile: { profile: 'other' } }, read, { profile: 'other' }), null);
+  assert.equal(await scoresFor({ ...variantRow, basePackageSha256: undefined }, read, selection), null);
+  assert.equal(parses, 0);
+  assert.ok(await scoresFor(baseRow, read, undefined));
+  assert.ok(await scoresFor(baseRow, read, undefined), 'failed write remembered with its scores');
+  assert.equal(parses, 1);
+});
+
+test('a request that never settles does not pin the key forever (review finding 3)', async () => {
+  const { scoreOnPlay } = await import('../src/pipeline/score-package.js');
+  let puts = 0;
+  const scoresFor = scoreOnPlay({ blobs: { put() { puts++; return new Promise(() => {}); } }, catalog: {},
+    log: { warn() {} }, timeoutMs: 20, retryMs: 50 });
+  assert.equal(await scoresFor(baseRow, () => baseBundle, undefined), null);
+  assert.equal(await scoresFor(baseRow, () => baseBundle, undefined), null);
+  assert.equal(puts, 1, 'within the window the stuck attempt is reused');
+  await new Promise(r => setTimeout(r, 70));
+  await scoresFor(baseRow, () => baseBundle, undefined);
+  assert.equal(puts, 2, 'after the window a new attempt starts');
+});

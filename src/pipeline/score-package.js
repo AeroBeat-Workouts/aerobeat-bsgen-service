@@ -65,12 +65,13 @@ export function attachScores(bundle, scores) {
 // he4qe: most stored packages predate their score file. On the first play, compute the score
 // from the stored bytes (the same packageScores the publishers and backfills use) and keep it
 // with a create-only write. One compute per key at a time; a failure is remembered for ten
-// minutes; a time limit means a slow read never holds up the package: on any problem, play unscored.
+// minutes; a time limit holds the package at most timeoutMs: on any problem, play unscored.
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
 export function scoreOnPlay({ blobs, catalog, log = console, timeoutMs = 3000, retryMs = 10 * 60 * 1000, memory = 200 }) {
   const attempts = new Map();
-  async function compute(key, record, bundle, selection) {
+  async function compute(key, record, readBundle, selection) {
+    const bundle = readBundle();
     let base = bundle;
     if (selection) {
       if (!record.baseChartKey || !/^[a-f0-9]{64}$/.test(record.basePackageSha256 ?? '')) return { scores: null };
@@ -84,30 +85,31 @@ export function scoreOnPlay({ blobs, catalog, log = console, timeoutMs = 3000, r
     if (bundle.packages.some(p => !scores[p.difficulty]?.xr || !scores[p.difficulty]?.camera)) return { scores: null };
     try {
       await blobs.put(key, new Uint8Array(gzipSync(JSON.stringify(scores))), { ifAbsent: true, contentType: 'application/gzip' });
-      return { scores, stored: true };
+      return { scores, bundle, stored: true };
     } catch (e) {
       log.warn?.(`score write-through skipped for ${key}: ${e?.message ?? e}`);
-      return { scores, stored: false };
+      return { scores, bundle, stored: false };
     }
   }
-  /** Resolves to scores or null within timeoutMs; never throws. */
-  return function scoresFor(record, bundle, selection) {
+  /** readBundle() parses the package lazily (only when a compute starts). Resolves to
+   *  { scores, bundle } or null within timeoutMs; never throws. */
+  return function scoresFor(record, readBundle, selection) {
     if (selection && selection.profile !== 'selected-v1') return Promise.resolve(null);
     const key = scoreKey(record.packageSha256, selection, selection ? record.basePackageSha256 : undefined);
     if (!key || (selection && !record.basePackageSha256)) return Promise.resolve(null);
     const seen = attempts.get(key);
-    if (seen?.pending) return seen.pending;
-    if (seen && Date.now() < seen.until) return Promise.resolve(seen.scores);
-    const entry = { until: 0, scores: null };
+    // A pending entry expires too, so a request that never settles (frozen instance) can't pin the key.
+    if (seen && Date.now() < seen.until) return seen.pending ?? Promise.resolve(seen.scores ? { scores: seen.scores } : null);
+    const entry = { until: Date.now() + retryMs, scores: null };
     attempts.set(key, entry);
     if (attempts.size > memory) attempts.delete(attempts.keys().next().value);
-    const work = compute(key, record, bundle, selection).catch(e => {
+    const work = compute(key, record, readBundle, selection).catch(e => {
       log.warn?.(`score compute failed for ${key}: ${e?.message ?? e}`); return { scores: null };
     }).then(r => {
       // Stored: later plays read the file. Otherwise keep the outcome briefly (scores only if computed).
-      if (r.stored) attempts.delete(key);
+      if (r.stored) { if (attempts.get(key) === entry) attempts.delete(key); }
       else Object.assign(entry, { pending: undefined, scores: r.scores, until: Date.now() + retryMs });
-      return r.scores;
+      return r.scores ? { scores: r.scores, bundle: r.bundle } : null;
     });
     let timer;
     const limit = new Promise(resolve => { timer = setTimeout(() => resolve(null), timeoutMs); });
