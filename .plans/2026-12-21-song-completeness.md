@@ -283,6 +283,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
             - Batch 36 failed at 12:08 PM ET before any write: a KeyError on 'first' in the D2ALLOW filter. Fixed with `r.get`; the dry check selects 734 with 0 conflicts. The failed files are saved as `batch-36.failed-keyerror.*`.
             - Batch 36 rerun in the same gap went live at 12:19 PM ET: 98 songs (12c2f and 1b71b already live from batch 03), 166/166 served, 0 bad, index 14,328.
             - The normal loop resumed at 12:19 PM ET.
+            - Batch 37 went live at 12:48 PM ET: 100 songs, 158/158 served, 0 bad, index 14,428.
+            - sv949 set 10 part B ran at 12:51–12:55 PM ET, with C at 115.2 GiB throughout. PREP-DONE, 10/10 offline-checked, none held by reconvert. The live script `.e5-recovery/sv949-bulk10-live.sh` is ready.
+            - `backfill-20261230/set10-after-d2.sh` waits for D2-ALT-DONE, then runs set 10 live in one D-parked gap (c-hold), then post-check 10. Log: `set10-live.log`.
           - **10:55 AM ET: sv949 set 10, part A, is done on Pico.** `prep-set.sh` is split into `prep-set-a.sh` (pick, fetch and build, read-only, no C) and `prep-set-b.sh` (from the C reconvert on).
             - 10 songs built: 2d72d 2a06e 3ae19 24e64 2823f 10b32 1989 9ba8 77e0 31541.
             - 5 failed to fetch, all with "expected one live base, found 0 of 2": 1495e 9d19 2c9e7 135ac 1b6d6. They're in skipped.txt.
