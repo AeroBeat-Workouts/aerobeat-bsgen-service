@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { parseAudioEdits, stripSong, buildManifest } from "./manifest.js";
 import { convertGeneratedPackage } from "./convert.js";
 import { alignMusicalAnalysis } from "./musical-analysis.js";
-import { annotateScorePackage, attachScores, cachedScores } from "./score-package.js";
+import { annotateScorePackage, attachScores, cachedScores, scoreOnPlay } from "./score-package.js";
 import { createBeatSaverSourceDelivery } from "./source-audio-delivery.js";
 import { compatibleCandidates, isProducerPinned, recipeForStoredGeneration } from "../domain/ready-chart.js";
 import { gzipSync, gunzipSync } from "node:zlib";
@@ -505,6 +505,7 @@ export function createPipeline(deps) {
   // Search must never enter lookup: even a cache hit can recover audio.
   const readiness = new Map();
   const originals = storedOriginals(blobs);
+  const scoresOnPlay = scoreOnPlay({ blobs, catalog, ...(deps.scoreOnPlay ?? {}) });
   return {
     storedOriginalPackage: originals.package,
     /** @param {string} file */
@@ -770,10 +771,15 @@ export function createPipeline(deps) {
       if (!bytes) return null;
       const plain = record.packageBlobKey.endsWith(".gz") ? new Uint8Array(gunzipSync(bytes)) : bytes;
       if (!record.packageSha256 || sha256Hex(bytes) !== record.packageSha256) return plain;
-      const scores = await cachedScores(blobs, record.packageSha256,
-        record.selectedMusicalProfile ?? record.recipe?.musicalVariants, record.basePackageSha256);
+      const selection = record.selectedMusicalProfile ?? record.recipe?.musicalVariants;
+      let scores = await cachedScores(blobs, record.packageSha256, selection, record.basePackageSha256);
+      let bundle;
+      if (!scores && !readOnly && catalog) {
+        bundle = JSON.parse(Buffer.from(plain).toString());
+        scores = await scoresOnPlay(record, bundle, selection);
+      }
       if (!scores) return plain;
-      const bundle = JSON.parse(Buffer.from(plain).toString());
+      bundle ??= JSON.parse(Buffer.from(plain).toString());
       attachScores(bundle, scores);
       return Buffer.from(JSON.stringify(bundle));
     },
