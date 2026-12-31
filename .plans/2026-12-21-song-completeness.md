@@ -286,6 +286,12 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
                 - `publish.py` itself is unchanged, so the running d2 chain is unaffected.
               - **2:28 PM ET:** the D change is committed as 4d811e1 on `review/he4qe-publisher-scores` (`.e5-cpu-split`, pushed). Offline tests 46/46 (39 existing plus 7 new). Inert unless `SCORE_PUT=GO`.
                 - Asked bb75 for review and GO. Deploy steps: copy the 2 score files into D's `service`, run a one-object permission test of `aerobeat-spark-worker` PutObject on `song-scores/*`, then set the flags.
+              - **bb75 GO 2:30 PM ET** for the permission test and an independent review, then deploy after both pass (outside the Daily).
+                - 8d656f5: score setup moved inside try/catch (the constructor review point). Offline 46/46.
+                - Permission test passed at 2:32 PM ET: D create-only PUT `song-scores/v1/52142aff….json.gz` (17883 older base) returned 200 and the readback matched.
+                - The live 17883 serves chartKey dc49ca5b (sha a27d7897, rewritten by sv949 set 9), so the test file is valid but unused.
+                - Note: sv949 rewrites create new base shas, which need score files too. The backfill uses the live sha, so they're covered.
+                - Independent reviewer: subagent 327cb785.
             - A play needs `song-scores/v1/<packageSha256>.json.gz` (variants: `/<sha>/<base>-<mode>-<lane>-<knees>.json.gz`) to be rankable.
             - Base AeroBeat: 30,226 rows across 25,917 songs; only 7,999 rows (7,993 songs) are scored. Missing: 22,227 rows, 17,924 songs (af9 among them).
             - Originals: 14,528 live, 1 scored (570).
