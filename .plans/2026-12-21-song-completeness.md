@@ -274,6 +274,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - **6:58 AM ET: 5e/5E, done by hand.** The catalog has two rows, "5e" and "5E", at the same hash, 44cb8963…. The API serves both IDs, and readiness reports both as "5e". The download index uses "5e".
             - Gathered under "5e" (bytes and sha verified), scanned (Expert clean), screened (candidate, no holds), and staged (pass-done).
             - Added to `apub-21-ids.json`, so it publishes with the post-window chain. It's an exception: one original under the lowercase ID the service answers with.
+          - **11:46 AM ET: zh3r4 released C early (11:45 AM ET).** The clean check passed: 115.2 GiB, no GPU apps, no trial leftovers.
+            - `day-start-1230.sh` started normal uploads (units 1798735580). The first batch, batch1798735596, started at 11:46 AM ET.
+            - Decision-2 originals run through `backfill-20261230/d2-alternate.sh`. Each round: set c-hold during a normal batch, wait for D to park, run one `publish.py` batch (D2ALLOW=1, batches 36–43), then lift c-hold.
+            - One writer at a time. It stops on failure (c-hold left set), at 11:20 PM ET, or on `d2-alt.stop`. Log: `d2-alt.log`.
+            - `pub-chain3.sh` is not used.
           - **10:55 AM ET: sv949 set 10, part A, is done on Pico.** `prep-set.sh` is split into `prep-set-a.sh` (pick, fetch and build, read-only, no C) and `prep-set-b.sh` (from the C reconvert on).
             - 10 songs built: 2d72d 2a06e 3ae19 24e64 2823f 10b32 1989 9ba8 77e0 31541.
             - 5 failed to fetch, all with "expected one live base, found 0 of 2": 1495e 9d19 2c9e7 135ac 1b6d6. They're in skipped.txt.
