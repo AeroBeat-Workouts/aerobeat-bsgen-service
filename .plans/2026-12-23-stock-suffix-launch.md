@@ -1028,3 +1028,15 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - **New launch pin on A: `c5f69e2a…`** (keeps each song's source ZIP, da54-5h2). Tree unchanged, `5bd82d1b…`. The first staged song, 4b7c, has a correct ZIP; no save errors.
 - Rollback: old file in `/tmp/gpu-split.p85.before` on A, old pin `cae8f4e6…`.
 - `keep-zip-switch.sh` is deleted: its steps were done by hand. C's p77 is already patched; it takes effect at the resume.
+
+## Resume point before the Pico DSH restart, December 30, 10:42 PM ET
+
+DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep running without it.
+
+- **Spark A:** p86, supervisor 2841838, watcher `aero-chain-a` active, launch pin `c5f69e2a…`, tree `5bd82d1b…`. If p86 ends, the watcher launches p87 by itself on the same tree.
+- **Late-note cut** (Derrick: "cut the notes"; bb75's GO at 10:37 PM): service folder `service-a74b30b-trim-flow`, tree `7eeab20e…`, on A and C.
+  - A is **not switched and not armed**. `late-switch.sh` (64b66b0) passed a dry run; its fresh review is running. After the restart and a review GO: check the running phase, stop `aero-chain-a`, run the script as user service `aero-switch-a`. The 64 reruns are in `~/.local/state/aerobeat/late-picks-a`.
+  - C is linked and `watch-c.pins` is updated. `watch-c` holds 39 reruns, which go first in the phase after p78.
+  - The reruns are not live and have no output. Check the first cut song on each Spark: staged, title kept, nothing past the audio. If a title is dropped (da54-2fw), hold those uploads. Rollback: link `../service-a74b30b-cover-flow`, tree `5bd82d1b…`.
+- **Spark C:** paused at p77 on purpose, 3,120 left. Resume after Backend3's "uploads done" and before 1:20 AM ET, otherwise after 2:45 AM, with `pause-phase.sh c p77 1075166 <pins file> resume`. Then check the first saved source ZIP and tell bb75 and Backend3.
+- **After the restart:** start A's alert job again, and check that `aero-chain-a` is still active.
