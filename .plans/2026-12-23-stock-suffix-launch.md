@@ -1081,3 +1081,8 @@ DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep run
 
 - C stopped cleanly at p79: supervisor 654483, 131 staged, none failed or held, 2,757 left. Its watcher is off and `STOP` is set on purpose. Backend3 has C for zh3r4's round 2, then uploads.
 - Resume tonight after "uploads done", before 1:20 AM ET or after 2:45 AM: `pause-phase.sh c p79 654483 <pins file> resume` starts p80. The 40 reruns go first in p81.
+
+## Spark A cache cleared, now p89, December 31, 11:32 AM ET
+
+- A had 18 GiB truly free and 76 GiB of file cache at 11:27 AM ET. I paused it between songs and cleared the cache under `apr-82b45cacd988` and A's sudo grant. Free memory went from 33 to 112 GiB.
+- p88 ended as planned: 283 staged, none failed or held. p89 started at 11:32 AM: supervisor 25166, 1,095 songs.
