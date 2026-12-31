@@ -21,6 +21,7 @@ import { createBeatSaverSourceDelivery } from "./source-audio-delivery.js";
 import { compatibleCandidates, isProducerPinned, recipeForStoredGeneration } from "../domain/ready-chart.js";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { chartSanity } from "../domain/chart-sanity.js";
+import { trimLateObjects } from "../domain/late-trim.js";
 import { unzipSync, zipSync } from "fflate";
 import { MANIFEST_ENTRY } from "../client/assemble.js";
 import { readFile, rm, mkdir, writeFile } from "node:fs/promises";
@@ -155,15 +156,26 @@ export function createPipeline(deps) {
           // It is NOT the Published provider version: the audio manifest/catalog carry
           // that separately verified real40hex association.
           // Convert on the server; the client renders/attaches the described song.
-          const converted = await convertGeneratedPackage(new Uint8Array(await readFile(generated.packagePath)), {
-            provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.archiveDigest.slice(0, 40), title: meta.title !== "unknown" ? meta.title : undefined, converterVersion: converter.converterVersion,
-          });
+          const generatedBytes = new Uint8Array(await readFile(generated.packagePath));
           const manifestJson = JSON.parse(new TextDecoder().decode(unzipSync(chartsZip)[MANIFEST_ENTRY]));
-          const { audioContentHash: _bsgenSongHash, ...convertedCharts } = converted;
-          const bundle = { ...convertedCharts, audioManifest: manifestJson, rawChartsKey: rawKey };
-          // Refuse, never repair: the package is already validated and hashed, and authored
-          // notes must not be cut. Runs before annotation and before the package is stored.
-          const sane = chartSanity(bundle);
+          const convertBundle = async (/** @type {Uint8Array} */ bytes) => {
+            const { audioContentHash: _bsgenSongHash, ...charts } = await convertGeneratedPackage(bytes, {
+              provider: ref.provider, mapId: ref.mapId, sourceVersionHash: meta.archiveDigest.slice(0, 40), title: meta.title !== "unknown" ? meta.title : undefined, converterVersion: converter.converterVersion,
+            });
+            return { ...charts, audioManifest: manifestJson, rawChartsKey: rawKey };
+          };
+          let bundle = await convertBundle(generatedBytes);
+          // Runs before annotation and before the package is stored. A slightly late chart is trimmed and
+          // converted again from the start, so its hashes are always made from the notes it keeps.
+          let sane = chartSanity(bundle);
+          if (sane.timingOnly) {
+            const trimmed = trimLateObjects(generatedBytes, manifestJson.sourceDurationSeconds + Number(manifestJson.edits?.leadSeconds ?? 0));
+            if (trimmed) {
+              bundle = await convertBundle(trimmed.bytes);
+              sane = chartSanity(bundle);
+              console.log(JSON.stringify({ event: "late-notes-cut", mapId: ref.mapId, removed: trimmed.removed }));
+            }
+          }
           if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`, sane.timingOnly ? { timingOnly: true } : undefined);
           await annotate(bundle, recipe.musicalVariants);
           tagVariant(bundle, recipe);
@@ -193,7 +205,7 @@ export function createPipeline(deps) {
             packageSha256: stored.sha256,
             manifestBlobKey: packageKey,
             rawChartsKey: rawKey,
-            difficulties: converted.packages.map((p) => p.difficulty),
+            difficulties: bundle.packages.map((p) => p.difficulty),
             createdAt: new Date().toISOString(),
             bsgenVersion: recipe.bsgenVersion,
             // Full recipe, so a stored chart says exactly how it was made.
