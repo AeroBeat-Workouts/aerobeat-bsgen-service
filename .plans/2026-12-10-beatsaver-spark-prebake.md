@@ -2,6 +2,34 @@
 
 **Date:** 2026-12-10
 
+## December 31 — 5:36 AM ET: live December 31 Daily passed all five difficulties (4a82, ghj01 #1603)
+
+All 20 assigned workouts passed on production Latest with no reruns: 80 of 80 songs in order, test account 2, Chip slot 1. All 20 Results screens were inspected: Countdown Party, four songs, 16:07. Every workout ran on `integration-CdaAhEQP.js` (game `f6494100a`, menus `fa5e2a09f`).
+
+| Difficulty | Flow | Boxing | Mixed | Mixed 90° with knees |
+| --- | --- | --- | --- | --- |
+| Easy | `lG3zDf` | `8LdRiW` | `GGThQv` | `YQ02ZX` |
+| Normal | `mKnZoV` | `Ee4rYi` | `QXMzhK` | `67SLCT` |
+| Hard | `e4uLAc` | `jeSgxV` | `u8v6VS` | `0ziU5F` |
+| Expert | `5amlOy` | `jYlCoH` | `JIHbjS` | `jd1pR7` |
+| ExpertPlus | `J98cOZ` | `PLbwpj` | `RSrO31` | `Rkiyu1` |
+
+Turns and knees are off unless stated.
+
+**New nightly time.** The Daily changes at midnight ET (05:00 UTC, the server's default `daily.releaseHourUtc`; 1:00 AM ET during daylight saving). bb75 approved running the test right after the change, every night: prepare at 11:25 PM ET, start once the API serves the new date, finish about 5:40 AM ET. Installs, API deploys, repairs to live songs and heavy Chip work wait until the Daily-done note.
+
+**Before midnight, check sign-in with the date that is live then.** The next date is not on Home yet, so checking with it times out. That happened once on December 30 and was not a Latest fault.
+
+**Server maintenance, 2:30 AM ET.** It overlapped the run for the first time, with no visible effect: 169 API checks from 2:16 to 3:15 AM ET all returned 200.
+
+**Limits.** Emulated headset, so no Quest credit. The service accepted all 80 `song_play` records (201); they were not read back. These are 20 of the date's 90 workouts.
+
+**Account 2.** All its sessions were ended on the server at 11:16 PM ET on December 30. Every later sign-out was verified.
+
+**Upcoming songs.** Backend3 repaired the tempo of `5a7c` (January 13), `6f60` (January 14) and `33321` (January 31) on December 30. The new packages are being served; the songs have not been played live since.
+
+**Ledger, 4:40 AM ET.** The scheduled job passed. 146,654 eligible = 25,541 ready + 120,958 remaining (7,766 queued or running) + 155 failed. Popular songs missing: 0. Waiting for 1.2.15 variants: 23,076, including 46 unresolved. December 13 and 17 holds are unchanged.
+
 ## December 30 — 10:22 AM ET: live December 30 Daily passed all five difficulties (4a82, ghj01 #1603)
 
 All 20 assigned workouts passed on production Latest: 80 of 80 songs in order, test account 2, Chip slot 1. All 20 Results screens were inspected: Party Prep, four songs, 15:58. Every workout ran on `integration-Ch4GcN3m.js` (game `eeafad5b5`, menus `fe59eb3`).
