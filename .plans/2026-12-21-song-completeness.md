@@ -188,6 +188,12 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
         - All post-checks passed (`/tmp/sv949-bulk/post-check.sh N`: served segments = raw events + 1, plus 18 variants at 1.2.17).
         - Set 8 9/9 (9:34–9:38 PM): 120a7 14f63 18fb8 1f4c8 337a0 370ed 392a2 4946e 8fa5. Post-check passed.
         - **Live total at 9:38 PM ET: 99 songs** of 288 affected.
+        - **Trim fault (f979, 10:01 PM ET):** `reconvert-trim.mjs` read the `d` field as a length on every object. It is a length only on obstacles; on notes it is the cut direction, so 34ca6 Expert+ lost 3 valid notes.
+          - Fixed on C; the bad copy is kept as `reconvert-trim.bad-d.mjs`.
+          - 34ca6 was rewritten from D `tempo-bulkT2` at 10:24–10:25 PM ET, VERIFIED, post-check passed. Expert+ keeps all its notes; 4 late obstacles were cut. k5hog.2 is closed.
+          - 24e8 rebuilt with the fix is byte-identical to live.
+          - The 3 bad notes were not past the audio end; the fixed rule cuts only objects that end after the audio.
+        - Pico disk: freed 2.0 GB of /tmp/sv949-* at 10:07 PM ET. Evidence is in `evidence/sv949-bulk-20261230/`.
       - **Missing 128 px covers:** regenerated with `aerobeat-bsgen-service/src/pipeline/bake-cover.py` on D (it reproduces the existing 256/512 sizes byte for byte), put write-if-absent with readback.
         - Done: 4909 4858c 47760 c37e 962e fff3 5524 6107 8283 e259 57a3 b2db.
         - Pending: 46cd3. After a cover is put, rename `in/<id>` to `in/<id>.pre-cover` so the next set re-reads it fresh.
@@ -207,6 +213,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - `all-pins.json`: 11,961 songs, which is the 11,983 minus the Daily and never-upload songs.
           - `scan.sh`, then `screen.sh` (converter 199f3098), then `build.sh`, then `publish.py N <ids>`. All run on A, core 4, 384M, at the 90 GiB floor.
           - Only charts with no first or strict hold publish for now.
+        - **Resume point (10:51 PM ET, before the Pico restart):**
+          - Batches 1–4 are live: 245 songs, index 11,100 → 11,345. a707 passed batch 1 playback at 10:02 PM ET (silent audio, sync not audible).
+          - batch-04-ids.json was cut to 25 songs after the build; 25 more are built in the A stage and publish next.
+          - `screen-loop.sh` and `copy-c.sh` were stopped by their stop files. Remove the stop files and restart; both skip finished work.
+          - publish.py: `RESUME=batch-NN` accepts objects already PUT, but only if length and sha256 read back equal.
+          - After Daily-done: next batch = clean pins not in batches, run `build.sh`, then `publish.py N ids`. Run publish in the background, because it takes over 10 minutes.
+          - Then the held-song re-screen (decision 2), `gather.py` for the downloads plus C ZIPs (`~/aerobeat-originals-gathered-20261230`), and the da54-9gb run.
         - **Batch 1 live at 9:51 PM ET:** 20 songs, 42 charts, 39/39 non-Easy served as beatsaver. Index 11,100 → 11,120 (backup `index.backup-20261230-backfill-pre-batch-01.json`).
           - A real-build playback check was asked of 35d5, and bb75 routed it to a707. **The rest is held until it passes.**
         - Offline screening of all pins is running (`screen-loop.sh`, log `screen-loop.log`, stop file `screen.stop`).
