@@ -246,6 +246,10 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
             - For publishing they are split into `gpub-01..10-ids.json`, 100 songs each, with 51 in the last.
             - After Daily-done, run each in the background: `TARGET=1000 nohup setsid python3 publish.py N gpub-XX-ids.json`, with N continuing from batch 05.
             - TARGET (a chart count, default 300) must be raised so all 100 songs of a file fit in one batch.
+          - **Archive clean pins staged too (offline):** at 3:40 AM ET 8,740 of 11,961 archive pins were scanned and 1,562 were fully clean. 1,329 of those weren't in a batch yet (`archive-clean-next.json`).
+            - `abuild-chain.sh` uses the same build chain with the A archive root.
+            - abuild-01 (500 songs, 879 charts) was staged at 3:59 AM ET with 0 fails. abuild-02 (the other 829) started at 4:01 AM ET.
+            - Publish these after the gathered batches, in groups of 100 or fewer.
           - `gathered-chain.sh` pauses the main screen after its chunk, then runs `gathered-loop.sh` (`ORIG_ROOT` = gathered folder, pins `gathered-pins.json`), then resumes the main screen. Log: `gathered-loop.log`.
         - **Batch 1 live at 9:51 PM ET:** 20 songs, 42 charts, 39/39 non-Easy served as beatsaver. Index 11,100 → 11,120 (backup `index.backup-20261230-backfill-pre-batch-01.json`).
           - A real-build playback check was asked of 35d5, and bb75 routed it to a707. **The rest is held until it passes.**
