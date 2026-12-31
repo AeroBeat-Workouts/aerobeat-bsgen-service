@@ -279,6 +279,10 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
             - Decision-2 originals run through `backfill-20261230/d2-alternate.sh`. Each round: set c-hold during a normal batch, wait for D to park, run one `publish.py` batch (D2ALLOW=1, batches 36–43), then lift c-hold.
             - One writer at a time. It stops on failure (c-hold left set), at 11:20 PM ET, or on `d2-alt.stop`. Log: `d2-alt.log`.
             - `pub-chain3.sh` is not used.
+            - First normal batch ran 11:46 AM–12:08 PM ET.
+            - Batch 36 failed at 12:08 PM ET before any write: a KeyError on 'first' in the D2ALLOW filter. Fixed with `r.get`; the dry check selects 734 with 0 conflicts. The failed files are saved as `batch-36.failed-keyerror.*`.
+            - Batch 36 rerun in the same gap went live at 12:19 PM ET: 98 songs (12c2f and 1b71b already live from batch 03), 166/166 served, 0 bad, index 14,328.
+            - The normal loop resumed at 12:19 PM ET.
           - **10:55 AM ET: sv949 set 10, part A, is done on Pico.** `prep-set.sh` is split into `prep-set-a.sh` (pick, fetch and build, read-only, no C) and `prep-set-b.sh` (from the C reconvert on).
             - 10 songs built: 2d72d 2a06e 3ae19 24e64 2823f 10b32 1989 9ba8 77e0 31541.
             - 5 failed to fetch, all with "expected one live base, found 0 of 2": 1495e 9d19 2c9e7 135ac 1b6d6. They're in skipped.txt.
