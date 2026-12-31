@@ -292,6 +292,19 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
                 - The live 17883 serves chartKey dc49ca5b (sha a27d7897, rewritten by sv949 set 9), so the test file is valid but unused.
                 - Note: sv949 rewrites create new base shas, which need score files too. The backfill uses the live sha, so they're covered.
                 - Independent reviewer: subagent 327cb785.
+                - **Review, 2:46 PM ET:** A (JS) GO WITH FOLLOW-UPS. B (Python) NO-GO on B1: step 6 had no exception guard, so it could stop the chain with c-hold set.
+                - All fixed by 2:50 PM ET:
+                  - A: `10bef25` (pushed).
+                    - Scores only on the shard and GPU paths, not inside the player-family lease (A1).
+                    - A 60 s bound (A2).
+                    - One guarded `scorePutFromEnv` (A3).
+                    - A lazy, guarded import (A4).
+                    - Doc (A5).
+                    - Offline tests 48/48.
+                  - B: the `publish-scores.py` fork was removed, and step 6 now lives in `publish.py` behind `SCORES=GO` (B2).
+                    - It's wrapped in try/except/finally, with timeouts on node and aws, and counts the gaps (B1, B3).
+                    - Code before step 6 is unchanged (`publish.py.pre-scores` kept for comparison).
+                - Re-check sent to the same reviewer.
             - A play needs `song-scores/v1/<packageSha256>.json.gz` (variants: `/<sha>/<base>-<mode>-<lane>-<knees>.json.gz`) to be rankable.
             - Base AeroBeat: 30,226 rows across 25,917 songs; only 7,999 rows (7,993 songs) are scored. Missing: 22,227 rows, 17,924 songs (af9 among them).
             - Originals: 14,528 live, 1 scored (570).
