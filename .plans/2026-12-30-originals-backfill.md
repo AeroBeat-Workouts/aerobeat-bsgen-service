@@ -24,7 +24,7 @@ New songs keep adding to the gap, because normal conversion makes only the AeroB
 
 1. **Existing songs with a ZIP on A (11,983).** Screen, build, then publish with the Dec 29 tools. No downloads.
 2. **Songs without a ZIP (1,495).** Spark C already has most of them: 1,349 of the 1,607 song versions Backend3 still needs a source for (its list is a little wider than the 1,495). 210 more must be downloaded from BeatSaver, at most one per second. Another 47 entries have no version recorded, so they need a lookup first. Needs bb75's OK.
-3. **New songs.** Build the original during normal conversion, while the ZIP is already there. This is a code change: it needs a test, a fresh reviewer, bb75's GO, and a switch at a phase end. A failed original must never fail the AeroBeat song.
+3. **New songs.** Conversion keeps each song's checked source ZIP in `~/aerobeat-original-zips/` (Bead da54-5h2). Backend3's builder screens and builds the original from it later, so an original can never fail a song. About 6 MB per song, 260 to 285 GB per Spark for the whole catalog. Still to decide: when to delete ZIPs after publishing.
 4. **Songs converted before step 3 is live.** Add them to the list for step 1 or 2.
 
 ## Time
@@ -50,7 +50,7 @@ Estimates for step 1:
 ## Effect on the Feb 24-26 finish
 
 - Steps 1 and 2: none expected. They use spare CPU, and publishing originals uses its own storage area and index. On Dec 29 it ran beside normal uploads without slowing them.
-- Step 3: about 2 seconds on top of about 70 per song, so up to 3%. If it runs in line, that is up to 2 days later. Running it beside the next song should avoid most of that. To be measured before the switch.
+- Step 3: saving the ZIP took about 2 ms in a test, so no visible effect. Screening and building new songs is separate CPU work.
 
 ## Safety
 
@@ -63,7 +63,7 @@ Estimates for step 1:
 
 1. **GO** for the 11,983 songs with a ZIP on A, with the 90 GiB limit on A. First 20 songs, played on a real build, then the rest. One result line to bb75 per batch.
 2. **Yes:** a song held for timing or tempo may be published if a fresh screening with the corrected converter passes it. List each one in the batch note.
-3. **Downloads are on hold.** bb75 is asking Derrick. The 1,349 ZIPs already on C are covered by decision 1.
+3. **GO for downloads** (Derrick, 9:33 PM ET: "yes you can download the missing songs, of course"). Catalog songs only, at most one per second, each file checked against its content hash, none from 11:25 PM ET until Daily-done. f979 runs it on A into `~/aerobeat-original-downloads/`. The 1,349 ZIPs already on C are covered by decision 1.
 4. **GO to write** step 3. It needs a test, a fresh review and bb75's GO before it goes live.
 5. **Accepted as exceptions:** the 80 or so songs with no Standard chart. The game greys out their BeatSaver levels (2ggmz).
 

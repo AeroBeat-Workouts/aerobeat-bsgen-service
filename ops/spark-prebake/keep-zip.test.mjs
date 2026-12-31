@@ -1,4 +1,6 @@
 // Run inside a patched phase copy, beside ../service: node --test keep-zip.test.mjs
+// Use a copy, never a real phase folder: an extra .mjs file changes the pin. Point HOME at a temp folder, because
+// gpu-split.offline.mjs would otherwise save its fake song in the real ZIP folder.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
