@@ -69,6 +69,14 @@ Estimates for step 1:
      - Re-screen them with the sv949 trim/tempo fix (`reconvert-trim.mjs` on C). Publish nothing.
      - Report the clean count and 3 examples of what changed.
    - bb75 then decides whether this becomes the rule.
+   - **Pilot redesigned and run (bb75 GO 9:05 AM ET, results 9:07 AM ET).** Re-running the same screen would give 0/20 by construction, because these holds depend only on which keys the source chart has.
+     - The pilot checked three things: which key set the flag, whether tempo is carried exactly, and whether anything ends past the audio end.
+     - It ran on A, read-only, with `pilot-d2.py`. Results are in `pilot-d2-result.jsonl`.
+     - **11 of 20 songs are clean.** Each has only no-op tempo entries, equal to the Info BPM.
+     - The other 9 have real tempo changes (18 charts). The originals converter path ignores source BPM events, so holding them is correct. Fixing them needs a converter change.
+     - Keys found: `_customData._BPMChanges` 30, `bpmEvents` 8, `_customData._bpmChanges` 1. No rotation, NJS or timeScale keys.
+     - Nothing ends past the audio end.
+     - Proposed rule, sent to bb75: publish only when every source tempo event equals the Info BPM, there's no rotation, NJS or timeScale key, and nothing ends past the audio end.
 3. **GO for downloads** (Derrick, 9:33 PM ET: "yes you can download the missing songs, of course"). Catalog songs only, at most one per second, each file checked against its content hash, none from 11:25 PM ET until Daily-done. f979 runs it on A into `~/aerobeat-original-downloads/`. The 1,349 ZIPs already on C are covered by decision 1.
 4. **GO to write** step 3. It needs a test, a fresh review and bb75's GO before it goes live.
 5. **Accepted as exceptions:** the 80 or so songs with no Standard chart. The game greys out their BeatSaver levels (2ggmz).
