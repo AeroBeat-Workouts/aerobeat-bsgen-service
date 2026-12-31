@@ -74,3 +74,8 @@ Backend3 runs steps 1 and 2. f979 writes step 3.
 - **9:40 PM ET Dec 30, keeping ZIPs (da54-5h2):** bb75 gave the GO; review GO, dry run clean. Spark C's p77 is patched and `watch-c.pins` holds the new launch pin `c5f69e2a…`. Spark A: user service `aero-switch-a` runs `keep-zip-switch.sh` and switches when p85 ends by itself; until then an inactive `aero-chain-a` is correct. Rollback: restore the old `gpu-split.mjs` in the last ended phase and pin `cae8f4e6…`. C's old file is in `/tmp/gpu-split.p77.before` on C.
 - **9:41 PM ET, downloads done:** 232 ZIPs in `~/aerobeat-original-downloads/` on A, all hash-checked, no refusals. 10 songs have a newer version on BeatSaver (56673, 56634, 56625, 56651, 5665c, 56689, 56630, 56622, 5661b, 5664b). 5 are gone from BeatSaver (56642, 56631, 56690, 5663e, 56633).
 - **Follow-ups:** da54-1ix (deleting ZIPs, f979), da54-9gb (builder for new songs, Backend3).
+- **9:43 PM ET, correction on those 15 songs.** The source list also held old versions of songs we have since updated.
+  - 56673, 56634, 56625, 56651 and 56689 already serve BeatSaver's current version. No reconversion needed. Their ZIPs are in the downloads folder; only the original is missing.
+  - 56630, 56622, 5661b and 5664b have no playable package for the current version. They need a normal conversion of that version (bb75's GO, 9:41 PM ET).
+  - 5665c is taken down on our API (410). It must not be converted.
+  - Of the five gone from BeatSaver, 56631, 56690, 5663e and 56633 are already taken down (410) and 56642 answers 404. None is playable. Bead aerobeat-web-assembly-4ekmd.
