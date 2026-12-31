@@ -39,7 +39,7 @@ if net:
   late=sum(datetime.fromisoformat(t).timestamp()>time.time()-3600 for t in ends)
   assert late<2, f'{late} BeatSaver timeouts in the past hour: hold the song and tell the Coordinator'
 assert re.fullmatch('[0-9a-f]{1,16}',m) and len(err)==1, err
-known=[r'Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0',
+known=[r'Rulebook Mixed needs 1 eligible real section anchor (?:before the final 30 seconds|after knee priority); found 0',
        r'Lane rulebook cannot fit an outward/return route around higher-priority windows and genuine moments: candidates=\d+ accepted=\d+$',
        r'Musical variants require valid unchanged authored package hashes: package\[[0-4]\]: (flow|prototype)_content_hash_mismatch, hash mismatch']
 # Hold-and-continue code must hold late songs itself, so there a late song ending the phase is a defect.
