@@ -177,6 +177,25 @@ test('consent is private, independent of Friends, and does not revive withdrawn 
   assert.deepEqual(await top(), []);
 }));
 
+test('cylm5: adult default matrix (no choice on, disabled off, legacy marker-less counts as no choice, minor/test/restricted off)', () => fixture(async ({ add, opt, post, top, social, accounts, call }) => {
+  await add('none'); await add('off'); await add('legacy'); await add('teen', 'teen'); await add('test'); await add('restricted');
+  await opt('off', false);
+  assert.equal((await social.getProfile('off')).globalOptOut, true, 'disable stores an explicit opt-out');
+  assert.equal((await social.getProfile('off')).globalEpoch, undefined);
+  const legacy = await social.getProfile('legacy');
+  assert.equal(legacy.globalEpoch, undefined); assert.equal(legacy.globalOptOut, undefined);
+  accounts.set('test', { testAccount: true });
+  for (let i = 0; i < 3; i++) await social.put('moderation#restricted', `strike#${i}`, {});
+  const state = async id => (await call('GET', 'me/leaderboard', id)).body;
+  assert.deepEqual(await state('none'), { enabled: true, eligible: true });
+  assert.deepEqual(await state('legacy'), { enabled: true, eligible: true });
+  assert.deepEqual(await state('off'), { enabled: false, eligible: true });
+  for (const id of ['teen', 'test', 'restricted']) assert.deepEqual(await state(id), { enabled: false, eligible: false }, id);
+  const points = { none: 70, legacy: 60, off: 99, teen: 98, test: 97, restricted: 96 };
+  for (const [id, p] of Object.entries(points)) await post(id, run(`m-${id}`, p));
+  assert.deepEqual((await top()).map(r => [r.handle, r.points]), [['Sky_none#1234', 70], ['Sky_legacy#1234', 60]]);
+}));
+
 test('cylm5: a Friends reset keeps a Global opt-out and never revives earlier scores', () => fixture(async ({ add, opt, post, top, social }) => {
   const friends = createFriends({ social });
   for (const [id, optOut] of [['a', true], ['b', false]]) {
