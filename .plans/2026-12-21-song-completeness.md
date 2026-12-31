@@ -223,6 +223,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
         - **11:23 PM ET after the restart:** sv949 set 9 prep is done offline. `.e5-recovery/sv949-bulk9-live.sh` is ready for 9 songs: 17883 1c06 1c9eb 268a7 4051d 4108d 4d1e9 95ff bc84.
           - Held: 4b61 by the reconvert; 56699 and 8bc7 because they have no cover; c3f, 2d68a and 8790 because they weren't fetched.
           - The live run waits for Daily-done. `screen-loop.sh` and `copy-c.sh` restarted at 11:08 PM ET.
+        - **1:08 AM ET Dec 31, offline:** uploads stopped at 12:56 AM ET, and f979 resumed C. Nothing touches C until f979 sends "C paused".
+          - `copy-c.sh` is done: 1,348 C ZIPs are on A in `~/aerobeat-original-czips`.
+          - `gather.py` accepted 1,538 of 1,540 wanted songs into `~/aerobeat-originals-gathered-20261230`.
+            - The only miss is 5e/5E (id case), the same song listed twice.
+          - `gathered-chain.sh` pauses the main screen after its chunk, then runs `gathered-loop.sh` (`ORIG_ROOT` = gathered folder, pins `gathered-pins.json`), then resumes the main screen. Log: `gathered-loop.log`.
         - **Batch 1 live at 9:51 PM ET:** 20 songs, 42 charts, 39/39 non-Easy served as beatsaver. Index 11,100 → 11,120 (backup `index.backup-20261230-backfill-pre-batch-01.json`).
           - A real-build playback check was asked of 35d5, and bb75 routed it to a707. **The rest is held until it passes.**
         - Offline screening of all pins is running (`screen-loop.sh`, log `screen-loop.log`, stop file `screen.stop`).
