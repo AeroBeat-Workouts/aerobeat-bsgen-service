@@ -73,6 +73,8 @@ test('station rows show only current public icons and read each unblocked athlet
   await social.put('ath#me', 'friend#pal', {});
   await social.put('ath#pal', 'friend#me', {});
   await opt('pal', true);
+  // cylm5: adults are on Global by default; 'me' opts out so this checks a friend-only Global row.
+  await opt('me', false);
   await post('me');
   await post('pal');
   const self = { rank: 1, name: 'You', points: 100, isSelf: true };
