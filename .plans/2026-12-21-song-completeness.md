@@ -232,6 +232,14 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
             - Cause: song 4ba8b f0462a29… has two Standard ExpertPlus charts, and the screener needs exactly one per level.
             - Fix: `screen.sh` now skips songs that repeat a level and logs `skip-duplicate-level` to `screen-err.log`. Report them as exceptions.
             - Resumed at 2:05 AM ET from chunk 800 (`GSTART=800`), and that chunk passed.
+          - **2:24 AM ET: the gathered screen is done** for all 1,538 songs:
+            - 951 fully clean, listed in `gathered-clean-ids.json`. None are in the Daily.
+            - 429 held: palette, timing or tempo. These go to the decision-2 re-screen.
+            - 64 with every chart flagged.
+            - 75 with no Standard chart or an unsupported one. These are accepted exceptions.
+            - 16 with only large charts pending.
+            - 2 that repeat a level, and 1 scan AssertionError. These are exceptions.
+          - 2:27 AM ET: `gbuild-chain.sh gbuild-01-ids.json` stages the first 50 clean songs. It builds on A only, makes no AWS writes, and resumes the screen afterwards. Publish only after Daily-done, with `publish.py N gbuild-01-ids.json`.
           - `gathered-chain.sh` pauses the main screen after its chunk, then runs `gathered-loop.sh` (`ORIG_ROOT` = gathered folder, pins `gathered-pins.json`), then resumes the main screen. Log: `gathered-loop.log`.
         - **Batch 1 live at 9:51 PM ET:** 20 songs, 42 charts, 39/39 non-Easy served as beatsaver. Index 11,100 → 11,120 (backup `index.backup-20261230-backfill-pre-batch-01.json`).
           - A real-build playback check was asked of 35d5, and bb75 routed it to a707. **The rest is held until it passes.**
