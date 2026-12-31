@@ -274,6 +274,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - **6:58 AM ET: 5e/5E, done by hand.** The catalog has two rows, "5e" and "5E", at the same hash, 44cb8963…. The API serves both IDs, and readiness reports both as "5e". The download index uses "5e".
             - Gathered under "5e" (bytes and sha verified), scanned (Expert clean), screened (candidate, no holds), and staged (pass-done).
             - Added to `apub-21-ids.json`, so it publishes with the post-window chain. It's an exception: one original under the lowercase ID the service answers with.
+          - **1:39 PM ET: P1 missing score counts (bb75, from a707's diagnosis). Read-only audit; nothing written.**
+            - A play needs `song-scores/v1/<packageSha256>.json.gz` (variants: `/<sha>/<base>-<mode>-<lane>-<knees>.json.gz`) to be rankable.
+            - Base AeroBeat: 30,226 rows across 25,917 songs; only 7,999 rows (7,993 songs) are scored. Missing: 22,227 rows, 17,924 songs (af9 among them).
+            - Originals: 14,528 live, 1 scored (570).
+            - Variants: counting (`/tmp/scores-audit/vscan`).
+            - Cause: the converter build in use since Dec 22 (072fded) branched before f460e9f (the Dec 18 score commits), so it writes no score files. The originals builder never computes them. The Dec 18–19 backfill (`resume.mjs`, 11,911 receipts) covered only rows that existed then.
+            - Serving works: 1c8c serves scoreMetadata on all 5 levels.
+            - Offline dry runs: af9 5/5 levels via `fetchPackage`; 1d3f5 4/4 via `storedOriginals.package`.
+            - Plan sent to bb75: originals, then base, then variants, create-only at ≤1/s and ≤100 per batch, alternating with uploads. Fix the generators: score commits into the A/C/D build or a D publisher step, plus packageScores in the originals publisher.
+            - Waiting for bb75's GO.
+            - Note: Pico's `aerobeat-vendor-aws` SDK is gone, so the runner needs the aws CLI.
           - **11:46 AM ET: zh3r4 released C early (11:45 AM ET).** The clean check passed: 115.2 GiB, no GPU apps, no trial leftovers.
             - `day-start-1230.sh` started normal uploads (units 1798735580). The first batch, batch1798735596, started at 11:46 AM ET.
             - Decision-2 originals run through `backfill-20261230/d2-alternate.sh`. Each round: set c-hold during a normal batch, wait for D to park, run one `publish.py` batch (D2ALLOW=1, batches 36–43), then lift c-hold.
