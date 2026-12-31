@@ -220,6 +220,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - publish.py: `RESUME=batch-NN` accepts objects already PUT, but only if length and sha256 read back equal.
           - After Daily-done: next batch = clean pins not in batches, run `build.sh`, then `publish.py N ids`. Run publish in the background, because it takes over 10 minutes.
           - Then the held-song re-screen (decision 2), `gather.py` for the downloads plus C ZIPs (`~/aerobeat-originals-gathered-20261230`), and the da54-9gb run.
+        - **11:23 PM ET after the restart:** sv949 set 9 prep is done offline. `.e5-recovery/sv949-bulk9-live.sh` is ready for 9 songs: 17883 1c06 1c9eb 268a7 4051d 4108d 4d1e9 95ff bc84.
+          - Held: 4b61 by the reconvert; 56699 and 8bc7 because they have no cover; c3f, 2d68a and 8790 because they weren't fetched.
+          - The live run waits for Daily-done. `screen-loop.sh` and `copy-c.sh` restarted at 11:08 PM ET.
         - **Batch 1 live at 9:51 PM ET:** 20 songs, 42 charts, 39/39 non-Easy served as beatsaver. Index 11,100 → 11,120 (backup `index.backup-20261230-backfill-pre-batch-01.json`).
           - A real-build playback check was asked of 35d5, and bb75 routed it to a707. **The rest is held until it passes.**
         - Offline screening of all pins is running (`screen-loop.sh`, log `screen-loop.log`, stop file `screen.stop`).
