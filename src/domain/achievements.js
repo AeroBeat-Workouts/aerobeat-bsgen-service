@@ -98,6 +98,8 @@ export function createAchievements({ social, now = Date.now }) {
     /** Completion remains validated client-reported activity, not physical/anti-cheat proof.
      * @param {string} athlete @param {any} event @param {string} [timeZone] */
     async onActivity(athlete, event, timeZone = "UTC") {
+      // enm7: a combined playlist finish is built from songs that already counted; never a workout.
+      if (event.combined === true) return { counted: false };
       // checkRadioPlay has validated the station/day/slot and capped live seconds.
       if (event.kind === 'song_play' && event.context === 'radio' && event.stationDate) {
         const { stationId, stationDate, slot, durationSec, at } = event;

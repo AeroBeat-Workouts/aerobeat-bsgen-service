@@ -48,7 +48,8 @@ test("run summary is stored on a finished playlist_play, bounded, and ignored el
   assert.equal(e.run.junk, undefined, "unknown fields ignored");
   assert.equal(e.run.songs.length, 2, "invalid song entries dropped");
   assert.equal(e.run.songs[0].song, "beatsaver:ab1", "song keys are canonical");
-  assert.equal(normalizeEvent(finish("r1", { partial: true, run: summary() }), "a", now).run, undefined, "only a finished run");
+  assert.equal(normalizeEvent(finish("r1", { partial: true, completed: false, run: summary() }), "a", now).run, undefined, "only a completed run");
+  assert.equal(normalizeEvent(finish("r1", { partial: true, run: summary() }), "a", now).run?.grade, "A", "a completed partial run keeps its summary (jc61)");
   assert.equal(normalizeEvent(song("beatsaver:1", { run: summary() }), "a", now).run, undefined, "not on song_play");
   assert.equal(normalizeEvent(song("beatsaver:1", { completionId: "r1" }), "a", now).completionId, "r1", "song_play keeps its run id");
   assert.throws(() => normalizeEvent(song("beatsaver:1", { completionId: "bad id!" }), "a", now), /completionId/);

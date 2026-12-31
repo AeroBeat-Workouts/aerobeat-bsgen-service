@@ -25,7 +25,8 @@ const bad = (/** @type {string} */ m) => { throw Object.assign(new Error(m), { c
 
 /** History events: song and playlist plays that really ran. @param {any} e */
 // Without a run id only a song_play is a row (one row per song); a lone playlist_play is not.
-const historyEvent = (e) => (e.kind === "song_play" || (e.kind === "playlist_play" && e.completionId)) && !e.loadFailed && !HIDDEN_CONTEXTS.has(e.context);
+// enm7: a combined playlist finish is server-built from other runs; it has no row of its own.
+const historyEvent = (e) => (e.kind === "song_play" || (e.kind === "playlist_play" && (e.completionId || e.runId))) && !e.loadFailed && !HIDDEN_CONTEXTS.has(e.context) && e.combined !== true;
 
 /** Row id of an event: its run id (runId, else completionId), or its own id. @param {any} e */
 export const runId = (e) => e.runId || e.completionId || e.id;
@@ -33,7 +34,7 @@ export const runId = (e) => e.runId || e.completionId || e.id;
 /** Every stored activity event of one run (what DELETE removes): completionId or runId equals id,
  * or, for an event with neither, its own id. @param {any[]} events @param {string} id */
 export function runEvents(events, id) {
-  return events.filter((e) => (e.kind === "song_play" || e.kind === "playlist_play") &&
+  return events.filter((e) => (e.kind === "song_play" || e.kind === "playlist_play") && e.combined !== true &&
     (e.completionId === id || e.runId === id || (!e.completionId && !e.runId && e.id === id)));
 }
 
@@ -59,7 +60,8 @@ function buildRow(id, group) {
   const finishes = byTime.filter((e) => e.kind === "playlist_play" && finished(e));
   // The first finish wins (retries repeat it); a later retry may be the one carrying the summary.
   const finish = finishes[0] ?? null;
-  const run = finishes.find((e) => e.run)?.run ?? null;
+  // jc61: a partial run's summary (completed, partial: true) gives its row a grade; a full finish wins.
+  const run = finishes.find((e) => e.run)?.run ?? byTime.find((e) => e.kind === "playlist_play" && e.completed === true && e.run)?.run ?? null;
   // Retries repeat a song with the same run ID; keep each song's first play (as athlete-stats does).
   const seen = new Set();
   const songs = byTime.filter((e) => e.kind === "song_play" && !seen.has(e.song) && seen.add(e.song));
@@ -79,8 +81,9 @@ function buildRow(id, group) {
     cover: null,
     mode: run?.mode ?? first((e) => e.mode),
     input: run?.input ?? first((e) => e.input),
-    grade: run?.grade ?? orNull(scoreOf(source).grade),
-    accuracy: run?.accuracy ?? accuracyOf(source),
+    // jc61: an older single-song finish without a summary or grade falls back to its song_play.
+    grade: run?.grade ?? scoreOf(source).grade ?? orNull(scoreOf(lone).grade),
+    accuracy: run?.accuracy ?? accuracyOf(source) ?? accuracyOf(lone),
     feverKept: run?.feverKept ?? orNull(scoreOf(source).feverKept),
     points: run?.points ?? n(scoreOf(source).points) ?? total(songs, (e) => e.score?.points),
     durationSec: run?.durationSec ?? n(finish?.durationSec) ?? total(songs, (e) => e.durationSec),

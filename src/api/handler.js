@@ -17,7 +17,8 @@ import { ServiceError, toClientError } from "../domain/errors.js";
 import { normalizeBodyMetrics } from "../domain/body-metrics.js";
 import { appearanceUpdate, friendResponse, publicAppearance } from "../domain/profile-appearance.js";
 import { admitColdGeneration, admitYouTube, principalFromClaims } from "../domain/admission.js";
-import { normalizeEvent, popularity, forYou, communityTotals, isPrivateActivityKey, isTestAccount, isSongWorkout, canonicalSongKey } from "../domain/activity.js";
+import { normalizeEvent, popularity, forYou, communityTotals, isPrivateActivityKey, isTestAccount, isSongWorkout, canonicalSongKey, ACTIVITY_SCHEMA } from "../domain/activity.js";
+import { combinedFinish, isCombined, planCatchup } from "../domain/combined-finish.js";
 import { checkPlaylist } from "../domain/playlist-check.js";
 import { createForYouWorkouts } from "../domain/for-you-service.js";
 import { readRadio, radioServes, checkRadioPlay } from "../domain/radio-read.js";
@@ -161,6 +162,34 @@ function normalizeMapId(r) {
   if (r.provider === "youtube") { const m = id.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/) ?? id.match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : id; }
   return id;
 }
+  // enm7: combined playlist completion, for released catalog playlists only (never a song workout).
+  async function releasedCatalog(/** @type {any} */ id) {
+    if (!playlists || typeof id !== "string" || isSongWorkout(id)) return null;
+    const p = await playlists.get(id);
+    return p?.status === "scheduled" && p.date && p.date <= await playlists.today() && p.songs?.length ? p : null;
+  }
+  /** @param {any} p @param {string} id @param {any[]} events */
+  async function buildCombined(p, id, events) {
+    const down = new Set();
+    for (const s of p.songs) if (await pipeline?.isTakenDown?.(s)) down.add(s);
+    return combinedFinish(events, { ...p, id }, { isTakenDown: (s) => down.has(s) });
+  }
+  /** Remove combined finishes the same way DELETE removes a run. @param {string} athleteId @param {any[]} old @param {any[]} events */
+  async function dropCombined(athleteId, old, events) {
+    const rest = events.filter((x) => !old.includes(x));
+    if (leaderboard?.forgetRun) await leaderboard.forgetRun(athleteId, old, rest);
+    if (friendActivity?.forgetRun) await friendActivity.forgetRun(athleteId, old, rest);
+    await activity.removeEvents?.(athleteId, old.map((x) => x.id));
+  }
+  /** Store one combined finish; it then reaches the playlist boards and Friends like a full run.
+   * @param {string} athleteId @param {any} c from combinedFinish @param {boolean} test */
+  async function saveCombined(athleteId, c, test) {
+    const at = new Date(now()).toISOString();
+    const e = /** @type {any} */ ({ athleteId, at, id: `${at}#${Math.random().toString(36).slice(2, 8)}`, schema: ACTIVITY_SCHEMA, ...c.event, ...(test ? { testAccount: true } : {}) });
+    await activity.add(e);
+    if (leaderboard && c.leaderboard) await leaderboard.record(e, c.leaderboard).catch(() => {});
+    if (friendActivity) await friendActivity.onActivity(e).catch(() => {});
+  }
   // Seeded workouts belong in discovery, not paid, operator or community totals.
   async function realActivity(/** @type {number} */ days) {
     const events = await activity.since(new Date(Date.now() - days * 86_400_000).toISOString());
@@ -374,6 +403,8 @@ function normalizeMapId(r) {
         for (const event of await activity.recent(me.subject, "0")) {
           if (event.kind !== "playlist_play" || canonicalSongKey(event.playlist) !== id || event.completed !== true || event.partial !== false) continue;
           if (standalone && event.context && event.context !== 'workout') continue;
+          // enm7: this playlist's own Preview line counts a combined finish once (its id is
+          // combined:<playlist>, one per playlist); athlete stats and achievements still exclude it.
           completions.add(event.completionId || event);
           const points = event.score?.points;
           if (typeof points !== "number" || !Number.isFinite(points) || points < 0) continue;
@@ -633,6 +664,43 @@ function normalizeMapId(r) {
           }
         }
         // Referrals: POST /v1/admin/referrals/run (nightly job, also on a schedule), POST /v1/admin/referrals/:invitee/void {reason}
+        // enm7 catch-up: POST /v1/admin/enm7-catchup {write?: boolean, athletes?: string[] (hashes)}. Plans the combined
+        // finishes earned by plays of released playlists in the last 30 days (scripts/enm7-catchup.js plan()). Dry run by
+        // default: counts per hashed athlete, nothing written. write: true saves them through the same path as a song POST
+        // (activity, playlist boards, Friends); `athletes` limits the write to those hashes.
+        if (parts[2] === "enm7-catchup" && request.method === "POST" && activity?.since && playlists) {
+          const body = /** @type {any} */ (request.body) ?? {};
+          const today = await playlists.today();
+          const from = new Date(Date.parse(`${today}T00:00:00Z`) - 31 * 86_400_000).toISOString();
+          const down = [];
+          // Takedowns only for songs of playlists the plan can use (released, last 30 days).
+          const all = (await playlists.store.all()).filter((/** @type {any} */ p) => p.status === "scheduled" && p.date && p.date <= today && p.date >= from.slice(0, 10));
+          for (const p of all) for (const s of p.songs ?? []) if (await pipeline?.isTakenDown?.(s)) down.push(s);
+          const events = (await activity.since(from)).filter((/** @type {any} */ e) => e.athleteId !== "admin-token");
+          const { released, rows } = planCatchup({ events, playlists: all, today, takedowns: down });
+          const hash = (/** @type {string} */ id) => createHash("sha256").update(id).digest("hex").slice(0, 10);
+          const only = Array.isArray(body.athletes) ? new Set(body.athletes.map(String)) : null;
+          const out = [];
+          for (const row of rows) {
+            const h = hash(row.athleteId);
+            let written = 0;
+            if (body.write === true && (!only || only.has(h))) {
+              for (const w of row.writes) {
+                const events = await activity.recent(row.athleteId, "0");
+                const p = await releasedCatalog(w.playlist);
+                if (!p) continue; // no longer released
+                const fresh = await buildCombined(p, w.playlist, events);
+                if (!fresh) continue; // already saved, or no longer earned
+                const prev = events.filter((x) => isCombined(x) && x.playlist === w.playlist);
+                if (prev.length) await dropCombined(row.athleteId, prev, events);
+                await saveCombined(row.athleteId, fresh, events.some((x) => x.testAccount === true));
+                written++;
+              }
+            }
+            out.push({ athlete: h, combined: row.writes.length, grades: row.writes.map((w) => w.event.score.grade ?? null), global: row.writes.filter((w) => w.leaderboard).length, unprovableS: row.unproven, written });
+          }
+          return { status: 200, headers: { "cache-control": "no-store" }, body: { dryRun: body.write !== true, released, athletes: out.filter((r) => r.combined).length, combined: out.reduce((n, r) => n + r.combined, 0), unprovableS: out.reduce((n, r) => n + r.unprovableS, 0), written: out.reduce((n, r) => n + r.written, 0), rows: out } };
+        }
         if (referrals && parts[2] === "referrals" && request.method === "POST") {
           if (parts[3] === "run") return { status: 200, body: await referrals.run() };
           const body = /** @type {any} */ (request.body) ?? {};
@@ -936,6 +1004,35 @@ function normalizeMapId(r) {
         const achievementUpdate = achievements && principal.subject !== "admin-token" ? await achievements.onActivity(principal.subject, e, request.query?.tz) : null;
         // Friends: fold the play into the athlete's summary (a failure here never loses the play).
         if (friendActivity) await friendActivity.onActivity(e).catch(() => {});
+        // enm7: a finished in-playlist song may complete the playlist across runs. Never fails the POST.
+        if (e.kind === "song_play" && e.completed === true && e.partial !== true && e.playlist && (!e.context || e.context === "workout") && principal.subject !== "admin-token") {
+          try {
+            const p = await releasedCatalog(e.playlist);
+            if (p) {
+              // The new event may not be readable yet (eventually consistent stores).
+              const events = [...(await activity.recent(principal.subject, "0")).filter((x) => x.id !== e.id), e];
+              const c = await buildCombined(p, e.playlist, events);
+              if (c) {
+                // A better total replaces the previous combined finish, the same way DELETE removes a run.
+                const prev = events.filter((x) => isCombined(x) && x.playlist === e.playlist);
+                if (prev.length) await dropCombined(principal.subject, prev, events);
+                await saveCombined(principal.subject, c, isTestAccount(me));
+              }
+            }
+          } catch { /* the song is saved; the combined finish is rebuilt on a later play */ }
+        }
+        // enm7: a full finish at or above the combined total makes it redundant (for example one built
+        // mid-run from this run's songs and an older song): the combined total must beat every full finish.
+        if (e.kind === "playlist_play" && e.completed === true && e.partial === false && e.playlist && principal.subject !== "admin-token") {
+          try {
+            if (await releasedCatalog(e.playlist)) {
+              // Include the just-saved finish: the Friends rebuild below must not lose it.
+              const events = [...(await activity.recent(principal.subject, "0")).filter((x) => x.id !== e.id), e];
+              const stale = events.filter((x) => isCombined(x) && x.playlist === e.playlist && (x.score?.points ?? 0) <= (e.score?.points ?? 0));
+              if (stale.length) await dropCombined(principal.subject, stale, events);
+            }
+          } catch { /* the finish is saved */ }
+        }
         return { status: 201, body: { id: e.id, ...(rating ? { rating } : {}), ...(achievementUpdate ? { achievements: achievementUpdate } : {}) } };
       }
 
@@ -1196,7 +1293,27 @@ function normalizeMapId(r) {
         const removed = runEvents(events, id);
         if (!removed.length || !activity.removeEvents) throw new ServiceError("provider_not_found", "no such workout");
         const gone = new Set(removed);
-        const remaining = events.filter((e) => !gone.has(e));
+        let remaining = events.filter((e) => !gone.has(e));
+        // enm7: rebuild the combined finish of each playlist this run's songs named. One the remaining
+        // plays rebuild at the same points stays as it is (its time, feed entry and reactions); any
+        // other is removed, and a fresh one is saved after the run's events are gone.
+        const named = new Set(removed.filter((e) => e.kind === "song_play" && e.playlist && !isSongWorkout(e.playlist)).map((e) => /** @type {string} */ (e.playlist)));
+        /** @type {Map<string, any>} */ const rebuilt = new Map();
+        const stale = [];
+        for (const pid of named) {
+          const old = remaining.filter((e) => isCombined(e) && e.playlist === pid);
+          let c = null;
+          try {
+            const p = await releasedCatalog(pid);
+            c = p && await buildCombined(p, pid, remaining.filter((e) => !old.includes(e)));
+          } catch { /* rebuilt on a later play */ }
+          if (old.length === 1 && c && c.event.score.points === old[0].score?.points) continue;
+          stale.push(...old);
+          if (c) rebuilt.set(pid, c);
+        }
+        const runCount = removed.length;
+        removed.push(...stale);
+        remaining = remaining.filter((e) => !stale.includes(e));
         // Tombstone first (a retried POST of this run must not credit it again; single-song rows have
         // no completionId and need none). Then derived rows, events last: if anything fails, a retried
         // DELETE still finds the run and recomputes the same result. Rating: replay what remains when
@@ -1213,10 +1330,14 @@ function normalizeMapId(r) {
         if (leaderboard?.forgetRun) await leaderboard.forgetRun(me.subject, removed, remaining);
         if (friendActivity?.forgetRun) await friendActivity.forgetRun(me.subject, removed, remaining);
         await activity.removeEvents(me.subject, removed.map((e) => e.id));
+        for (const c of rebuilt.values()) {
+          try { await saveCombined(me.subject, c, isTestAccount(/** @type {any} */ (me))); }
+          catch { /* the run is removed; a later play rebuilds the combined finish */ }
+        }
         // Points, level, streaks, minutes, calories, Daily completion and personal bests read activity, so they follow.
         // Follow-up (P3): GET /v1/rating/history reads the rating stored on each event, so remaining
         // events keep the before/after values they had when they were played.
-        return { status: 200, headers, body: { removed: removed.length, rating: ratingView(record) } };
+        return { status: 200, headers, body: { removed: runCount, rating: ratingView(record) } };
       }
 
       // Bookmarks (aerobeat-web-ui-8ok2), signed-in athletes only, private/no-store:
@@ -1474,7 +1595,7 @@ function normalizeMapId(r) {
           const counts = new Map(), seen = new Set();
           for (const e of events) {
             // Only the intentional discovery seeds count here, never test sign-ins.
-            if (e.testAccount === true) continue;
+            if (e.testAccount === true || e.combined === true) continue;
             if (e.kind !== "playlist_play" || e.completed !== true || e.partial === true || !e.playlist) continue;
             if (e.context !== undefined && e.context !== "workout") continue;
             if (e.completionId) {
