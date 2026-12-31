@@ -291,6 +291,7 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
                 - `oscores.py N`: ≤100 originals missing a score file; downloads bundles (sha checked); `.e5-song-service/.oscores-gen.mjs` computes packageScores offline; create-only PUT with SHA-256 at ≤1/s; read back; then a live GET that needs scoreMetadata on every non-Easy level.
                 - `os-alternate.sh`: starts after D2-ALT-DONE and set 10, then one batch per D-parked gap under c-hold. Log `os-alt.log`; stop file `os-alt.stop`.
               - Offline check: the generator handled 1d3f5, 17b32 and 3dbf3.
+              - bb75, 1:46 PM ET: up to 3 score batches per gap (still ≤1/s, one writer, normal uploads keep their full turn). `os-alternate.sh` updated; the waiter is PID 713881.
             - Note: Pico's `aerobeat-vendor-aws` SDK is gone, so the runner needs the aws CLI.
           - **11:46 AM ET: zh3r4 released C early (11:45 AM ET).** The clean check passed: 115.2 GiB, no GPU apps, no trial leftovers.
             - `day-start-1230.sh` started normal uploads (units 1798735580). The first batch, batch1798735596, started at 11:46 AM ET.
