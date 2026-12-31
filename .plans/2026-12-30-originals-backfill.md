@@ -47,7 +47,7 @@ Estimates for step 1:
 - C: only while conversion is paused, outside upload batches and zh3r4's block.
 - No live writes from 11:25 PM ET until bb75's Daily-done note. Songs in the Daily are excluded.
 
-## Effect on the Feb 24-26 finish
+## Effect on the finish date (mid-March; corrected Dec 31)
 
 - Steps 1 and 2: none expected. They use spare CPU, and publishing originals uses its own storage area and index. On Dec 29 it ran beside normal uploads without slowing them.
 - Step 3: saving the ZIP took about 2 ms in a test, so no visible effect. Screening and building new songs is separate CPU work.
