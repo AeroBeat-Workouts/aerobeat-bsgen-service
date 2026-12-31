@@ -77,6 +77,18 @@ Estimates for step 1:
      - Keys found: `_customData._BPMChanges` 30, `bpmEvents` 8, `_customData._bpmChanges` 1. No rotation, NJS or timeScale keys.
      - Nothing ends past the audio end.
      - Proposed rule, sent to bb75: publish only when every source tempo event equals the Info BPM, there's no rotation, NJS or timeScale key, and nothing ends past the audio end.
+   - **RULE (bb75 GO, 9:10 AM ET Dec 31).** A song held only for timingReview and/or tempoReview may publish when all three hold:
+     1. Every source tempo event equals the Info BPM.
+     2. No chart has a rotationEvents, njsEvents or timeScale key.
+     3. No object ends past the audio end.
+   - Applied at 9:12 AM ET to the 1,310 eligible songs: **734 qualify** (`d2-clean-ids.json`).
+     - 1,095 charts still have real tempo changes and stay held. Follow-up Bead `aerobeat-web-assembly-ubkg8`: the converter needs BPM-change support for originals.
+     - 24 charts end past the audio end.
+   - How it runs:
+     - `D2ALLOW=1` in `build.sh` and `publish.py` admits only these timing/tempo-only rows.
+     - The ID files limit it to the 734.
+     - Staged offline with `d2-build.sh`.
+     - Publish after the zh3r4 window, in batches of 100 or fewer with live checks, under the same limits. Each batch note lists these songs as decision-2.
 3. **GO for downloads** (Derrick, 9:33 PM ET: "yes you can download the missing songs, of course"). Catalog songs only, at most one per second, each file checked against its content hash, none from 11:25 PM ET until Daily-done. f979 runs it on A into `~/aerobeat-original-downloads/`. The 1,349 ZIPs already on C are covered by decision 1.
 4. **GO to write** step 3. It needs a test, a fresh review and bb75's GO before it goes live.
 5. **Accepted as exceptions:** the 80 or so songs with no Standard chart. The game greys out their BeatSaver levels (2ggmz).
