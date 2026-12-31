@@ -179,6 +179,29 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
       - **Total affected live: 288** (279 here + 9 local). 34 repaired live today. 34ca6 and 4858c (missing 128 px cover) are held. **254 remain**, listed worst-first in `/tmp/sv949-bulk/remaining.json`.
       - **Running the remaining sets:** `/tmp/sv949-bulk/prep-set.sh N` does the offline prep for set N: pick 15, fetch/build, reconvert on C (only if C ≥112 GiB), create D `tempo-bulkN` (map-only change), stage, offline check, then write `.e5-recovery/sv949-bulkN-live.sh`. Live writes go in c-hold gaps of ≤8 songs per call.
       - **Rules from f979:** all reconverts finish before "uploads done". No reconverts on C after that until f979 sends "C paused". Keep them out of zh3r4's block on Dec 31.
+      - **Evening progress (standing GO; each set needs passing post-checks and no refusals):**
+        - Set 3 12/12 (7:02–7:06 PM). Set 4 13/13 (7:30–7:35 PM), which included the 3 Daily songs 5a7c (Jan 13), 6f60 (Jan 14) and 33321 (Jan 31); 4a82 was told.
+        - Set 5 13/13 (7:59–8:04 PM). Set 6 5/5 (8:27–8:29 PM). Set 7 11/11 (8:53–8:57 PM).
+        - Trim set: 24e8 and 34ca6 VERIFIED (9:09–9:10 PM) under Derrick's 8:43 PM ET ruling ("cut the notes") on notes past the end of the audio.
+          - The reconvert variant is `reconvert-trim.mjs` on C (diff `/tmp/sv949-bulk/reconvert-trim.diff`). It removes only objects whose end is after audioEnd; bpmEvents and the stored raw zip are unchanged. Removed: 1 obstacle from 24e8; 4 obstacles and 3 notes from 34ca6.
+          - Applies to all future cases; report each one.
+        - All post-checks passed (`/tmp/sv949-bulk/post-check.sh N`: served segments = raw events + 1, plus 18 variants at 1.2.17).
+        - **Live total at 9:26 PM ET: 90 songs.** Set 8 (9 songs: 120a7 14f63 18fb8 1f4c8 337a0 370ed 392a2 4946e 8fa5) is prepared and offline-checked in D `tempo-bulk8` (417ebacb…), with `.e5-recovery/sv949-bulk8-live.sh` ready. Not yet written.
+      - **Missing 128 px covers:** regenerated with `aerobeat-bsgen-service/src/pipeline/bake-cover.py` on D (it reproduces the existing 256/512 sizes byte for byte), put write-if-absent with readback.
+        - Done: 4909 4858c 47760 c37e 962e fff3 5524 6107 8283 e259 57a3 b2db.
+        - Pending: 46cd3. After a cover is put, rename `in/<id>` to `in/<id>.pre-cover` so the next set re-reads it fresh.
+      - **Skipped** (`/tmp/sv949-bulk/skipped.txt`):
+        - 9 base-only catalog songs: 56631 5669e 3598f 341b4 1d3f5 635f 12ea1 9193 1a18d (k5hog.5). The full catalog has 167 base-only and 113 partial-variant songs; list in `/tmp/sv949-bulk/base-only-all.json`.
+        - 24e8 is marked held there but has since been repaired via the trim set.
+      - **Daily schedule** (4a82, `/tmp/sv949-bulk/daily-ids.txt`, through Jan 31). Check aerobeat-meta by date before each night's sets. Daily test window is about 11:25 PM–5:45 AM ET: no sv949 writes; resume after 4a82's Daily-done.
+      - **Resume point:** after an upload gap, run set 8 (`MODE=live bash .e5-recovery/sv949-bulk8-live.sh <ids>`, ≤8 per call, c-hold, then `post-check.sh 8`). Then `prep-set.sh 9` etc. Last write by 11:20 PM ET. Uploads keep going until the last start at 12:35 AM ET, then send f979 "uploads done".
+    - **2ggmz BeatSaver originals (P1, a707 `pico/session-a70797c5-b720-495c-90d5-81056fcd4ca7`):**
+      - Count at 9:12 PM ET: 24,666 live songs. 11,091 have a matching original; 13,575 are missing (13,568 with no index row, 7 stale).
+        - 11,983 are convertible from A's October archive with no download (`/tmp/sv949-bulk/orig-convertible-archive.json`).
+        - 1,592 need a source (`/tmp/sv949-bulk/orig-need-source.json`). 1,349 of the needed version hashes are in f979's C zips (`~/aerobeat-scratch/catalog-zips/<hash>.zip`).
+      - **af9 (Hard) and aa3 (Expert): live at 9:24 PM ET.** bb75 made a narrow fetch exception at 9:15 PM. Both zips were content-hash-verified; builds were byte-identical twice on D with converter 199f3098; create-only PUT plus readback; index ETag 8ef39fdd → 918cda48, 11,098 → 11,100 rows (only the two added).
+        - Live GET returned 200 beatsaver for both, re-verified by Backend3. Tools: `.e5-recovery/originals-publish/af9-aa3-20261230/`.
+      - **Backfill plan:** f979 drafted `.plans/2026-12-30-originals-backfill.md`. Next is Backend3's review. bb75 wants the about-12k archive songs first with no downloads, and the 1,495 fetch songs listed separately for a decision with Derrick. No bulk write before bb75's GO.
       - **4909 cover:** bb75 OK (write-if-absent plus readback). Offline regeneration by standalone subagent f647fdf8, which must reproduce 75ba's 128 first. 4909 goes in a later set.
       - **Later sets:** each needs a bb75 GO, ≤20 songs.
     - **zh3r4 Spark C blocks (4e22, `pico/session-4e2252c4-e0db-4ca7-acbe-f683be732275`):**
