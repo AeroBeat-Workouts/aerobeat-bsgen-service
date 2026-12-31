@@ -1019,3 +1019,12 @@ systemd-run --user --unit=aero-watch-c-p41 --working-directory=$PWD --setenv=TRE
 - 121d0 and 1a96d went first and are both staged. Their 256 px PNG was checked by eye and all three texture sizes are present, so the fix is proven live.
 - `cover-switch.sh` did its one job and is deleted; it stays in Git at 0a7e20c.
 - To go back: pause A, link `service` to `../service-a74b30b-flow`, put tree `539a7a9a…` in `watch-a.pins`, then resume with it.
+
+## Spark A p86: hand relaunch, and source ZIPs kept, December 30, 9:56 PM ET
+
+- p85 ended at 9:48:51 PM on 4225: "Rulebook Mixed needs 1 eligible real section anchor after knee priority; found 0". The relaunch script does not know this wording, so `aero-switch-a` stopped before changing anything. p85: 41 staged, 1 held (10ba6), 1 failed. A was idle about 7 minutes.
+- 4225 is held, with no retry. Relaunched by hand under bb75's standing OK of December 27, 7:58 AM. Holds file: 249 IDs.
+- p86: supervisor 2841838, 1,733 rows, watcher active.
+- **New launch pin on A: `c5f69e2a…`** (keeps each song's source ZIP, da54-5h2). Tree unchanged, `5bd82d1b…`. The first staged song, 4b7c, has a correct ZIP; no save errors.
+- Rollback: old file in `/tmp/gpu-split.p85.before` on A, old pin `cae8f4e6…`.
+- `keep-zip-switch.sh` is deleted: its steps were done by hand. C's p77 is already patched; it takes effect at the resume.
