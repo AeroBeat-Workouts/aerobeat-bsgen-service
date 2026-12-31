@@ -23,7 +23,7 @@ New songs keep adding to the gap, because normal conversion makes only the AeroB
 ## Plan
 
 1. **Existing songs with a ZIP on A (11,983).** Screen, build, then publish with the Dec 29 tools. No downloads.
-2. **Songs without a ZIP (1,495).** Spark C already has most of them: 1,349 of the 1,607 song versions Backend3 still needs a source for (its list is a little wider than the 1,495). Download the other 258 or so from BeatSaver, at most one per second. Needs bb75's OK.
+2. **Songs without a ZIP (1,495).** Spark C already has most of them: 1,349 of the 1,607 song versions Backend3 still needs a source for (its list is a little wider than the 1,495). 210 more must be downloaded from BeatSaver, at most one per second. Another 47 entries have no version recorded, so they need a lookup first. Needs bb75's OK.
 3. **New songs.** Build the original during normal conversion, while the ZIP is already there. This is a code change: it needs a test, a fresh reviewer, bb75's GO, and a switch at a phase end. A failed original must never fail the AeroBeat song.
 4. **Songs converted before step 3 is live.** Add them to the list for step 1 or 2.
 
@@ -63,6 +63,6 @@ Estimates for step 1:
 
 1. GO for step 1, with the 90 GiB limit on A?
 2. May songs with timing or tempo holds be published if a fresh screening with the corrected converter passes them? On Dec 29, 2,046 of 5,796 screened songs (35%) ended with nothing publishable. Keeping every hold means we cannot reach 100%.
-3. OK to download the roughly 258 missing ZIPs from BeatSaver?
+3. OK to download the missing ZIPs from BeatSaver (210 known, up to 47 more after a lookup)?
 4. GO to write and review step 3?
 5. Songs with no Standard chart (80 so far) have nothing the game can show as an original today. Accept them as exceptions, or make supporting them separate work?
