@@ -5,6 +5,7 @@ import {stageNewFamily} from './gpu-stage.mjs';
 import {readReady,writeReady} from './cpu-spool.mjs';
 import {verifyObject} from './cpu-split.mjs';
 import {activeId,keyedClaim} from './keyed-claim.mjs';
+import {putBaseScores} from './publish-scores.mjs';
 
 // Frozen popular rows name a map, not a lease. Resolve only that map and
 // require a unique untouched job before allowing the local compute step.
@@ -191,7 +192,7 @@ export async function publishReplacement(dir,{archive,catalog,takedowns,sourceDe
 // Not connected to the CPU uploader. After a claim, any exception requires
 // reconciliation; never fail, reclaim or resubmit an uncertain transaction here.
 export async function publishEligible(dir,{row,recipe,update,start,cutoff,now=Date.now,
-  catalog,takedowns,sourceDetail,blobs,publishFamily,queue,log,scheduledPng}) {
+  catalog,takedowns,sourceDetail,blobs,publishFamily,queue,log,scheduledPng,scorePut}) {
   const family = await readReady(dir);
   const out = await validate(family,row);
   const {records,previous,objects} = family;
@@ -221,5 +222,8 @@ export async function publishEligible(dir,{row,recipe,update,start,cutoff,now=Da
   await readActiveFamily(out,catalog,blobs);
   checkLease();
   await queue.complete(job.id,job.leaseId);
+  // Opt-in (SCORE_PUT=GO), after the lease work. Logs its own outcome and never throws.
+  if (scorePut) await putBaseScores({blobs,put:scorePut,baseKey:out.record.packageBlobKey,
+    baseSha:out.record.packageSha256,mapId:row.mapId,log});
   return {status:'switched',mapId:row.mapId};
 }

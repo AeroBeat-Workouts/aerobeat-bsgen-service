@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readReady, writeReady} from './cpu-spool.mjs';
 import {readActiveFamily} from './verify-serving.mjs';
+import {putBaseScores} from './publish-scores.mjs';
 
 const sha = body => createHash('sha256').update(body).digest('hex');
 const coverKeys = pin => ['256.png','128.ktx2','256.ktx2','512.ktx2'].map(suffix =>
@@ -147,5 +148,8 @@ export async function uploadReady(dir, stores, publishFamily, expectedPin, log) 
   const base = await preflight(stores, family);
   await publishFamily({records, previous, basePin:{...pin,packageBlobKey:base.packageBlobKey}});
   await readActiveFamily({record:base, selected:records, covers}, stores.catalog, stores.blobs);
+  // Opt-in (SCORE_PUT=GO). Logs its own outcome and never throws.
+  if (stores.scorePut) await putBaseScores({blobs:stores.blobs, put:stores.scorePut,
+    baseKey:family.baseBlobKey, baseSha:pin.packageSha256, mapId:pin.mapId, log});
   return {status:'switched', mapId:pin.mapId};
 }

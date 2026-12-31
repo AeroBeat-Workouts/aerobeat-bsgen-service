@@ -65,6 +65,11 @@ if (mode === 'offline') {
       const doc = DynamoDBDocumentClient.from(new DynamoDBClient({maxAttempts:1}),
         {marshallOptions:{removeUndefinedValues:true}});
       const publishFamily = createFamilyPublisher({doc,catalogTable:'aerobeat-catalog',takedownTable:'aerobeat-takedowns'});
+      if (env.SCORE_PUT === 'GO') {
+        const {sparkS3Config} = await import('./put-transport.mjs');
+        const {createScorePut} = await import('./publish-scores.mjs');
+        stores.scorePut = createScorePut(new (vendor('@aws-sdk/client-s3').S3Client)(sparkS3Config()), env.CHART_BUCKET);
+      }
       stores.sourceDetail = async id=>{
         journal({event:'source-check'});
         const response = await fetch(`https://api.beatsaver.com/maps/id/${encodeURIComponent(id)}`,

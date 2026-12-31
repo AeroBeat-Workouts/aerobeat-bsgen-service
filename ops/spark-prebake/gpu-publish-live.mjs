@@ -39,7 +39,13 @@ export async function publishOne(dir,row,recipe,start,cutoff,admitPng) {
   await wireFamilyPublisher(stores,doc,env.GPU_FAMILY_TRANSACTION);
   const metered = meterQueue(doc,sdk,log);
   const queue = createDynamoQueueStore({table:tables.queue,doc:metered});
-  return publishEligible(dir,{row,recipe,start,cutoff,log,
+  let scorePut;
+  if (env.SCORE_PUT === 'GO') {
+    const {sparkS3Config} = await import('./put-transport.mjs');
+    const {createScorePut} = await import('./publish-scores.mjs');
+    scorePut = createScorePut(new (vendor('@aws-sdk/client-s3').S3Client)(sparkS3Config()),env.CHART_BUCKET);
+  }
+  return publishEligible(dir,{row,recipe,start,cutoff,log,scorePut,
     scheduledPng:admitPng && (async (object,checkLease)=>{
       const {publishPng} = await import('./gpu-png.mjs');
       await publishPng(env.CHART_BUCKET,object,()=>{ admitPng(); checkLease(); },log);

@@ -157,3 +157,14 @@ test('lost PUT response stops immediately; next reconciliation verifies rather t
   await uploadReady(dir,stores,async ({records})=>{for(const row of records)rows.set(row.chartKey,row);});
   assert.equal(puts.length,22);assert.equal(new Set(puts).size,22);
 });
+
+test('opt-in score step logs its outcome and never changes a CPU switch',async t=>{
+  const {dir,stores,rows,pin}=await fixture(t);
+  const events=[],keys=[];
+  stores.scorePut=async key=>{keys.push(key);};
+  const result=await uploadReady(dir,stores,async({records})=>{for(const r of records)rows.set(r.chartKey,r);},pin,e=>events.push(e));
+  assert.deepEqual(result,{status:'switched',mapId:pin.mapId});
+  // The fixture base is not a gzipped bundle: scoring fails after the switch.
+  assert.deepEqual(keys,[]);
+  assert.deepEqual(events.map(e=>[e.status,e.key]),[['score-failure',`song-scores/v1/${pin.packageSha256}.json.gz`]]);
+});
