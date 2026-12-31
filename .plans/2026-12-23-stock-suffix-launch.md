@@ -1054,3 +1054,9 @@ DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep run
 - Checked outputs: f66 on C (a new song), 2648c and 2634c on A (reruns). All 19 charts of each end within the audio, titles are kept, and only 1 or 2 late walls were cut.
 - a698 was held 0.46 s late in p86, just before the switch. It gets one rerun in p88 (`a698=p86` in `watch-a`).
 - `late-switch.sh` is deleted. Rollback stays: at a phase end link `../service-a74b30b-cover-flow` and put tree `5bd82d1b…` in `watch-a.pins`.
+
+## The two very late songs explained, December 31, 4:28 AM ET
+
+- 2a494 (52 s late, held in p50 on A) and 1b67 (12 s late, held in p26 on C) were both held by the old converter, which ignored tempo changes. With the tempo changes applied, their last notes end at most 0.5 s after the audio.
+- Neither has been rerun and neither is live (404 on listing and package). Each gets one rerun: 2a494 in p88 on A (with a698), 1b67 in p79 on C (with the 39).
+- All 64 late-note reruns on A are staged; none failed or was held.
