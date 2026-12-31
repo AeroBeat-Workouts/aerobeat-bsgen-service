@@ -274,6 +274,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - **6:58 AM ET: 5e/5E, done by hand.** The catalog has two rows, "5e" and "5E", at the same hash, 44cb8963…. The API serves both IDs, and readiness reports both as "5e". The download index uses "5e".
             - Gathered under "5e" (bytes and sha verified), scanned (Expert clean), screened (candidate, no holds), and staged (pass-done).
             - Added to `apub-21-ids.json`, so it publishes with the post-window chain. It's an exception: one original under the lowercase ID the service answers with.
+          - **7:29 AM ET:** batches 15–19 (apub-01..05) are live. Index 12,794, 0 bad. pub-chain is on batch 20.
+            - f979 resumed C at 7:28 AM ET (p79) and will send "C paused" by 10:25 AM ET.
+            - zh3r4 has C 10:30 AM–1:00 PM ET, then normal uploads from about 1:05 PM ET, alternating with the remaining originals.
           - **f979's 5 current-version songs** (56673 56634 56625 56651 56689) were screened in the gathered pass. None are clean, so none publish under the current rules.
             - 56673: palette and timing hold.
             - 56625 and 56651: palette hold.
