@@ -90,6 +90,9 @@ export function defaultProfile(band, adultFrom) {
     searchable: !teen,
     share: { workouts: true, streak: true, week: true, bests: true, score: !teen },
     ageBand: band, ...(adultFrom ? { adultFrom } : {}),
+    // cylm5: each new profile gets its own Global epoch, so a rebuilt profile never matches
+    // scores published under an earlier one (or the legacy "default" epoch).
+    globalEpoch: randomUUID(),
   };
 }
 
@@ -176,7 +179,8 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
         if (previous) await social.put(`ath#${a}`, `audit#${new Date(t).toISOString()}#${randomUUID()}`, { action: "age_band_changed", from: previous, to: r.band, at: new Date(t).toISOString() });
         return { band: "under13", removed: Boolean(removeAccount) };
       }
-      // Existing profiles retain identity and all choices; becoming adult never opts in.
+      // Existing profiles retain identity and all choices. Becoming adult never opts in to Friends sharing;
+      // Global is on by default for adults (cylm5) unless the athlete opted out.
       const p = cur ? { ...cur, ageBand: r.band } : {
         ...defaultProfile(r.band), code: (await claimFresh(() => `code#${newFriendCode()}`, a)).slice(5), createdAt: new Date(t).toISOString(),
       };
@@ -271,6 +275,8 @@ export function createFriends({ social, removeAccount, now = Date.now }) {
       const cur = await social.getProfile(a);
       if (!cur) return;
       const next = o.keepAge && cur.ageBand ? { ...defaultProfile(cur.ageBand, cur.adultFrom), enabled: false, createdAt: new Date(now()).toISOString() } : null;
+      // A stored Global opt-out survives a Friends reset.
+      if (next && cur.globalOptOut === true) { delete next.globalEpoch; next.globalOptOut = true; }
       if (await social.saveHandle(a, cur, next) !== "saved") throw stale();
       if (cur.code) await social.release(`code#${cur.code}`);
     },

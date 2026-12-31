@@ -183,7 +183,7 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
       if (typeof update?.enabled !== "boolean" || (update.enabled && !eligible))
         throw new ServiceError("invalid_request", "eligible adult profile and explicit choice required");
       // A new opt-in never revives scores from a previous period of sharing.
-      if (Boolean(globalEpochOf(profile)) !== update.enabled) {
+      if (profile && Boolean(globalEpochOf(profile)) !== update.enabled) {
         const next = { ...profile };
         if (update.enabled) { next.globalEpoch = randomUUID(); delete next.globalOptOut; }
         else { delete next.globalEpoch; next.globalOptOut = true; }

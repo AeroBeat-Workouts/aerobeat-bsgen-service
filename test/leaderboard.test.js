@@ -6,6 +6,7 @@ import { join } from 'node:path';
 const { suite, test } = process.env.NODE_TEST_CONTEXT ? await import('node:test') : await import('../scripts/run-tests.js');
 import { createApi } from '../src/api/handler.js';
 import { createLeaderboard, globalEpochOf } from '../src/domain/leaderboard.js';
+import { createFriends } from '../src/domain/friends.js';
 import { createLocalSocialStore } from '../src/local/settings-picks.js';
 
 if (!process.env.NODE_TEST_CONTEXT) suite('Global playlist leaderboard');
@@ -174,6 +175,23 @@ test('consent is private, independent of Friends, and does not revive withdrawn 
   assert.deepEqual(await top(), []);
   await opt('a', true);
   assert.deepEqual(await top(), []);
+}));
+
+test('cylm5: a Friends reset keeps a Global opt-out and never revives earlier scores', () => fixture(async ({ add, opt, post, top, social }) => {
+  const friends = createFriends({ social });
+  for (const [id, optOut] of [['a', true], ['b', false]]) {
+    await add(id);
+    await post(id, run(`before-${id}`, id === 'a' ? 900 : 800));
+    if (optOut) await opt(id, false);
+    await friends.forget(id, { keepAge: true });
+    const cur = await social.getProfile(id);
+    await social.putProfile(id, { ...cur, handle: `New_${id}`, number: '5678' }, cur);
+  }
+  assert.deepEqual(await top(), [], 'neither the opted-out nor the reset default-on athlete revives an earlier score');
+  assert.equal((await social.getProfile('a')).globalOptOut, true);
+  await post('b', run('after-b', 50));
+  assert.deepEqual((await top()).map(r => [r.handle, r.points]), [['New_b#5678', 50]]);
+  assert.equal((await opt(null, false)).status, 401);
 }));
 
 test('exclude teens, seeds, tests, incomplete and inconsistent runs without losing private progress', () => fixture(async ({ add, accounts, opt, call, events, post, top }) => {
