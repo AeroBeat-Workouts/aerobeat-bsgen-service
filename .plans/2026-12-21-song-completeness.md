@@ -284,6 +284,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
             - Offline dry runs: af9 5/5 levels via `fetchPackage`; 1d3f5 4/4 via `storedOriginals.package`.
             - Plan sent to bb75: originals, then base, then variants, create-only at ≤1/s and ≤100 per batch, alternating with uploads. Fix the generators: score commits into the A/C/D build or a D publisher step, plus packageScores in the originals publisher.
             - Waiting for bb75's GO.
+            - **bb75 GO, 1:41 PM ET: step 1 (originals).** After that: step 2 (base, most popular first), then step 3 (variants), each with a short report first.
+              - Pipeline fix: a publisher step. The D publisher PUTs the base score file after each verified bundle, and the originals publisher gets packageScores. Branch it, review it, then a GO.
+              - Report to bb75 after the first 3 batches.
+              - Tools in `.e5-recovery/scores-backfill/`:
+                - `oscores.py N`: ≤100 originals missing a score file; downloads bundles (sha checked); `.e5-song-service/.oscores-gen.mjs` computes packageScores offline; create-only PUT with SHA-256 at ≤1/s; read back; then a live GET that needs scoreMetadata on every non-Easy level.
+                - `os-alternate.sh`: starts after D2-ALT-DONE and set 10, then one batch per D-parked gap under c-hold. Log `os-alt.log`; stop file `os-alt.stop`.
+              - Offline check: the generator handled 1d3f5, 17b32 and 3dbf3.
             - Note: Pico's `aerobeat-vendor-aws` SDK is gone, so the runner needs the aws CLI.
           - **11:46 AM ET: zh3r4 released C early (11:45 AM ET).** The clean check passed: 115.2 GiB, no GPU apps, no trial leftovers.
             - `day-start-1230.sh` started normal uploads (units 1798735580). The first batch, batch1798735596, started at 11:46 AM ET.
