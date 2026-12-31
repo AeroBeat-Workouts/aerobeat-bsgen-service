@@ -258,6 +258,16 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
               - The first try was refused before any write. D's `gpu-1933b98/STOP` still said "c-below-106GiB" from the overnight C-floor watcher at 1:26 AM ET.
               - With C paused at 115 GiB, I cleared that exact STOP content (the day-start-1230.sh rule), moved 17883's refused files to `tempo-bulk9/refused-0545/`, and retried.
             - Batch 06 (gpub-02) started at 5:50 AM ET. c-hold is set and D is parked. I asked bb75 whether normal day uploads should start.
+          - **The archive screen finished (LOOP-DONE) at 5:41 AM ET**, covering all 11,961 pins:
+            - 2,166 fully clean.
+            - 5,852 held (palette, timing or tempo), for the decision-2 re-screen.
+            - 3,058 with every chart flagged.
+            - 541 with some charts flagged.
+            - 252 with no Standard chart (accepted exceptions).
+            - 79 pending large charts.
+            - 13 scan errors: 12 AssertionError, 1 UnicodeDecodeError.
+          - 604 clean songs not in any batch were staged with `abuild3.sh` (`abuild-03-ids.json`), started at 5:53 AM ET.
+          - zh3r4 confirmed Spark C round 2 for Dec 31, 10:30 AM–1:00 PM ET. At the start, send it the handoff and the claim.
           - **Staged on A, unpublished, as of 4:31 AM ET:**
             - 951 gathered new-song originals (gpub-01..10).
             - 1,329 archive originals (apub-01..14).
