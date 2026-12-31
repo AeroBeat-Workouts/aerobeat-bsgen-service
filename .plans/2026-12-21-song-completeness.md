@@ -274,6 +274,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - **6:58 AM ET: 5e/5E, done by hand.** The catalog has two rows, "5e" and "5E", at the same hash, 44cb8963…. The API serves both IDs, and readiness reports both as "5e". The download index uses "5e".
             - Gathered under "5e" (bytes and sha verified), scanned (Expert clean), screened (candidate, no holds), and staged (pass-done).
             - Added to `apub-21-ids.json`, so it publishes with the post-window chain. It's an exception: one original under the lowercase ID the service answers with.
+          - **10:55 AM ET: sv949 set 10, part A, is done on Pico.** `prep-set.sh` is split into `prep-set-a.sh` (pick, fetch and build, read-only, no C) and `prep-set-b.sh` (from the C reconvert on).
+            - 10 songs built: 2d72d 2a06e 3ae19 24e64 2823f 10b32 1989 9ba8 77e0 31541.
+            - 5 failed to fetch, all with "expected one live base, found 0 of 2": 1495e 9d19 2c9e7 135ac 1b6d6. They're in skipped.txt.
+              - This is the same pattern as sets 5–9 (16 earlier): the song has no live base row to repair.
+            - Part B (`bash /tmp/sv949-bulk/prep-set-b.sh 10`) runs on C after the zh3r4 window, outside an upload batch.
           - **10:18 AM ET: zh3r4 round 2 handed off.** f979 paused C cleanly at 10:17 AM ET. C has 115.2 GiB free, no GPU apps, and its supervisor idle. c-hold is set, D is parked, and no Backend3 job is on C.
             - zh3r4 has C from 10:30 AM to 1:00 PM ET under claim 8425000…, with one GPU job, cores 4–9, nice 19 and ≤60 GiB.
             - At 1:00 PM ET: clean check (at least 109 GiB, no leftovers), then day-start-1230.sh and pub-chain3.sh.
