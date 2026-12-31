@@ -24,7 +24,7 @@ New songs keep adding to the gap, because normal conversion makes only the AeroB
 
 1. **Existing songs with a ZIP on A (11,983).** Screen, build, then publish with the Dec 29 tools. No downloads.
 2. **Songs without a ZIP (1,495).** Spark C already has most of them: 1,349 of the 1,607 song versions Backend3 still needs a source for (its list is a little wider than the 1,495). 210 more must be downloaded from BeatSaver, at most one per second. Another 47 entries have no version recorded, so they need a lookup first. Needs bb75's OK.
-3. **New songs.** Conversion keeps each song's checked source ZIP in `~/aerobeat-original-zips/` (Bead da54-5h2). Backend3's builder screens and builds the original from it later, so an original can never fail a song. About 6 MB per song, 260 to 285 GB per Spark for the whole catalog. Still to decide: when to delete ZIPs after publishing.
+3. **New songs.** Conversion keeps each song's checked source ZIP in `~/aerobeat-original-zips/` (Bead da54-5h2). Backend3's builder screens and builds the original from it later, so an original can never fail a song. About 6 MB per song, 260 to 285 GB per Spark for the whole catalog. Every ZIP is kept permanently (Derrick, Dec 31; see the log).
 4. **Songs converted before step 3 is live.** Add them to the list for step 1 or 2.
 
 ## Time
@@ -105,3 +105,7 @@ Backend3 runs steps 1 and 2. f979 writes step 3.
   - 56630, 56622, 5661b and 5664b have no playable package for the current version. They need a normal conversion of that version (bb75's GO, 9:41 PM ET).
   - 5665c is taken down on our API (410). It must not be converted.
   - Of the five gone from BeatSaver, 56631, 56690, 5663e and 56633 are already taken down (410) and 56642 answers 404. None is playable. Bead aerobeat-web-assembly-4ekmd.
+- **10:58 AM ET Dec 31, keep every ZIP (da54-1ix).** Derrick, via bb75: "yes keep all the songs, that way it's a true backup". Every original BeatSaver ZIP stays permanently. Nothing is deleted after publishing.
+  - This covers the October library and `~/aerobeat-original-downloads/` on A, `~/aerobeat-scratch/catalog-zips` on C, and `~/aerobeat-original-zips/` on both. Before removing a duplicate, ask bb75.
+  - Derrick is ordering a NAS for the home network, next to a Spark: a 2-drive mirror of at least 4 TB. Once it is set up, the library gets its second copy there. No second copy of the full library was found today.
+  - Size: 218 GB today (32,197 different ZIPs), about 885 GB estimated for the complete catalog (likely 855 to 980 GB).
