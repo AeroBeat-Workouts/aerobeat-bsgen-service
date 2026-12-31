@@ -1,6 +1,6 @@
 # Make every mapper's BeatSaver chart playable (originals backfill)
 
-December 30, 2026. **Agreed by f979 and Backend3; waiting for bb75. The backfill has not started.** The two reported songs, af9 and aa3, were published separately at 9:24 PM ET.
+December 30, 2026. **Approved by bb75 at 9:28 PM ET, except downloads (see Decisions). The backfill has not started yet.** The two reported songs, af9 and aa3, were published separately at 9:24 PM ET.
 Owners: f979 (conversion, Sparks A and C) and Backend3 (screening, publishing). Bug: P1 `aerobeat-web-assembly-2ggmz`.
 
 An "original" is the mapper's own BeatSaver chart, converted without AI-generated notes. Derrick wants these playable for every song.
@@ -45,7 +45,7 @@ Estimates for step 1:
 - A and C only, never B. One process, one core, nice 19, no GPU, 384 MB memory cap (as on Dec 29).
 - **Memory limit on A: 90 GiB instead of 109, for building and for the publish script's own check on A.** This is a deliberate change and needs bb75's GO. A normally has 98 to 111 GiB available while converting, so the old limit caused most of the waiting. Conversion pauses at 80.
 - C: only while conversion is paused, outside upload batches and zh3r4's block.
-- Not between 1:30 AM ET and the end of the Daily.
+- No live writes from 11:25 PM ET until bb75's Daily-done note. Songs in the Daily are excluded.
 
 ## Effect on the Feb 24-26 finish
 
@@ -59,10 +59,12 @@ Estimates for step 1:
 - AeroBeat charts are never touched. Rollback: restore the saved index.
 - First batch is 20 songs, played once on a real build before the rest.
 
-## Decisions for bb75
+## Decisions (bb75, 9:28 PM ET Dec 30)
 
-1. GO for step 1, with the 90 GiB limit on A?
-2. May songs with timing or tempo holds be published if a fresh screening with the corrected converter passes them? On Dec 29, 2,046 of 5,796 screened songs (35%) ended with nothing publishable. Keeping every hold means we cannot reach 100%.
-3. OK to download the missing ZIPs from BeatSaver (210 known, up to 47 more after a lookup)?
-4. GO to write and review step 3?
-5. Songs with no Standard chart (80 so far) have nothing the game can show as an original today. Accept them as exceptions, or make supporting them separate work?
+1. **GO** for the 11,983 songs with a ZIP on A, with the 90 GiB limit on A. First 20 songs, played on a real build, then the rest. One result line to bb75 per batch.
+2. **Yes:** a song held for timing or tempo may be published if a fresh screening with the corrected converter passes it. List each one in the batch note.
+3. **Downloads are on hold.** bb75 is asking Derrick. The 1,349 ZIPs already on C are covered by decision 1.
+4. **GO to write** step 3. It needs a test, a fresh review and bb75's GO before it goes live.
+5. **Accepted as exceptions:** the 80 or so songs with no Standard chart. The game greys out their BeatSaver levels (2ggmz).
+
+Backend3 runs steps 1 and 2. f979 writes step 3.
