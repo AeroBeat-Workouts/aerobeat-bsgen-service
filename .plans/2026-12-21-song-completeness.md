@@ -271,6 +271,10 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - **6:29 AM ET:** `pub-chain.sh` is publishing one batch at a time. Batches 05–10 are live: 600 songs, 0 bad, index 11,945. Batch 11 (gpub-07) is running.
             - abuild-03 was staged at 6:11 AM ET (604 songs, 0 fails) and split into apub-15..21.
             - The running chain still uses its old list, apub-01..14. Restart it after the zh3r4 window from the next N; the edited `pub-chain.sh` includes apub-15..21.
+          - **6:58 AM ET: 5e/5E, done by hand.** The catalog has two rows, "5e" and "5E", at the same hash, 44cb8963…. The API serves both IDs, and readiness reports both as "5e". The download index uses "5e".
+            - Gathered under "5e" (bytes and sha verified), scanned (Expert clean), screened (candidate, no holds), and staged (pass-done).
+            - Added to `apub-21-ids.json`, so it publishes with the post-window chain. It's an exception: one original under the lowercase ID the service answers with.
+          - **6:48 AM ET: all gathered new-song originals are live.** Batches 05–14 published 949 songs, plus af9 and aa3 from Dec 30. Index 12,294, 0 bad. The archive apub chain started with batch 15.
           - **Staged on A, unpublished, as of 4:31 AM ET:**
             - 951 gathered new-song originals (gpub-01..10).
             - 1,329 archive originals (apub-01..14).
