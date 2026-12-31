@@ -284,6 +284,8 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
                 - Checked offline: D-era bundles (072fded) score fine with the current service code. 17883's two base rows gave 5/5 levels.
               - Originals publisher: `backfill-20261230/publish-scores.py` = `publish.py` plus opt-in step 6 (`SCORES=GO`). After the index swap and serve check, it computes packageScores from the published bundle and does a create-only PUT plus readback at ≤1/s. Never fails the batch.
                 - `publish.py` itself is unchanged, so the running d2 chain is unaffected.
+              - **2:28 PM ET:** the D change is committed as 4d811e1 on `review/he4qe-publisher-scores` (`.e5-cpu-split`, pushed). Offline tests 46/46 (39 existing plus 7 new). Inert unless `SCORE_PUT=GO`.
+                - Asked bb75 for review and GO. Deploy steps: copy the 2 score files into D's `service`, run a one-object permission test of `aerobeat-spark-worker` PutObject on `song-scores/*`, then set the flags.
             - A play needs `song-scores/v1/<packageSha256>.json.gz` (variants: `/<sha>/<base>-<mode>-<lane>-<knees>.json.gz`) to be rankable.
             - Base AeroBeat: 30,226 rows across 25,917 songs; only 7,999 rows (7,993 songs) are scored. Missing: 22,227 rows, 17,924 songs (af9 among them).
             - Originals: 14,528 live, 1 scored (570).
