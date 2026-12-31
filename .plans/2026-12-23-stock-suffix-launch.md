@@ -1076,3 +1076,8 @@ DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep run
 
 - Backend3 does not need C before 10:25 AM ET, so C resumed: p79, supervisor 654483, 2,888 songs. The 40 reruns go first in p80.
 - Pause C from about 10:15 AM and send Backend3 "C paused" by 10:25 AM. zh3r4's round 2 runs 10:30 AM to 1:00 PM; normal uploads start about 1:05 PM, last start 12:35 AM.
+
+## Spark C paused again, December 31, 10:17 AM ET
+
+- C stopped cleanly at p79: supervisor 654483, 131 staged, none failed or held, 2,757 left. Its watcher is off and `STOP` is set on purpose. Backend3 has C for zh3r4's round 2, then uploads.
+- Resume tonight after "uploads done", before 1:20 AM ET or after 2:45 AM: `pause-phase.sh c p79 654483 <pins file> resume` starts p80. The 40 reruns go first in p81.
