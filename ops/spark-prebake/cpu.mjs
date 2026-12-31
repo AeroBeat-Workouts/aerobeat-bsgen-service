@@ -74,8 +74,12 @@ if (mode === 'offline') {
       };
       // Scores only on the shard path, which publishes outside any queue lease (review A1).
       if (!family) {
-        const {scorePutFromEnv} = await import('./publish-scores.mjs');
-        stores.scorePut = await scorePutFromEnv(env, event => journal({event:'score', ...event}));
+        if (env.SCORE_PUT === 'GO') {
+          try {
+            const {scorePutFromEnv} = await import('./publish-scores.mjs');
+            stores.scorePut = await scorePutFromEnv(env, event => journal({event:'score', ...event}));
+          } catch {}
+        }
         return uploadShard({rows,tier,stores,publishFamily,begin,log,stopped});
       }
       const {runAssignedFamily} = await import('./player-family.mjs');

@@ -39,8 +39,10 @@ export async function publishOne(dir,row,recipe,start,cutoff,admitPng) {
   await wireFamilyPublisher(stores,doc,env.GPU_FAMILY_TRANSACTION);
   const metered = meterQueue(doc,sdk,log);
   const queue = createDynamoQueueStore({table:tables.queue,doc:metered});
-  const {scorePutFromEnv} = await import('./publish-scores.mjs');
-  const scorePut = await scorePutFromEnv(env,log);
+  let scorePut;
+  if (env.SCORE_PUT === 'GO') {
+    try { scorePut = await (await import('./publish-scores.mjs')).scorePutFromEnv(env,log); } catch {}
+  }
   return publishEligible(dir,{row,recipe,start,cutoff,log,scorePut,
     scheduledPng:admitPng && (async (object,checkLease)=>{
       const {publishPng} = await import('./gpu-png.mjs');
