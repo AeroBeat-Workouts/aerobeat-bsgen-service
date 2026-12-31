@@ -250,6 +250,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
             - `abuild-chain.sh` uses the same build chain with the A archive root.
             - abuild-01 (500 songs, 879 charts) was staged at 3:59 AM ET with 0 fails. abuild-02 (the other 829) started at 4:01 AM ET.
             - Publish these after the gathered batches, in groups of 100 or fewer.
+            - abuild-02 was staged at 4:31 AM ET: 829 songs, 0 fails. All 1,329 are staged, split into `apub-01..14-ids.json`.
+          - **Staged on A, unpublished, as of 4:31 AM ET:**
+            - 951 gathered new-song originals (gpub-01..10).
+            - 1,329 archive originals (apub-01..14).
+            - The last 25 from batch 04.
           - `gathered-chain.sh` pauses the main screen after its chunk, then runs `gathered-loop.sh` (`ORIG_ROOT` = gathered folder, pins `gathered-pins.json`), then resumes the main screen. Log: `gathered-loop.log`.
         - **Batch 1 live at 9:51 PM ET:** 20 songs, 42 charts, 39/39 non-Easy served as beatsaver. Index 11,100 → 11,120 (backup `index.backup-20261230-backfill-pre-batch-01.json`).
           - A real-build playback check was asked of 35d5, and bb75 routed it to a707. **The rest is held until it passes.**
