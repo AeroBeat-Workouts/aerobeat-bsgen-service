@@ -305,6 +305,16 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
                     - It's wrapped in try/except/finally, with timeouts on node and aws, and counts the gaps (B1, B3).
                     - Code before step 6 is unchanged (`publish.py.pre-scores` kept for comparison).
                 - Re-check sent to the same reviewer.
+                - **Re-check verdict 2:52 PM ET: A GO, B GO.** The one follow-up (entry-point imports only when the flag is on) is in `2358f73`. Offline 48/48.
+                - Deploy prepared in `.e5-recovery/scores-backfill/deploy/`:
+                  - Per-file patches against D's live `template-2459fea` and `gpu-1933b98`; trial-applied on D in /tmp with syntax checks.
+                  - The two service files were checked by an in-place import on D.
+                  - `deploy-d.sh` refuses unless D is parked with c-hold, outside the Daily, and no batch is active. It keeps `*.pre-he4qe` backups and sets no flag.
+                - `os-alternate.sh` (restarted, PID 881451) runs the deploy in the first gap after D2-ALT-DONE and set 10/11, then the score batches.
+                - Flags:
+                  - `SCORE_PUT=GO`: add `export SCORE_PUT=GO` to the D command in `.e5-recovery/upload-cycle.sh`. The supervisor's node child inherits it.
+                  - `SCORES=GO`: on the originals `publish.py`.
+                  - Both only after the deploy succeeds, and never mid-batch.
             - A play needs `song-scores/v1/<packageSha256>.json.gz` (variants: `/<sha>/<base>-<mode>-<lane>-<knees>.json.gz`) to be rankable.
             - Base AeroBeat: 30,226 rows across 25,917 songs; only 7,999 rows (7,993 songs) are scored. Missing: 22,227 rows, 17,924 songs (af9 among them).
             - Originals: 14,528 live, 1 scored (570).
