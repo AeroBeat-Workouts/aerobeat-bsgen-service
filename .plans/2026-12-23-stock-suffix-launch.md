@@ -1071,3 +1071,8 @@ DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep run
 
 - p87 staged 149 and held none, then ended on 55999 (no section anchor before the final 30 seconds; now held). The watcher launched p88 by itself: supervisor 3673599, 1,378 songs.
 - The late reruns a698 and 2a494 staged first. All 19 charts of each end within the audio, and titles are kept.
+
+## Spark C converting again as p79, December 31, 7:28 AM ET
+
+- Backend3 does not need C before 10:25 AM ET, so C resumed: p79, supervisor 654483, 2,888 songs. The 40 reruns go first in p80.
+- Pause C from about 10:15 AM and send Backend3 "C paused" by 10:25 AM. zh3r4's round 2 runs 10:30 AM to 1:00 PM; normal uploads start about 1:05 PM, last start 12:35 AM.
