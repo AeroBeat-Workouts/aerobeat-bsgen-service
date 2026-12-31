@@ -251,6 +251,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
             - abuild-01 (500 songs, 879 charts) was staged at 3:59 AM ET with 0 fails. abuild-02 (the other 829) started at 4:01 AM ET.
             - Publish these after the gathered batches, in groups of 100 or fewer.
             - abuild-02 was staged at 4:31 AM ET: 829 songs, 0 fails. All 1,329 are staged, split into `apub-01..14-ids.json`.
+          - **Dec 31, after Daily-done:** 4a82 and bb75 sent DAILY-DONE at 5:36 AM ET (20/20). f979 paused C at 5:39 AM ET with 115 GiB free, and C is mine for the day.
+            - Originals batch 05 (gpub-01) went live at 5:44 AM ET. 100 songs, 268 charts, 244/244 non-Easy served, 0 bad, index 11,345 → 11,445.
+            - There were no "25 left from batch 04": all of batch-04-ids.json is live. 23101 and 30072 are staged orphans; add them to an apub batch.
+            - sv949 set 9 was VERIFIED 9/9 at 5:49 AM ET, and post-check 9 passed with fail=0. sv949 live is now 108 of 288.
+              - The first try was refused before any write. D's `gpu-1933b98/STOP` still said "c-below-106GiB" from the overnight C-floor watcher at 1:26 AM ET.
+              - With C paused at 115 GiB, I cleared that exact STOP content (the day-start-1230.sh rule), moved 17883's refused files to `tempo-bulk9/refused-0545/`, and retried.
+            - Batch 06 (gpub-02) started at 5:50 AM ET. c-hold is set and D is parked. I asked bb75 whether normal day uploads should start.
           - **Staged on A, unpublished, as of 4:31 AM ET:**
             - 951 gathered new-song originals (gpub-01..10).
             - 1,329 archive originals (apub-01..14).
