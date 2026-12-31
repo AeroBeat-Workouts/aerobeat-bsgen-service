@@ -1060,3 +1060,9 @@ DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep run
 - 2a494 (52 s late, held in p50 on A) and 1b67 (12 s late, held in p26 on C) were both held by the old converter, which ignored tempo changes. With the tempo changes applied, their last notes end at most 0.5 s after the audio.
 - Neither has been rerun and neither is live (404 on listing and package). Each gets one rerun: 2a494 in p88 on A (with a698), 1b67 in p79 on C (with the 39).
 - All 64 late-note reruns on A are staged; none failed or was held.
+
+## Spark C paused for the day, December 31, 5:39 AM ET
+
+- bb75's DAILY-DONE came at 5:36 AM ET. C stopped cleanly at p78: supervisor 2879942, 232 staged, none failed or held, 2,888 left. Its watcher is off and `STOP` is set on purpose.
+- Backend3 has C for uploads, K5hog repairs and zh3r4's round 2.
+- Resume tonight after "uploads done", before 1:20 AM ET or after 2:45 AM: `pause-phase.sh c p78 2879942 <pins file> resume`. The 40 reruns (39 late-note songs and 1b67) go first in the phase **after** the resumed one, p80.
