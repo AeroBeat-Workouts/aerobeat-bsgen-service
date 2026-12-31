@@ -275,6 +275,7 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
             - Gathered under "5e" (bytes and sha verified), scanned (Expert clean), screened (candidate, no holds), and staged (pass-done).
             - Added to `apub-21-ids.json`, so it publishes with the post-window chain. It's an exception: one original under the lowercase ID the service answers with.
           - **1:39 PM ET: P1 missing score counts (bb75, from a707's diagnosis). Read-only audit; nothing written.**
+            - Bead `aerobeat-web-assembly-he4qe` (P1): backfill plus publisher fix. The ID was sent to a707 to link z4vuv.
             - A play needs `song-scores/v1/<packageSha256>.json.gz` (variants: `/<sha>/<base>-<mode>-<lane>-<knees>.json.gz`) to be rankable.
             - Base AeroBeat: 30,226 rows across 25,917 songs; only 7,999 rows (7,993 songs) are scored. Missing: 22,227 rows, 17,924 songs (af9 among them).
             - Originals: 14,528 live, 1 scored (570).
