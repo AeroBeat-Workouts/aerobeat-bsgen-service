@@ -23,6 +23,7 @@ export function trimLateObjects(bytes, audioEnd) {
     const segs = events[0]?.b === 0 ? events : [{ b: 0, m: infoBpm }, ...events];
     const seconds = (/** @type {number} */ beat) => segs.reduce((/** @type {number} */ t, /** @type {any} */ s, /** @type {number} */ i) =>
       beat <= s.b ? t : t + (Math.min(beat, segs[i + 1]?.b ?? Infinity) - s.b) * 60 / s.m, 0);
+    let changed = false;
     for (const kind of kinds) {
       // Only an obstacle has a length in d. On notes and sliders d is the cut direction.
       const end = (/** @type {any} */ o) => seconds(Math.max(o.b, o.tb ?? o.b, kind === "obstacles" ? o.b + (o.d ?? 0) : o.b));
@@ -31,9 +32,10 @@ export function trimLateObjects(bytes, audioEnd) {
       if (!cut) continue;
       if (level[kind].some((/** @type {any} */ o) => end(o) > audioEnd + maxTrimSeconds)) return null;
       level[kind] = kept;
+      changed = true;
       (removed[name.replace("Standard.dat", "")] ??= {})[kind] = cut;
     }
-    entries[name] = strToU8(JSON.stringify(level));
+    if (changed) entries[name] = strToU8(JSON.stringify(level));
   }
   return Object.keys(removed).length ? { bytes: zipSync(entries), removed } : null;
 }

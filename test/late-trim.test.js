@@ -28,3 +28,9 @@ test('refuses when an object is more than 2 seconds late, or nothing is late', (
   assert.equal(trimLateObjects(pack({ colorNotes: [{ b: 12.2 }, { b: 16.2 }] }), 11), null);
   assert.equal(trimLateObjects(pack({ colorNotes: [{ b: 12 }] }), 11), null);
 });
+
+test('leaves a level that loses nothing byte for byte unchanged', () => {
+  const easy = strToU8('{ "colorNotes": [ { "b": 1 } ] }');
+  const out = trimLateObjects(zipSync({ ...unzipSync(pack({ colorNotes: [{ b: 12.2 }] })), 'EasyStandard.dat': easy }), 11);
+  assert.deepEqual(unzipSync(out.bytes)['EasyStandard.dat'], easy);
+});

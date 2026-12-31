@@ -171,9 +171,13 @@ export function createPipeline(deps) {
           if (sane.timingOnly) {
             const trimmed = trimLateObjects(generatedBytes, manifestJson.sourceDurationSeconds + Number(manifestJson.edits?.leadSeconds ?? 0));
             if (trimmed) {
-              bundle = await convertBundle(trimmed.bytes);
-              sane = chartSanity(bundle);
-              console.log(JSON.stringify({ event: "late-notes-cut", mapId: ref.mapId, removed: trimmed.removed }));
+              // Keep the cut only if the song then passes; otherwise it stays held as before.
+              const cut = await convertBundle(trimmed.bytes), cutSane = chartSanity(cut);
+              if (cutSane.ok) {
+                bundle = cut;
+                sane = cutSane;
+                console.log(JSON.stringify({ event: "late-notes-cut", mapId: ref.mapId, removed: trimmed.removed }));
+              }
             }
           }
           if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`, sane.timingOnly ? { timingOnly: true } : undefined);
@@ -419,15 +423,24 @@ export function createPipeline(deps) {
     const sourceManifest = JSON.parse(new TextDecoder().decode(entries[MANIFEST_ENTRY]));
     delete entries[MANIFEST_ENTRY];
     entries[prior.songFilename] = new TextEncoder().encode("placeholder");
-    const converted = await convertGeneratedPackage(zipSync(entries), {
-      provider: sibling.provider, mapId: sibling.mapId, sourceVersionHash: sibling.inputDigest.slice(0, 40),
-      converterVersion: converter.converterVersion, chartsOnly: sibling.provider === "beatsaver",
-    });
-    const { audioContentHash: _placeholder, ...convertedCharts } = converted;
-    const bundle = { ...convertedCharts, audioManifest: sourceManifest, rawChartsKey: sibling.rawChartsKey };
-    // Refuse, never repair: the package is already validated and hashed, and authored
-    // notes must not be cut. Runs before annotation and before the package is stored.
-    const sane = chartSanity(bundle);
+    const convertBundle = async (/** @type {Uint8Array} */ bytes) => {
+      const { audioContentHash: _placeholder, ...charts } = await convertGeneratedPackage(bytes, {
+        provider: sibling.provider, mapId: sibling.mapId, sourceVersionHash: sibling.inputDigest.slice(0, 40),
+        converterVersion: converter.converterVersion, chartsOnly: sibling.provider === "beatsaver",
+      });
+      return { ...charts, audioManifest: sourceManifest, rawChartsKey: sibling.rawChartsKey };
+    };
+    const rawBytes = zipSync(entries);
+    let bundle = await convertBundle(rawBytes);
+    // The raw zip keeps every note, so a song cut at generation is cut the same way again here.
+    let sane = chartSanity(bundle);
+    if (sane.timingOnly) {
+      const trimmed = trimLateObjects(rawBytes, sourceManifest.sourceDurationSeconds + Number(sourceManifest.edits?.leadSeconds ?? 0));
+      if (trimmed) {
+        const cut = await convertBundle(trimmed.bytes), cutSane = chartSanity(cut);
+        if (cutSane.ok) { bundle = cut; sane = cutSane; }
+      }
+    }
     if (!sane.ok) throw new ServiceError("generation_failed", `chart failed sanity: ${sane.problems.slice(0, 2).join("; ")}`, sane.timingOnly ? { timingOnly: true } : undefined);
     if (isSelected(requestedRecipe) && sourceManifest?.musicalAnalysis?.algorithmVersion !== "1.0.0") throw new ServiceError("generation_failed", "selected-v1 requires an analyzed raw base; no automatic backfill");
     await annotate(bundle, requestedRecipe?.musicalVariants);
@@ -442,7 +455,7 @@ export function createPipeline(deps) {
     delete inherited.message;
     const record = {
       ...inherited, chartKey: key, converterFingerprint: cfp, converterVersion: converter.converterVersion, packageBlobKey: packageKey, manifestBlobKey: packageKey,
-      packageSha256: stored.sha256, difficulties: converted.packages.map((p) => p.difficulty), createdAt: new Date().toISOString(),
+      packageSha256: stored.sha256, difficulties: bundle.packages.map((p) => p.difficulty), createdAt: new Date().toISOString(),
       recipe: { ...requestedRecipe }, ...selectedMetadata(bundle, requestedRecipe),
     };
     await catalog.putChart(record);
