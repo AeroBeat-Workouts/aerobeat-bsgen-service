@@ -66,9 +66,12 @@ if (mode === 'offline') {
         {marshallOptions:{removeUndefinedValues:true}});
       const publishFamily = createFamilyPublisher({doc,catalogTable:'aerobeat-catalog',takedownTable:'aerobeat-takedowns'});
       if (env.SCORE_PUT === 'GO') {
-        const {sparkS3Config} = await import('./put-transport.mjs');
-        const {createScorePut} = await import('./publish-scores.mjs');
-        stores.scorePut = createScorePut(new (vendor('@aws-sdk/client-s3').S3Client)(sparkS3Config()), env.CHART_BUCKET);
+        // Never let score setup fail an upload (he4qe review): journal and continue without scores.
+        try {
+          const {sparkS3Config} = await import('./put-transport.mjs');
+          const {createScorePut} = await import('./publish-scores.mjs');
+          stores.scorePut = createScorePut(new (vendor('@aws-sdk/client-s3').S3Client)(sparkS3Config()), env.CHART_BUCKET);
+        } catch (error) { journal({event:'score-setup-failure',reason:String(error?.message ?? error).slice(0,200)}); }
       }
       stores.sourceDetail = async id=>{
         journal({event:'source-check'});

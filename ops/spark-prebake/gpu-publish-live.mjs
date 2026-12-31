@@ -41,9 +41,12 @@ export async function publishOne(dir,row,recipe,start,cutoff,admitPng) {
   const queue = createDynamoQueueStore({table:tables.queue,doc:metered});
   let scorePut;
   if (env.SCORE_PUT === 'GO') {
-    const {sparkS3Config} = await import('./put-transport.mjs');
-    const {createScorePut} = await import('./publish-scores.mjs');
-    scorePut = createScorePut(new (vendor('@aws-sdk/client-s3').S3Client)(sparkS3Config()),env.CHART_BUCKET);
+    // Never let score setup fail a publish (he4qe review): log and publish without scores.
+    try {
+      const {sparkS3Config} = await import('./put-transport.mjs');
+      const {createScorePut} = await import('./publish-scores.mjs');
+      scorePut = createScorePut(new (vendor('@aws-sdk/client-s3').S3Client)(sparkS3Config()),env.CHART_BUCKET);
+    } catch (error) { log({status:'score-setup-failure',reason:String(error?.message ?? error).slice(0,200)}); }
   }
   return publishEligible(dir,{row,recipe,start,cutoff,log,scorePut,
     scheduledPng:admitPng && (async (object,checkLease)=>{
