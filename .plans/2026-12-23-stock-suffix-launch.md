@@ -1086,3 +1086,7 @@ DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep run
 
 - A had 18 GiB truly free and 76 GiB of file cache at 11:27 AM ET. I paused it between songs and cleared the cache under `apr-82b45cacd988` and A's sudo grant. Free memory went from 33 to 112 GiB.
 - p88 ended as planned: 283 staged, none failed or held. p89 started at 11:32 AM: supervisor 25166, 1,095 songs.
+
+## Spark A p90, December 31, 1:07 PM ET
+
+- p89 staged 84 and held none, then ended on 2532b: a dropped connection (socket hang up), the first one on A today. The watcher launched p90 by itself: supervisor 190263, 1,010 songs. 2532b gets its one retry in p91.
