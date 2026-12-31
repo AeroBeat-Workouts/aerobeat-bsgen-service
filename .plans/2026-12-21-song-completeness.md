@@ -274,6 +274,16 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - **6:58 AM ET: 5e/5E, done by hand.** The catalog has two rows, "5e" and "5E", at the same hash, 44cb8963…. The API serves both IDs, and readiness reports both as "5e". The download index uses "5e".
             - Gathered under "5e" (bytes and sha verified), scanned (Expert clean), screened (candidate, no holds), and staged (pass-done).
             - Added to `apub-21-ids.json`, so it publishes with the post-window chain. It's an exception: one original under the lowercase ID the service answers with.
+          - **8:51 AM ET: every staged clean original is live.** Batches 05–35, 0 bad in every live check. Index 11,345 → 14,230: 2,885 songs today, plus 245 on Dec 30.
+            - All 3,132 songs staged on A are in the live index.
+            - 5e serves chartOrigin beatsaver with no fallback (Expert). It's the one exception, published under the lowercase ID; 5E is the same song in the catalog.
+            - Not published, by rule:
+              - 5,852 archive and 429 gathered songs held (decision 2 keeps them held; a 20-song pilot runs at 1:05 PM ET).
+              - All-flagged and partly flagged songs.
+              - 252 + 75 with no Standard chart (accepted exceptions).
+              - 79 + 16 pending large charts.
+              - About 16 odd files.
+              - f979's 5 songs (palette, timing, Noodle).
           - **8:29 AM ET:** batches 05–28 are done (CHAIN-DONE at 8:12 AM ET). Index 13,625, 0 bad on every batch.
             - Since there was time before the 10:20 AM ET cutoff, `pub-chain2.sh` started at 8:13 AM ET with batches 29–35 (apub-15..21, 605 songs including 5e).
             - 29 and 30 are live, index 13,825.
