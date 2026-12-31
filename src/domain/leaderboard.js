@@ -14,6 +14,11 @@ function selection(value, allowed, count) {
   return new Set(parts).size === 1 ? parts[0] : value;
 }
 
+// cylm5 (Derrick, Dec 31): verified adults are on Global by default. An explicit opt-out is
+// stored; an explicit opt-in mints a fresh epoch so withdrawn scores never return.
+const DEFAULT_EPOCH = "default";
+export const globalEpochOf = profile => profile?.globalEpoch ?? (profile?.globalOptOut === true ? null : DEFAULT_EPOCH);
+
 const validSong = id => typeof id === "string" && /^[A-Za-z0-9_:-][A-Za-z0-9_.:-]{0,127}$/.test(id);
 const byPoints = (a, b) => b.points - a.points || a.sk.localeCompare(b.sk);
 
@@ -58,7 +63,7 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
     if (eligible) {
       try { checkHandleName(profile.handle); } catch { eligible = false; }
     }
-    return { profile, athlete, eligible, enabled: eligible && Boolean(profile.globalEpoch) };
+    return { profile, athlete, eligible, enabled: eligible && Boolean(globalEpochOf(profile)) };
   }
 
   async function globalTop(keys, prefix) {
@@ -67,7 +72,7 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
     for (const best of boards.flat().sort((a, b) => byPoints(a, b) || (a.achievedAt ?? '').localeCompare(b.achievedAt ?? ''))) {
       if (shown.has(best.athleteId)) continue;
       const { profile, athlete, enabled } = await current(best.athleteId);
-      if (!enabled || profile.globalEpoch !== best.epoch) continue;
+      if (!enabled || globalEpochOf(profile) !== best.epoch) continue;
       shown.add(best.athleteId);
       addRow(rows, `${profile.handle}#${profile.number}`, best, athlete);
       if (rows.length === 10) break;
@@ -92,7 +97,7 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
         athleteId, at, durationSec, completed, points: score?.points ?? 0,
         ...(score?.accuracy !== undefined ? { accuracy: score.accuracy } : {}),
         ...(feverSec !== undefined ? { feverSec } : {}),
-        ...(enabled && !isTestAccount(event) ? { epoch: profile.globalEpoch } : {}),
+        ...(enabled && !isTestAccount(event) ? { epoch: globalEpochOf(profile) } : {}),
       });
     },
 
@@ -126,7 +131,7 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
         if (friendName) friends.push({ athleteId, name: friendName, profileIconId, ...(self ? mine : stationTotals(records, time, tz)) });
         if (state?.enabled) {
           const { profile } = state;
-          const visible = records.filter(play => play.epoch === profile.globalEpoch);
+          const visible = records.filter(play => play.epoch === globalEpochOf(profile));
           if (visible.length) global.push({ athleteId, name: `${profile.handle}#${profile.number}`, profileIconId, ...stationTotals(visible, time, tz) });
         }
       }
@@ -178,10 +183,10 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
       if (typeof update?.enabled !== "boolean" || (update.enabled && !eligible))
         throw new ServiceError("invalid_request", "eligible adult profile and explicit choice required");
       // A new opt-in never revives scores from a previous period of sharing.
-      if (Boolean(profile?.globalEpoch) !== update.enabled) {
+      if (Boolean(globalEpochOf(profile)) !== update.enabled) {
         const next = { ...profile };
-        if (update.enabled) next.globalEpoch = randomUUID();
-        else delete next.globalEpoch;
+        if (update.enabled) { next.globalEpoch = randomUUID(); delete next.globalOptOut; }
+        else { delete next.globalEpoch; next.globalOptOut = true; }
         if (!await social.putProfile(id, next, profile)) throw new ServiceError("input_stale", "reload profile");
       }
       return { enabled: update.enabled, eligible };
@@ -200,7 +205,7 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
         if (!scope || (scope === "catalog" && /^upload:/i.test(event.song))) return false;
         const { profile, enabled } = await current(event.athleteId);
         const details = /^(beatsaver|aerobeat):/.test(event.song) ? songDetails(event.score) : {};
-        return social.recordSong(`song#${id}`, event.athleteId, event.completionId, points, event.at, enabled ? profile.globalEpoch : null, details);
+        return social.recordSong(`song#${id}`, event.athleteId, event.completionId, points, event.at, enabled ? globalEpochOf(profile) : null, details);
       }
       if (event.kind !== "playlist_play" || event.playlist !== body.playlist) return false;
       const { profile, enabled } = await current(event.athleteId);
@@ -217,7 +222,7 @@ export function createLeaderboard({ social, athletes, playlists, uploadAccess, n
       }
       if (points > 1e9 || points !== body.score?.points || !Number.isInteger(body.durationSec) || body.durationSec <= 0 ||
           body.durationSec > 21600 || (seconds && (body.durationSec < seconds * 0.8 || body.durationSec > seconds * 1.2))) return false;
-      return social.recordGlobal(key, event.athleteId, event.completionId, points, profile.globalEpoch);
+      return social.recordGlobal(key, event.athleteId, event.completionId, points, globalEpochOf(profile));
     },
 
     async top(id, choices) {
