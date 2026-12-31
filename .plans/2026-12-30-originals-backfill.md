@@ -68,3 +68,9 @@ Estimates for step 1:
 5. **Accepted as exceptions:** the 80 or so songs with no Standard chart. The game greys out their BeatSaver levels (2ggmz).
 
 Backend3 runs steps 1 and 2. f979 writes step 3.
+
+## Log
+
+- **9:40 PM ET Dec 30, keeping ZIPs (da54-5h2):** bb75 gave the GO; review GO, dry run clean. Spark C's p77 is patched and `watch-c.pins` holds the new launch pin `c5f69e2a…`. Spark A: user service `aero-switch-a` runs `keep-zip-switch.sh` and switches when p85 ends by itself; until then an inactive `aero-chain-a` is correct. Rollback: restore the old `gpu-split.mjs` in the last ended phase and pin `cae8f4e6…`. C's old file is in `/tmp/gpu-split.p77.before` on C.
+- **9:41 PM ET, downloads done:** 232 ZIPs in `~/aerobeat-original-downloads/` on A, all hash-checked, no refusals. 10 songs have a newer version on BeatSaver (56673, 56634, 56625, 56651, 5665c, 56689, 56630, 56622, 5661b, 5664b). 5 are gone from BeatSaver (56642, 56631, 56690, 5663e, 56633).
+- **Follow-ups:** da54-1ix (deleting ZIPs, f979), da54-9gb (builder for new songs, Backend3).
