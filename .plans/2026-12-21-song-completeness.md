@@ -228,6 +228,10 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - `gather.py` accepted 1,538 of 1,540 wanted songs into `~/aerobeat-originals-gathered-20261230`.
             - The only miss is 5e/5E (id case), the same song listed twice.
             - The live catalog has both IDs at one hash, 44cb8963…. The download index says "5e". Publish it by hand under the ID the catalog serves, after Daily-done, and report it in the batch note.
+          - At 1:55 AM ET the gathered screen stopped at chunk 800: 3 tries, each ending in an AssertionError.
+            - Cause: song 4ba8b f0462a29… has two Standard ExpertPlus charts, and the screener needs exactly one per level.
+            - Fix: `screen.sh` now skips songs that repeat a level and logs `skip-duplicate-level` to `screen-err.log`. Report them as exceptions.
+            - Resumed at 2:05 AM ET from chunk 800 (`GSTART=800`), and that chunk passed.
           - `gathered-chain.sh` pauses the main screen after its chunk, then runs `gathered-loop.sh` (`ORIG_ROOT` = gathered folder, pins `gathered-pins.json`), then resumes the main screen. Log: `gathered-loop.log`.
         - **Batch 1 live at 9:51 PM ET:** 20 songs, 42 charts, 39/39 non-Easy served as beatsaver. Index 11,100 → 11,120 (backup `index.backup-20261230-backfill-pre-batch-01.json`).
           - A real-build playback check was asked of 35d5, and bb75 routed it to a707. **The rest is held until it passes.**
