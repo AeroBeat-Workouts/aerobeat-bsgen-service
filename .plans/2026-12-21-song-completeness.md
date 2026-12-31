@@ -242,6 +242,10 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - 2:27 AM ET: `gbuild-chain.sh gbuild-01-ids.json` stages the first 50 clean songs. It builds on A only, makes no AWS writes, and resumes the screen afterwards. Publish only after Daily-done, with `publish.py N gbuild-01-ids.json`.
             - The first run failed with rc 2: build.sh does `cd` to the repo root, so it needs an absolute ID path. The chain now passes `$PWD/$1`.
             - gbuild-01 was staged at 2:38 AM ET: 50 songs, 119 charts, pass-done, 0 fails. gbuild-02 (the next 100 clean songs) started at 2:39 AM ET.
+          - **3:33 AM ET: all 951 clean gathered songs are staged on A, with 0 fails.** The builds were gbuild-01 to 04 (50, 100, 250 and 551 songs).
+            - For publishing they are split into `gpub-01..10-ids.json`, 100 songs each, with 51 in the last.
+            - After Daily-done, run each in the background: `TARGET=1000 nohup setsid python3 publish.py N gpub-XX-ids.json`, with N continuing from batch 05.
+            - TARGET (a chart count, default 300) must be raised so all 100 songs of a file fit in one batch.
           - `gathered-chain.sh` pauses the main screen after its chunk, then runs `gathered-loop.sh` (`ORIG_ROOT` = gathered folder, pins `gathered-pins.json`), then resumes the main screen. Log: `gathered-loop.log`.
         - **Batch 1 live at 9:51 PM ET:** 20 songs, 42 charts, 39/39 non-Easy served as beatsaver. Index 11,100 → 11,120 (backup `index.backup-20261230-backfill-pre-batch-01.json`).
           - A real-build playback check was asked of 35d5, and bb75 routed it to a707. **The rest is held until it passes.**
