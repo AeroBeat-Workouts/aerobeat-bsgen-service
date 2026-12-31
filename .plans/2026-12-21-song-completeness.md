@@ -274,6 +274,10 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - **6:58 AM ET: 5e/5E, done by hand.** The catalog has two rows, "5e" and "5E", at the same hash, 44cb8963…. The API serves both IDs, and readiness reports both as "5e". The download index uses "5e".
             - Gathered under "5e" (bytes and sha verified), scanned (Expert clean), screened (candidate, no holds), and staged (pass-done).
             - Added to `apub-21-ids.json`, so it publishes with the post-window chain. It's an exception: one original under the lowercase ID the service answers with.
+          - **10:18 AM ET: zh3r4 round 2 handed off.** f979 paused C cleanly at 10:17 AM ET. C has 115.2 GiB free, no GPU apps, and its supervisor idle. c-hold is set, D is parked, and no Backend3 job is on C.
+            - zh3r4 has C from 10:30 AM to 1:00 PM ET under claim 8425000…, with one GPU job, cores 4–9, nice 19 and ≤60 GiB.
+            - At 1:00 PM ET: clean check (at least 109 GiB, no leftovers), then day-start-1230.sh and pub-chain3.sh.
+            - One unrelated 10-day-old glob process on C (2962708/9) was left alone.
           - **9:41 AM ET: decision-2 songs are staged.** All 734 (94 gathered, 640 archive) are on A with 0 fails, split into `d2pub-01..08-ids.json`.
             - `pub-chain3.sh` publishes them as batches 36–43, with D2ALLOW=1, live checks and the 11:20 PM ET cutoff.
             - Start it by hand after the zh3r4 window and the 1:00 PM ET clean check, alternating with normal uploads.
