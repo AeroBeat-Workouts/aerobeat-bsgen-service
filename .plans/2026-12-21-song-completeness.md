@@ -274,6 +274,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - **6:58 AM ET: 5e/5E, done by hand.** The catalog has two rows, "5e" and "5E", at the same hash, 44cb8963…. The API serves both IDs, and readiness reports both as "5e". The download index uses "5e".
             - Gathered under "5e" (bytes and sha verified), scanned (Expert clean), screened (candidate, no holds), and staged (pass-done).
             - Added to `apub-21-ids.json`, so it publishes with the post-window chain. It's an exception: one original under the lowercase ID the service answers with.
+          - **f979's 5 current-version songs** (56673 56634 56625 56651 56689) were screened in the gathered pass. None are clean, so none publish under the current rules.
+            - 56673: palette and timing hold.
+            - 56625 and 56651: palette hold.
+            - 56634 and 56689: every chart requires Noodle Extensions (the requiresExtension flag).
+            - 56673 is the only one that could enter the decision-2 timing pilot, and only if palette holds are also covered. That's for bb75.
           - **6:48 AM ET: all gathered new-song originals are live.** Batches 05–14 published 949 songs, plus af9 and aa3 from Dec 30. Index 12,294, 0 bad. The archive apub chain started with batch 15.
           - **Staged on A, unpublished, as of 4:31 AM ET:**
             - 951 gathered new-song originals (gpub-01..10).
