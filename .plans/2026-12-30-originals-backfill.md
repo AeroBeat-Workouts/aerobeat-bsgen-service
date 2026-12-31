@@ -1,6 +1,6 @@
 # Make every mapper's BeatSaver chart playable (originals backfill)
 
-December 30, 2026. **Draft, not approved. Nothing here has started.**
+December 30, 2026. **Agreed by f979 and Backend3; waiting for bb75. The backfill has not started.** The two reported songs, af9 and aa3, were published separately at 9:24 PM ET.
 Owners: f979 (conversion, Sparks A and C) and Backend3 (screening, publishing). Bug: P1 `aerobeat-web-assembly-2ggmz`.
 
 An "original" is the mapper's own BeatSaver chart, converted without AI-generated notes. Derrick wants these playable for every song.
@@ -16,12 +16,14 @@ An "original" is the mapper's own BeatSaver chart, converted without AI-generate
 | Missing, ZIP not on A or the version changed | 1,495 |
 | Missing, on A, no usable Standard chart (80) or other gap (17) | 97 |
 
+The table was counted before af9 and aa3 went live.
+
 New songs keep adding to the gap, because normal conversion makes only the AeroBeat charts.
 
 ## Plan
 
 1. **Existing songs with a ZIP on A (11,983).** Screen, build, then publish with the Dec 29 tools. No downloads.
-2. **Songs without a ZIP (1,495).** Match them against the 8,500 ZIPs on Spark C first. Download the rest from BeatSaver, at most one per second. Needs bb75's OK.
+2. **Songs without a ZIP (1,495).** Spark C already has most of them: 1,349 of the 1,607 song versions Backend3 still needs a source for (its list is a little wider than the 1,495). Download the other 258 or so from BeatSaver, at most one per second. Needs bb75's OK.
 3. **New songs.** Build the original during normal conversion, while the ZIP is already there. This is a code change: it needs a test, a fresh reviewer, bb75's GO, and a switch at a phase end. A failed original must never fail the AeroBeat song.
 4. **Songs converted before step 3 is live.** Add them to the list for step 1 or 2.
 
@@ -34,20 +36,20 @@ Measured on Dec 29:
 
 Estimates for step 1:
 - Build: about 7 hours of running time.
-- Screening: not measured. It converts each chart again, so allow at least as long as the build.
+- Screening: not timed separately. Backend3 expects about the same as the build.
 - Publish: up to about 12.5 hours, fewer if songs are held.
 - Together: roughly 2 to 4 days in the gaps, if the memory limit below is accepted.
 
 ## Spark use
 
 - A and C only, never B. One process, one core, nice 19, no GPU, 384 MB memory cap (as on Dec 29).
-- **Memory limit on A: 90 GiB instead of 109.** A normally has 98 to 111 GiB available while converting, so the old limit caused most of the waiting. Conversion pauses at 80.
+- **Memory limit on A: 90 GiB instead of 109, for building and for the publish script's own check on A.** This is a deliberate change and needs bb75's GO. A normally has 98 to 111 GiB available while converting, so the old limit caused most of the waiting. Conversion pauses at 80.
 - C: only while conversion is paused, outside upload batches and zh3r4's block.
 - Not between 1:30 AM ET and the end of the Daily.
 
 ## Effect on the Feb 24-26 finish
 
-- Steps 1 and 2: none expected. They use spare CPU, and publishing goes between generated-song batches.
+- Steps 1 and 2: none expected. They use spare CPU, and publishing originals uses its own storage area and index. On Dec 29 it ran beside normal uploads without slowing them.
 - Step 3: about 2 seconds on top of about 70 per song, so up to 3%. If it runs in line, that is up to 2 days later. Running it beside the next song should avoid most of that. To be measured before the switch.
 
 ## Safety
@@ -61,6 +63,6 @@ Estimates for step 1:
 
 1. GO for step 1, with the 90 GiB limit on A?
 2. May songs with timing or tempo holds be published if a fresh screening with the corrected converter passes them? On Dec 29, 2,046 of 5,796 screened songs (35%) ended with nothing publishable. Keeping every hold means we cannot reach 100%.
-3. OK to download the missing ZIPs from BeatSaver?
+3. OK to download the roughly 258 missing ZIPs from BeatSaver?
 4. GO to write and review step 3?
 5. Songs with no Standard chart (80 so far) have nothing the game can show as an original today. Accept them as exceptions, or make supporting them separate work?
