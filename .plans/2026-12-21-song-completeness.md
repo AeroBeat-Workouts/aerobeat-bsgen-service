@@ -268,6 +268,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
             - 13 scan errors: 12 AssertionError, 1 UnicodeDecodeError.
           - 604 clean songs not in any batch were staged with `abuild3.sh` (`abuild-03-ids.json`), started at 5:53 AM ET.
           - zh3r4 confirmed Spark C round 2 for Dec 31, 10:30 AM–1:00 PM ET. At the start, send it the handoff and the claim.
+          - **6:29 AM ET:** `pub-chain.sh` is publishing one batch at a time. Batches 05–10 are live: 600 songs, 0 bad, index 11,945. Batch 11 (gpub-07) is running.
+            - abuild-03 was staged at 6:11 AM ET (604 songs, 0 fails) and split into apub-15..21.
+            - The running chain still uses its old list, apub-01..14. Restart it after the zh3r4 window from the next N; the edited `pub-chain.sh` includes apub-15..21.
           - **Staged on A, unpublished, as of 4:31 AM ET:**
             - 951 gathered new-song originals (gpub-01..10).
             - 1,329 archive originals (apub-01..14).
