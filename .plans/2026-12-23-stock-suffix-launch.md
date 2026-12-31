@@ -1066,3 +1066,8 @@ DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep run
 - bb75's DAILY-DONE came at 5:36 AM ET. C stopped cleanly at p78: supervisor 2879942, 232 staged, none failed or held, 2,888 left. Its watcher is off and `STOP` is set on purpose.
 - Backend3 has C for uploads, K5hog repairs and zh3r4's round 2.
 - Resume tonight after "uploads done", before 1:20 AM ET or after 2:45 AM: `pause-phase.sh c p78 2879942 <pins file> resume`. The 40 reruns (39 late-note songs and 1b67) go first in the phase **after** the resumed one, p80.
+
+## Spark A p88, December 31, 5:48 AM ET
+
+- p87 staged 149 and held none, then ended on 55999 (no section anchor before the final 30 seconds; now held). The watcher launched p88 by itself: supervisor 3673599, 1,378 songs.
+- The late reruns a698 and 2a494 staged first. All 19 charts of each end within the audio, and titles are kept.
