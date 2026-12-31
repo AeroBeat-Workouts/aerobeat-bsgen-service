@@ -274,6 +274,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
           - **6:58 AM ET: 5e/5E, done by hand.** The catalog has two rows, "5e" and "5E", at the same hash, 44cb8963…. The API serves both IDs, and readiness reports both as "5e". The download index uses "5e".
             - Gathered under "5e" (bytes and sha verified), scanned (Expert clean), screened (candidate, no holds), and staged (pass-done).
             - Added to `apub-21-ids.json`, so it publishes with the post-window chain. It's an exception: one original under the lowercase ID the service answers with.
+          - **9:41 AM ET: decision-2 songs are staged.** All 734 (94 gathered, 640 archive) are on A with 0 fails, split into `d2pub-01..08-ids.json`.
+            - `pub-chain3.sh` publishes them as batches 36–43, with D2ALLOW=1, live checks and the 11:20 PM ET cutoff.
+            - Start it by hand after the zh3r4 window and the 1:00 PM ET clean check, alternating with normal uploads.
           - **8:51 AM ET: every staged clean original is live.** Batches 05–35, 0 bad in every live check. Index 11,345 → 14,230: 2,885 songs today, plus 245 on Dec 30.
             - All 3,132 songs staged on A are in the live index.
             - 5e serves chartOrigin beatsaver with no fallback (Expert). It's the one exception, published under the lowercase ID; 5E is the same song in the catalog.
