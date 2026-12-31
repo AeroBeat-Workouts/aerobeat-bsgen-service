@@ -109,3 +109,8 @@ Backend3 runs steps 1 and 2. f979 writes step 3.
   - This covers the October library and `~/aerobeat-original-downloads/` on A, `~/aerobeat-scratch/catalog-zips` on C, and `~/aerobeat-original-zips/` on both. Before removing a duplicate, ask bb75.
   - Derrick is ordering a NAS for the home network, next to a Spark: a 2-drive mirror of at least 4 TB. Once it is set up, the library gets its second copy there. No second copy of the full library was found today.
   - Size: 218 GB today (32,197 different ZIPs), about 885 GB estimated for the complete catalog (likely 855 to 980 GB).
+  - **Backend3 audit, 11:00 AM ET:** none of its scripts deletes a source ZIP.
+    - `driver.py` removes only its own conversion scratch (`.meta/.work/<id>`).
+    - `verify-incoming.py` (D, Dec 29) unlinks an incoming copy only after hard-linking the verified one.
+    - `gather.py` could remove its own copy in the gathered folder on a copy mismatch. That never fired; it now moves such a file to `rejected/` instead.
+    - ZIP counts on A: October archive 23,560 (150 GB), original-zips 681, original-downloads 232, original-czips 1,348 (kept), gathered folder (hard links) 1,539. On C: catalog-zips 8,499.
