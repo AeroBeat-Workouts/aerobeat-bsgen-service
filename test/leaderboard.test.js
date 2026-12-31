@@ -5,7 +5,8 @@ import { join } from 'node:path';
 // Importing the project runner starts every service test. Keep node --test focused.
 const { suite, test } = process.env.NODE_TEST_CONTEXT ? await import('node:test') : await import('../scripts/run-tests.js');
 import { createApi } from '../src/api/handler.js';
-import { createLeaderboard } from '../src/domain/leaderboard.js';
+import { createLeaderboard, globalEpochOf } from '../src/domain/leaderboard.js';
+import { createFriends } from '../src/domain/friends.js';
 import { createLocalSocialStore } from '../src/local/settings-picks.js';
 
 if (!process.env.NODE_TEST_CONTEXT) suite('Global playlist leaderboard');
@@ -127,7 +128,7 @@ test('BeatSaver Search and readiness share historical scores without reviving wi
   await add('a');
   await social.putProfile('a', { ...await social.getProfile('a'), enabled: true });
   await opt('a', true);
-  const epoch = (await social.getProfile('a')).globalEpoch;
+  const epoch = globalEpochOf(await social.getProfile('a'));
   const at = '2025-01-01T00:00:00.000Z';
   await social.recordSong('song#FACE1', 'a', 'old', 730, at, epoch);
   assert.deepEqual((await rows('personal', 'a', 'face1')).map(r => r.points), [730, 730]);
@@ -152,8 +153,14 @@ test('BeatSaver Search and readiness share historical scores without reviving wi
 test('consent is private, independent of Friends, and does not revive withdrawn scores', () => fixture(async ({ call, add, opt, post, top, social, accounts }) => {
   assert.equal((await opt(null, true)).status, 401);
   await add('a');
+  // cylm5: verified adults are on by default; an explicit opt-out then opt-in starts a fresh epoch.
+  assert.deepEqual((await call('GET', 'me/leaderboard', 'a')).body, { enabled: true, eligible: true });
+  await post('a', run('default', 100));
+  assert.deepEqual(await top(), [{ rank: 1, handle: 'Sky_a#1234', points: 100 }]);
+  await opt('a', false);
   assert.deepEqual((await call('GET', 'me/leaderboard', 'a')).body, { enabled: false, eligible: true });
   await post('a', run('off', 100));
+  assert.deepEqual(await top(), []);
   assert.equal((await opt('a', true)).status, 200);
   assert.deepEqual(await top(), []);
   for (const points of [50, 60, 40]) await post('a', run(`run${points}`, points));
@@ -170,9 +177,48 @@ test('consent is private, independent of Friends, and does not revive withdrawn 
   assert.deepEqual(await top(), []);
 }));
 
+test('cylm5: adult default matrix (no choice on, disabled off, legacy marker-less counts as no choice, minor/test/restricted off)', () => fixture(async ({ add, opt, post, top, social, accounts, call }) => {
+  await add('none'); await add('off'); await add('legacy'); await add('teen', 'teen'); await add('test'); await add('restricted');
+  await opt('off', false);
+  assert.equal((await social.getProfile('off')).globalOptOut, true, 'disable stores an explicit opt-out');
+  assert.equal((await social.getProfile('off')).globalEpoch, undefined);
+  const legacy = await social.getProfile('legacy');
+  assert.equal(legacy.globalEpoch, undefined); assert.equal(legacy.globalOptOut, undefined);
+  accounts.set('test', { testAccount: true });
+  for (let i = 0; i < 3; i++) await social.put('moderation#restricted', `strike#${i}`, {});
+  const state = async id => (await call('GET', 'me/leaderboard', id)).body;
+  assert.deepEqual(await state('none'), { enabled: true, eligible: true });
+  assert.deepEqual(await state('legacy'), { enabled: true, eligible: true });
+  assert.deepEqual(await state('off'), { enabled: false, eligible: true });
+  for (const id of ['teen', 'test', 'restricted']) assert.deepEqual(await state(id), { enabled: false, eligible: false }, id);
+  const points = { none: 70, legacy: 60, off: 99, teen: 98, test: 97, restricted: 96 };
+  for (const [id, p] of Object.entries(points)) await post(id, run(`m-${id}`, p));
+  assert.deepEqual((await top()).map(r => [r.handle, r.points]), [['Sky_none#1234', 70], ['Sky_legacy#1234', 60]]);
+}));
+
+test('cylm5: a Friends reset keeps a Global opt-out and never revives earlier scores', () => fixture(async ({ add, opt, post, top, social }) => {
+  const friends = createFriends({ social });
+  for (const [id, optOut] of [['a', true], ['b', false]]) {
+    await add(id);
+    await post(id, run(`before-${id}`, id === 'a' ? 900 : 800));
+    if (optOut) await opt(id, false);
+    await friends.forget(id, { keepAge: true });
+    const cur = await social.getProfile(id);
+    await social.putProfile(id, { ...cur, handle: `New_${id}`, number: '5678' }, cur);
+  }
+  assert.deepEqual(await top(), [], 'neither the opted-out nor the reset default-on athlete revives an earlier score');
+  assert.equal((await social.getProfile('a')).globalOptOut, true);
+  await post('b', run('after-b', 50));
+  assert.deepEqual((await top()).map(r => [r.handle, r.points]), [['New_b#5678', 50]]);
+  assert.equal((await opt(null, false)).status, 401);
+}));
+
 test('exclude teens, seeds, tests, incomplete and inconsistent runs without losing private progress', () => fixture(async ({ add, accounts, opt, call, events, post, top }) => {
   await add('t', 'teen');
   assert.equal((await opt('t', true)).status, 400);
+  assert.deepEqual((await call('GET', 'me/leaderboard', 't')).body, { enabled: false, eligible: false });
+  await post('t', run('teen', 30));
+  assert.deepEqual(await top(), []);
   await add('a');
   for (const testAccount of [true, 'AB-Test-Discovery-42']) {
     accounts.set('a', { testAccount });
@@ -188,7 +234,7 @@ test('exclude teens, seeds, tests, incomplete and inconsistent runs without losi
     change(body.leaderboard.songs);
     await post('a', body);
   }
-  assert.equal(events.length, bad.length + 4);
+  assert.equal(events.length, bad.length + 5);
   assert.deepEqual(await top(), []);
   assert.equal((await call('GET', 'leaderboards/future', null, null, query)).status, 404);
 }));
@@ -345,6 +391,7 @@ test('Friends uses current mutual edges, age, blocks, standing and best sharing 
 
 test('Global uses only current epoch best; rejoining and retrying never resurrect withdrawn scores', () => fixture(async ({ add, post, opt, rows, accounts }) => {
   await add('a');
+  await opt('a', false);
   await post('a', song('private', 150));
   await opt('a', true);
   await post('a', song('private', 150));

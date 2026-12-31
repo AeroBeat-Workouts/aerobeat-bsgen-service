@@ -72,6 +72,7 @@ test('retry credits one workout, one goal day and one song worth of points, minu
 }));
 
 test('Personal keeps best and latest; Global only shares finishes during consent', () => fixture(async ({ finish, opt, song, playlist }) => {
+  await opt(false);
   await finish('private', 500);
   assert.deepEqual(await song('global'), []);
   await opt(true);
