@@ -1040,3 +1040,10 @@ DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep run
   - The reruns are not live and have no output. Check the first cut song on each Spark: staged, title kept, nothing past the audio. If a title is dropped (da54-2fw), hold those uploads. Rollback: link `../service-a74b30b-cover-flow`, tree `5bd82d1b…`.
 - **Spark C:** paused at p77 on purpose, 3,120 left. Resume after Backend3's "uploads done" and before 1:20 AM ET, otherwise after 2:45 AM, with `pause-phase.sh c p77 1075166 <pins file> resume`. Then check the first saved source ZIP and tell bb75 and Backend3.
 - **After the restart:** start A's alert job again, and check that `aero-chain-a` is still active.
+
+## Spark C resumed as p78, December 31, 12:57 AM ET
+
+- The restart stopped nothing on A. A's late-note switch was armed at 11:08 PM ET (`aero-switch-a` active, `aero-chain-a` inactive) and waits for p86 to end.
+- **Spark C:** p78, supervisor 2879942, 3,120 songs, pin `c5f69e2a…`, tree `7eeab20e…` (late-note cut). Started one minute after Backend3's last upload batch. The 39 reruns go first in p79. No repairs on C until "C paused".
+- The first staged song, 70b6, has a correct source ZIP: file, index and manifest hashes match. No save errors. da54-5h2 is closed; building the originals is da54-9gb (Backend3).
+- Stop `aero-switch-a` and `aero-chain-c` at 1:25 AM ET; start both again just after 2:45 AM.
