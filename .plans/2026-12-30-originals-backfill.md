@@ -63,6 +63,12 @@ Estimates for step 1:
 
 1. **GO** for the 11,983 songs with a ZIP on A, with the 90 GiB limit on A. First 20 songs, played on a real build, then the rest. One result line to bb75 per batch.
 2. **Yes:** a song held for timing or tempo may be published if a fresh screening with the corrected converter passes it. List each one in the batch note.
+   - **Clarified (bb75, 6:35 AM ET Dec 31):** no newer converter exists, so obp-199f3098 is the converter. Held songs stay held for now.
+   - Pilot after the zh3r4 window (after 1:00 PM ET Dec 31):
+     - Pick 20 songs whose only holds are timingReview and/or tempoReview.
+     - Re-screen them with the sv949 trim/tempo fix (`reconvert-trim.mjs` on C). Publish nothing.
+     - Report the clean count and 3 examples of what changed.
+   - bb75 then decides whether this becomes the rule.
 3. **GO for downloads** (Derrick, 9:33 PM ET: "yes you can download the missing songs, of course"). Catalog songs only, at most one per second, each file checked against its content hash, none from 11:25 PM ET until Daily-done. f979 runs it on A into `~/aerobeat-original-downloads/`. The 1,349 ZIPs already on C are covered by decision 1.
 4. **GO to write** step 3. It needs a test, a fresh review and bb75's GO before it goes live.
 5. **Accepted as exceptions:** the 80 or so songs with no Standard chart. The game greys out their BeatSaver levels (2ggmz).
