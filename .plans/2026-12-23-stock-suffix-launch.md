@@ -1126,3 +1126,10 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - **Downloads done, 9:32 PM ET:** 2,500 ZIPs on A, no errors or faulty ZIPs. Full digest file `digests-8501-11002.jsonl` (SHA-256 `8527da5a…`) sent to Backend3 at 9:39 PM. The 50 short songs are downloaded too (`digests-short-sample.jsonl`, `62db6db1…`).
 - Extend A only with the exact rows the installed reader was built from, not with everything inside its order range.
 - **Automatic batch job (da54-5de):** first review of `73e9fa7`: GO WITH FOLLOW-UPS. Four fixes are required before it goes live: alerts that reach someone, lost connections during an extension, a stricter reader check, and songs unaccounted for at the end of a batch. The coder is on them; then a fresh check and bb75's GO.
+
+## Spark A extended, now p92, December 31, 10:54 PM ET
+
+- Backend3 created and verified all 2,492 jobs for orders 8,501 to 11,002 and installed the reader (`a0713e13`) for all of them, odd and even. No refusals. Only the 8 already-active songs are left out.
+- List: `catalog-4-a.json`. All rows matched the digest file (version, SHA-256, intermediate key). Source rows: `installed-8501-11002.jsonl`, SHA-256 `06d5e60a…`.
+- p91 ended as planned: 134 staged, none failed or held. p92: supervisor 1132141, 3,008 songs (516 older ones first), same pin and tree. 24eb9 gets its retry in p93.
+- A has about two and a half days of songs. Start the next batch (from order 11,003) at the two-day mark, about midday January 1, unless the automatic job is live.
