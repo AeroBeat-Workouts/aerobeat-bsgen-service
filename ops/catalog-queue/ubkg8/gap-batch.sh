@@ -10,7 +10,7 @@ log "os-alternate stopped; waiting for a normal batch"
 until [[ -e $S/sv949.pause && ! -e $S/sv949.pause.parked ]]; do sleep 20; done
 touch $S/c-hold; log "c-hold set; waiting for park"
 until [[ -e $S/sv949.pause.parked ]]; do sleep 20; done
-h=$(TZ=America/New_York date +%H%M); (( 10#$h >= 2320 )) && { rm -f $S/c-hold; log "cutoff; nothing published"; exit 0; }
+h=$(TZ=America/New_York date +%H%M); (( 10#$h >= ${NO_START_AFTER:-2320} )) && { rm -f $S/c-hold; log "cutoff ${NO_START_AFTER:-2320}; nothing published; restart os-alternate $3 $4 $5 by hand"; exit 0; }
 log "batch-$bn publish (D parked)"
 SCORES=GO TARGET=300 python3 publish.py $bn $ids > batches/batch-$bn.run.out 2>&1; rc=$?
 log "batch-$bn rc=$rc $(grep -o 'RESULT.*' batches/batch-$bn.run.out | cut -c1-200)"
