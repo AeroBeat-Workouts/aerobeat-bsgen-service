@@ -5,6 +5,7 @@
 # The run uses candidate-072fded/short-test/s<N>, which the upload reader never scans, and the same GPU lock as the main phase.
 # A song that the chart rules refuse is recorded with its reason, and the run goes on. Any other error ends the run.
 # No song starts after MINUTES. Running the script again takes only the songs that no earlier run has processed.
+# A song cut off by the time limit or a network error also counts as processed: read every reason before counting refusals.
 # After a dropped connection, wait until the s<N> supervisor has ended before the resume. Touch s<N>/STOP to end it early.
 set -euo pipefail
 L=$1 O=$2 PIN=$3 TREE=$4 PINS=$5 MIN=$6
@@ -39,14 +40,14 @@ path = new / 'stage-batch.mjs'; text = path.read_text()
 old = "      log({status:'failed',mapId:row.mapId});\n      throw error;\n"
 assert text.count(old) == 1
 path.write_text(text.replace(old, """      log({status:'failed',mapId:row.mapId,reason:String(error.message).slice(0,400)});
-      if (!/^Stage [0-9a-f]+: generation_failed: (?!bsgen run failed|Command failed)/.test(error.message)) throw error;
+      if (!/^Stage [0-9a-f]+: generation_failed: (Rulebook |Lane rulebook |chart failed sanity|Musical variants require)/.test(error.message)) throw error;
       continue;
 """))
 print(len(rows), 'songs in', new)
 Y
 cd s$N; export IQ566_STAGE_BATCH=$L CHART_BUCKET=aerobeat-charts-843645575621
 bash launch.sh offline; bash launch.sh cleared "$(cat gpu-claim)"; date
-sleep 3; timeout 4500 tail --pid="$(cat supervise.pid)" -s 2 -f /dev/null; date
+sleep 3; timeout $((MIN * 60 + 1000)) tail --pid="$(cat supervise.pid)" -s 2 -f /dev/null; date
 tail -n1 supervise.log
 python3 -B -c "
 import json,collections
