@@ -47,6 +47,8 @@ if 'timingOnly' in Path('gpu-split.mjs').read_text(): known=known[:2]
 else:
  assert not held, 'held rows without hold-and-continue code'
  known.append(r'chart failed sanity: \w+/\w+: notes end at [\d.]+s, audio ends at [\d.]+s;')
+# A song that is too short or too quiet has a difficulty without notes, and the generator refuses it with this text.
+known.append(r'bsgen run failed: .*ValueError: no notes for [^:]+: the song is too short or too quiet to chart')
 # The log cuts a cover failure off before its cause, so open the song's cover again. Hold the song only if the
 # image library cannot identify that file. A readable cover, a new song version or any other error is unknown.
 cover=re.match(rf'Error: Stage {m}: generation_failed: Command failed: (/\S+/python) (/\S+/src/pipeline/bake-cover\.py) ',err[0])
