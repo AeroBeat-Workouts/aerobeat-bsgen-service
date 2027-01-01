@@ -1137,3 +1137,10 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 ## Spark C resumed as p80, January 1, 12:42 AM ET
 
 - Tonight's uploads finished at 12:40 AM ET. C runs p80: supervisor 1471968, 2,757 songs. The 40 reruns go first in p81. Pause C after the Daily and send Backend3 "C paused".
+
+## Next catalog block for Spark A, prepared January 1, 2:10 AM ET
+
+- bb75's GO at 2:00 AM ET (via Backend3). Orders 11,003 to 13,511, all for A: 2,500 songs. 9 songs with active jobs are left out; no exceptions. The Spark entry is in `catalog-spark.json`.
+- Downloads start after the Daily-done note (about 5:45 AM) and take a bit over an hour. The digest file goes to Backend3 at about 7 AM. Extend A only after its reader install.
+- `~/.local/state/aerobeat/daily-done` is now a folder. 4a82's `touch` and Backend3's dated markers inside it both work, and the automatic job reads its modified time.
+- **To fix before the automatic job goes live:** `queue-range.sh` now takes `<first> <last>` before the digest file, but `next_batch.py` does not pass them yet.
