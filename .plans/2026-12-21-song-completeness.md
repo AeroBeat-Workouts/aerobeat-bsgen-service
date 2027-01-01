@@ -2596,3 +2596,4 @@ Report hourly: unique attempted, verified 18/18 families, cover-complete, live D
   - The reinstall loop installed 224bba50 (9:33 PM ET, to 9,101) and 28bcc22a (9:37 PM ET, to 9,201).
   - At f979's request, each install now keeps the exact rows it was rendered from in `catalog-to11002/installed-8501-11002.jsonl` (finish.sh snapshots `rendered-rows.jsonl`). reader-installed.json records installed_rows and installed_rows_sha256. Re-rendering from the snapshot reproduces 28bcc22a (700 rows, ca2c8899).
   - The short sample digest (SHA 62db6db1, 50 rows) waits for bb75's exception OK, after the Daily.
+- **10:28 PM ET:** queue groups 00–18 verified (group 18 split at a D batch start and was rerun cleanly). Reader 2e8b58f7 is installed through order 10,304. os-7: 100 originals, 221 served, 0 bad. Score filler gpu1798771692: 9 failures, 4 missing, 4 filled.
