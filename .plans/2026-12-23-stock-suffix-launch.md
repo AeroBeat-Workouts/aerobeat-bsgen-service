@@ -1158,3 +1158,10 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 
 - Uploads cannot start before 10:15 AM ET (hours rule in Backend3's script), so C resumed: p81, supervisor 1851204, 2,514 songs. Pause it from about 10:03 AM and send Backend3 "C paused" by 10:15. The 40 reruns go first in p82. On later days, pause C at about 10 AM instead of right after the Daily.
 - The 50 short-song jobs exist: `.e5-recovery/short-sample/pins-000.verified`, SHA-256 `91bd9b55…`.
+
+### Automatic next batch merged but off, January 1, 6:08 AM ET
+
+- `next_batch.py` (Bead `da54-5de`) is merged. It is not switched on. A fresh reviewer gave GO, and all 50 tests pass.
+- `alert-wait.sh` brings its alerts to the Lead's session. A test alert arrived at 6:08 AM.
+- bb75 approved the switch-on once orders 11,003 to 13,511 are on Spark A, outside the Daily. The Lead watches and reports the first batch. The job must run from the `.e5-song-service` checkout.
+- `short-test.sh` runs the 50 approved short songs in `short-test/`, a folder that the upload reader never scans. bb75 approved Spark C's 26 songs for about 9:20 AM on January 1, with C clear by 10:10 AM. Spark A's 24 follow in a later pause. Nothing is published before bb75 has seen the results.
