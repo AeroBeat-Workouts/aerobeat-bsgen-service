@@ -3,27 +3,30 @@
 
   python3 -B next_batch.py                  do the next step, then exit. Run it from a timer, every 15 minutes.
   python3 -B next_batch.py dry-run [ORDER]  print current numbers and the next selection. Changes nothing.
-  python3 -B next_batch.py resume           after a person has dealt with an alert: clear it. The next run carries on.
+  python3 -B next_batch.py resume           after a person has dealt with a stop: the next run carries on.
 
 Steps: check -> download -> digest -> queue -> list -> extend. Each run goes as far as it can.
-"waiting" means the next run tries again. An alert stops the job until "resume".
+"waiting" means the next run tries again. A problem gives an alert and stops the job until "resume".
 
 Files in ~/.local/state/aerobeat:
   next-batch.json         state. Create it once by hand with the last order already used: {"last_order": 11002}
                           Do that only after any batch prepared by hand has been added to its Spark.
                           To give up a batch, delete "batch" from it. Its songs are then skipped for good.
-  next-batch.config.json  {"handoff": ["/full/path/command"], "order_file": "main.jsonl"}. order_file is optional.
-  next-batch.alert        the last alert, one line.
+  next-batch.config.json  {"handoff": ["bash", "/full/path/queue-range.sh"], "verified_dir": "/full/path"}
+  next-batch.alert        one line per alert, newest last.
   daily-done              touch this file when Daily-done is announced. Downloads wait for it every day.
 
-Hand-off (owned by Backend3). The job runs: <handoff command> DIGEST_FILE SHA256
+Hand-off (Backend3, Bead aerobeat-web-assembly-qs9bc). The job runs:
+  queue-range.sh DIGEST_FILE SHA256 EXCEPTIONS_FILE
   DIGEST_FILE has one JSON row per song, in catalog order: mapId, version, sha256, intermediateKey, order.
-  Exit 0:  every job it could create is verified. The last line printed is the path of a JSONL file with those
-           rows: the same five fields plus "status": "verified", in the same order. Songs may be left out.
-  Exit 75: not finished, for example because of its own quiet hours. The next run calls it again.
-  Other:   the job stops and alerts.
-  It may be called again with the same arguments, so it must carry on and never create a job twice.
-  It keeps its own time limits for queue writes.
+  EXCEPTIONS_FILE is {mapId: reason} for every other "missing" song of main.jsonl in this range.
+  The command creates verified_dir/catalog-verified-<first>-<last>.jsonl, named after the first and last order in the
+  digest file, and prints the SHA-256 of that file last. Exit 0 also when its own time limits cut it short: the
+  songs verified so far are added to the Spark, then it is called again for the rest. Any other exit is an alert.
+  No SHA-256 printed means no song is verified yet. The "spark" field in its rows is not used.
+
+Upload reader (Backend3, by hand): each verified part gives an alert line. The Spark is extended only when
+  catalog-list/reader-installed.json covers the part's orders. The upload reader fails on songs it does not know.
 """
 import fcntl
 import hashlib
@@ -44,6 +47,7 @@ STATE = Path(os.environ.get('STATE_DIR') or Path.home() / '.local/state/aerobeat
 LIVE = 'https://api.aerobeat-workouts.com/v1/catalog/maps?provider=beatsaver'
 UNIT = 'aero-next-dl'
 ET = ZoneInfo('America/New_York')
+ACTIVE = 'active in the ledger'  # not a "missing" row, so it needs no exception
 
 # Runs on a Spark. Reads only. "recent" counts songs converted in the last 24 hours, by output folder time.
 PROBE = '''
@@ -153,9 +157,20 @@ def live_maps():
     raise Stop(f'the live song list is not usable: {error}')
 
 
+def read_rows(path):
+    return [json.loads(line) for line in Path(path).read_text().splitlines()]
+
+
 def order_rows():
-    path = STATE / 'catalog-list' / config().get('order_file', 'main.jsonl')
-    return [json.loads(line) for line in path.read_text().splitlines()]
+    return read_rows(STATE / 'catalog-list/main.jsonl')
+
+
+def alert(text):
+    line = ' '.join(f"{now():%b %-d, %-I:%M %p} ET {text}".split())
+    with (STATE / 'next-batch.alert').open('a') as f:
+        f.write(line + '\n')
+    print('ALERT', line)
+    return line
 
 
 def never_convert():
@@ -163,22 +178,22 @@ def never_convert():
 
 
 def select(after, count, used):
-    """The next songs in order, as {mapId: order}, and how many were left out for each reason."""
+    """The next songs in order, as {mapId: order}, and the songs left out on the way, as {mapId: reason}."""
     leave = {'never convert': never_convert(), 'held': set(json.loads((HERE / 'stock-holds.json').read_text())),
              'already in a phase': used, 'already live': live_maps()}
-    songs, left_out = {}, Counter()
+    songs, left_out = {}, {}
     for row in order_rows():
         if row['order'] <= after:
             continue
         if len(songs) == count:
             break
-        reason = next((why for why, ids in leave.items() if row['mapId'] in ids),
-                      'ledger active' if row['ledger'] == 'active' else None)
+        reason = ACTIVE if row['ledger'] == 'active' else next(
+            (why for why, ids in leave.items() if row['mapId'] in ids), None)
         if reason:
-            left_out[reason] += 1
+            left_out[row['mapId']] = reason
         else:
             songs[row['mapId']] = row['order']
-    return songs, dict(left_out)
+    return songs, left_out
 
 
 def check(state, dry=False):
@@ -199,12 +214,13 @@ def check(state, dry=False):
         raise Wait(f"no songs to add after order {state['last_order']}")
     first, last = min(songs.values()), max(songs.values())
     print(f"{'' if due else 'not due yet; '}next batch: Spark {spark.upper()}, {len(songs)} songs, orders {first} to {last}, "
-          f'left out {left_out}')
+          f'left out {dict(Counter(left_out.values()))}')
     if dry:
         print('first songs:', *list(songs)[:10], '| last songs:', *list(songs)[-5:])
         return
     state['last_order'] = last
-    state['batch'] = dict(step='download', spark=spark, name=f'{first}-{last}', songs=songs)
+    state['batch'] = dict(step='download', spark=spark, name=f'{first}-{last}', songs=songs, lists=[],
+                          exceptions={i: why for i, why in left_out.items() if why != ACTIVE})
 
 
 def downloads_allowed():
@@ -224,7 +240,7 @@ def download(state, batch):
     if re.search('^ActiveState=(active|activating|deactivating)$', status, re.M):
         raise Wait(f"Spark {spark.upper()} is downloading {batch['name']}")
     if re.search(r'^done \d+ exceptions \d+$', text, re.M):
-        batch['exceptions'] = dict(re.findall(r'^EXCEPTION (\S+) (.*)$', text, re.M))
+        batch['exceptions'] |= dict(re.findall(r'^EXCEPTION (\S+) (.*)$', text, re.M))
         batch['step'] = 'digest'
         return
     if batch.pop('started', False) and 'Result=timeout' not in status:  # timeout is the planned stop at 11:05 PM ET
@@ -272,44 +288,66 @@ def digest(state, batch):
     text = ''.join(json.dumps(rows[i] | {'order': order}) + '\n' for i, order in batch['songs'].items() if i in rows)
     write(folder / f"digests-{batch['name']}.jsonl", text)
     write(folder / f"exceptions-{batch['name']}.json", json.dumps(batch['exceptions'], indent=1) + '\n')
+    if not rows:
+        raise Stop(f"no song of batch {batch['name']} has a usable ZIP")
     batch.update(step='queue', digests=str(folder / f"digests-{batch['name']}.jsonl"),
+                 left_out=str(folder / f"exceptions-{batch['name']}.json"),
                  sha256=hashlib.sha256(text.encode()).hexdigest())
     print(f"digest file ready: {len(rows)} songs, {len(batch['exceptions'])} exceptions")
 
 
+def added(batch):
+    """Songs of this batch that earlier parts already gave to the Spark."""
+    return {i for name in batch['lists'] for i in json.loads((HERE / name).read_text())}
+
+
 def queue(state, batch):
-    command = config().get('handoff')
-    if not command:
+    if batch.get('leave_rest'):
+        batch['step'] = 'done'
+        return
+    settings = config()
+    if not settings.get('handoff') or not settings.get('verified_dir'):
         raise Stop(f"the queue hand-off is not configured; {batch['digests']} is ready for it")
-    run = local(*command, batch['digests'], batch['sha256'], stdout=subprocess.PIPE)
-    if run.returncode == 75:
-        raise Wait('the queue hand-off is not finished')
-    path = (run.stdout.strip().splitlines() or [''])[-1]
-    if run.returncode or not Path(path).is_file():
+    batch.setdefault('asked', now().timestamp())
+    run = local(*settings['handoff'], batch['digests'], batch['sha256'], batch['left_out'], stdout=subprocess.PIPE)
+    if run.returncode:
         raise Stop(f'the queue hand-off failed with exit {run.returncode}')
-    batch.update(step='list', verified=path)
+    digests = read_rows(batch['digests'])
+    path = Path(settings['verified_dir'], f"catalog-verified-{digests[0]['order']}-{digests[-1]['order']}.jsonl")
+    printed = re.findall(r'^[0-9a-f]{64}\b', run.stdout, re.M)
+    if printed and (not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != printed[-1]):
+        raise Stop(f'{path} is missing or does not have the SHA-256 that the queue hand-off printed')
+    if printed and {r['mapId'] for r in read_rows(path)} - added(batch):
+        batch.update(step='list', verified=str(path))
+    elif now().timestamp() - batch['asked'] < 86400:
+        raise Wait('the queue hand-off has no new verified songs')
+    else:  # most likely the last songs of the batch were refused
+        batch['leave_rest'] = True
+        raise Stop(f"no new verified songs for batch {batch['name']} in 24 hours. Ask Backend3. Resume leaves the rest out")
 
 
 def make_list(state, batch):
     spark, songs = batch['spark'], batch['songs']
-    rows = [json.loads(line) for line in Path(batch['verified']).read_text().splitlines()]
+    rows = read_rows(batch['verified'])
     ids = [r['mapId'] for r in rows]
-    if not ids or len(set(ids)) != len(ids) or any(r['status'] != 'verified' for r in rows):
-        raise Stop('the verified file is empty, has a song twice, or has a song that is not verified')
+    if len(set(ids)) != len(ids) or any(r['status'] != 'verified' for r in rows):
+        raise Stop('the verified file has a song twice, or a song that is not verified')
     if ids != [i for i in songs if i in set(ids)] or any(r['order'] != songs[r['mapId']] for r in rows):
         raise Stop('the verified file does not match the songs and orders of this batch')
+    before = added(batch)
+    rows = [r for r in rows if r['mapId'] not in before]
+    ids = [r['mapId'] for r in rows]
     saved, _ = saved_zips(spark, ids)
     bad = [r['mapId'] for r in rows
            if any(r[k] != saved.get(r['mapId'], {}).get(k) for k in ('version', 'sha256', 'intermediateKey'))]
     if bad:
         raise Stop(f'{len(bad)} verified songs do not match their saved ZIPs, first {bad[0]}')
     used = {i for other in 'ac' for i in probe(other)['used']} & set(ids)
-    if used and 'list' not in batch:
+    if used:
         raise Stop(f'{len(used)} songs of this batch are already in a phase, first {min(used)}')
-    for song in songs:
-        if song not in set(ids):
-            batch['exceptions'].setdefault(song, 'no verified queue job')
-    write(STATE / 'catalog-list' / f"exceptions-{batch['name']}.json", json.dumps(batch['exceptions'], indent=1) + '\n')
+    batch['orders'] = [rows[0]['order'], rows[-1]['order']]
+    # Jobs are created in order, so songs after the last verified one are still to come.
+    batch['more'] = read_rows(batch['digests'])[-1]['order'] > rows[-1]['order']
     with open(Path(os.environ['XDG_RUNTIME_DIR'], 'aerobeat-relaunch.lock'), 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         local('git', 'pull', '-q', '--ff-only', check=True)
@@ -324,7 +362,17 @@ def make_list(state, batch):
             local('git', 'commit', '-qm', f"Catalog songs {batch['name']} for Spark {spark.upper()}", '--', name, check=True)
         local('git', 'push', '-q', check=True)
     batch['step'] = 'extend'
-    print(f'{name} pushed with {len(ids)} songs')
+    print(f"{name} pushed with {len(ids)} songs{', more to come' if batch['more'] else ''}")
+    if not reader_ready(batch):
+        alert(f"Backend3 must install the upload reader for orders {batch['orders'][0]} to {batch['orders'][1]} "
+              f"({len(ids)} songs). Spark {spark.upper()} gets {name} after that")
+
+
+def reader_ready(batch):
+    path = STATE / 'catalog-list/reader-installed.json'
+    ranges = json.loads(path.read_text())['ranges'] if path.exists() else []
+    return all(any(first <= batch['songs'][i] <= last for first, last in ranges)
+               for i in json.loads((HERE / batch['list']).read_text()))
 
 
 def start_watcher(spark):
@@ -341,25 +389,35 @@ def finish(batch, phase, pid):
     spark = batch['spark']
     write(STATE / f'watch-{spark}', f'{phase} {pid} {watch(spark)[2]}\n')
     start_watcher(spark)
-    batch['step'] = 'done'
+    extended(batch)
+
+
+def extended(batch):
+    print(f"Spark {batch['spark'].upper()} extended with {batch['list']}")
+    batch['lists'].append(batch.pop('list'))
+    for key in 'old', 'asked':
+        batch.pop(key, None)
+    batch['step'] = 'queue' if batch['more'] else 'done'
 
 
 def extend(state, batch):
     spark, name = batch['spark'], batch['list']
     p, active = probe(spark), watcher_active(spark)
     songs = set(json.loads((HERE / name).read_text()))
-    there = bool(songs & set(p['used']))
+    used, held = set(p['used']), set(json.loads((HERE / 'stock-holds.json').read_text()))
     look = f'Spark {spark.upper()}: the extension did not finish. Follow the header of extend-phase.sh, then resume'
-    if 'old' in batch:  # an earlier run began the extension and did not finish
-        if there and active:
-            batch['step'] = 'done'
-            return
-        if there and p['newest_pid']:
+    if songs & used:  # an earlier run did not get to the end, or a person launched the list by hand
+        if songs - used - held:
+            raise Stop(f'only some songs of {name} are in a phase on Spark {spark.upper()}')
+        if active:
+            return extended(batch)
+        if 'old' in batch and p['newest_pid']:
             return finish(batch, p['newest'], p['newest_pid'])
-        if there or not active:
-            raise Stop(look)
-    elif there:
-        raise Stop(f'songs of {name} are already in a phase on Spark {spark.upper()}')
+        raise Stop(look)
+    if 'old' in batch and not active:
+        raise Stop(look)
+    if not reader_ready(batch):
+        raise Wait(f"the upload reader is not installed for orders {batch['orders'][0]} to {batch['orders'][1]}")
     # extend-phase.sh can take 35 minutes, so the 1:30 to 2:45 AM ET quiet time starts at 12:50 AM here.
     if '0050' <= now().strftime('%H%M') < '0245':
         raise Wait('no extension from 12:50 to 2:45 AM ET')
@@ -402,11 +460,11 @@ def work(state):
         save(state)
     del state['batch']
     save(state)
-    print(f"Spark {batch['spark'].upper()} extended with {batch['list']}")
+    print(f"batch {batch['name']} finished")
 
 
 def main(args):
-    path, alert = STATE / 'next-batch.json', STATE / 'next-batch.alert'
+    path = STATE / 'next-batch.json'
     if args[:1] == ['dry-run']:
         state = json.loads(path.read_text()) if path.exists() else {}
         if args[1:]:
@@ -438,8 +496,7 @@ def main(args):
         if args:
             state.pop('stopped', None)
             save(state)
-            alert.unlink(missing_ok=True)
-            print('alert cleared; the next run carries on')
+            print('the next run carries on')
             return 0
         if 'stopped' in state:
             print('stopped:', state['stopped'])
@@ -451,10 +508,8 @@ def main(args):
             print('waiting:', e)
         except Exception as e:
             text = str(e) if isinstance(e, Stop) else f'{type(e).__name__}: {e}'
-            state['stopped'] = ' '.join(f"{now():%b %-d, %-I:%M %p} ET next batch stopped: {text}".split())
+            state['stopped'] = alert(f'next batch stopped: {text}')
             save(state)
-            write(alert, state['stopped'] + '\n')
-            print('ALERT', state['stopped'])
             return 1
     return 0
 

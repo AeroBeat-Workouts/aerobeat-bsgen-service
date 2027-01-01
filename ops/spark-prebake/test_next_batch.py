@@ -89,15 +89,23 @@ echo start >"$C/$N/supervise.log"; echo $PID >"$C/$N/supervise.pid"
 echo "started supervisor $PID"
 ''' % ROOT
 
-# Backend3's side: verifies every song except 105.
+# Stands in for Backend3's queue-range.sh. It refuses 105, and with a "partial" file it stops after that order.
 HANDOFF = '''
-import hashlib, json, sys
+import hashlib, json, os, sys
 from pathlib import Path
-file = Path(sys.argv[1]); assert hashlib.sha256(file.read_bytes()).hexdigest() == sys.argv[2]
-rows = [json.loads(l) | {'status': 'verified'} for l in file.open()]
-out = Path(str(file) + '.verified')
-out.write_text(''.join(json.dumps(r) + '\\n' for r in rows if r['mapId'] != '105'))
-print('some progress'); print(out)
+file, sha, left_out = sys.argv[1:]; fake = Path(os.environ['FAKE'])
+assert hashlib.sha256(Path(file).read_bytes()).hexdigest() == sha
+digests = [json.loads(l) for l in open(file)]; first, last = digests[0]['order'], digests[-1]['order']
+missing = {r['mapId'] for r in map(json.loads, (fake / 'state/catalog-list/main.jsonl').open())
+           if first <= r['order'] <= last and r['ledger'] == 'missing'}
+assert missing - set(json.load(open(left_out))) == {r['mapId'] for r in digests}, 'gap in the digest file'
+limit = int((fake / 'partial').read_text()) if (fake / 'partial').exists() else last
+rows = [r | dict(spark='a' if r['order'] % 2 else 'c', status='verified', enqueuedAt='now')
+        for r in digests if r['mapId'] != '105' and r['order'] <= limit]
+if not rows: sys.exit()
+out = fake / f'verified/catalog-verified-{first}-{last}.jsonl'
+out.write_text(''.join(json.dumps(r) + chr(10) for r in rows))
+print('some progress'); print(hashlib.sha256(out.read_bytes()).hexdigest(), '', out)
 '''
 
 
@@ -111,7 +119,7 @@ class NextBatch(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.fake = fake = Path(temp.name)
         self.state, self.repo = fake / 'state', fake / 'repo/ops/spark-prebake'
-        for folder in ('bin', 'run', 'state/catalog-list', 'repo/ops/spark-prebake'):
+        for folder in ('bin', 'run', 'verified', 'state/catalog-list', 'repo/ops/spark-prebake'):
             (fake / folder).mkdir(parents=True)
         for name, text in STUBS.items():
             (fake / 'bin' / name).write_text(text)
@@ -147,7 +155,8 @@ class NextBatch(unittest.TestCase):
             for n in range(1, 31)])
         (self.state / 'next-batch.json').write_text('{"last_order": 1}')
         (fake / 'handoff.py').write_text(HANDOFF)
-        self.config(handoff=[sys.executable, str(fake / 'handoff.py')])
+        self.config_handoff()
+        self.reader(1, 100)
         (fake / 'live.json').write_text('{"count": 2, "maps": ["beatsaver:106", "beatsaver:5E"]}')
         sys.path.insert(0, str(self.repo))
         self.addCleanup(sys.path.remove, str(self.repo))
@@ -190,6 +199,13 @@ class NextBatch(unittest.TestCase):
     def config(self, **values):
         (self.state / 'next-batch.config.json').write_text(json.dumps(values))
 
+    def config_handoff(self, *command):
+        self.config(handoff=list(command) or [sys.executable, str(self.fake / 'handoff.py')],
+                    verified_dir=str(self.fake / 'verified'))
+
+    def reader(self, first, last):
+        (self.state / 'catalog-list/reader-installed.json').write_text(json.dumps(dict(ranges=[[first, last]])))
+
     def at(self, hour, minute=0, daily_done=True):
         """Set the clock. Daily-done was announced an hour before, or not since last night."""
         t = datetime.now(self.nb.ET).replace(hour=hour, minute=minute, second=0, microsecond=0)
@@ -225,7 +241,6 @@ class NextBatch(unittest.TestCase):
         self.assertEqual(self.saved(), {'last_order': 18})
         self.assertEqual((self.state / 'watch-a').read_text(), f'p6 {self.pid} abc=p4:network\n')
         self.assertTrue((self.fake / 'aero-chain-a').exists())
-        self.assertFalse((self.state / 'next-batch.alert').exists())
         self.assertEqual(self.git('rev-parse', 'HEAD'), self.git('rev-parse', '@{u}'))
         self.assertEqual(self.git('status', '--short'), '')
         self.assertEqual(self.git('rev-list', '--count', 'HEAD').strip(), '2')
@@ -233,8 +248,7 @@ class NextBatch(unittest.TestCase):
     def assert_alert(self, out, text):
         self.assertIn('ALERT', out)
         self.assertIn(text, out)
-        self.assertIn(text, (self.state / 'next-batch.alert').read_text())
-        self.assertEqual(len((self.state / 'next-batch.alert').read_text().splitlines()), 1)
+        self.assertIn(text, (self.state / 'next-batch.alert').read_text().splitlines()[-1])
         before = self.calls()
         self.assertIn('stopped:', self.run_job())  # stays stopped until "resume"
         self.assertEqual(self.calls(), before)
@@ -250,8 +264,10 @@ class NextBatch(unittest.TestCase):
         self.assertIn('RuntimeMaxSec=39900', self.calls())  # 12:00 PM to 11:05 PM ET
         self.assertIn('Spark A extended', self.run_job())
         self.assert_extended()
+        self.assertFalse((self.state / 'next-batch.alert').exists())
         self.assertEqual(json.loads((self.state / 'catalog-list/exceptions-4-18.json').read_text()), {
-            '103': 'not a zip', '104': 'declared audio missing or ambiguous', '105': 'no verified queue job'})
+            '101': 'held', '102': 'never convert', '103': 'not a zip', '104': 'declared audio missing or ambiguous',
+            '106': 'already live', '107': 'already in a phase'})
 
     def test_dry_run_changes_nothing(self):
         self.assertIn('next batch: Spark A, 12 songs, orders 4 to 18', self.run_job('dry-run'))
@@ -342,17 +358,77 @@ class NextBatch(unittest.TestCase):
         self.config()
         self.run_job()
         self.assert_alert(self.run_job(), 'hand-off is not configured')
-        self.config(handoff=[sys.executable, str(self.fake / 'handoff.py')])
+        self.config_handoff()
         self.run_job('resume')
         self.run_job()
         self.assert_extended()
 
-    def test_handoff_not_finished_or_failed(self):
+    def test_handoff_failed(self):
         self.run_job()
-        self.config(handoff=['bash', '-c', 'exit 75'])
-        self.assertIn('waiting: the queue hand-off is not finished', self.run_job())
-        self.config(handoff=['bash', '-c', 'exit 3'])
+        self.config_handoff('bash', '-c', 'exit 3')
         self.assert_alert(self.run_job(), 'hand-off failed with exit 3')
+        self.config_handoff('echo', '0' * 64)
+        self.run_job('resume')
+        self.assert_alert(self.run_job(), 'does not have the SHA-256')
+
+    def finish_song(self, phase):
+        """The new phase has converted its first song, as extend-phase.sh expects."""
+        folder = self.fake / 'dgx-spark-a' / ROOT / phase
+        song = self.phase_ids(phase)[0]
+        (folder / 'spool' / f'{song}.ready').mkdir(parents=True)
+        lines(folder / 'pilot-0.jsonl', [dict(mapId=song, status='staged')])
+
+    def test_partial_results(self):
+        partial = self.fake / 'partial'
+        partial.write_text('5')  # nothing verified yet
+        self.run_job()
+        self.assertIn('waiting: the queue hand-off has no new verified songs', self.run_job())
+        partial.write_text('13')
+        out = self.run_job()
+        self.assertIn('catalog-4-a.json pushed with 4 songs, more to come', out)
+        self.assertIn('waiting: the queue hand-off has no new verified songs', out)
+        self.assertEqual(self.phase_ids('p6'), ['af0', 'af1', 'af2', '109', '110', '111', '112'])
+        self.assertEqual(self.saved()['batch']['step'], 'queue')
+        self.finish_song('p6')
+        partial.unlink()
+        self.assertIn('batch 4-18 finished', self.run_job())
+        self.assertEqual(self.phase_ids('p7'), ['af1', 'af2'] + [str(n) for n in range(109, 118)])
+        self.assertEqual(json.loads((self.repo / 'catalog-5-a.json').read_text()), [str(n) for n in range(113, 118)])
+        self.assertEqual(self.saved(), {'last_order': 18})
+
+    def test_last_songs_refused(self):
+        (self.fake / 'partial').write_text('17')
+        self.run_job()
+        self.assertIn('no new verified songs', self.run_job())
+        later = self.nb.now() + timedelta(hours=25)
+        self.nb.now = lambda: later
+        self.assert_alert(self.run_job(), 'in 24 hours')
+        self.run_job('resume')
+        self.assertIn('batch 4-18 finished', self.run_job())
+        self.assertEqual(self.saved(), {'last_order': 18})
+
+    def test_upload_reader_comes_first(self):
+        self.run_job()
+        self.reader(1, 17)
+        out = self.run_job()
+        self.assertIn('Backend3 must install the upload reader for orders 10 to 18 (9 songs)', out)
+        self.assertIn('waiting: the upload reader is not installed for orders 10 to 18', out)
+        self.assertIn('upload reader', (self.state / 'next-batch.alert').read_text())
+        self.assertIn('waiting', self.run_job())
+        self.assertEqual(len((self.state / 'next-batch.alert').read_text().splitlines()), 1)
+        self.assertNotIn('extend a', self.calls())
+        self.reader(1, 18)
+        self.run_job()
+        self.assert_extended()
+
+    def test_list_launched_by_hand(self):
+        self.reader(1, 1)
+        self.run_job()
+        self.run_job()
+        other = self.fake / 'dgx-spark-a' / ROOT / 'p5/eligible.jsonl'
+        other.write_text(other.read_text() + ''.join(json.dumps(dict(mapId=str(n))) + '\n' for n in range(109, 118)))
+        self.assertIn('batch 4-18 finished', self.run_job())
+        self.assertNotIn('extend a', self.calls())
 
     def test_verified_file_does_not_match(self):
         self.run_job()
@@ -362,7 +438,7 @@ class NextBatch(unittest.TestCase):
                              ("rows[1]['status'] = 'created'", 'not verified'),
                              ('rows.append(rows[1])', 'a song twice')):
             with self.subTest(text):
-                (self.fake / 'handoff.py').write_text(HANDOFF.replace('out = ', change + '; out = '))
+                (self.fake / 'handoff.py').write_text(HANDOFF.replace('\nout = ', f'\n{change}; out = '))
                 (self.state / 'next-batch.json').write_text(json.dumps(start))
                 self.assert_alert(self.run_job(), text)
         self.assertEqual(self.git('rev-list', '--count', 'HEAD').strip(), '1')

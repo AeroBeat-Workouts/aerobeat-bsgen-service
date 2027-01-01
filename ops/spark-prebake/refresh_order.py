@@ -6,13 +6,13 @@
 Reads from ~/.local/state/aerobeat:
   catalog-list/refresh-since.txt  the stored date, for example 2026-12-26T00:00:00Z
   next-batch.json                 last_order: songs up to here are used and keep their place
-  the order file named in next-batch.config.json (main.jsonl by default), short-under-60s.jsonl, used-now.txt
+  catalog-list/main.jsonl, short-under-60s.jsonl and used-now.txt
 Writes three new files in catalog-list and changes none of the old ones:
   main-<time>.jsonl, short-under-60s-<time>.jsonl and refresh-<time>.json (the summary).
 
 To use a proposal: check that last_order in next-batch.json still equals "kept_through" in the summary, otherwise
-run this again. Put main-<time>.jsonl in next-batch.config.json as order_file, copy the new short list over the old
-one, and put "next_since" from the summary in refresh-since.txt.
+run this again. Keep a copy of main.jsonl and short-under-60s.jsonl, then put the two new files in their place, and put
+"next_since" from the summary in refresh-since.txt. Tell Backend3: queue-range.sh reads the same main.jsonl.
 Votes change only for maps that BeatSaver lists as updated. Other songs keep their old vote count.
 """
 import json
@@ -94,7 +94,7 @@ def main():
         print(f'stopped: {e}. Nothing was written')
         return 1
     old = nb.order_rows()
-    old_short = [json.loads(line) for line in (folder / 'short-under-60s.jsonl').read_text().splitlines()]
+    old_short = nb.read_rows(folder / 'short-under-60s.jsonl')
     rows, short, counts = merge(old, old_short, maps, done, last)
     latest = max((d['updatedAt'] for d in maps.values()), key=datetime.fromisoformat, default=since)
     summary = dict(since=since, next_since=latest, kept_through=last, songs_before=len(old), songs_after=len(rows),
