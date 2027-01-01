@@ -14,9 +14,11 @@ reached for an hour.
 Exit code 3: new lines in next-batch.alert, also printed after "ALERT". 1: still stopped or, for "health", still a
 problem, nothing new. 0: all else. A crash, or a missing or broken state file, gives an alert and 3 too.
 
-After "verified after later songs": commit and push a list catalog-<next number>-<spark>.json with only the late songs. In
+After "verified after later songs": in this checkout, commit and push a list catalog-<next number>-<spark>.json with only
+  the late songs. In
   next-batch.json set in "batch": "step": "extend", "list": the file name, "orders": [its first, its last order],
   "more": true. Then resume: the job waits for the reader, adds that list and goes on with the rest.
+  If it then says extend-phase.sh refused the next list, wait a few minutes and resume again.
 
 Files in ~/.local/state/aerobeat:
   next-batch.json         state. Create it once by hand with the last order already used: {"last_order": 11002}
