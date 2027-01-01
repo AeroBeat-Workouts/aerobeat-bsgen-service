@@ -5,14 +5,17 @@
 # It never lifts c-hold; resume is by hand after the Chip Coordinator's "done".
 cd ~/.dsh/projects/aerobeat/.e5-recovery
 S=standing55; SB=scores-backfill; log(){ echo "$(TZ=America/New_York date +%r) spark-park: $*" >> $S/spark-park.log; }
+# v2 6:46 PM ET: c-hold becomes a directory now, so os-alternate's "rm -f c-hold" on exit cannot lift it (no D batch
+# starts after batch1798847083). Resume by hand with "rmdir standing55/c-hold" before continuous.sh.
+[[ -d $S/c-hold ]] || { rm -f $S/c-hold; mkdir $S/c-hold; log "c-hold is now a directory (held until rmdir)"; }
 until (( 10#$(TZ=America/New_York date +%H%M) >= 1915 )); do sleep 20; done
 touch $SB/os-alt.stop $SB/score-fill.stop; log "os-alt.stop and score-fill.stop touched"
 ready=0
 while :; do
-  [[ -e $S/c-hold ]] || { touch $S/c-hold; log "c-hold set"; }
+  [[ -d $S/c-hold ]] || { rm -f $S/c-hold; mkdir $S/c-hold; log "c-hold re-made as a directory"; }
   if pgrep -f '^bash (os-alternate|score-fill|gap-batch|chain-b2|start-after-batch)\.sh|set[0-9]+-hook\.sh|(oscores|bscores|publish)\.py' >/dev/null; then ready=0
   elif [[ -e $S/sv949.pause.parked ]] || ! systemctl --user list-units 'aerobeat-d-standing-*' --no-legend | grep -q running; then
     (( ready++ == 0 )) && log "READY: no Pico writer running, D parked or without a unit; c-hold kept"
   fi
-  sleep 1
+  sleep 5
 done
