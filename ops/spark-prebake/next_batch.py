@@ -2,19 +2,27 @@
 """Pico: prepares the next BeatSaver conversion batch for Spark A or C, one batch at a time.
 
   python3 -B next_batch.py                  do the next step, then exit. Run it from a timer, every 15 minutes.
+  python3 -B next_batch.py health           look at both Sparks and alert, nothing else. Run it from its own timer: it does
+                                            not wait for a long step, because it has its own lock and state file.
   python3 -B next_batch.py dry-run [ORDER]  print current numbers and the next selection. Changes nothing.
   python3 -B next_batch.py resume           after a person has dealt with a stop: the next run carries on.
 
 Steps: check -> download -> digest -> queue -> list -> extend. Each run goes as far as it can.
 "waiting" means the next run tries again. A problem gives an alert and stops the job until "resume".
-Every run first checks both Sparks, also while the job is stopped. It alerts once if a Spark has under 12 hours of songs
-left, has stopped without a STOP file, or cannot be reached for an hour.
-Exit code 3: new lines in next-batch.alert, also printed after "ALERT". 1: still stopped, nothing new. 0: all else.
+"health" alerts once if a Spark has under 12 hours of songs left, has stopped without a planned pause, or cannot be
+reached for an hour.
+Exit code 3: new lines in next-batch.alert, also printed after "ALERT". 1: still stopped or, for "health", still a
+problem, nothing new. 0: all else. A crash, or a missing or broken state file, gives an alert and 3 too.
+
+After "verified after later songs": commit and push a list catalog-<next number>-<spark>.json with only the late songs. In
+  next-batch.json set in "batch": "step": "extend", "list": the file name, "orders": [its first, its last order],
+  "more": true. Then resume: the job waits for the reader, adds that list and goes on with the rest.
 
 Files in ~/.local/state/aerobeat:
   next-batch.json         state. Create it once by hand with the last order already used: {"last_order": 11002}
                           Do that only after any batch prepared by hand has been added to its Spark.
                           To give up a batch, delete "batch" from it. Its songs are then skipped for good.
+  next-batch-health.json  state of "health". It makes this file itself.
   next-batch.config.json  {"handoff": ["bash", "/full/path/queue-range.sh"]}
   next-batch.alert        one line per alert, newest last.
   catalog-list/active-songs.jsonl
@@ -42,8 +50,9 @@ One batch is one unbroken order range for one Spark, left-out songs included. Wi
 Upload reader (Backend3, by hand). Hard rule: never extend a Spark with a song the installed upload reader does not
   know. One such song stops all uploads from that Spark. So each verified part gives an alert line, and the job waits
   until catalog-list/reader-installed.json covers the order of every song in the part, both in "ranges" and in
-  "spark_ranges" for this Spark. Backend3 replaces that file after each install: {"ranges": [[first, last], ...],
-  "spark_ranges": [[first, last, "a"], ...], ...}. No file means not installed.
+  "spark_ranges" for this Spark, and the file it names has every song. Backend3 replaces it after each install:
+  {"ranges": [[first, last], ...], "spark_ranges": [[first, last, "a"], ...], "installed_rows_file": path of a file
+  with one JSON row per song, with its mapId, ...}. A missing field or file means not installed.
 """
 import fcntl
 import hashlib
@@ -64,6 +73,7 @@ from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 STATE = Path(os.environ.get('STATE_DIR') or Path.home() / '.local/state/aerobeat')
+PROJECT = Path('/home/derrick/.dsh/projects/aerobeat')  # "installed_rows_file" is relative to this
 LIVE = 'https://api.aerobeat-workouts.com/v1/catalog/maps?provider=beatsaver'
 UNIT = 'aero-next-dl'
 ET = ZoneInfo('America/New_York')
@@ -71,8 +81,11 @@ A_DAY, BATCH = 1200, 2500  # songs one Spark converts in a day; most songs in a 
 ACTIVE = 'active in the ledger'  # not a "missing" row, so it needs no exception
 
 # Runs on a Spark. Reads only. "quiet" is the number of minutes since the supervisor last wrote to its log.
+# "fault" says why a phase with a STOP file did not end by a planned pause. The supervisor also writes STOP itself, when
+# its 23-hour window ends and on some memory and host faults.
 PROBE = '''
 import json, sys, time
+from datetime import datetime
 from pathlib import Path
 root = Path.home() / 'aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
 phase, pid = sys.argv[1:]
@@ -84,11 +97,19 @@ for p in phases:
     used |= {r.name[:-6] for r in p.glob('*/*.ready')}
     used |= {r['mapId'] for r in ids(p / 'eligible.jsonl') + ids(p / 'pilot-0.jsonl')}
 now, new = root / phase, phases[-1]
+stop, alive, fault = (now / 'STOP').exists(), Path('/proc', pid).exists(), ''
+if stop and not alive:
+    log = [json.loads(l) for l in (now / 'supervise.log').open(errors='replace') if l.startswith('{"event": ') and l.endswith('}\\n')]
+    fault = log[-1].get('reason', 'no reason in its log') if log else 'nothing in its log'
+    if fault == 'intake-stop':
+        began = next(datetime.fromisoformat(e['et']).timestamp() for e in log if e['event'] == 'intake-stop')
+        late = began >= json.loads((now / 'window.json').read_text())['intake']
+        fault = 'its time window ended' if late else ''
 launched = (new / 'supervise.log').exists() and (new / 'supervise.pid').exists()
 print(json.dumps(dict(
     left=len(ids(now / 'eligible.jsonl')) - len(ids(now / 'pilot-0.jsonl')), used=sorted(used),
     quiet=(time.time() - (now / 'supervise.log').stat().st_mtime) / 60,
-    stop=(now / 'STOP').exists(), alive=Path('/proc', pid).exists(),
+    stop=stop, alive=alive, fault=fault,
     newest=new.name, newest_pid=(new / 'supervise.pid').read_text().strip() if launched else '')))
 '''
 
@@ -125,8 +146,8 @@ def write(path, text):
     new.replace(path)
 
 
-def save(state):
-    write(STATE / 'next-batch.json', json.dumps(state) + '\n')
+def save(state, name='next-batch.json'):
+    write(STATE / name, json.dumps(state) + '\n')
 
 
 def config():
@@ -153,8 +174,10 @@ def watch(spark):
     return ((STATE / f'watch-{spark}').read_text().strip().split(None, 2) + [''])[:3]
 
 
-def watcher_active(spark):
-    return local('systemctl', '--user', 'is-active', '--quiet', f'aero-chain-{spark}').returncode == 0
+def watcher_active(spark, kinds=('chain', 'switch')):
+    """tempo-switch.sh also watches a Spark, as aero-switch-<spark>, and starts its next phase."""
+    return any(local('systemctl', '--user', 'is-active', '--quiet', f'aero-{kind}-{spark}').returncode == 0
+               for kind in kinds)
 
 
 def probe(spark):
@@ -200,17 +223,16 @@ def alert(text):
 
 def tell(state, key, text):
     """Alert once per problem. An empty text means that the problem is over."""
-    told = state.get('told', [])
+    told = state.setdefault('told', [])
     if bool(text) == (key in told):
         return
     if text:
         alert(text)
     state['told'] = told + [key] if text else [k for k in told if k != key]
-    save(state)
 
 
 def health(state):
-    """On every run, whatever the step: is a Spark running out, or has it stopped?"""
+    """Is a Spark running out, or has it stopped?"""
     for spark in 'ac':
         name, dark = f'Spark {spark.upper()}', state.setdefault('dark', {})
         try:
@@ -227,10 +249,11 @@ def health(state):
         tell(state, f'{spark} dark', '')
         tell(state, f'{spark} check', '')
         tell(state, f'{spark} low', p['left'] < A_DAY / 2 and f"{name} has under 12 hours left: {p['left']} songs")
-        # Its watcher normally starts the next phase, but can wait 35 minutes for an extension of the other Spark.
-        ended = not p['alive'] and not p['stop'] and (p['quiet'] > 45 or not watcher_active(spark))
-        tell(state, f'{spark} stopped', ended and f'{name} has stopped without a STOP file, after {watch(spark)[0]}')
-    save(state)
+        # Without a STOP file its watcher normally starts the next phase, but can wait 35 minutes for an extension of the
+        # other Spark. With one it never does.
+        why = p['fault'] if p['stop'] else 'no STOP file' if p['quiet'] > 45 or not watcher_active(spark) else ''
+        tell(state, f'{spark} stopped', not p['alive'] and why and
+             f'{name} has stopped after {watch(spark)[0]}, not by a planned pause: {why}')
 
 
 def never_convert():
@@ -471,8 +494,10 @@ def wait_for_reader(batch, songs):
     """Hard rule: the installed upload reader must know every song before the Spark gets it."""
     path = STATE / 'catalog-list/reader-installed.json'
     installed = json.loads(path.read_text()) if path.exists() else {}
+    file = PROJECT / (installed.get('installed_rows_file') or '')
+    known = {r['mapId'] for r in read_rows(file)} if file.is_file() else set()
     own = [r[:2] for r in installed.get('spark_ranges', []) if r[2] == batch['spark']]
-    if all(any(first <= batch['songs'][i] <= last for first, last in ranges)
+    if songs <= known and all(any(first <= batch['songs'][i] <= last for first, last in ranges)
            for ranges in (installed.get('ranges', []), own) for i in songs):
         return
     text = (f"Backend3 must install the upload reader for orders {batch['orders'][0]} to {batch['orders'][1]} "
@@ -531,6 +556,8 @@ def extend(state, batch):
         raise Stop(f'the list on Spark {spark.upper()} has run out, or nearly. Launch {name} by hand')
     if p['stop'] or not p['alive'] or not active:
         raise Wait(f'Spark {spark.upper()} is paused or between phases')
+    if not watcher_active(spark, ['chain']):
+        raise Wait(f'Spark {spark.upper()} is waiting for a converter switch')
     pin, tree = (STATE / f'watch-{spark}.pins').read_text().split()
     batch['old'] = watch(spark)[0]
     save(state)
@@ -595,44 +622,77 @@ def main(args):
             print('the dry run stopped:', e)
             return 1
         return 0
-    if args not in ([], ['resume']):
+    if args not in ([], ['resume'], ['health']):
         print(__doc__)
         return 2
-    with open(STATE / 'next-batch.lock', 'w') as lock:
+    name = 'next-batch-health' if args == ['health'] else 'next-batch'
+    alerts.clear()
+    with open(STATE / f'{name}.lock', 'w') as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             print('another run is active')
             return 0
-        if not path.exists():
-            print(f'there is no {path}: see the top of this script')
-            return 1
-        state = json.loads(path.read_text())
-        if args:
-            state.pop('stopped', None)
-            save(state)
-            print('the next run carries on')
-            return 0
-        alerts.clear()
-        health(state)
-        if 'stopped' in state:
-            print('stopped:', state['stopped'])
-        else:
-            try:
-                work(state)
-            except Wait as e:
-                save(state)
-                print('waiting:', e)
-            except Exception as e:
-                text = str(e) if isinstance(e, Stop) else f'{type(e).__name__}: {e}'
-                state['stopped'] = alert(f'next batch stopped: {text}')
-                save(state)
-        # Needs no connection to the Spark, so a lost connection during an extension is heard too.
-        batch = state.get('batch', {})
-        off = 'old' in batch and not watcher_active(batch['spark'])
-        tell(state, 'watcher', off and f"Spark {batch['spark'].upper()} watcher is OFF since the extension of "
-                                       f"{batch['old']}. Follow the header of extend-phase.sh")
-        return 3 if alerts else 1 if 'stopped' in state else 0
+        crashed = STATE / f'{name}.crashed'  # so that a crash on every run alerts once
+        try:
+            code = {'': run, 'resume': resume, 'health': run_health}[''.join(args)](STATE / f'{name}.json')
+        except Exception as e:
+            text = f"{name} crashed: {e if isinstance(e, Stop) else f'{type(e).__name__}: {e}'}"
+            if crashed.exists() and crashed.read_text() == text:
+                print('still', text)
+                return 1
+            alert(text)
+            crashed.write_text(text)
+            return 3
+        crashed.unlink(missing_ok=True)
+        return code
+
+
+def load(path):
+    try:
+        return json.loads(path.read_text())
+    except (FileNotFoundError, ValueError) as e:
+        raise Stop(f'the state file {path} is missing or broken: {e}. See the top of next_batch.py')
+
+
+def run_health(path):
+    try:
+        state = load(path) if path.exists() else {}
+    except Stop as e:  # it only holds what was already alerted, so start again
+        alert(f'{e}. Started again with an empty one')
+        state = {}
+    health(state)
+    save(state, path.name)
+    return 3 if alerts else 1 if state['told'] else 0
+
+
+def resume(path):
+    state = load(path)
+    state.pop('stopped', None)
+    save(state)
+    print('the next run carries on')
+    return 0
+
+
+def run(path):
+    state = load(path)
+    if 'stopped' in state:
+        print('stopped:', state['stopped'])
+    else:
+        try:
+            work(state)
+        except Wait as e:
+            print('waiting:', e)
+        except Exception as e:
+            text = str(e) if isinstance(e, Stop) else f'{type(e).__name__}: {e}'
+            state['stopped'] = alert(f'next batch stopped: {text}')
+    # Not in "health": during an extension the watcher is off on purpose. Needs no connection to the Spark.
+    batch = state.get('batch', {})
+    off = 'old' in batch and not watcher_active(batch['spark'])
+    tell(state, 'watcher', off and f"Spark {batch['spark'].upper()} watcher is OFF since the extension of "
+                                   f"{batch['old']}. Follow the header of extend-phase.sh")
+    save(state)
+    return 3 if alerts else 1 if 'stopped' in state else 0
 
 
 if __name__ == '__main__':

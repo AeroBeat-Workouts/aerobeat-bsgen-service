@@ -182,6 +182,7 @@ class NextBatch(unittest.TestCase):
         import next_batch
         self.nb = next_batch
         self.nb.A_DAY, self.nb.BATCH = 4, 12  # so two days are 8 songs and 12 hours are 2
+        self.nb.PROJECT = fake
         self.nb.LIVE = (fake / 'live.json').as_uri()
         self.nb.time = type('NoWait', (), {'sleep': staticmethod(lambda seconds: None)})
         self.at(12)
@@ -203,6 +204,7 @@ class NextBatch(unittest.TestCase):
         lines(phase / 'eligible.jsonl', [dict(mapId=i, status='active') for i in done + rest])
         (phase / 'assigned.json').write_text(json.dumps(dict(spark=spark, mapIds=done + rest)))
         (phase / 'supervise.log').write_text('start\n')
+        (phase / 'window.json').write_text('{"intake": 2000}')
         (phase / 'supervise.pid').write_text(str(self.pid))
         (home / 'aerobeat-scratch').mkdir()
         (home / 'aerobeat-scratch/digest.py').write_text(DIGEST)
@@ -226,10 +228,11 @@ class NextBatch(unittest.TestCase):
     def config_handoff(self, *command):
         self.config(handoff=list(command) or [sys.executable, str(self.fake / 'handoff.py')])
 
-    def reader(self, *ranges, own=((1, 100, 'a'),)):
+    def reader(self, *ranges, own=((1, 100, 'a'),), songs=range(100, 130), **more):
+        lines(self.fake / 'installed.jsonl', [dict(mapId=str(n)) for n in songs])
         (self.state / 'catalog-list/reader-installed.json').write_text(json.dumps(dict(
             reader_sha256='0' * 64, installed_at='now', ranges=ranges, spark_ranges=own, accepts_even_on_a=[1, 100],
-            mapIds_sha256='0' * 64, count=1)))
+            mapIds_sha256='0' * 64, count=1) | dict(installed_rows_file='installed.jsonl') | more))
 
     def at(self, hour, minute=0, daily_done=True):
         """Set the clock. Daily-done was announced an hour before, or not since last night."""
@@ -246,9 +249,9 @@ class NextBatch(unittest.TestCase):
         return out.getvalue()
 
     def saved(self):
-        """The state file, without empty notes about the Sparks."""
+        """The state file, without an empty list of alerts."""
         state = json.loads((self.state / 'next-batch.json').read_text())
-        return {k: v for k, v in state.items() if v or k not in ('told', 'dark')}
+        return {k: v for k, v in state.items() if v or k != 'told'}
 
     def alerts(self):
         path = self.state / 'next-batch.alert'
@@ -362,46 +365,114 @@ class NextBatch(unittest.TestCase):
         self.assert_extended()
         self.assertEqual(self.calls().count('extend a'), 1)
 
-    def test_running_out_is_heard_during_a_batch(self):
-        """The batch waits on A. C runs low, and is heard once, also while the job is stopped."""
-        self.reader()
-        self.run_job()
-        self.run_job()
+    def test_running_out(self):
+        """Heard once, and again after it was over in between. A normal run does not look."""
         low = self.fake / 'dgx-spark-c' / ROOT / 'p5/eligible.jsonl'
         full = low.read_text()
-        lines(low, [dict(mapId=f'c{n}') for n in range(5)])
-        self.assertIn('Spark C has under 12 hours left: 1 songs', self.run_job())
-        self.assertEqual(self.code, 3)
-        self.assertNotIn('ALERT', self.run_job())
-        self.assertEqual(self.code, 0)
-        low.write_text(full)
-        self.run_job()
-        state = json.loads((self.state / 'next-batch.json').read_text())
-        (self.state / 'next-batch.json').write_text(json.dumps(state | dict(stopped='by a test')))
-        lines(low, [dict(mapId=f'c{n}') for n in range(5)])
-        out = self.run_job()
-        self.assertIn('ALERT', out)
-        self.assertIn('stopped: by a test', out)
-        self.assertEqual(self.code, 3)
-        self.run_job()
-        self.assertEqual(self.code, 1)
+        self.config_handoff('bash', '-c', 'exit 75')
+        for _ in range(2):
+            lines(low, [dict(mapId=f'c{n}') for n in range(5)])
+            self.assertIn('Spark C has under 12 hours left: 1 songs', self.run_job('health'))
+            self.assertEqual(self.code, 3)
+            self.assertNotIn('ALERT', self.run_job('health'))
+            self.assertEqual(self.code, 1)
+            self.assertNotIn('ALERT', self.run_job())
+            self.assertEqual(self.code, 0)
+            low.write_text(full)
+            self.run_job('health')
+            self.assertEqual(self.code, 0)
 
-    def test_stopped_spark_is_heard(self):
-        phase, text = self.fake / 'dgx-spark-c' / ROOT / 'p5', 'Spark C has stopped without a STOP file, after p5'
+    def test_stopped_without_stop_file(self):
+        log, text = self.fake / 'dgx-spark-c' / ROOT / 'p5/supervise.log', 'Spark C has stopped after p5, not by a planned'
         (self.state / 'watch-c').write_text('p5 999999999\n')
-        self.assertNotIn(text, self.run_job())  # its watcher is starting the next phase
-        os.utime(phase / 'supervise.log', (1, 1))
-        (phase / 'STOP').touch()
-        self.assertNotIn(text, self.run_job())  # a planned pause
-        (phase / 'STOP').unlink()
-        self.assertIn(text, self.run_job())
-        self.assertNotIn(text, self.run_job())
-        (self.state / 'watch-c').write_text(f'p5 {self.pid}\n')
-        self.run_job()
-        (self.state / 'watch-c').write_text('p5 999999999\n')
-        (phase / 'supervise.log').touch()
+        self.assertNotIn(text, self.run_job('health'))  # its watcher is starting the next phase
+        os.utime(log, (1, 1))
+        self.assertIn(text, self.run_job('health'))
+        self.assertNotIn(text, self.run_job('health'))
+        log.touch()
+        self.run_job('health')
         self.flag('aero-chain-c', False)
-        self.assertIn(text, self.run_job())  # a new stop, and nothing will start the next phase
+        self.assertIn(text, self.run_job('health'))  # nothing will start the next phase
+
+    def test_unplanned_stop_file(self):
+        """The supervisor writes STOP too: at the end of its time window and after some faults."""
+        phase, log = self.fake / 'dgx-spark-c' / ROOT / 'p5', []
+        (self.state / 'watch-c').write_text('p5 999999999\n')
+        (phase / 'STOP').touch()
+        def event(seconds, **more):  # the window ends at 2000
+            return dict(event='intake-stop', et=datetime.fromtimestamp(seconds, self.nb.ET).isoformat()) | more
+        def done(reason):
+            return dict(event='done', et='now', reason=reason)
+        for rows, why in (([event(1999), done('intake-stop')], ''),
+                          ([event(2000), done('intake-stop')], 'its time window ended'),
+                          ([event(1999), done('worker-failure')], 'worker-failure'),
+                          ([event(1999), done('memory')], 'memory'),
+                          ([event(1999), dict(event='memory')], 'no reason in its log'),
+                          ([], 'nothing in its log')):
+            with self.subTest(why):
+                lines(phase / 'supervise.log', rows)
+                with (phase / 'supervise.log').open('a') as f:
+                    f.write('{"event": "mem')
+                out = self.run_job('health')
+                self.assertEqual(self.code, 3 if why else 0)
+                self.assertIn(f'Spark C has stopped after p5, not by a planned pause: {why}' if why else '', out)
+                (self.state / 'next-batch-health.json').unlink()
+
+    def test_converter_switch_is_a_watcher(self):
+        (self.state / 'watch-a').write_text('p5 999999999\n')
+        self.flag('aero-chain-a', False)
+        self.flag('aero-switch-a')
+        self.assertNotIn('ALERT', self.run_job('health'))
+        self.flag('aero-switch-a', False)
+        self.assertIn('Spark A has stopped after p5', self.run_job('health'))
+        (self.state / 'watch-a').write_text(f'p5 {self.pid} abc=p4:network\n')
+        self.flag('aero-switch-a')
+        self.run_job()
+        self.assertIn('waiting: Spark A is waiting for a converter switch', self.run_job())  # leaves it alone
+        self.assertNotIn('extend a', self.calls())
+        self.flag('aero-switch-a', False)
+        self.flag('aero-chain-a')
+        self.run_job()
+        self.assert_extended()
+
+    def test_health_while_the_job_is_busy(self):
+        """A second process looks at the Sparks while the queue command runs."""
+        lines(self.fake / 'dgx-spark-c' / ROOT / 'p5/eligible.jsonl', [dict(mapId=f'c{n}') for n in range(5)])
+        self.run_job()
+        out = self.fake / 'health.out'
+        job = f'{sys.executable} -B {self.repo}/next_batch.py'
+        self.config_handoff('bash', '-c', f'{job} >{out}; {job} health >>{out}; echo "exit $?" >>{out}; exit 75')
+        self.assertIn('put off by a memory guard', self.run_job())
+        self.assertIn('another run is active', out.read_text())
+        self.assertIn('Spark C has under 12 hours left: 1 songs', out.read_text())
+        self.assertIn('exit 3', out.read_text())
+        self.assertNotIn('told', self.saved())
+
+    def test_state_file_missing_or_broken(self):
+        path = self.state / 'next-batch.json'
+        for text in '', '{"last_order": ', None:
+            with self.subTest(text):
+                (self.state / 'next-batch.crashed').unlink(missing_ok=True)
+                path.unlink() if text is None else path.write_text(text)
+                self.assertIn('next-batch.json is missing or broken', self.run_job())
+                self.assertEqual(self.code, 3)
+                before = self.alerts()
+                self.run_job()
+                self.assertEqual((self.code, self.alerts()), (1, before))  # not on every run
+        path.write_text('{"last_order": 1}')
+        self.assertIn('started on Spark A', self.run_job())
+        self.assertFalse((self.state / 'next-batch.crashed').exists())
+        (self.state / 'next-batch-health.json').write_text('{')
+        self.assertIn('next-batch-health.json is missing or broken', self.run_job('health'))
+        self.assertEqual(self.code, 3)
+        self.run_job('health')
+        self.assertEqual(self.code, 0)
+
+    def test_crash(self):
+        self.nb.save = None
+        self.assertIn("ALERT", self.run_job())
+        self.assertIn('next-batch crashed: TypeError', self.alerts())
+        self.assertEqual(self.code, 3)
 
     def test_connection_drops_after_launch(self):
         self.flag('connection-drops')
@@ -518,6 +589,20 @@ class NextBatch(unittest.TestCase):
         (self.fake / 'refused').unlink()
         self.assert_alert(self.run_job(), 'song 110 (order 11) was verified after later songs')
         self.assertEqual(self.calls().count('extend a'), 1)
+        # By hand, as the top of next_batch.py says.
+        (self.repo / 'catalog-5-a.json').write_text('["110"]')
+        self.git('add', '.')
+        self.git('commit', '-qm', 'late song')
+        self.git('push', '-q')
+        state = self.saved()
+        state['batch'] |= dict(step='extend', list='catalog-5-a.json', orders=[11, 11], more=True)
+        (self.state / 'next-batch.json').write_text(json.dumps(state))
+        self.run_job('resume')
+        self.assertIn('Spark A extended with catalog-5-a.json', self.run_job())
+        self.finish_song('p7')
+        (self.fake / 'partial').unlink()
+        self.assertIn('batch 2-18 finished', self.run_job())
+        self.assertEqual(self.phase_ids('p8')[-9:], ['109', '111', '112', '110', '113', '114', '115', '116', '117'])
 
     def test_rejected_push(self):
         """Somebody else pushes between our pull and our push."""
@@ -607,9 +692,14 @@ class NextBatch(unittest.TestCase):
             with self.subTest(own):
                 self.reader((1, 100), own=own)
                 waits()
+        for name, more in (('a song missing', dict(songs=[*range(100, 113), *range(114, 130)])),
+                           ('no field', dict(installed_rows_file=None)), ('no file', dict(installed_rows_file='other'))):
+            with self.subTest(name):
+                self.reader((1, 100), **more)
+                waits()
         log.unlink()  # a lost alert comes back
         waits()
-        self.reader((1, 9), (10, 18))
+        self.reader((1, 9), (10, 18), installed_rows_file=str(self.fake / 'installed.jsonl'))  # a full path works too
         self.run_job()
         self.assert_extended()
 
@@ -694,10 +784,15 @@ class NextBatch(unittest.TestCase):
         self.assertIn('waiting: Spark A cannot be reached', self.run_job())
         self.assertFalse((self.state / 'next-batch.alert').exists())
         t = self.nb.now() + timedelta(hours=1)
+        self.assertNotIn('ALERT', self.run_job('health'))
+        self.assertEqual(self.code, 0)
         self.nb.now = lambda: t
-        self.assertIn('Spark C cannot be reached for over an hour', self.run_job())
+        self.assertIn('Spark C cannot be reached for over an hour', self.run_job('health'))
         self.assertEqual(self.code, 3)
-        self.run_job()
+        self.assertNotIn('ALERT', self.run_job('health'))
+        self.assertEqual(self.code, 1)
+        self.flag('unreachable', False)
+        self.run_job('health')
         self.assertEqual(self.code, 0)
 
     def test_overlapping_list(self):
