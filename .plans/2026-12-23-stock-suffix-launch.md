@@ -1199,3 +1199,10 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - Spark C has had a generator fix since November 30 that Spark A lacks (gambit-bsgen f15bc5a, one log line). The test used a copy with that fix, `~/aerobeat-worker/bsgen-duhph` on A. The live generator on A is unchanged.
 - With the copy, all 13 untried songs converted. b361 got past the old crash and failed at a second place, because one of its difficulties has no notes. 1241f was not reached.
 - Result: 48 of 50 short songs converted and staged, none published. The two failures are 1241f (2 seconds) and b361 (14 seconds). See Bead `aerobeat-web-assembly-duhph`.
+
+### Generator file on Spark A updated, converting as p98, January 1, 10:01 AM ET
+
+- With bb75's GO, Spark A now runs the same `generate.py` as Spark C (SHA-256 33e84c72). The old file is `~/aerobeat-scratch/generator-before/generate-93ba7d4c.py` on A.
+- p97 ended as planned with 5 songs staged. p98 started with 4,992 songs (supervisor 2071154), and its watcher is running.
+- Every version of the 48 converted short songs was checked. 43 are clean (13 to 59 seconds). 88bd, 15ee1, 21910, 13f14 and 8593, all under 10 seconds, have charts without notes when knee strikes are on. They are held. This corrects the 9:26 AM entry, which said that all 26 songs on C have full charts.
+- bb75's limit for now: songs of 20 seconds or more join the main order. Songs of 10 to 19 seconds wait for Bead `aerobeat-web-assembly-moe7z`.
