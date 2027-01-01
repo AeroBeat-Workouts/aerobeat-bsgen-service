@@ -1102,3 +1102,9 @@ DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep run
 
 - p90 staged 360 and held none, then ended on 24eb9: a dropped connection (socket hang up), the second on A today, seven hours after the first. The watcher launched p91 by itself: supervisor 866994, 650 songs. 24eb9 gets its one retry in p92.
 - 2532b, the first dropped-connection song, staged on its retry.
+
+## Next catalog batch for Spark A, started December 31, 8:30 PM ET
+
+- A's list runs out about 9 AM ET January 1 (648 songs left at 8:27 PM). Next: 2,499 songs, catalog orders 8,501 to 11,002, all for A. Left out: songs already live or held, the never-convert IDs, and 54f90 (already in a list or a saved ZIP).
+- Source ZIPs download to A's `~/aerobeat-scratch/catalog-zips` with the Dec 28 script, at most one per second, as user service `f979-catalog-dl`. It stops by 11:05 PM ET at the latest. ID list: `~/aerobeat-scratch/ids-8501-11002.json`.
+- Then: Backend3 creates and verifies the queue jobs (asked 8:31 PM), I recompute digests from the ZIPs, and extend A with `extend-phase.sh` before about 7 to 9 AM.
