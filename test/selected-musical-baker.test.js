@@ -609,3 +609,21 @@ test('cg6at: a 40 s lane-on song reports lane changes unavailable instead of fai
     assert.equal(metadata.message, 'Song is too short for lane changes');
   }
 });
+test('a knee strike that would clear every note of a chart is unavailable, and all notes stay', async () => {
+  const notes = { colorNotes: [3, 4, 5].map((seconds, sourceIndex) => ({ start: seconds * 2, cell: 0, hand: 'left', direction: 1, angleOffset: 0, sourceIndex })) };
+  for (const mode of ['flow', 'boxing', 'mixed']) for (const lane of ['off', '90', '360']) {
+    const b = await bundle(120, notes, 8), before = b.packages[0].package.charts.map(chart => chart.beats.length), profile = selection(lane, mode, true);
+    assert.ok(before.every(Boolean));
+    await annotateMusicalVariants(b, profile);
+    assert.deepEqual(b.packages[0].package.charts.map(chart => chart.beats.length), before);
+    assert.ok(b.musicalVariants.kneePlans.every(plan => plan.cues.length === 0 && plan.reservations.length === 0));
+    assert.equal(selectedMetadata(b, { musicalVariants: profile }).kneeStrikesAvailable, false);
+  }
+});
+test('a short song that keeps notes in every chart keeps its knee strike', async () => {
+  const b = await bundle(120, {}, 20), profile = selection('off', 'flow', true);
+  await annotateMusicalVariants(b, profile);
+  assert.ok(b.musicalVariants.kneePlans.every(plan => plan.cues.length >= 1));
+  assert.ok(b.packages[0].package.charts.every(chart => chart.beats.length));
+  assert.equal(selectedMetadata(b, { musicalVariants: profile }).kneeStrikesAvailable, true);
+});

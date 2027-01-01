@@ -34,6 +34,20 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
       mixedPolicy: selection.mode === 'mixed' ? configuration.policy : undefined })
     : { kneePlans: undefined, windows: [], unavailable: false };
   if (selection.knees && !plannedKnee.unavailable && (!plannedKnee.kneePlans?.length || plannedKnee.kneePlans.some(plan => plan.cues.length < 1))) throw new TypeError('Rulebook requires at least one real knee strike');
+  let baked = await bakeModes(bundle, selection, configuration, moments, durationMs, plannedKnee);
+  // In a very short song the knee window can cover every note of a chart. Such a
+  // song has no room for a knee strike, like one that is shorter than the window.
+  if (plannedKnee.windows.length && hasEmptyChart(baked.result.packages)) {
+    const noKnee = { ...withoutKnees(plannedKnee, plannedKnee.windows.map(window => window.sourceCandidateId)), unavailable: true };
+    const retry = await bakeModes(bundle, selection, configuration, moments, durationMs, noKnee);
+    if (!hasEmptyChart(retry.result.packages)) baked = retry;
+  }
+  return bindAnnotation(bundle, selection, configuration, reservations, baked.knee, baked.result);
+}
+
+const hasEmptyChart = packages => packages.some(entry => entry.package.charts.some(chart => chart.beats.length === 0));
+
+async function bakeModes(bundle, selection, configuration, moments, durationMs, plannedKnee) {
   const bakeMixed = sections => bakeRulebookMixed({ bundle, moments: { ...moments, sections }, durationMs, blockedWindows: plannedKnee.windows, policy: configuration.policy });
   let mixed = selection.mode === 'mixed'
     ? bakeMixed(moments.sections)
@@ -63,7 +77,7 @@ export async function bakeSelectedMusicalAnnotations(bundle, selection, configur
     }
     result = await editForModes(bundle, selection, configuration, moments, durationMs, knee, mixed);
   }
-  return bindAnnotation(bundle, selection, configuration, reservations, knee, result);
+  return { knee, result };
 }
 
 async function editForModes(bundle, selection, configuration, moments, durationMs, knee, mixed) {
