@@ -1153,3 +1153,8 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 
 - The Daily finished at 5:35 AM ET. C stopped cleanly at p80: supervisor 1471968, 243 staged, none failed or held, 2,514 left. `STOP` is set on purpose. Resume tonight with `pause-phase.sh c p80 1471968 <pins file> resume` (p81); the 40 reruns go first in p82.
 - Downloads for orders 11,003 to 13,511 run on A since 5:39 AM (`f979-catalog-dl`, log `digest-11003.log`).
+
+## Spark C converting again as p81, January 1, 5:49 AM ET
+
+- Uploads cannot start before 10:15 AM ET (hours rule in Backend3's script), so C resumed: p81, supervisor 1851204, 2,514 songs. Pause it from about 10:03 AM and send Backend3 "C paused" by 10:15. The 40 reruns go first in p82. On later days, pause C at about 10 AM instead of right after the Daily.
+- The 50 short-song jobs exist: `.e5-recovery/short-sample/pins-000.verified`, SHA-256 `91bd9b55…`.
