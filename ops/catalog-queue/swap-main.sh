@@ -40,7 +40,7 @@ exec 8>"$q/.reader.lock"; flock -n 8 || { echo "deferred: reader render/install 
 exec 6>>"$l/main.jsonl.lock"; flock -x -n 6 || { echo "deferred: a queue-range block is running"; exit 75; }
 # Build and check the rewritten scripts first, then switch all three files in a row.
 t=$(mktemp -d "$q/next-main/swap.XXXXXX")
-for f in queue-range.sh extension.sh; do sed -E -e "s/$old/$sum/" -e "s/\$r\.seconds>=[0-9]+ and/\$r.seconds>=$min and/" "$q/$f" > "$t/$f"; bash -n "$t/$f"; done
+for f in queue-range.sh extension.sh; do sed -E -e "s/$old/$sum/" -e "s/[$]r[.]seconds>=[0-9]+ and/\$r.seconds>=$min and/" "$q/$f" > "$t/$f"; bash -n "$t/$f"; done
 [[ $(grep -c "$sum" "$t/queue-range.sh") == 1 && $(grep -c "$sum" "$t/extension.sh") == 1 && $(grep -c "seconds>=$min and" "$t/extension.sh") == 1 ]] || { echo "STOP rewrite check failed"; exit 5; }
 ! grep -q "$old" "$t/queue-range.sh" "$t/extension.sh" || { echo "STOP old hash still present"; exit 5; }
 cp -p "$l/main.jsonl" "$l/main.$old.jsonl"; cp "$new" "$l/main.jsonl.tmp"
