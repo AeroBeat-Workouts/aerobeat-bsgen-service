@@ -14,45 +14,42 @@ reached for an hour.
 Exit code 3: new lines in next-batch.alert, also printed after "ALERT". 1: still stopped or, for "health", still a
 problem, nothing new. 0: all else. A crash, or a missing or broken state file, gives an alert and 3 too.
 
-After "verified after later songs": in this checkout, commit and push a list catalog-<next number>-<spark>.json with only
-  the late songs. In
-  next-batch.json set in "batch": "step": "extend", "list": the file name, "orders": [its first, its last order],
-  "more": true. Then resume: the job waits for the reader, adds that list and goes on with the rest.
-  If it then says extend-phase.sh refused the next list, wait a few minutes and resume again.
-
 Files in ~/.local/state/aerobeat:
-  next-batch.json         state. Create it once by hand with the last order already used: {"last_order": 11002}
+  next-batch.json         state. Create it once by hand with the last order already used: {"last_order": 13511}
                           Do that only after any batch prepared by hand has been added to its Spark.
                           To give up a batch, delete "batch" from it. Its songs are then skipped for good.
   next-batch-health.json  state of "health". It makes this file itself.
-  next-batch.config.json  {"handoff": ["bash", "/full/path/queue-range.sh"]}
+  next-batch.config.json  {"handoff": ["bash", "/full/path/ops/catalog-queue/queue-range.sh"]}
   next-batch.alert        one line per alert, newest last.
   catalog-list/active-songs.jsonl
                           songs passed over because the ledger has them as active: {"order", "mapId"}. Not converted.
-  daily-done              touch this file when Daily-done is announced. Downloads wait for it every day.
+  daily-done              a folder. Downloads wait every day until its modified time is later than 11:25 PM ET the night
+                          before. Backend3 puts a dated marker in it at Daily-done, and 4a82 touches the folder itself.
 
-Hand-off (Backend3, Bead aerobeat-web-assembly-qs9bc). The job runs:
-  queue-range.sh DIGEST_FILE SHA256 EXCEPTIONS_FILE
+Hand-off (Backend3, Bead aerobeat-web-assembly-qs9bc). The job runs ops/catalog-queue/queue-range.sh:
+  queue-range.sh FIRST LAST DIGEST_FILE SHA256 EXCEPTIONS_FILE
+  FIRST and LAST are the whole range of the batch, left-out songs included, as in catalog-spark.json.
   DIGEST_FILE has one JSON row per song, in catalog order: mapId, version, sha256, intermediateKey, order.
-  EXCEPTIONS_FILE is {mapId: reason} for every other "missing" song of main.jsonl in this range.
-  It writes catalog-queue/verified/catalog-verified-<first>-<last>.jsonl and prints the SHA-256 of that file. <first>
-  and <last> are the first and last order in the digest file, so the name stays the same when it is called again.
-  Exit 0:  finished, or stopped by its own time limits. Songs verified so far go to the Spark, then it is called again.
-  Exit 75: put off by a memory guard. The next run calls it again.
-  Other:   the job stops and alerts.
-  When every row is handled it prints "finished <first>-<last> verified=N refused=M" and writes, next to the verified
-  file, catalog-verified-<first>-<last>.done: {"first", "last", "verified", "refused": [{"order", "mapId", "reason"}],
+  EXCEPTIONS_FILE is {mapId: reason} for every other "missing" song of main.jsonl in this range. Neither file may change
+  between calls.
+  Exit 0:  finished if it prints "finished <first>-<last> verified=N refused=M", else stopped at a time limit or earlier.
+  Exit 75: put off: a guard, no Daily-done marker yet, or another run.
+  Other:   the job stops and alerts with the last line it printed.
+  The job calls it again on every run until it is finished. Then catalog-queue/verified has
+  catalog-verified-<first>-<last>.jsonl, whose SHA-256 is in the line "verified N in n/total groups; <sha256>  <file>",
+  and catalog-verified-<first>-<last>.done: {"first", "last", "verified", "refused": [{"order", "mapId", "reason"}],
   "finished_at"}. The refused songs are added to EXCEPTIONS_FILE when the batch is finished.
   The "spark" field in its rows is not used.
 
-One batch is one unbroken order range for one Spark, left-out songs included. With its first list, the job commits
+One batch is one unbroken order range for one Spark, left-out songs included. With its list, the job commits
   {"first", "last", "spark"} to catalog-spark.json here, so that the upload reader takes the whole range from that
   Spark. Orders outside the listed ranges keep the old rule: odd on A, even on C. Backend3 creates the file.
 
 Upload reader (Backend3, by hand). Hard rule: never extend a Spark with a song the installed upload reader does not
-  know. One such song stops all uploads from that Spark. So each verified part gives an alert line, and the job waits
-  until catalog-list/reader-installed.json covers the order of every song in the part, both in "ranges" and in
-  "spark_ranges" for this Spark, and the file it names has every song. Backend3 replaces it after each install:
+  know. One such song stops all uploads from that Spark. So each batch gives an alert line, and the job waits until
+  catalog-list/reader-installed.json covers the order of every song in the batch, both in "ranges" and in
+  "spark_ranges" for this Spark, and the file it names has every song. reader-batch.sh replaces it after each install.
+  It takes only finished batches and needs the catalog-spark.json entry, so a batch goes to its Spark in one part:
   {"ranges": [[first, last], ...], "spark_ranges": [[first, last, "a"], ...], "installed_rows_file": path of a file
   with one JSON row per song, with its mapId, ...}. A missing field or file means not installed.
 """
@@ -288,7 +285,7 @@ def with_range(first, last, spark):
         raise Stop('catalog-spark.json is missing. Backend3 creates it')
     entries, new = json.loads(path.read_text()), dict(first=first, last=last, spark=spark)
     for e in entries:
-        if new.items() <= e.items():  # written by an earlier run or part of this batch
+        if new.items() <= e.items():  # written by an earlier run
             return entries
         if e['first'] <= last and first <= e['last']:
             raise Stop(f"orders {first} to {last} overlap {e['first']} to {e['last']} in catalog-spark.json")
@@ -322,7 +319,7 @@ def check(state, dry=False):
             if left_out.get(row['mapId']) == ACTIVE and row['order'] <= last:
                 f.write(json.dumps(dict(order=row['order'], mapId=row['mapId'])) + '\n')
     state['last_order'] = last
-    state['batch'] = dict(step='download', spark=spark, name=f'{first}-{last}', range=[first, last], songs=songs, lists=[],
+    state['batch'] = dict(step='download', spark=spark, name=f'{first}-{last}', range=[first, last], songs=songs,
                           exceptions={i: why for i, why in left_out.items() if why != ACTIVE})
 
 
@@ -356,7 +353,7 @@ def download(state, batch):
         batch['retries'] = retries + 1
         print(f'the download failed: {error}. Retry {retries + 1} of 3')
     if not downloads_allowed():
-        raise Wait('downloads run only from Daily-done (touch the daily-done file) to 11:05 PM ET')
+        raise Wait('downloads run only from Daily-done (see the daily-done folder) to 11:05 PM ET')
     for other in 'ac':
         if ssh(other, "pgrep -f '[d]igest.py' || true").strip():
             raise Wait(f'another download is running on Spark {other.upper()}')
@@ -404,60 +401,43 @@ def digest(state, batch):
     print(f"digest file ready: {len(rows)} songs, {len(batch['exceptions'])} exceptions")
 
 
-def added(batch):
-    """Songs of this batch that earlier parts already gave to the Spark."""
-    return {i for name in batch['lists'] for i in json.loads((HERE / name).read_text())}
-
-
 def queue(state, batch):
     command = config().get('handoff')
     if not command:
         raise Stop(f"the queue hand-off is not configured; {batch['digests']} is ready for it")
-    run = local(*command, batch['digests'], batch['sha256'], batch['left_out'], stdout=subprocess.PIPE)
+    run = local(*command, *map(str, batch['range']), batch['digests'], batch['sha256'], batch['left_out'],
+                stdout=subprocess.PIPE)
+    said = (run.stdout.strip().splitlines() or ['it printed nothing'])[-1]
     if run.returncode == 75:
-        raise Wait('the queue hand-off is put off by a memory guard')
+        raise Wait(f'the queue hand-off is put off: {said}')
     if run.returncode:
-        raise Stop(f'the queue hand-off failed with exit {run.returncode}')
-    digests = read_rows(batch['digests'])
-    path = STATE / f"catalog-queue/verified/catalog-verified-{digests[0]['order']}-{digests[-1]['order']}.jsonl"
-    data = path.read_bytes() if path.exists() else b''
+        raise Stop(f'the queue hand-off failed with exit {run.returncode}: {said}')
+    if not re.search(r'^finished ', run.stdout, re.M):
+        raise Wait(f'the queue hand-off is not finished: {said}')
+    path = STATE / f"catalog-queue/verified/catalog-verified-{batch['name']}.jsonl"
+    data = path.read_bytes()
+    # Other lines have the SHA-256 of a part.
+    if re.findall(r'^verified .* groups; ([0-9a-f]{64}) ', run.stdout, re.M) != [hashlib.sha256(data).hexdigest()]:
+        raise Stop(f'{path} does not have the SHA-256 that the queue hand-off printed')
     verified = [json.loads(line)['mapId'] for line in data.splitlines()]
-    new = set(verified) - added(batch)
-    printed = re.findall(r'^[0-9a-f]{64}\b', run.stdout, re.M)
-    if (new or printed) and printed[-1:] != [hashlib.sha256(data).hexdigest()]:
-        raise Stop(f'{path} is missing or does not have the SHA-256 that the queue hand-off printed')
-    done = path.with_suffix('.done')
-    batch['more'] = not done.exists()
-    if batch['more'] and re.search(r'^finished ', run.stdout, re.M):
-        raise Stop(f'the queue hand-off finished, but there is no {done}')
-    if not batch['more']:
-        refused = {r['mapId']: r['reason'] for r in json.loads(done.read_text())['refused']}
-        if sorted([*verified, *refused]) != sorted(r['mapId'] for r in digests):
-            raise Stop(f'the queue hand-off finished with {len(verified)} verified and {len(refused)} refused songs, '
-                       f'which are not the {len(digests)} songs of {batch["digests"]}')
-        batch['exceptions'] |= {i: f'refused: {reason}' for i, reason in refused.items()}
-        print(f'queue jobs finished, refused {dict(Counter(refused.values()))}')
-    if new:
-        batch.update(step='list', verified=str(path))
-    elif batch['more']:
-        raise Wait('the queue hand-off has no new verified songs')
-    else:
-        batch['step'] = 'done'
+    refused = {r['mapId']: r['reason'] for r in json.loads(path.with_suffix('.done').read_text())['refused']}
+    digests = [r['mapId'] for r in read_rows(batch['digests'])]
+    if sorted([*verified, *refused]) != sorted(digests):
+        raise Stop(f'the queue hand-off finished with {len(verified)} verified and {len(refused)} refused songs, '
+                   f'which are not the {len(digests)} songs of {batch["digests"]}')
+    batch['exceptions'] |= {i: f'refused: {reason}' for i, reason in refused.items()}
+    print(f'queue jobs finished, refused {dict(Counter(refused.values()))}')
+    batch.update(step='list' if verified else 'done', verified=str(path))
 
 
 def make_list(state, batch):
     spark, songs = batch['spark'], batch['songs']
     rows = read_rows(batch['verified'])
     ids = [r['mapId'] for r in rows]
-    if len(set(ids)) != len(ids) or any(r['status'] != 'verified' for r in rows):
-        raise Stop('the verified file has a song twice, or a song that is not verified')
+    if any(r['status'] != 'verified' for r in rows):
+        raise Stop('the verified file has a song that is not verified')
     if ids != [i for i in songs if i in set(ids)] or any(r['order'] != songs[r['mapId']] for r in rows):
         raise Stop('the verified file does not match the songs and orders of this batch')
-    before = added(batch)
-    rows = [r for r in rows if r['mapId'] not in before]
-    ids = [r['mapId'] for r in rows]
-    if before and rows[0]['order'] < max(songs[i] for i in before):
-        raise Stop(f"song {ids[0]} (order {rows[0]['order']}) was verified after later songs went to the Spark")
     saved = {r['mapId']: r for r in read_rows(batch['digests'])}
     bad = [r['mapId'] for r in rows
            if any(r[k] != saved.get(r['mapId'], {}).get(k) for k in ('version', 'sha256', 'intermediateKey'))]
@@ -466,7 +446,6 @@ def make_list(state, batch):
     used = {i for other in 'ac' for i in probe(other)['used']} & set(ids)
     if used:
         raise Stop(f'{len(used)} songs of this batch are already in a phase, first {min(used)}')
-    batch['orders'] = [rows[0]['order'], rows[-1]['order']]
     with open(Path(os.environ['XDG_RUNTIME_DIR'], 'aerobeat-relaunch.lock'), 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         local('git', 'pull', '-q', '--ff-only', check=True)
@@ -489,7 +468,7 @@ def make_list(state, batch):
                 raise Stop(f'the push of {name} failed. Push it by hand, then resume')
             local('git', 'push', '-q', check=True)
     batch['step'] = 'extend'
-    print(f"{name} pushed with {len(ids)} songs{', more to come' if batch['more'] else ''}")
+    print(f"{name} pushed with {len(ids)} songs")
 
 
 def wait_for_reader(batch, songs):
@@ -502,12 +481,13 @@ def wait_for_reader(batch, songs):
     if songs <= known and all(any(first <= batch['songs'][i] <= last for first, last in ranges)
            for ranges in (installed.get('ranges', []), own) for i in songs):
         return
-    text = (f"Backend3 must install the upload reader for orders {batch['orders'][0]} to {batch['orders'][1]} "
-            f"({len(songs)} songs). Spark {batch['spark'].upper()} gets {batch['list']} after that")
+    first, last = batch['range']
+    text = (f'Backend3 must install the upload reader: reader-batch.sh render {first} {last}, then install. '
+            f"Spark {batch['spark'].upper()} gets {batch['list']} ({len(songs)} songs) after that")
     log = STATE / 'next-batch.alert'
     if not log.exists() or text not in log.read_text():
         alert(text)
-    raise Wait(f"the upload reader is not installed for orders {batch['orders'][0]} to {batch['orders'][1]}")
+    raise Wait(f"the upload reader is not installed for {batch['name']}")
 
 
 def start_watcher(spark):
@@ -529,9 +509,8 @@ def finish(batch, phase, pid):
 
 def extended(batch):
     print(f"Spark {batch['spark'].upper()} extended with {batch['list']}")
-    batch['lists'].append(batch.pop('list'))
     batch.pop('old', None)
-    batch['step'] = 'queue' if batch['more'] else 'done'
+    batch['step'] = 'done'
 
 
 def extend(state, batch):

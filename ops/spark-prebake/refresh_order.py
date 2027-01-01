@@ -12,7 +12,8 @@ Writes three new files in catalog-list and changes none of the old ones:
 
 To use a proposal: check that last_order in next-batch.json still equals "kept_through" in the summary, otherwise
 run this again. Keep a copy of main.jsonl and short-under-60s.jsonl, then put the two new files in their place, and put
-"next_since" from the summary in refresh-since.txt. Tell Backend3: queue-range.sh reads the same main.jsonl.
+"next_since" from the summary in refresh-since.txt. Do this between batches, together with Backend3: queue-range.sh and
+extension.sh contain the SHA-256 of main.jsonl, and refuse every batch until it is changed there too.
 Votes change only for maps that BeatSaver lists as updated. Other songs keep their old vote count.
 """
 import json
