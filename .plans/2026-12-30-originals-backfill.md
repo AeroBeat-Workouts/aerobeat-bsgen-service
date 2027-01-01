@@ -137,3 +137,8 @@ Backend3 runs steps 1 and 2. f979 writes step 3.
   - **Stop with 0 writes:** the set-live hook in os-alternate reused `n`, so the next originals score batch ran as "os-12". It picked the 70 songs batch-44 had just scored, and the create-only PUT got 412.
   - Fixed: the hook variables are renamed (`sn`, `bn`), and `oscores.py` counts a 412 as already-present, like bscores.py (backup `oscores.pre-present.py`; offline test: 412 → present, other errors still stop).
   - Resumed at 6:45 PM ET with `resume-gap-1845.sh`: os-4 (92 put + 8 present, 176 served, 0 bad), then bs-4.
+- **7:30 PM ET, clean originals done.** batch-45: 70 songs, 124 charts, 118 served, 0 bad, SCORES 70. **Originals index 15,102.** D batch gpu1798761511: 98 archived; SCORE_PUT 94 written, 4 ECONNRESET (3 filled by play).
+- **7:30 PM ET, bb75: 1 score batch per gap** (uploads were down from about 190 to 110 songs an hour). os-alternate line 44 now uses `kmax=1` (backup `os-alternate.pre-cap1.sh`), alternating os/bs.
+  - Handoff: os-5 was already running. Killing its parent waiter also killed it during the 35 s live-check wait, after all 100 PUTs had landed and been read back. A read-only re-check gave 180 served, 0 bad, and os-005.done was written.
+  - Gap finished by `resume-gap-1942.sh`: set 13 part B, c-hold lifted, then the capped waiter at os-6/bs-5 (next turn bs).
+  - **Lesson:** to restart the waiter, wait for the current batch to finish (or use a resume script) and don't kill a parent with a live child.
