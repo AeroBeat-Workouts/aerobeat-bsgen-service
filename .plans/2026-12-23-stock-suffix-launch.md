@@ -1192,3 +1192,10 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - 2 more short songs converted (467a, 754). The run stopped on b361, which is 14 seconds long, with the same crash as 1241f. 13 songs are not tried yet.
 - Cause (Bead `aerobeat-web-assembly-duhph`): a log line in the note generator fails when a level has too few notes to get a star rating. The short-song merge waits for a fix.
 - Short songs so far: 35 of 37 converted (C 26 of 26, A 9 of 11).
+
+### Short-song test finished, Spark A converting as p97, January 1, 9:56 AM ET
+
+- p96 ended as planned at 9:53 AM with 6 songs staged. p97 started at 9:56 AM with 4,997 songs (supervisor 2065648), and its watcher is running.
+- Spark C has had a generator fix since November 30 that Spark A lacks (gambit-bsgen f15bc5a, one log line). The test used a copy with that fix, `~/aerobeat-worker/bsgen-duhph` on A. The live generator on A is unchanged.
+- With the copy, all 13 untried songs converted. b361 got past the old crash and failed at a second place, because one of its difficulties has no notes. 1241f was not reached.
+- Result: 48 of 50 short songs converted and staged, none published. The two failures are 1241f (2 seconds) and b361 (14 seconds). See Bead `aerobeat-web-assembly-duhph`.
