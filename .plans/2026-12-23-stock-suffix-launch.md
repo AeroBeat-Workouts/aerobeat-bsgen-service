@@ -1133,3 +1133,7 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - List: `catalog-4-a.json`. All rows matched the digest file (version, SHA-256, intermediate key). Source rows: `installed-8501-11002.jsonl`, SHA-256 `06d5e60a…`.
 - p91 ended as planned: 134 staged, none failed or held. p92: supervisor 1132141, 3,008 songs (516 older ones first), same pin and tree. 24eb9 gets its retry in p93.
 - A has about two and a half days of songs. Start the next batch (from order 11,003) at the two-day mark, about midday January 1, unless the automatic job is live.
+
+## Spark C resumed as p80, January 1, 12:42 AM ET
+
+- Tonight's uploads finished at 12:40 AM ET. C runs p80: supervisor 1471968, 2,757 songs. The 40 reruns go first in p81. Pause C after the Daily and send Backend3 "C paused".
