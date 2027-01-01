@@ -1211,3 +1211,8 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 
 - bb75 approved publishing the 43 clean short songs under their own order range. Backend3 has the exact list: `~/.local/state/aerobeat/catalog-list/short-publish-43.jsonl` on Pico. Two of them get a play test afterwards.
 - The new song order is prepared but not used: `proposed-main-20s.jsonl` (117,627 songs, SHA-256 e43bdc55) and `proposed-short-20s.jsonl` (5,069 songs) in the same folder. Orders 1 to 16,017 do not change. The swap needs bb75's final GO after block 13,512 to 16,017 has left the queue.
+
+### 43 short songs ready for upload, January 1, 10:12 AM ET
+
+- They are in `continuous-64/p0-short` on each Spark (21 on A, 22 on C), orders 950001 to 950043. This folder is for uploads only and is not a conversion phase. The installed reader accepts all 43.
+- They upload after the songs already waiting, around late afternoon ET by Backend3's estimate. The 5 held songs stay in `short-test`.
