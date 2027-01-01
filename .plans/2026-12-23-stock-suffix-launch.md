@@ -1097,3 +1097,8 @@ DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep run
 - Library: 26,633 songs live, 14,962 of them (56%) with an original chart, no double counting. The whole catalog is about 146,000 songs.
 - Not in the library yet: about 1,670 waiting to upload, 140 failed or held (about 40 queued for a rerun), about 117,600 still to convert.
 - Originals have no 100% date: about 9,500 library songs are held for review, converter changes or mods. bb75 approved publishing about 150 clean ones tonight (Backend3, done by 11:20 PM ET).
+
+## Spark A p91, December 31, 8:23 PM ET
+
+- p90 staged 360 and held none, then ended on 24eb9: a dropped connection (socket hang up), the second on A today, seven hours after the first. The watcher launched p91 by itself: supervisor 866994, 650 songs. 24eb9 gets its one retry in p92.
+- 2532b, the first dropped-connection song, staged on its retry.
