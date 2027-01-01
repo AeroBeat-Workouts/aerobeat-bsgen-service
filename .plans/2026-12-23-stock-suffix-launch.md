@@ -1251,3 +1251,9 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - **Watcher:** it now holds such a song and relaunches, for songs under 1 minute only. In a longer song it stops for the Lead.
 - A resumed at 2:02:44 PM as p102: supervisor 2413862, 4,784 songs. Its first two songs converted normally. C uses the fix from tonight's resume.
 - Still open: lowering the song limit from 20 to 10 seconds needs bb75's GO.
+
+### Tonight: Sparks reserved for the DeepSeek go-live, January 1, 7:45 to 10:45 PM ET
+
+- bb75 (2:12 PM ET): the Chip Coordinator has all four Sparks in this window and gives 15 minutes' notice. Park A at a song boundary with `pause-phase.sh`, keep C paused. Backend3 handles the claims.
+- Resume A and C only after the Chip Coordinator says it is done. C also waits for Backend3's "uploads done". The quiet window of 1:30 to 2:45 AM ET still applies.
+- 722f (17 s, 4 to 13 notes per difficulty) is published as planned, and a707 plays it. The generator's choice rule stays. Derrick decides on the 10-second limit.
