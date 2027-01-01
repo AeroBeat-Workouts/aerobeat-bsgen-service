@@ -1179,3 +1179,9 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - All 26 short songs (4.5 to 59 seconds) converted in under 7 minutes, with no failures. They are in `short-test/s1` and are not published.
 - All have Boxing and Flow charts and knee strikes. None has Mixed switches: the rules need 30 seconds before a switch and 30 after it, and the packages mark Mixed as unavailable. Most have no lane changes either, also marked.
 - The automatic next-batch job started its first batch at 8:33 AM: 2,500 songs for Spark C, orders 13,512 to 16,017. Its download stopped at 9:22 AM on a failed name lookup. The alert arrived, and the download was resumed at 9:28 AM.
+
+### Spark A short songs stopped at 1241f, A converting as p95, January 1, 9:35 AM ET
+
+- p94 ended as planned at 9:33 AM with 58 songs staged. p95 started at 9:35 AM with 5,008 songs (supervisor 1996612), and its watcher is running.
+- 7 of A's 24 short songs converted. The run then stopped on 1241f, which is 2 seconds long: the note generator crashed. It is not tried again. 16 songs are not tried yet.
+- bb75's plan for now: songs of 10 seconds or more (11,742) join the main order by popularity. The 2,126 shorter ones are held in their own list, and Derrick may still add them. Nothing short is published before bb75 has seen A's results.
