@@ -2566,3 +2566,9 @@ Initial eight-file run: 54 pass, seven failures. Three missing imports of script
 ## Evidence and documentation
 
 Report hourly: unique attempted, verified 18/18 families, cover-complete, live DONE, held/errors by endpoint and throughput. Separate uploaded, switched and serving counts. Do not infer past DONE from inventory. Signed Latest search, preview, gameplay through Results and playlist publication checks remain separate athlete-facing acceptance. See parent tracker rows `song-backfill`, `cover-private`, `create-installed` for storage/Create evidence; no screenshot applies to API byte checks. Update service README and operating notes before handoff. References: #2141 December 21 decisions, generated-chart-service-api.md December 12 decisions, 2026-12-18-cover-variants.md, n60jx #2102.
+
+## Queue jobs for catalog orders 8,501–11,002 (f979 request, 8:31 PM ET Dec 31)
+- f979 is downloading source ZIPs for the next Spark A batch (2,499 songs) to A `~/aerobeat-scratch/catalog-zips`, finishing about 9:45 PM ET. Part 1 digests (first 1,000) arrive about 9:00 PM ET as `digests-8501-part1.jsonl`; the full file `digests-8501-11002.jsonl` follows. A runs dry at about 9 AM ET and needs at least 400 verified by about 7 AM ET.
+- Range: 2,502 rows, 2,494 missing. 8 active rows are skipped (563dd 562b3 56372 565ab 56488 5657f 56467 564c3). 54f90 is missing in the ledger but left out by f979; it needs an exceptions entry or a digest row.
+- Scripts (same procedure as 5,501–8,500; only the range constants change): `.e5-recovery/catalog-extension-11002.sh`, `-result.sh`, `catalog-to11002/{intake,drive}.sh`. The spark label stays parity a/c, because catalog-queue.mjs asserts it. Offline test: a synthetic 150-row digest gave 2 groups with matching previews. `finish.sh` for 11002 is not written yet.
+- Asked bb75 (8:34 PM ET) whether creation may run alongside D uploads. Until a yes, it runs gaps only.
