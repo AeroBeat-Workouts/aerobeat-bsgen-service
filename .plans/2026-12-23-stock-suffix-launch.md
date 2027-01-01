@@ -1172,3 +1172,10 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - p93 ended as planned with 275 songs staged. p94 started with 5,066 songs (supervisor 1908235), and its watcher is running.
 - Songs 56630, 56622, 5661b and 5664b are not added. They already have catalog rows for an older source version, and this pipeline only makes first conversions. They wait for the version-refresh work, so their range entry 900001-900004 is removed again.
 - The automatic next-batch job is switched on with bb75's OK: user timers `aero-next-batch` and `aero-next-batch-health`, every 15 minutes, run from this checkout. Switch off: `systemctl --user disable --now aero-next-batch.timer aero-next-batch-health.timer`.
+
+### Spark C paused, 26 short songs converted, January 1, 9:26 AM ET
+
+- p81 ended as planned at 9:19 AM with 173 songs staged. C stays paused for the uploads until tonight.
+- All 26 short songs (4.5 to 59 seconds) converted in under 7 minutes, with no failures. They are in `short-test/s1` and are not published.
+- All have Boxing and Flow charts and knee strikes. None has Mixed switches: the rules need 30 seconds before a switch and 30 after it, and the packages mark Mixed as unavailable. Most have no lane changes either, also marked.
+- The automatic next-batch job started its first batch at 8:33 AM: 2,500 songs for Spark C, orders 13,512 to 16,017. Its download stopped at 9:22 AM on a failed name lookup. The alert arrived, and the download was resumed at 9:28 AM.
