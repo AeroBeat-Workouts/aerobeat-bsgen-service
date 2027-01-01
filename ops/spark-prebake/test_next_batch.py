@@ -201,10 +201,11 @@ class NextBatch(unittest.TestCase):
 
     def config_handoff(self, *command):
         self.config(handoff=list(command) or [sys.executable, str(self.fake / 'handoff.py')],
-                    verified_dir=str(self.fake / 'verified'), reader_file=str(self.fake / 'reader.json'))
+                    verified_dir=str(self.fake / 'verified'))
 
     def reader(self, *ranges):
-        (self.fake / 'reader.json').write_text(json.dumps(dict(ranges=ranges)))
+        (self.state / 'catalog-list/reader-installed.json').write_text(json.dumps(dict(
+            reader_sha256='0' * 64, installed_at='now', ranges=ranges, mapIds_sha256='0' * 64, count=1)))
 
     def at(self, hour, minute=0, daily_done=True):
         """Set the clock. Daily-done was announced an hour before, or not since last night."""
@@ -420,7 +421,7 @@ class NextBatch(unittest.TestCase):
             self.assertEqual(self.saved()['batch']['step'], 'extend')
 
         self.run_job()
-        (self.fake / 'reader.json').unlink()
+        (self.state / 'catalog-list/reader-installed.json').unlink()
         waits()
         for ranges in [], [(1, 9)], [(1, 17)], [(11, 18)], [(1, 12), (14, 18)]:
             with self.subTest(ranges):
@@ -428,11 +429,6 @@ class NextBatch(unittest.TestCase):
                 waits()
         log.unlink()  # a lost alert comes back
         waits()
-        self.reader((1, 100))
-        settings = json.loads((self.state / 'next-batch.config.json').read_text())
-        self.config(**{k: v for k, v in settings.items() if k != 'reader_file'})
-        waits()
-        self.config(**settings)
         self.reader((1, 9), (10, 18))
         self.run_job()
         self.assert_extended()

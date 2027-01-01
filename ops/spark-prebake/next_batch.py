@@ -12,8 +12,7 @@ Files in ~/.local/state/aerobeat:
   next-batch.json         state. Create it once by hand with the last order already used: {"last_order": 11002}
                           Do that only after any batch prepared by hand has been added to its Spark.
                           To give up a batch, delete "batch" from it. Its songs are then skipped for good.
-  next-batch.config.json  {"handoff": ["bash", "/full/path/queue-range.sh"], "verified_dir": "/full/path",
-                           "reader_file": "/full/path"}
+  next-batch.config.json  {"handoff": ["bash", "/full/path/queue-range.sh"], "verified_dir": "/full/path"}
   next-batch.alert        one line per alert, newest last.
   daily-done              touch this file when Daily-done is announced. Downloads wait for it every day.
 
@@ -28,8 +27,8 @@ Hand-off (Backend3, Bead aerobeat-web-assembly-qs9bc). The job runs:
 
 Upload reader (Backend3, by hand). Hard rule: never extend a Spark with a song the installed upload reader does not
   know. One such song stops all uploads from that Spark. So each verified part gives an alert line, and the job waits
-  until reader_file, written by Backend3's install step, covers the order of every song in the part:
-  {"ranges": [[first, last], ...]}. No reader_file in the config, or no such file, also means wait.
+  until "ranges" in catalog-list/reader-installed.json covers the order of every song in the part. Backend3 replaces
+  that file after each install: {"ranges": [[first, last], ...], ...}. No file means not installed.
 """
 import fcntl
 import hashlib
@@ -370,8 +369,8 @@ def make_list(state, batch):
 
 def wait_for_reader(batch, songs):
     """Hard rule: the installed upload reader must know every song before the Spark gets it."""
-    path = Path(config().get('reader_file') or STATE / 'no-reader-file')
-    ranges = json.loads(path.read_text())['ranges'] if path.is_file() else []
+    path = STATE / 'catalog-list/reader-installed.json'
+    ranges = json.loads(path.read_text())['ranges'] if path.exists() else []
     if all(any(first <= batch['songs'][i] <= last for first, last in ranges) for i in songs):
         return
     text = (f"Backend3 must install the upload reader for orders {batch['orders'][0]} to {batch['orders'][1]} "
