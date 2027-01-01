@@ -31,7 +31,9 @@ python3 -B - $L $N $MIN $GEN <<'Y'
 import json, sys, time
 from pathlib import Path
 spark, new, minutes = sys.argv[1], Path('s' + sys.argv[2]), int(sys.argv[3])
-seen = {r['mapId']: r['status'] for p in Path().glob('s*/pilot-0.jsonl') for r in map(json.loads, p.read_text().splitlines())}
+done = [r for p in Path().glob('s*/pilot-0.jsonl') for r in map(json.loads, p.read_text().splitlines())]
+# A song that any run has staged stays staged, whatever the order in which the files are read.
+seen = {r['mapId']: r['status'] for r in sorted(done, key=lambda r: r['status'] == 'staged')}
 rows = [r for r in map(json.loads, Path('/tmp/short-rows.jsonl').read_text().splitlines()) if r['mapId'] not in seen]
 if sys.argv[4] != 'bsgen':
     rows += [r for r in map(json.loads, Path('/tmp/short-rows.jsonl').read_text().splitlines()) if seen.get(r['mapId']) == 'failed'][::-1]
@@ -47,7 +49,7 @@ path = new / 'stage-batch.mjs'; text = path.read_text()
 old = "      log({status:'failed',mapId:row.mapId});\n      throw error;\n"
 assert text.count(old) == 1
 path.write_text(text.replace(old, """      log({status:'failed',mapId:row.mapId,reason:String(error.message).slice(0,400)});
-      if (!/^Stage [0-9a-f]+: generation_failed: (Rulebook |Lane rulebook |chart failed sanity|Musical variants require)/.test(error.message)) throw error;
+      if (!/^Stage [0-9a-f]+: generation_failed: (Rulebook |Lane rulebook |chart failed sanity|Musical variants require|bsgen run failed: .*ValueError: no notes for [^:]+: the song is too short or too quiet to chart)/.test(error.message)) throw error;
       continue;
 """))
 print(len(rows), 'songs in', new)
