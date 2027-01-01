@@ -2591,3 +2591,4 @@ Report hourly: unique attempted, verified 18/18 families, cover-complete, live D
   - f979 extends A once tonight (11:30 PM to 12:50 AM ET) with the final range. I message f979 after the last install with the range, row count and SHA.
   - Reader stderr ("held" lines) goes to the uploader's detached log; grep it after batches.
 - Set 14 live started at 9:29 PM ET. Set 15 part A: 11 built (3c9c, 8ac5, a043 missing covers); part B is queued for this gap's end.
+- **9:36 PM ET:** `catalog-to11002/intake-more.sh <full-digest> <sha> <exceptions>` adds groups after the existing ones. It refuses unless the existing groups equal the new digest's prefix (offline test: 250 then 480 synthetic rows gave groups 03–05 added, and a shorter digest was refused). It runs when f979's full file arrives, then `drive.sh 10 NN`.
