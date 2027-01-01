@@ -22,7 +22,7 @@ l=$HOME/.local/state/aerobeat/catalog-list; q=.e5-recovery/queue-range
 out=$HOME/.local/state/aerobeat/catalog-queue/verified; mkdir -p "$out"
 # Shared lock on the catalog list for the whole run; swap-main.sh takes it exclusively, so the list never changes mid-block.
 exec 6>>"$l/main.jsonl.lock"; flock -s -n 6 || { echo "deferred: catalog list is being swapped"; exit 75; }
-printf '%s  %s\n' "$sum" "$f" e2bafb2349c4d49b65af9187dc2f58b75c05b81caf761a56f672ed60c84bf54d "$l/main.jsonl" | sha256sum -c --quiet - || exit 5
+printf '%s  %s\n' "$sum" "$f" e43bdc5500a8fc4d7b2deeef8268fb67aa8a8b0c33ea7e55741e593e933de506 "$l/main.jsonl" | sha256sum -c --quiet - || exit 5
 skip='{}'; if [[ -n $exc ]]; then skip=$(jq -ce 'if type=="object" and all(.[];type=="string" and length>0) then . else error("exceptions must map mapId to a reason") end' "$exc") || exit 5; fi
 (( first > 100 )) || { echo "orders 1-100 use the first-100 split, not this command"; exit 5; }
 # Every digest row must be a catalog row inside the block.
