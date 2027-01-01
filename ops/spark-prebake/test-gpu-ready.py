@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 DIAGNOSTIC_ONLY = ('19496', '24550', '27b73')
 
 
-def check(root, reader, spark, ids, rows, reject=False):
+def check(root, reader, spark, ids, rows, reject=False, held=False):
     with TemporaryDirectory(dir=root) as phase:
         cwd = Path(phase)
         (cwd / 'stage-batch').write_text(spark + '\n')
@@ -34,6 +34,12 @@ def check(root, reader, spark, ids, rows, reject=False):
                                  dict(spark=spark, manifest=digest, pin=pin)))
         result = subprocess.run([sys.executable, '-B', '-', spark], cwd=cwd,
                                 input=reader, text=True, capture_output=True)
+        if held:
+            # A catalog song on a Spark that does not own its order is skipped with a clear line, not fatal.
+            if result.returncode or result.stdout or f'{ids[0]} held: catalog order' not in result.stderr:
+                raise AssertionError(('held', spark, ids, result))
+            print('held', spark, ids[0])
+            return
         if reject:
             if not result.returncode or result.stdout or not result.stderr.rstrip().endswith(f'KeyError: {ids[0]!r}'):
                 raise AssertionError((spark, ids, result))
@@ -51,6 +57,9 @@ def check(root, reader, spark, ids, rows, reject=False):
 if __name__ == '__main__':
     rendered, popular, a, c, *verified = map(Path, sys.argv[1:])
     reader = rendered.read_text()
+    spark_map = json.loads(next(l for l in reader.splitlines() if l.startswith('catalog_spark='))[len('catalog_spark='):])
+    def owner(order):
+        return next((sp for lo, hi, sp in spark_map if lo <= order <= hi), 'a' if order % 2 else 'c')
     lists = {'a': json.loads(a.read_text()), 'c': json.loads(c.read_text())}
     listed = set(lists['a'] + lists['c'])
     with TemporaryDirectory() as root:
@@ -64,13 +73,20 @@ if __name__ == '__main__':
                 for job in map(json.loads, source):
                     key = job['mapId']
                     assert key not in rows and key not in listed
-                    rows[key] = dict(rank=23539 + job['order'], spark=job['spark'])
-                    sample[job['spark']].append(key)
+                    assert job['spark'] == ('a' if job['order'] % 2 else 'c')  # queue label stays parity
+                    host = owner(job['order'])
+                    rows[key] = dict(rank=23539 + job['order'], spark=host)
+                    sample[host].append(key)
             for host, ids in sample.items():
                 if ids:
                     check(root, reader, host, ids, rows)
                     for other in {'a', 'c', 'd'} - {host}:
-                        check(root, reader, other, ids[:1], rows, reject=True)
+                        check(root, reader, other, ids[:1], rows, held=True)
+            # Mapped ranges: an even order inside an A-only range must be accepted on A.
+            evens = [k for k in sample['a'] if rows[k]['rank'] % 2 == 1 and owner(rows[k]['rank'] - 23539) == 'a' and (rows[k]['rank'] - 23539) % 2 == 0]
+            if evens:
+                check(root, reader, 'a', evens[:5], rows)
+                print('mapped range: even orders accepted on A', len(evens))
         # Avoid unrelated special-case replay and hold rules.
         skip = {'7232', '349b3', '262f', '560f', '6e83', '1ddf2', *DIAGNOSTIC_ONLY}
         skip.update({'3a6c8', '37526', '36be1', '44544', '4dcd4', '2aa9c', '2972c', '3f635', '29cae', '42b85', '42a1d', '30d94', '4da55', '4b093', 'ce0f', '1cfb3', '3b02e', 'c189', '3d119'})

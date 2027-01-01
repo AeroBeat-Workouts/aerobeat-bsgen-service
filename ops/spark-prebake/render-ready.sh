@@ -2,6 +2,12 @@
 # Render one self-contained Python reader for gpu-gap.sh's stdin transport.
 set -euo pipefail
 # Optional arguments are verified queue JSONL files, in original catalog order.
+# catalog_spark: disjoint order ranges that one Spark owns whole (catalog-spark.json); other orders keep parity.
+spark_map=$(cd "$(dirname "$0")" && jq -ec 'if type == "array" and all(.[];
+    (.first|type=="number" and .==floor and .>0) and (.last|type=="number" and .==floor and .>=0) and .first <= .last and
+    (.spark|IN("a","c"))) and (sort_by(.first) as $r | all(range(1;$r|length); $r[.].first > $r[.-1].last))
+  then map([.first,.last,.spark]) else error("invalid catalog-spark.json") end' catalog-spark.json)
+echo "catalog_spark=$spark_map"
 if (( $# )); then
   jq -ecs 'if length > 0 and all(.[];
       .status == "verified" and (.mapId | test("^[a-f0-9]{1,16}$")) and
