@@ -1,3 +1,4 @@
 [
- {"first": 8501, "last": 11002, "spark": "a", "note": "f979 batch Dec 31: whole range on A (C gets its own range later)"}
+ {"first": 8501, "last": 11002, "spark": "a", "note": "f979 batch Dec 31: whole range on A (C gets its own range later)"},
+ {"first": 11003, "last": 13511, "spark": "a", "note": "f979 batch Jan 1: whole range on A"}
 ]

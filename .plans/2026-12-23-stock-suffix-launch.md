@@ -1126,3 +1126,30 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - **Downloads done, 9:32 PM ET:** 2,500 ZIPs on A, no errors or faulty ZIPs. Full digest file `digests-8501-11002.jsonl` (SHA-256 `8527da5a…`) sent to Backend3 at 9:39 PM. The 50 short songs are downloaded too (`digests-short-sample.jsonl`, `62db6db1…`).
 - Extend A only with the exact rows the installed reader was built from, not with everything inside its order range.
 - **Automatic batch job (da54-5de):** first review of `73e9fa7`: GO WITH FOLLOW-UPS. Four fixes are required before it goes live: alerts that reach someone, lost connections during an extension, a stricter reader check, and songs unaccounted for at the end of a batch. The coder is on them; then a fresh check and bb75's GO.
+
+## Spark A extended, now p92, December 31, 10:54 PM ET
+
+- Backend3 created and verified all 2,492 jobs for orders 8,501 to 11,002 and installed the reader (`a0713e13`) for all of them, odd and even. No refusals. Only the 8 already-active songs are left out.
+- List: `catalog-4-a.json`. All rows matched the digest file (version, SHA-256, intermediate key). Source rows: `installed-8501-11002.jsonl`, SHA-256 `06d5e60a…`.
+- p91 ended as planned: 134 staged, none failed or held. p92: supervisor 1132141, 3,008 songs (516 older ones first), same pin and tree. 24eb9 gets its retry in p93.
+- A has about two and a half days of songs. Start the next batch (from order 11,003) at the two-day mark, about midday January 1, unless the automatic job is live.
+
+## Spark C resumed as p80, January 1, 12:42 AM ET
+
+- Tonight's uploads finished at 12:40 AM ET. C runs p80: supervisor 1471968, 2,757 songs. The 40 reruns go first in p81. Pause C after the Daily and send Backend3 "C paused".
+
+## Next catalog block for Spark A, prepared January 1, 2:10 AM ET
+
+- bb75's GO at 2:00 AM ET (via Backend3). Orders 11,003 to 13,511, all for A: 2,500 songs. 9 songs with active jobs are left out; no exceptions. The Spark entry is in `catalog-spark.json`.
+- Downloads start after the Daily-done note (about 5:45 AM) and take a bit over an hour. The digest file goes to Backend3 at about 7 AM. Extend A only after its reader install.
+- `~/.local/state/aerobeat/daily-done` is now a folder. 4a82's `touch` and Backend3's dated markers inside it both work, and the automatic job reads its modified time.
+- **To fix before the automatic job goes live:** `queue-range.sh` now takes `<first> <last>` before the digest file, but `next_batch.py` does not pass them yet.
+
+## Spark A p93, January 1, 2:46 AM ET
+
+- p92 staged 166 and held none, then ended at 2:26 AM ET on 6b07 (no section anchor before the final 30 seconds; now held). It fell in the quiet window, so A was idle for 20 minutes. The watcher launched p93 at 2:46 AM: supervisor 1441493, 2,842 songs, with 24eb9's retry first.
+
+## Spark C paused, next downloads started, January 1, 5:40 AM ET
+
+- The Daily finished at 5:35 AM ET. C stopped cleanly at p80: supervisor 1471968, 243 staged, none failed or held, 2,514 left. `STOP` is set on purpose. Resume tonight with `pause-phase.sh c p80 1471968 <pins file> resume` (p81); the 40 reruns go first in p82.
+- Downloads for orders 11,003 to 13,511 run on A since 5:39 AM (`f979-catalog-dl`, log `digest-11003.log`).
