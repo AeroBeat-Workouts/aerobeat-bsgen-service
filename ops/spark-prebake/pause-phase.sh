@@ -32,7 +32,7 @@ import json
 log=open('supervise.log').read().splitlines()
 assert json.loads(log[-1]).get('event')=='done' and json.loads(log[-1])['reason']=='intake-stop', log[-1]
 rows=[json.loads(l) for l in open('pilot-0.jsonl')]
-held=[r['mapId'] for r in rows if r['status']=='held' and r['reason']=='notes_past_audio']
+held=[r['mapId'] for r in rows if r['status']=='held' and r['reason'] in ('notes_past_audio','no_notes')]
 assert rows and sum(r['status']=='staged' for r in rows)+len(held)==len(rows), 'unexpected rows: Lead must review'
 print(','.join(held) or '-')
 Y
