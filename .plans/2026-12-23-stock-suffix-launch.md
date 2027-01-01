@@ -1109,3 +1109,13 @@ DSH on Pico restarts at 10:56 PM ET. Conversion and the watcher service keep run
 - Source ZIPs download to A's `~/aerobeat-scratch/catalog-zips` with the Dec 28 script, at most one per second, as user service `f979-catalog-dl`. It stops by 11:05 PM ET at the latest. ID list: `~/aerobeat-scratch/ids-8501-11002.json`.
 - Then: Backend3 creates and verifies the queue jobs (asked 8:31 PM), I recompute digests from the ZIPs, and extend A with `extend-phase.sh` before about 7 to 9 AM.
 - **Correction, 8:34 PM ET:** 54f90 belongs in the batch. We only have an older version of it, and it is not live. It is downloaded after the main run. Left out: af9 and aa3 only. Backend3 skips 8 songs with active jobs (563dd 562b3 56372 565ab 56488 5657f 56467 564c3), so about 2,492 jobs.
+
+## The whole catalog, by popularity, without stopping (Derrick, December 31, 8:37 PM ET)
+
+Derrick, via bb75: "once we're done with the popular songs on beat saver we should just be continuing on words till the rest of the catalog sorted by popularity".
+
+- **Order, checked 8:37 PM ET:** `main.jsonl` holds 108,828 songs sorted by votes, with no gaps, down to the last one. 97,826 come after the batch now downloading (order 11,002).
+- **Gap 1, short songs:** 13,868 songs under 60 seconds are in `short-under-60s.jsonl`, not in the main order. They need a small test first, because our mixed mode needs a section anchor before the final 30 seconds. Then they join by popularity.
+- **Gap 2, new maps:** the list dates from December 27. Later maps and updates are not in it. Refresh it regularly.
+- **Gap 3, not automatic:** each batch is started by hand (download, digests, queue jobs, extend). Until that is automated, start the next batch when a Spark has two days of songs left.
+- To build: a job that prepares the next batch by itself at that level. It needs a fresh review and bb75's GO, and Backend3 owns the queue-job step.
