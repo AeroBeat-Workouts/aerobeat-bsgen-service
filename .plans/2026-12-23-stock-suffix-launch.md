@@ -1185,3 +1185,10 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - p94 ended as planned at 9:33 AM with 58 songs staged. p95 started at 9:35 AM with 5,008 songs (supervisor 1996612), and its watcher is running.
 - 7 of A's 24 short songs converted. The run then stopped on 1241f, which is 2 seconds long: the note generator crashed. It is not tried again. 16 songs are not tried yet.
 - bb75's plan for now: songs of 10 seconds or more (11,742) join the main order by popularity. The 2,126 shorter ones are held in their own list, and Derrick may still add them. Nothing short is published before bb75 has seen A's results.
+
+### Second short-song pause on Spark A stopped at b361, A converting as p96, January 1, 9:45 AM ET
+
+- p95 ended as planned at 9:44 AM with 5 songs staged. p96 started at 9:45 AM with 5,003 songs (supervisor 2005188), and its watcher is running.
+- 2 more short songs converted (467a, 754). The run stopped on b361, which is 14 seconds long, with the same crash as 1241f. 13 songs are not tried yet.
+- Cause (Bead `aerobeat-web-assembly-duhph`): a log line in the note generator fails when a level has too few notes to get a star rating. The short-song merge waits for a fix.
+- Short songs so far: 35 of 37 converted (C 26 of 26, A 9 of 11).
