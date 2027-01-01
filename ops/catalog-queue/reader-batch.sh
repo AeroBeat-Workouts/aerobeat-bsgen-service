@@ -3,7 +3,7 @@
 # Usage: reader-batch.sh render  <first> <last>          # render + D test; prints READY-TO-INSTALL <sha256>
 #        reader-batch.sh install <first> <last> <sha256>  # install that tested reader (D parked, no batch active)
 # Inputs: the registry .e5-recovery/queue-range/reader-files.txt lists the verified files the live reader
-#   already knows (one path per line, catalog order). The batch's verified file is
+#   already knows (one path per line, install order; render sorts them by order). The batch's verified file is
 #   ~/.local/state/aerobeat/catalog-queue/verified/catalog-verified-<first>-<last>.jsonl. Its range must be in
 #   .e5-song-service/ops/spark-prebake/catalog-spark.json (pull first; the automatic job commits the entry).
 # Install writes the exact rendered rows to installed-<first>-<last>.jsonl (the batch's installed_rows_file),
@@ -43,8 +43,10 @@ render)
   rm -f "$ready" "$new" "$rows" "$w/finish-test.log"
   cp "$ver" "$rows"
   # render-ready.sh needs orders rising across its inputs; the registry is append-only (install order), so sort the
-  # known files plus this batch by their first row's order (blocks never interleave: overlap checks above and in queue-range).
-  mapfile -t files < <({ cat "$reg"; echo "$PWD/$rows"; } | while read -r p; do printf '%s\t%s\n' "$(head -1 "$p" | jq -e .order)" "$p"; done | sort -n -k1,1 | cut -f2-)
+  # known files plus this batch by their first row's order. Blocks are expected not to interleave; render-ready refuses if they do.
+  # A file whose first order is unreadable ends the loop early, so the count check below stops the render.
+  mapfile -t files < <({ cat "$reg"; echo "$PWD/$rows"; } | while read -r p; do
+    o=$(head -1 "$p" | jq -e .order) && [[ $o =~ ^[1-9][0-9]*$ ]] || exit 1; printf '%s\t%s\n' "$o" "$p"; done | sort -n -k1,1 | cut -f2-)
   (( ${#files[@]} == $(wc -l < "$reg") + 1 )) || { echo "STOP could not order render inputs"; exit 5; }
   bash $ops/render-ready.sh "${files[@]}" > "$new.tmp"; mv -T "$new.tmp" "$new"
   source <(sed -n '2,9p' .e5-recovery/upload-cycle.sh); source <(sed -n '3p' .e5-recovery/pair-outage.sh); s=d; g=2463859
