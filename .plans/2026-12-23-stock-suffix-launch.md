@@ -1222,3 +1222,9 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - p98 ended at 10:23 AM on 2b536 ("socket hang up", the only error). The network test passed afterwards.
 - The watcher did not relaunch. It allows fewer than 2 launches in an hour for a network error, and this morning's planned restarts for the short-song test counted. The Lead relaunched by hand with the same steps.
 - p99 runs under supervisor 2088497. 2b536 is first in p100 for its one retry.
+
+### Orders 13,512 to 16,017 queued for Spark C, January 1, 11:27 AM ET
+
+- All 2,498 queue jobs are verified and match the digest file. 4bda and 6be3 have faulty ZIPs and are left out. The list is `catalog-6-c.json`.
+- The job had stopped at 11:16 AM with "STOP pins-024 part2 create", after all groups were verified. Most likely `queue-range.sh` was changed while it ran. A second run finished normally. Do not change that script during a run.
+- Next: Backend3 installs the upload reader. The job extends Spark C after tonight's resume.
