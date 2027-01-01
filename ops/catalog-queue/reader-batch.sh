@@ -23,10 +23,11 @@ test -s "$reg"; while read -r p; do test -s "$p" || { echo "STOP registry file m
 # ready = hashes of: tested reader, rendered rows, registry, live reader at render time. Install refuses unless
 # the registry and live reader are still what this render was built on (no out-of-order or stale install).
 hashes() { sha256sum "$new" "$rows" "$reg" .e5-recovery/gpu-ready.py | cut -d' ' -f1 | paste -sd' '; }
+# One render or install at a time, so a render cannot be built on a registry an install is changing.
+exec 9>"$q/.reader.lock"; flock -n 9 || { echo "another render/install is running"; exit 75; }
 case $mode in
 render)
   h=$(TZ=America/New_York date +%H%M); (( 10#$h < 130 || 10#$h >= 245 )) || { echo "quiet window 1:30-2:45 AM ET ($h)"; exit 75; }
-  rm -f "$ready" "$new" "$rows" "$w/finish-test.log"
   (cd .e5-song-service && git pull -q --rebase)
   # Only whole batches: a partial verified file would later overlap its own installed rows.
   test -s "${ver%.jsonl}.done" || { echo "batch $first-$last not finished (.done missing)"; exit 75; }
@@ -39,6 +40,7 @@ render)
   # Rows must be new to the reader (no song in two batches).
   jq -se --slurpfile v "$ver" '(map(.mapId)) as $old | ($v|map(.mapId)) - $old | length == ($v|length)' $(cat "$reg") >/dev/null \
     || { echo "STOP batch rows overlap rows the reader already knows"; exit 5; }
+  rm -f "$ready" "$new" "$rows" "$w/finish-test.log"
   cp "$ver" "$rows"
   mapfile -t files < "$reg"
   bash $ops/render-ready.sh "${files[@]}" "$PWD/$rows" > "$new.tmp"; mv -T "$new.tmp" "$new"
@@ -58,6 +60,7 @@ with tempfile.TemporaryDirectory() as t:
 print('TESTS-PASS')
 PY
   } > "$w/finish-test.py"
+  h=$(TZ=America/New_York date +%H%M); (( 10#$h < 130 || 10#$h >= 245 )) || { echo "quiet window 1:30-2:45 AM ET ($h)"; exit 75; }
   ssh dgx-spark-d "$D $(check) cd gpu-1933b98; systemd-run --user --scope -p MemoryMax=384M nice -n 19 taskset -c 4-9 python3 -B -" < "$w/finish-test.py" > "$w/finish-test.log" 2>&1 || true
   grep -qx TESTS-PASS "$w/finish-test.log" || { echo "STOP D test failed: $(tail -3 "$w/finish-test.log" | tr '\n' ' ' | cut -c1-300)"; exit 6; }
   hashes > "$ready"
