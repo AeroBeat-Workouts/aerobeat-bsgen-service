@@ -35,11 +35,12 @@ blocked(){ local h=$(hm); (( 10#$h >= 2312 || 10#$h < 545 || (10#$h >= 130 && 10
 daily_done(){ test -e "$HOME/.local/state/aerobeat/daily-done/$(TZ=America/New_York date +%F)"; }
 # Read-only D guard check (same guards the create step asserts); a failure defers instead of leaving a split.
 d_ok(){ ( source <(sed -n '2,9p' .e5-recovery/upload-cycle.sh); source <(sed -n '3p' .e5-recovery/pair-outage.sh); s=d; g=2463859
-  ssh -n -o ConnectTimeout=10 dgx-spark-d "$D $(check) true" ) >/dev/null 2>&1; }
+  r=$(ssh -n -o ConnectTimeout=10 dgx-spark-d "$D $(check) echo D-OK" 2>/dev/null); [[ $r == D-OK ]] ); }  # check() prints deferred-d on low memory
 # 1. intake: eligible = the in-order missing rows of the block, minus exceptions; every one must be in the digest.
 export QR_LAST=$last
 head -"$last" "$l/main.jsonl" | jq -sce --slurpfile pins "$f" --argjson skip "$skip" --argjson a "$first" --argjson b "$last" '
-  INDEX($pins[];.mapId) as $idx | .[$a-1:] | select(length==($b-$a+1) and map(.order)==[range($a;$b+1)])
+  INDEX($pins[];.mapId) as $idx | .[$a-1:]
+  | if length==($b-$a+1) and map(.order)==[range($a;$b+1)] then . else error("block \($a)-\($b) is not inside the catalog list") end
   | map(select(.ledger=="missing" and ($skip[.mapId]==null))) as $miss
   | if all($miss[]; $idx[.mapId]!=null) then . else error("a missing row is in neither the digest nor the exceptions") end
   | $miss|map($idx[.mapId])
