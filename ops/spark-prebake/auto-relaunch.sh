@@ -47,6 +47,9 @@ if 'timingOnly' in Path('gpu-split.mjs').read_text(): known=known[:2]
 else:
  assert not held, 'held rows without hold-and-continue code'
  known.append(r'chart failed sanity: \w+/\w+: notes end at [\d.]+s, audio ends at [\d.]+s;')
+# A short song can have a difficulty without notes, and the generator refuses it with this text. In a song of a
+# minute or more that points to a generator fault, so it stays unknown.
+known.append(r'bsgen run failed: .*ValueError: no notes for [^:]+ in a [1-5]?\d s song')
 # The log cuts a cover failure off before its cause, so open the song's cover again. Hold the song only if the
 # image library cannot identify that file. A readable cover, a new song version or any other error is unknown.
 cover=re.match(rf'Error: Stage {m}: generation_failed: Command failed: (/\S+/python) (/\S+/src/pipeline/bake-cover\.py) ',err[0])
@@ -70,7 +73,7 @@ elif not net: assert any(re.match(f'Error: Stage {m}: generation_failed: '+k,err
 n=int(Path.cwd().name[1:])
 staged=[sum('"staged"' in l for l in open(f'../p{k}/pilot-0.jsonl')) for k in (n,n-1,n-2)]
 assert max(staged)>=int(sys.argv[1]), f'three short phases in a row: {staged}'
-print(m,','.join(held) or '-',err[0][:240])
+print(m,','.join(held) or '-',re.sub(r'bsgen run failed: .*(?=ValueError: no notes for )','',err[0])[:240])
 Y
 )
 read -r BAD HELD CAUSE <<<"$BAD"; [[ $BAD =~ ^[0-9a-f]{1,16}$ ]]
