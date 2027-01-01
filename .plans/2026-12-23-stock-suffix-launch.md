@@ -1165,3 +1165,10 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - `alert-wait.sh` brings its alerts to the Lead's session. A test alert arrived at 6:08 AM.
 - bb75 approved the switch-on once orders 11,003 to 13,511 are on Spark A, outside the Daily. The Lead watches and reports the first batch. The job must run from the `.e5-song-service` checkout.
 - `short-test.sh` runs the 50 approved short songs in `short-test/`, a folder that the upload reader never scans. bb75 approved Spark C's 26 songs for about 9:20 AM on January 1, with C clear by 10:10 AM. Spark A's 24 follow in a later pause. Nothing is published before bb75 has seen the results.
+
+### Spark A extended to order 13,511 as p94, January 1, 8:27 AM ET
+
+- The upload reader for orders 11,003 to 13,511 was installed at 8:25 AM. All 2,499 installed rows match the digest file. 1cee9 has no published version and is left out.
+- p93 ended as planned with 275 songs staged. p94 started with 5,066 songs (supervisor 1908235), and its watcher is running.
+- Songs 56630, 56622, 5661b and 5664b are not added. They already have catalog rows for an older source version, and this pipeline only makes first conversions. They wait for the version-refresh work, so their range entry 900001-900004 is removed again.
+- The automatic next-batch job is switched on with bb75's OK: user timers `aero-next-batch` and `aero-next-batch-health`, every 15 minutes, run from this checkout. Switch off: `systemctl --user disable --now aero-next-batch.timer aero-next-batch-health.timer`.
