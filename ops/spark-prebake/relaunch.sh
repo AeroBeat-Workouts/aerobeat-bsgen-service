@@ -6,8 +6,6 @@ test ! -e $O/STOP
 T=$(cd service/; find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1); echo service $(readlink service) $T; test $T = $TREE
 grep '"event": "done"' $O/supervise.log | grep -q '"reason": "worker-failure"'
 python3 -B /tmp/next-suffix.py . $O $N /tmp/stock-holds.json
-# The converter check in pilot.mjs must match the linked service tree. Changes only the first phase after a switch.
-if [ -e /tmp/tempo-pilot.py ]; then case $(readlink service) in *-tempo) python3 -B /tmp/tempo-pilot.py $N tempo;; *-flow) python3 -B /tmp/tempo-pilot.py $N flow;; *) python3 -B /tmp/tempo-pilot.py $N old;; esac; fi
 cd $N
 python3 -B - $O $BAD <<'Y'
 import json,sys
