@@ -48,8 +48,8 @@ start = int(time.time())
 path = new / 'stage-batch.mjs'; text = path.read_text()
 old = "      log({status:'failed',mapId:row.mapId});\n      throw error;\n"
 assert text.count(old) == 1
-path.write_text(text.replace(old, """      log({status:'failed',mapId:row.mapId,reason:String(error.message).slice(0,400)});
-      if (!/^Stage [0-9a-f]+: generation_failed: (Rulebook |Lane rulebook |chart failed sanity|Musical variants require|bsgen run failed: .*ValueError: no notes for [^:]+: the song is too short or too quiet to chart)/.test(error.message)) throw error;
+path.write_text(text.replace(old, """      log({status:'failed',mapId:row.mapId,reason:String(error.message).replace(/bsgen run failed: .*(?=ValueError: no notes for )/,'').slice(0,400)});
+      if (!/^Stage [0-9a-f]+: generation_failed: (Rulebook |Lane rulebook |chart failed sanity|Musical variants require|bsgen run failed: .*ValueError: no notes for [^:]+ in a [1-5]?\\d s song)/.test(error.message)) throw error;
       continue;
 """))
 print(len(rows), 'songs in', new)
