@@ -1265,3 +1265,15 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - Backend3 swapped the order at 2:20 PM: `main.jsonl` has 122,646 songs (SHA-256 `f1088e7a…`), 5,019 more, sorted in by popularity after order 16,017. Orders 1 to 16,017 did not change. `short-under-60s.jsonl` now holds only the 50 test songs.
 - Rollback copies in the same folder: `main.e43bdc55….jsonl` and `short-under-60s.cd879605.jsonl`. `queue-range.sh` and `extension.sh` must go back with them, and `SHORTEST` in `refresh_order.py` to 20.
 - **Do not queue orders from 16,018 on yet.** In songs of about 5 to 9 seconds a knee strike can clear all notes of a chart. bb75 decides on two changes first: mark knee strikes as unavailable in that case, and record a song without notes as refused without ending the run.
+
+### Three fixes installed on Spark C, January 1, 3:53 PM ET (Spark A still to do)
+
+- **Knee strikes:** if one would leave a chart without notes, the song gets "knee strikes unavailable" and keeps its notes. Service branch `fix/knee-empty-chart` `145a909`.
+- **Songs without notes:** a refused song under 1 minute is held with reason `no_notes` and the run goes on. The tenth in a row ends the run. `no-notes.py` patches `gpu-split.mjs`.
+- **0qayo:** generated Flow keeps one swing per hand at each moment. Authoring branch `fix/one-swing-on-f97b310` `8ca49be`: the deployed f97b310 plus only that change. On 41 converted songs it removed 8 of 110,989 Flow notes and changed nothing else.
+- All have a fresh review and bb75's GO. Backend3's upload reader that accepts `no_notes` (SHA-256 `38639fdc…`) is live.
+- **C:** `continuous-64/service` links to `../service-a74b30b-knee-swing`, tree `26c95223…`, launch pin `b94c6b7f…`, both in `watch-c.pins`. p81 is patched and stays paused. Resume with the pins file as usual.
+- **A, in tonight's 7:45 PM pause:** pause with the old pins first. Save `gpu-split.mjs` and `pilot.mjs` to `~/aerobeat-scratch/before-knee-swing/`, link the folder, run `no-notes.py` on the ended phase, write the same pin and tree to `watch-a.pins`, then resume.
+- **Rollback:** pause, link `../service-a74b30b-trim-flow`, copy both saved files back into the ended phase, put pin `c5f69e2a…` and tree `7eeab20e…` in the pins file, resume. Never roll back the reader or the scripts once a `no_notes` row exists.
+- Do not use `tempo-switch.sh` or `switch-now.sh` any more: they do not know this folder.
+- Then: convert 88bd, 15ee1, 21910, 13f14 (C) and 8593 (A) again with `short-test.sh … bsgen <ids>`, unpublished, and show bb75. The first song without knee strikes needs a707's end-to-end check before it goes to the catalog. Orders from 16,018 on stay out of the queue until A is done too.
