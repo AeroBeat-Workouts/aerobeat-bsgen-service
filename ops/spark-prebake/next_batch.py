@@ -32,6 +32,7 @@ Upload reader (Backend3, by hand). Hard rule: never extend a Spark with a song t
 """
 import fcntl
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -57,12 +58,16 @@ import json, sys, time
 from pathlib import Path
 root = Path.home() / 'aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
 phase, pid = sys.argv[1:]
-def ids(path): return [json.loads(l) for l in path.read_text().splitlines()] if path.exists() else []
+def ids(path):  # leaves out a last line that is still being written
+    return [json.loads(l) for l in path.open() if l.endswith('\\n')] if path.exists() else []
+def made(path):
+    try: return path.stat().st_mtime
+    except FileNotFoundError: return time.time()  # the uploader moved it just now
 phases = sorted((p for p in root.glob('p*') if p.name[1:].isdigit()), key=lambda p: int(p.name[1:]))
 used, recent = set(), 0
 for p in phases:
     pilot = ids(p / 'pilot-0.jsonl')
-    ready = {r.name[:-6]: r.stat().st_mtime for r in p.glob('*/*.ready')}
+    ready = {r.name[:-6]: made(r) for r in p.glob('*/*.ready')}
     used |= set(ready) | {r['mapId'] for r in ids(p / 'eligible.jsonl') + pilot}
     recent += sum(r['status'] == 'staged' and time.time() - ready.get(r['mapId'], 0) < 86400 for r in pilot)
 now, new = root / phase, phases[-1]
@@ -153,7 +158,7 @@ def live_maps():
                     re.fullmatch('beatsaver:[0-9a-f]+', m) for m in maps):
                 return {m.split(':')[1] for m in maps}
             error = 'unexpected content'
-        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError) as e:
             error = e
         time.sleep(5)
     raise Stop(f'the live song list is not usable: {error}')

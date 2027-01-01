@@ -1,5 +1,6 @@
 """Offline only: python3 -B test_next_batch.py. Fake Sparks, a temporary Git repository and stubbed commands."""
 import contextlib
+import http.client
 import io
 import json
 import os
@@ -525,6 +526,25 @@ class NextBatch(unittest.TestCase):
         lines(phase, [dict(mapId=f'a{n}') for n in range(4)])
         (self.state / 'watch-a').write_text('p5 999999999\n')
         self.assert_alert(self.run_job(), 'the list on Spark A ran out')
+
+    def test_probe_while_files_change(self):
+        before = self.nb.probe('a')
+        phase = self.fake / 'dgx-spark-a' / ROOT / 'p5'
+        (phase / 'spool/a0.ready').rmdir()
+        (phase / 'spool/a0.ready').symlink_to('moved-by-the-uploader')
+        with (phase / 'pilot-0.jsonl').open('a') as f:
+            f.write('{"mapId": "af0", "sta')
+        self.assertEqual(self.nb.probe('a'), before)
+
+    def test_live_list_cut_off_once(self):
+        real, replies = self.nb.urllib.request.urlopen, [http.client.IncompleteRead(b'')]
+        self.addCleanup(setattr, self.nb.urllib.request, 'urlopen', real)
+        def urlopen(*args, **options):
+            if replies:
+                raise replies.pop()
+            return real(*args, **options)
+        self.nb.urllib.request.urlopen = urlopen
+        self.assertEqual(self.nb.live_maps(), {'106', '5e'})
 
     def test_live_list_unusable(self):
         for text in ('{"maps": []}', '{"count": 9, "maps": ["beatsaver:1"]}', 'oops', '{"maps": ["x"]}', '[]'):
