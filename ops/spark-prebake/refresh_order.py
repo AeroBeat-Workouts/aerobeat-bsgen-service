@@ -15,8 +15,8 @@ run this again. Keep a copy of main.jsonl and short-under-60s.jsonl, then put th
 "next_since" from the summary in refresh-since.txt. Do this between batches, together with Backend3: queue-range.sh and
 extension.sh contain the SHA-256 of main.jsonl, and refuse every batch until it is changed there too.
 Votes change only for maps that BeatSaver lists as updated. Other songs keep their old vote count.
-Songs of 10 seconds or more go in main, by votes. Shorter ones are held in short-under-60s.jsonl, which keeps its old name
-(bb75, January 1, 2027; Derrick may still add them). The 50 test songs of short-sample-50.json are held there too, because
+Songs of 20 seconds or more go in main, by votes. Shorter ones are held in short-under-60s.jsonl, which keeps its old name
+(bb75, January 1, 2027; songs of 10 to 19 seconds wait for a generator fix, and Derrick may still add the shorter ones). The 50 test songs of short-sample-50.json are held there too, because
 they already have queue jobs and are converted: they are published on their own.
 """
 import json
@@ -29,7 +29,7 @@ from datetime import datetime
 import next_batch as nb
 
 API = 'https://api.beatsaver.com/maps/latest'
-SHORTEST = 10  # seconds
+SHORTEST = 20  # seconds
 
 
 def get(url):
