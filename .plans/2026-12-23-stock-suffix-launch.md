@@ -1148,3 +1148,8 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 ## Spark A p93, January 1, 2:46 AM ET
 
 - p92 staged 166 and held none, then ended at 2:26 AM ET on 6b07 (no section anchor before the final 30 seconds; now held). It fell in the quiet window, so A was idle for 20 minutes. The watcher launched p93 at 2:46 AM: supervisor 1441493, 2,842 songs, with 24eb9's retry first.
+
+## Spark C paused, next downloads started, January 1, 5:40 AM ET
+
+- The Daily finished at 5:35 AM ET. C stopped cleanly at p80: supervisor 1471968, 243 staged, none failed or held, 2,514 left. `STOP` is set on purpose. Resume tonight with `pause-phase.sh c p80 1471968 <pins file> resume` (p81); the 40 reruns go first in p82.
+- Downloads for orders 11,003 to 13,511 run on A since 5:39 AM (`f979-catalog-dl`, log `digest-11003.log`).
