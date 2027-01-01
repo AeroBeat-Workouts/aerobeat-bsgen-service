@@ -20,10 +20,12 @@ ROOT = 'aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
 STUBS = {
     # Runs the command in a fake Spark's home folder.
     'ssh': '''#!/bin/bash
+[[ $* != *keepalive-test* ]] || echo "ssh $*" >>"$FAKE/calls"
 while [[ $1 == -* ]]; do if [[ $1 == -o ]]; then shift 2; else shift; fi; done
-[[ ! -e $FAKE/unreachable ]] || exit 255
+[[ ! -e $FAKE/unreachable && ! -e $FAKE/unreachable-${1: -1} ]] || exit 255
 export HOME=$FAKE/$1 ON_SPARK=1; cd; exec bash -c "$2"
 ''',
+    'scp': '#!/bin/bash\necho "scp $*" >>"$FAKE/calls"\n',
     'systemctl': '''#!/bin/bash
 echo "systemctl $*" >>"$FAKE/calls"
 case "$*" in
@@ -51,7 +53,7 @@ from pathlib import Path
 out = Path(sys.argv[2]); out.mkdir(exist_ok=True); index = out / 'index.jsonl'
 done = {json.loads(l)['mapId'] for l in index.open()} if index.exists() else set()
 if Path(os.environ['FAKE'], 'limit').exists():
-    sys.exit('urllib.error.HTTPError: HTTP Error 429: Too Many Requests')
+    sys.exit(Path(os.environ['FAKE'], 'limit').read_text() or 'urllib.error.HTTPError: HTTP Error 429: Too Many Requests')
 bad = 0; todo = [i for i in json.load(open(sys.argv[1])) if i not in done]
 for i in todo:
     if i == '103': print('EXCEPTION', i, 'not a zip'); bad += 1; continue
@@ -79,11 +81,13 @@ set -eu; cd "$(dirname "$0")"; L=$1 O=$2 PID=$3 LIST=$6 N=p$(( ${2#p} + 1 )) C=$
 echo "extend $*" >>"$FAKE/calls"
 test ! -e "$FAKE/aero-chain-$L"; flock -n "$XDG_RUNTIME_DIR/aerobeat-relaunch.lock" true
 git ls-files --error-unmatch $LIST >/dev/null; git diff --quiet HEAD -- .; test "$(git rev-parse HEAD)" = "$(git rev-parse @{u})"
+ssh dgx-spark-$L 'true keepalive-test'; scp -q list dgx-spark-$L:/tmp/
 [[ ! -e $FAKE/refuse ]]
 if [[ -e $FAKE/watcher-first ]]; then mkdir "$C/$N"; touch "$C/$N/supervise.log"; echo $PID >"$C/$N/supervise.pid"; exit 1; fi
 python3 -B append-list.py "$C" check stock-holds.json $LIST
 touch "$C/$O/STOP"; echo '{"event": "done", "reason": "intake-stop"}' >>"$C/$O/supervise.log"
 [[ ! -e $FAKE/extend-dies ]]
+if [[ -e $FAKE/connection-lost ]]; then touch "$FAKE/unreachable-$L"; exit 255; fi
 python3 -B next-suffix.py "$C" $O $N stock-holds.json; python3 -B append-list.py "$C" $N stock-holds.json $LIST
 echo start >"$C/$N/supervise.log"; echo $PID >"$C/$N/supervise.pid"
 [[ ! -e $FAKE/connection-drops ]] || exit 255
@@ -111,7 +115,8 @@ if rows:
     print('some progress'); print(hashlib.sha256(out.read_bytes()).hexdigest(), '', out)
 if limit == last:
     refused = [dict(order=r['order'], mapId=r['mapId'], reason='busy') for r in digests if r['mapId'] in bad]
-    out.with_suffix('.done').write_text(json.dumps(dict(verified=len(rows), refused=refused)))
+    out.with_suffix('.done').write_text(json.dumps(dict(
+        first=first, last=last, verified=len(rows), refused=refused, finished_at='now')))
     print(f'finished {first}-{last} verified={len(rows)} refused={len(refused)}')
 '''
 
@@ -176,6 +181,7 @@ class NextBatch(unittest.TestCase):
             sys.modules.pop(name, None)
         import next_batch
         self.nb = next_batch
+        self.nb.A_DAY, self.nb.BATCH = 4, 12  # so two days are 8 songs and 12 hours are 2
         self.nb.LIVE = (fake / 'live.json').as_uri()
         self.nb.time = type('NoWait', (), {'sleep': staticmethod(lambda seconds: None)})
         self.at(12)
@@ -184,7 +190,7 @@ class NextBatch(unittest.TestCase):
         return subprocess.run(['git', '-C', self.fake / 'repo', *args], check=True, capture_output=True, text=True).stdout
 
     def spark(self, spark, left):
-        """Phase p5 with four songs converted today and `left` songs to go."""
+        """Phase p5 with four songs converted and `left` songs to go."""
         home = self.fake / f'dgx-spark-{spark}'
         phase = home / ROOT / 'p5'
         phase.mkdir(parents=True)
@@ -220,9 +226,10 @@ class NextBatch(unittest.TestCase):
     def config_handoff(self, *command):
         self.config(handoff=list(command) or [sys.executable, str(self.fake / 'handoff.py')])
 
-    def reader(self, *ranges):
+    def reader(self, *ranges, own=((1, 100, 'a'),)):
         (self.state / 'catalog-list/reader-installed.json').write_text(json.dumps(dict(
-            reader_sha256='0' * 64, installed_at='now', ranges=ranges, mapIds_sha256='0' * 64, count=1)))
+            reader_sha256='0' * 64, installed_at='now', ranges=ranges, spark_ranges=own, accepts_even_on_a=[1, 100],
+            mapIds_sha256='0' * 64, count=1)))
 
     def at(self, hour, minute=0, daily_done=True):
         """Set the clock. Daily-done was announced an hour before, or not since last night."""
@@ -235,11 +242,17 @@ class NextBatch(unittest.TestCase):
     def run_job(self, *args):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            self.nb.main(list(args))
+            self.code = self.nb.main(list(args))
         return out.getvalue()
 
     def saved(self):
-        return json.loads((self.state / 'next-batch.json').read_text())
+        """The state file, without empty notes about the Sparks."""
+        state = json.loads((self.state / 'next-batch.json').read_text())
+        return {k: v for k, v in state.items() if v or k not in ('told', 'dark')}
+
+    def alerts(self):
+        path = self.state / 'next-batch.alert'
+        return path.read_text() if path.exists() else ''
 
     def calls(self):
         path = self.fake / 'calls'
@@ -252,7 +265,7 @@ class NextBatch(unittest.TestCase):
         return json.loads((self.fake / 'dgx-spark-a' / ROOT / phase / 'assigned.json').read_text())['mapIds']
 
     def assert_extended(self):
-        # Four songs in 24 hours give a batch of 12: 103 to 105 and 109 to 117. The first three turn out unusable.
+        # A batch of 12: 103 to 105 and 109 to 117. The first three turn out unusable.
         expected = [str(n) for n in range(109, 118)]
         self.assertEqual(self.phase_ids('p6'), ['af0', 'af1', 'af2'] + expected)
         self.assertEqual(json.loads((self.repo / 'catalog-4-a.json').read_text()), expected)
@@ -267,10 +280,13 @@ class NextBatch(unittest.TestCase):
     def assert_alert(self, out, text):
         self.assertIn('ALERT', out)
         self.assertIn(text, out)
-        self.assertIn(text, (self.state / 'next-batch.alert').read_text().splitlines()[-1])
-        before = self.calls()
-        self.assertIn('stopped:', self.run_job())  # stays stopped until "resume"
-        self.assertEqual(self.calls(), before)
+        self.assertIn(text, self.alerts())
+        self.assertEqual(self.code, 3)
+        before, work = self.alerts(), self.nb.work
+        self.nb.work = None  # stays stopped until "resume"
+        self.assertIn('stopped:', self.run_job())
+        self.nb.work = work
+        self.assertEqual((self.code, self.alerts()), (1, before))
 
     def test_nothing_to_do(self):
         lines(self.fake / 'dgx-spark-a' / ROOT / 'p5/eligible.jsonl', [dict(mapId=f'a{n}') for n in range(12)])
@@ -286,7 +302,9 @@ class NextBatch(unittest.TestCase):
         self.assertFalse((self.state / 'next-batch.alert').exists())
         self.assertEqual(json.loads((self.state / 'catalog-list/exceptions-2-18.json').read_text()), {
             '101': 'held', '102': 'never convert', '103': 'not a zip', '104': 'declared audio missing or ambiguous',
-            '106': 'already live', '107': 'already in a phase'})
+            '106': 'already live', '107': 'already in a phase', '105': 'refused: busy'})
+        active = (self.state / 'catalog-list/active-songs.jsonl').read_text()
+        self.assertEqual(active, '{"order": 9, "mapId": "108"}\n')
 
     def test_dry_run_changes_nothing(self):
         self.assertIn('next batch: Spark A, 12 songs, orders 2 to 18', self.run_job('dry-run'))
@@ -304,6 +322,16 @@ class NextBatch(unittest.TestCase):
                 self.run_job()
             self.assertEqual(self.saved()['batch']['step'], step)
             self.nb.STEPS[step] = real
+        self.run_job()
+        self.assert_extended()
+
+    def test_list_does_not_read_the_zips_again(self):
+        self.run_job()
+        real = self.nb.STEPS['list']
+        def without_zips(state, batch):
+            shutil.rmtree(self.fake / 'dgx-spark-a/aerobeat-scratch/catalog-zips')
+            real(state, batch)
+        self.nb.STEPS['list'] = without_zips
         self.run_job()
         self.assert_extended()
 
@@ -334,6 +362,47 @@ class NextBatch(unittest.TestCase):
         self.assert_extended()
         self.assertEqual(self.calls().count('extend a'), 1)
 
+    def test_running_out_is_heard_during_a_batch(self):
+        """The batch waits on A. C runs low, and is heard once, also while the job is stopped."""
+        self.reader()
+        self.run_job()
+        self.run_job()
+        low = self.fake / 'dgx-spark-c' / ROOT / 'p5/eligible.jsonl'
+        full = low.read_text()
+        lines(low, [dict(mapId=f'c{n}') for n in range(5)])
+        self.assertIn('Spark C has under 12 hours left: 1 songs', self.run_job())
+        self.assertEqual(self.code, 3)
+        self.assertNotIn('ALERT', self.run_job())
+        self.assertEqual(self.code, 0)
+        low.write_text(full)
+        self.run_job()
+        state = json.loads((self.state / 'next-batch.json').read_text())
+        (self.state / 'next-batch.json').write_text(json.dumps(state | dict(stopped='by a test')))
+        lines(low, [dict(mapId=f'c{n}') for n in range(5)])
+        out = self.run_job()
+        self.assertIn('ALERT', out)
+        self.assertIn('stopped: by a test', out)
+        self.assertEqual(self.code, 3)
+        self.run_job()
+        self.assertEqual(self.code, 1)
+
+    def test_stopped_spark_is_heard(self):
+        phase, text = self.fake / 'dgx-spark-c' / ROOT / 'p5', 'Spark C has stopped without a STOP file, after p5'
+        (self.state / 'watch-c').write_text('p5 999999999\n')
+        self.assertNotIn(text, self.run_job())  # its watcher is starting the next phase
+        os.utime(phase / 'supervise.log', (1, 1))
+        (phase / 'STOP').touch()
+        self.assertNotIn(text, self.run_job())  # a planned pause
+        (phase / 'STOP').unlink()
+        self.assertIn(text, self.run_job())
+        self.assertNotIn(text, self.run_job())
+        (self.state / 'watch-c').write_text(f'p5 {self.pid}\n')
+        self.run_job()
+        (self.state / 'watch-c').write_text('p5 999999999\n')
+        (phase / 'supervise.log').touch()
+        self.flag('aero-chain-c', False)
+        self.assertIn(text, self.run_job())  # a new stop, and nothing will start the next phase
+
     def test_connection_drops_after_launch(self):
         self.flag('connection-drops')
         self.run_job()
@@ -347,6 +416,29 @@ class NextBatch(unittest.TestCase):
         self.assertEqual(self.calls().count('systemd-run'), 1)
         self.flag('limit', False)
         self.run_job('resume')
+        self.run_job()
+        self.run_job()
+        self.assert_extended()
+
+    def test_download_timeout(self):
+        """Three retries after a network timeout. None after 503, or for any other fault."""
+        limit = self.fake / 'limit'
+        limit.write_text('urllib.error.URLError: <urlopen error timed out>')
+        self.run_job()
+        for n in 1, 2, 3:
+            self.assertIn(f'Retry {n} of 3', self.run_job())
+        self.assert_alert(self.run_job(), 'the download on Spark A failed: urllib.error.URLError')
+        self.assertEqual(self.calls().count('systemd-run'), 4)
+        for text, alert in (('HTTP Error 503: timed out', 'BeatSaver answered 503'), ('OSError: disk full', 'disk full')):
+            limit.write_text(text)
+            self.run_job('resume')
+            self.run_job()
+            self.assert_alert(self.run_job(), alert)
+        self.assertEqual(self.calls().count('systemd-run'), 6)
+        limit.write_text('TimeoutError: The read operation timed out')
+        self.run_job('resume')
+        self.run_job()
+        limit.unlink()
         self.run_job()
         self.run_job()
         self.assert_extended()
@@ -402,8 +494,46 @@ class NextBatch(unittest.TestCase):
     def test_finished_without_done_file(self):
         (self.fake / 'handoff.py').write_text(HANDOFF.replace("with_suffix('.done')", "with_suffix('.other')"))
         self.run_job()
-        self.assert_alert(self.run_job(), 'there is no .done file')
+        self.assert_alert(self.run_job(), 'finished, but there is no')
         self.assertNotIn('extend a', self.calls())
+
+    def test_done_file_does_not_add_up(self):
+        for old, new in (("if r['mapId'] in bad]", "if r['mapId'] == 'none']"),
+                         ("if r['mapId'] in bad]", "if r['mapId'] in bad + ['109']]")):
+            with self.subTest(new):
+                (self.fake / 'handoff.py').write_text(HANDOFF.replace(old, new))
+                if 'batch' in self.saved():
+                    self.run_job('resume')
+                else:
+                    self.run_job()
+                self.assert_alert(self.run_job(), 'which are not the 10 songs')
+                self.assertNotIn('extend a', self.calls())
+
+    def test_earlier_song_verified_late(self):
+        (self.fake / 'partial').write_text('13')
+        (self.fake / 'refused').write_text('110')
+        self.run_job()
+        self.run_job()
+        self.finish_song('p6')
+        (self.fake / 'refused').unlink()
+        self.assert_alert(self.run_job(), 'song 110 (order 11) was verified after later songs')
+        self.assertEqual(self.calls().count('extend a'), 1)
+
+    def test_rejected_push(self):
+        """Somebody else pushes between our pull and our push."""
+        self.run_job()
+        other, real = self.fake / 'other', self.nb.local
+        def local(*args, **options):
+            if args[:2] == ('git', 'push') and not other.exists():
+                self.git('clone', '-qb', 'main', str(self.fake / 'origin'), str(other))
+                for command in (['config', 'user.email', 'other@example.com'], ['config', 'user.name', 'Other'],
+                                ['commit', '-q', '--allow-empty', '-m', 'other work'], ['push', '-q']):
+                    subprocess.run(['git', '-C', other, *command], check=True)
+            return real(*args, **options, **({'stderr': subprocess.DEVNULL} if args[:2] == ('git', 'push') else {}))
+        self.nb.local = local
+        self.assertIn('Spark A extended', self.run_job())
+        self.assertEqual(self.git('log', '--format=%s', '@{u}').splitlines(),
+                         ['Catalog songs 2-18 for Spark A', 'other work', 'start'])
 
     def finish_song(self, phase):
         """The new phase has converted its first song, as extend-phase.sh expects."""
@@ -457,7 +587,9 @@ class NextBatch(unittest.TestCase):
         text = 'Backend3 must install the upload reader for orders 10 to 18 (9 songs)'
 
         def waits():
+            told = log.exists()
             self.assertIn('waiting: the upload reader is not installed for orders 10 to 18', self.run_job())
+            self.assertEqual(self.code, 0 if told else 3)
             self.assertEqual(log.read_text().count(text), 1)  # kept, and not repeated
             self.assertEqual(self.pushed_ranges(), [BY_HAND, ENTRY])  # Backend3 needs it for the install
             self.assertNotIn('extend a', self.calls())
@@ -470,6 +602,10 @@ class NextBatch(unittest.TestCase):
         for ranges in [], [(1, 9)], [(1, 17)], [(11, 18)], [(1, 12), (14, 18)]:
             with self.subTest(ranges):
                 self.reader(*ranges)
+                waits()
+        for own in [], [(1, 100, 'c')], [(1, 17, 'a')], [(1, 9, 'a'), (11, 18, 'a'), (10, 10, 'c')]:
+            with self.subTest(own):
+                self.reader((1, 100), own=own)
                 waits()
         log.unlink()  # a lost alert comes back
         waits()
@@ -489,6 +625,7 @@ class NextBatch(unittest.TestCase):
                     (self.repo / 'catalog-spark.json').unlink()
                 self.assert_alert(self.run_job(), text)
                 self.assertEqual({k: v for k, v in self.saved().items() if k != 'stopped'}, {'last_order': 1})
+                self.assertFalse((self.state / 'catalog-list/active-songs.jsonl').exists())
                 self.run_job('resume')
         self.assertNotIn('systemd-run', self.calls())
         self.ranges(BY_HAND)
@@ -517,9 +654,10 @@ class NextBatch(unittest.TestCase):
         self.assertNotIn('extend a', self.calls())
 
     def test_verified_file_does_not_match(self):
+        (self.fake / 'partial').write_text('17')
         self.run_job()
         start = self.saved()
-        for change, text in (("rows[1]['sha256'] = '0' * 64", 'do not match their saved ZIPs'),
+        for change, text in (("rows[1]['sha256'] = '0' * 64", 'do not match the digest file'),
                              ("rows[1]['order'] = 99", 'does not match the songs and orders'),
                              ("rows[1]['status'] = 'created'", 'not verified'),
                              ('rows.append(rows[1])', 'a song twice')):
@@ -555,6 +693,12 @@ class NextBatch(unittest.TestCase):
         self.flag('unreachable')
         self.assertIn('waiting: Spark A cannot be reached', self.run_job())
         self.assertFalse((self.state / 'next-batch.alert').exists())
+        t = self.nb.now() + timedelta(hours=1)
+        self.nb.now = lambda: t
+        self.assertIn('Spark C cannot be reached for over an hour', self.run_job())
+        self.assertEqual(self.code, 3)
+        self.run_job()
+        self.assertEqual(self.code, 0)
 
     def test_overlapping_list(self):
         self.run_job()
@@ -580,6 +724,38 @@ class NextBatch(unittest.TestCase):
         self.assert_alert(self.run_job(), 'Follow the header of extend-phase.sh')
         self.assertFalse((self.fake / 'aero-chain-a').exists())
         self.assertEqual((self.state / 'watch-a').read_text(), f'p5 {self.pid} abc=p4:network\n')
+        self.assertIn('Spark A watcher is OFF', self.alerts())
+
+    def test_connection_lost_during_extension(self):
+        """The Spark cannot be reached afterwards, so only the watcher alert tells anybody."""
+        self.flag('connection-lost')
+        self.run_job()
+        out = self.run_job()
+        self.assertIn('Spark A watcher is OFF since the extension of p5', out)
+        self.assertIn('waiting: Spark A cannot be reached', out)
+        self.assertEqual(self.code, 3)
+        self.assertNotIn('ALERT', self.run_job())  # once
+        self.assertEqual(self.code, 0)
+        self.flag('unreachable-a', False)
+        self.assert_alert(self.run_job(), 'the extension did not finish')
+        self.flag('aero-chain-a')
+        self.run_job()
+        self.assertNotIn('told', self.saved())
+
+    def test_extension_keepalive(self):
+        self.run_job()
+        self.run_job()
+        self.assert_extended()
+        self.assertIn('ssh -o ServerAliveInterval=30 dgx-spark-a true keepalive-test', self.calls())
+        self.assertIn('scp -o ServerAliveInterval=30 -q list dgx-spark-a:/tmp/', self.calls())
+
+    def test_pins_missing(self):
+        """Read before the watcher is stopped, so the watcher stays on."""
+        (self.state / 'watch-a.pins').unlink()
+        self.run_job()
+        self.assert_alert(self.run_job(), 'watch-a.pins')
+        self.assertTrue((self.fake / 'aero-chain-a').exists())
+        self.assertNotIn('old', self.saved()['batch'])
 
     def test_watcher_launched_first(self):
         """The phase changed just before the watcher stopped, so the new phase does not have our songs."""
@@ -601,13 +777,13 @@ class NextBatch(unittest.TestCase):
         self.assert_alert(self.run_job(), 'the list on Spark A ran out')
 
     def test_probe_while_files_change(self):
-        before = self.nb.probe('a')
+        before = self.nb.probe('a') | dict(quiet=0)
         phase = self.fake / 'dgx-spark-a' / ROOT / 'p5'
         (phase / 'spool/a0.ready').rmdir()
         (phase / 'spool/a0.ready').symlink_to('moved-by-the-uploader')
         with (phase / 'pilot-0.jsonl').open('a') as f:
             f.write('{"mapId": "af0", "sta')
-        self.assertEqual(self.nb.probe('a'), before)
+        self.assertEqual(self.nb.probe('a') | dict(quiet=0), before)
 
     def test_live_list_cut_off_once(self):
         real, replies = self.nb.urllib.request.urlopen, [http.client.IncompleteRead(b'')]
