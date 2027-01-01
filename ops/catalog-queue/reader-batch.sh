@@ -42,13 +42,16 @@ render)
     || { echo "STOP batch rows overlap rows the reader already knows"; exit 5; }
   rm -f "$ready" "$new" "$rows" "$w/finish-test.log"
   cp "$ver" "$rows"
-  mapfile -t files < "$reg"
-  bash $ops/render-ready.sh "${files[@]}" "$PWD/$rows" > "$new.tmp"; mv -T "$new.tmp" "$new"
+  # render-ready.sh needs orders rising across its inputs; the registry is append-only (install order), so sort the
+  # known files plus this batch by their first row's order (blocks never interleave: overlap checks above and in queue-range).
+  mapfile -t files < <({ cat "$reg"; echo "$PWD/$rows"; } | while read -r p; do printf '%s\t%s\n' "$(head -1 "$p" | jq -e .order)" "$p"; done | sort -n -k1,1 | cut -f2-)
+  (( ${#files[@]} == $(wc -l < "$reg") + 1 )) || { echo "STOP could not order render inputs"; exit 5; }
+  bash $ops/render-ready.sh "${files[@]}" > "$new.tmp"; mv -T "$new.tmp" "$new"
   source <(sed -n '2,9p' .e5-recovery/upload-cycle.sh); source <(sed -n '3p' .e5-recovery/pair-outage.sh); s=d; g=2463859
   { printf 'import json,sys,tempfile\nfrom pathlib import Path as P\n'
     jq -Rsr '"reader="+tojson' "$new"; jq -Rsr '"tests="+tojson' $ops/test-gpu-ready.py
     jq -Rsr '"la="+tojson' $ops/next-a.json; jq -Rsr '"lc="+tojson' $ops/next-c.json
-    printf 'verified=['; for p in "${files[@]}" "$rows"; do jq -Rsr 'tojson+","' "$p"; done; printf ']\n'
+    printf 'verified=['; for p in "${files[@]}"; do jq -Rsr 'tojson+","' "$p"; done; printf ']\n'
     cat <<'PY'
 popular=P('../../continuous-64/popular-gpu.jsonl').resolve()
 with tempfile.TemporaryDirectory() as t:
