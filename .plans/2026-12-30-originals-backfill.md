@@ -151,4 +151,6 @@ Backend3 runs steps 1 and 2. f979 writes step 3.
   - Copy plan, once Derrick has set it up: copy the October library, `catalog-zips`, `aerobeat-original-zips` and `aerobeat-original-downloads` from Sparks A and C, one file per version hash. Use one slow, resumable copy, outside upload batches and the Daily.
   - Then read every file back from the NAS and compare its SHA-256 with the index. Add new ZIPs regularly after that.
   - The Spark copies stay. The NAS is the second copy, so nothing is deleted from the Sparks unless Derrick says so.
-  - Open, asked bb75: which deadline, and what the Cookie fallback is.
+  - **Answered by bb75, 10:30 PM ET:** the deadline (about Jan 20) and the Cookie fallback belong to be7a's server backup, not to this library. No Cookie copy of the ZIP library is approved, including on its apex-work drive. Wait for the NAS.
+  - The NAS also takes the server backup, so check the free space before copying.
+  - bb75 gets the NAS address, shared folder and login from Derrick. A NAS login on the Sparks is a credential in a new place and needs his OK first. bb75 will ask for a wired connection for the first copy.
