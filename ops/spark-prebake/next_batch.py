@@ -348,7 +348,7 @@ def download(state, batch):
         if limited:
             raise Stop(f'BeatSaver answered {limited[1]}; the download is stopped')
         error, retries = (text.strip().splitlines() or ['no log'])[-1], batch.pop('retries', 0)
-        if 'timed out' not in error or retries == 3:
+        if not re.search('timed out|Temporary failure in name resolution', error) or retries == 3:
             raise Stop(f'the download on Spark {spark.upper()} failed: {error}')
         batch['retries'] = retries + 1
         print(f'the download failed: {error}. Retry {retries + 1} of 3')

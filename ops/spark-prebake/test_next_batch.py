@@ -502,7 +502,7 @@ class NextBatch(unittest.TestCase):
         self.assert_extended()
 
     def test_download_timeout(self):
-        """Three retries after a network timeout. None after 503, or for any other fault."""
+        """Three retries after a network timeout or a failed name lookup. None after 503, or for any other fault."""
         limit = self.fake / 'limit'
         limit.write_text('urllib.error.URLError: <urlopen error timed out>')
         self.run_job()
@@ -516,7 +516,7 @@ class NextBatch(unittest.TestCase):
             self.run_job()
             self.assert_alert(self.run_job(), alert)
         self.assertEqual(self.calls().count('systemd-run'), 6)
-        limit.write_text('TimeoutError: The read operation timed out')
+        limit.write_text('urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>')
         self.run_job('resume')
         self.run_job()
         limit.unlink()
@@ -897,7 +897,10 @@ class NextBatch(unittest.TestCase):
         folder = self.state / 'catalog-list'
         (folder / 'refresh-since.txt').write_text('2026-12-26T00:00:00Z\n')
         (folder / 'used-now.txt').write_text('120\n')
-        lines(folder / 'short-under-60s.jsonl', [dict(order=1, mapId='900', votes=5, ledger='missing', seconds=30)])
+        lines(folder / 'short-under-60s.jsonl', [
+            dict(order=n, mapId=i, votes=v, ledger='missing', seconds=s) for n, (i, v, s) in enumerate(
+                [('e1', 6500, 30), ('e2', 6400, 10), ('e3', 6300, 9), ('900', 5, 30)], 1)])
+        (folder / 'short-sample-50.json').write_text('["e1"]')
         (self.state / 'next-batch.json').write_text('{"last_order": 18}')
         self.old = {p.name: p.read_bytes() for p in folder.iterdir()}
         out = io.StringIO()
@@ -917,7 +920,7 @@ class NextBatch(unittest.TestCase):
         code, out, new = self.refresh([
             [self.doc('ABC', day(31), 5000), self.doc('110', day(31), 9000), self.doc('120', day(31), 9000),
              self.doc('125', day(30), 4000), self.doc('126', day(30), deletedAt='today')],
-            [self.doc('126', day(30), deletedAt='today'), self.doc('dd', day(29), 7000, seconds=20),
+            [self.doc('126', day(30), deletedAt='today'), self.doc('dd', day(29), 7000, seconds=9),
              self.doc('900', day(28), 8000, seconds=61), self.doc('ee', day(27), 1, seconds=481), self.doc('ff', day(25), 9999)]])
         self.assertEqual(code, 0, out)
         self.assertEqual(self.sleeps, [1])
@@ -926,12 +929,12 @@ class NextBatch(unittest.TestCase):
         main = [json.loads(l) for l in next(p for p in new if p.name.startswith('main-')).read_text().splitlines()]
         old = [json.loads(l) for l in (self.state / 'catalog-list/main.jsonl').read_text().splitlines()]
         self.assertEqual(main[:18], old[:18])  # 110 is updated but already used
-        self.assertEqual([r['order'] for r in main], list(range(1, 32)))
-        # 900 is now long enough, abc is new, 125 gained votes, 120 is converted and keeps its votes, 126 is gone.
+        self.assertEqual([r['order'] for r in main], list(range(1, 33)))
+        # e2 has 10 seconds. e1 is a test song and stays out. 900 gained votes, abc is new, 125 gained votes, 120 is converted and keeps its votes, 126 is gone.
         self.assertEqual([r['mapId'] for r in main[18:]],
-                         ['900', 'abc', '125', '118', '119', '120', '121', '122', '123', '124', '127', '128', '129'])
+                         ['900', 'e2', 'abc', '125', '118', '119', '120', '121', '122', '123', '124', '127', '128', '129'])
         short = [json.loads(l) for l in next(p for p in new if p.name.startswith('short-')).read_text().splitlines()]
-        self.assertEqual(short, [dict(order=1, mapId='dd', votes=7000, ledger='missing', seconds=20)])
+        self.assertEqual([(r['order'], r['mapId'], r['seconds']) for r in short], [(1, 'dd', 9), (2, 'e1', 30), (3, 'e3', 9)])
         summary = json.loads(next(p for p in new if p.name.startswith('refresh-')).read_text())
         self.assertEqual((summary['new'], summary['updated'], summary['removed'], summary['updated_but_already_used'],
                           summary['next_since'], summary['kept_through']), (2, 2, ['126'], ['110', '120'], day(31), 18))

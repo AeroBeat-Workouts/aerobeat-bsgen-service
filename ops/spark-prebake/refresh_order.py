@@ -15,6 +15,9 @@ run this again. Keep a copy of main.jsonl and short-under-60s.jsonl, then put th
 "next_since" from the summary in refresh-since.txt. Do this between batches, together with Backend3: queue-range.sh and
 extension.sh contain the SHA-256 of main.jsonl, and refuse every batch until it is changed there too.
 Votes change only for maps that BeatSaver lists as updated. Other songs keep their old vote count.
+Songs of 10 seconds or more go in main, by votes. Shorter ones are held in short-under-60s.jsonl, which keeps its old name
+(bb75, January 1, 2027; Derrick may still add them). The 50 test songs of short-sample-50.json are held there too, because
+they already have queue jobs and are converted: they are published on their own.
 """
 import json
 import sys
@@ -26,6 +29,7 @@ from datetime import datetime
 import next_batch as nb
 
 API = 'https://api.beatsaver.com/maps/latest'
+SHORTEST = 10  # seconds
 
 
 def get(url):
@@ -60,7 +64,7 @@ def eligible(d):
             and any(v['state'] == 'Published' for v in d['versions']))
 
 
-def merge(main, short, maps, done, last):
+def merge(main, short, maps, done, last, hold=frozenset()):
     """Songs up to order `last` stay exactly as they are. The rest is sorted by votes again.
     A later song that is already converted keeps its old votes, so it keeps its place among the others."""
     kept = [r for r in main if r['order'] <= last]
@@ -79,8 +83,9 @@ def merge(main, short, maps, done, last):
     rows = sorted(rest.values(), key=lambda r: (-r['votes'], int(r['mapId'], 16)))
     number = lambda part, start: [{'order': n} | {k: r[k] for k in ('mapId', 'votes', 'ledger', 'seconds')}
                                   for n, r in enumerate(part, start)]
-    return (kept + number([r for r in rows if r['seconds'] >= 60], last + 1),
-            number([r for r in rows if r['seconds'] < 60], 1),
+    held = lambda r: r['seconds'] < SHORTEST or r['mapId'] in hold
+    return (kept + number([r for r in rows if not held(r)], last + 1),
+            number([r for r in rows if held(r)], 1),
             dict(new=len(new), updated=len(updated), removed=removed, updated_but_already_used=already))
 
 
@@ -96,7 +101,8 @@ def main():
         return 1
     old = nb.order_rows()
     old_short = nb.read_rows(folder / 'short-under-60s.jsonl')
-    rows, short, counts = merge(old, old_short, maps, done, last)
+    hold = set(json.loads((folder / 'short-sample-50.json').read_text()))
+    rows, short, counts = merge(old, old_short, maps, done, last, hold)
     latest = max((d['updatedAt'] for d in maps.values()), key=datetime.fromisoformat, default=since)
     summary = dict(since=since, next_since=latest, kept_through=last, songs_before=len(old), songs_after=len(rows),
                    short_before=len(old_short), short_after=len(short)) | counts
