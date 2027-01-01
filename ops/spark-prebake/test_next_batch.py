@@ -90,7 +90,8 @@ echo start >"$C/$N/supervise.log"; echo $PID >"$C/$N/supervise.pid"
 echo "started supervisor $PID"
 ''' % ROOT
 
-# Stands in for Backend3's queue-range.sh. It refuses 105, and with a "partial" file it stops after that order.
+# Stands in for Backend3's queue-range.sh. It refuses 105 and the songs in "refused".
+# With a "partial" file it stops after that order, as at a time limit.
 HANDOFF = '''
 import hashlib, json, os, sys
 from pathlib import Path
@@ -101,12 +102,17 @@ missing = {r['mapId'] for r in map(json.loads, (fake / 'state/catalog-list/main.
            if first <= r['order'] <= last and r['ledger'] == 'missing'}
 assert missing - set(json.load(open(left_out))) == {r['mapId'] for r in digests}, 'gap in the digest file'
 limit = int((fake / 'partial').read_text()) if (fake / 'partial').exists() else last
+bad = ['105'] + ((fake / 'refused').read_text().split() if (fake / 'refused').exists() else [])
 rows = [r | dict(spark='a' if r['order'] % 2 else 'c', status='verified', enqueuedAt='now')
-        for r in digests if r['mapId'] != '105' and r['order'] <= limit]
-if not rows: sys.exit()
-out = fake / f'verified/catalog-verified-{first}-{last}.jsonl'
-out.write_text(''.join(json.dumps(r) + chr(10) for r in rows))
-print('some progress'); print(hashlib.sha256(out.read_bytes()).hexdigest(), '', out)
+        for r in digests if r['mapId'] not in bad and r['order'] <= limit]
+out = fake / f'state/catalog-queue/verified/catalog-verified-{first}-{last}.jsonl'
+if rows:
+    out.write_text(''.join(json.dumps(r) + chr(10) for r in rows))
+    print('some progress'); print(hashlib.sha256(out.read_bytes()).hexdigest(), '', out)
+if limit == last:
+    refused = [dict(order=r['order'], mapId=r['mapId'], reason='busy') for r in digests if r['mapId'] in bad]
+    out.with_suffix('.done').write_text(json.dumps(dict(verified=len(rows), refused=refused)))
+    print(f'finished {first}-{last} verified={len(rows)} refused={len(refused)}')
 '''
 
 
@@ -124,7 +130,7 @@ class NextBatch(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.fake = fake = Path(temp.name)
         self.state, self.repo = fake / 'state', fake / 'repo/ops/spark-prebake'
-        for folder in ('bin', 'run', 'verified', 'state/catalog-list', 'repo/ops/spark-prebake'):
+        for folder in ('bin', 'run', 'state/catalog-queue/verified', 'state/catalog-list', 'repo/ops/spark-prebake'):
             (fake / folder).mkdir(parents=True)
         for name, text in STUBS.items():
             (fake / 'bin' / name).write_text(text)
@@ -212,8 +218,7 @@ class NextBatch(unittest.TestCase):
         return json.loads(self.git('show', '@{u}:ops/spark-prebake/catalog-spark.json'))
 
     def config_handoff(self, *command):
-        self.config(handoff=list(command) or [sys.executable, str(self.fake / 'handoff.py')],
-                    verified_dir=str(self.fake / 'verified'))
+        self.config(handoff=list(command) or [sys.executable, str(self.fake / 'handoff.py')])
 
     def reader(self, *ranges):
         (self.state / 'catalog-list/reader-installed.json').write_text(json.dumps(dict(
@@ -385,6 +390,21 @@ class NextBatch(unittest.TestCase):
         self.run_job('resume')
         self.assert_alert(self.run_job(), 'does not have the SHA-256')
 
+    def test_handoff_put_off(self):
+        self.run_job()
+        self.config_handoff('bash', '-c', 'exit 75')
+        self.assertIn('waiting: the queue hand-off is put off by a memory guard', self.run_job())
+        self.assertFalse((self.state / 'next-batch.alert').exists())
+        self.config_handoff()
+        self.run_job()
+        self.assert_extended()
+
+    def test_finished_without_done_file(self):
+        (self.fake / 'handoff.py').write_text(HANDOFF.replace("with_suffix('.done')", "with_suffix('.other')"))
+        self.run_job()
+        self.assert_alert(self.run_job(), 'there is no .done file')
+        self.assertNotIn('extend a', self.calls())
+
     def finish_song(self, phase):
         """The new phase has converted its first song, as extend-phase.sh expects."""
         folder = self.fake / 'dgx-spark-a' / ROOT / phase
@@ -412,15 +432,24 @@ class NextBatch(unittest.TestCase):
         self.assertEqual(self.pushed_ranges(), [BY_HAND, ENTRY])  # one entry for the whole batch
 
     def test_last_songs_refused(self):
-        (self.fake / 'partial').write_text('17')
+        """Refused last songs do not keep the batch open, in one call or after a partial result."""
+        (self.fake / 'partial').write_text('16')
+        (self.fake / 'refused').write_text('116 117')
         self.run_job()
         self.assertIn('no new verified songs', self.run_job())
-        later = self.nb.now() + timedelta(hours=25)
-        self.nb.now = lambda: later
-        self.assert_alert(self.run_job(), 'in 24 hours')
-        self.run_job('resume')
-        self.assertIn('batch 2-18 finished', self.run_job())
+        self.assertEqual(self.saved()['batch']['step'], 'queue')
+        (self.fake / 'partial').unlink()
+        out = self.run_job()
+        self.assertIn("queue jobs finished, refused {'busy': 3}", out)
+        self.assertIn('batch 2-18 finished', out)
         self.assertEqual(self.saved(), {'last_order': 18})
+        self.assertEqual(self.calls().count('extend a'), 1)
+
+    def test_all_songs_refused(self):
+        (self.fake / 'refused').write_text(' '.join(str(n) for n in range(100, 130)))
+        self.run_job()
+        self.assertIn('batch 2-18 finished', self.run_job())
+        self.assertNotIn('extend a', self.calls())
 
     def test_upload_reader_comes_first(self):
         """No extension until the installed reader covers every song of the part, orders 10 to 18."""

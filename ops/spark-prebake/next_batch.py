@@ -12,7 +12,7 @@ Files in ~/.local/state/aerobeat:
   next-batch.json         state. Create it once by hand with the last order already used: {"last_order": 11002}
                           Do that only after any batch prepared by hand has been added to its Spark.
                           To give up a batch, delete "batch" from it. Its songs are then skipped for good.
-  next-batch.config.json  {"handoff": ["bash", "/full/path/queue-range.sh"], "verified_dir": "/full/path"}
+  next-batch.config.json  {"handoff": ["bash", "/full/path/queue-range.sh"]}
   next-batch.alert        one line per alert, newest last.
   daily-done              touch this file when Daily-done is announced. Downloads wait for it every day.
 
@@ -20,10 +20,13 @@ Hand-off (Backend3, Bead aerobeat-web-assembly-qs9bc). The job runs:
   queue-range.sh DIGEST_FILE SHA256 EXCEPTIONS_FILE
   DIGEST_FILE has one JSON row per song, in catalog order: mapId, version, sha256, intermediateKey, order.
   EXCEPTIONS_FILE is {mapId: reason} for every other "missing" song of main.jsonl in this range.
-  The command creates verified_dir/catalog-verified-<first>-<last>.jsonl, named after the first and last order in the
-  digest file, and prints the SHA-256 of that file last. Exit 0 also when its own time limits cut it short: the
-  songs verified so far are added to the Spark, then it is called again for the rest. Any other exit is an alert.
-  No SHA-256 printed means no song is verified yet. The "spark" field in its rows is not used.
+  It writes catalog-queue/verified/catalog-verified-<first>-<last>.jsonl and prints the SHA-256 of that file. <first>
+  and <last> are the first and last order in the digest file, so the name stays the same when it is called again.
+  Exit 0:  finished, or stopped by its own time limits. Songs verified so far go to the Spark, then it is called again.
+  Exit 75: put off by a memory guard. The next run calls it again.
+  Other:   the job stops and alerts.
+  When every row is handled it prints "finished <first>-<last> verified=N refused=M" and writes a .done file.
+  The "spark" field in its rows is not used.
 
 One batch is one unbroken order range for one Spark, left-out songs included. With its first list, the job commits
   {"first", "last", "spark"} to catalog-spark.json here, so that the upload reader takes the whole range from that
@@ -328,29 +331,41 @@ def added(batch):
     return {i for name in batch['lists'] for i in json.loads((HERE / name).read_text())}
 
 
+def read_done(verified):
+    """The refused songs [{order, mapId, reason}] once every row is handled, else None.
+    OPEN: Backend3 has not confirmed the file name or the "refused" key. This is the only place that knows them."""
+    path = verified.with_suffix('.done')
+    return json.loads(path.read_text())['refused'] if path.exists() else None
+
+
 def queue(state, batch):
-    if batch.get('leave_rest'):
-        batch['step'] = 'done'
-        return
-    settings = config()
-    if not settings.get('handoff') or not settings.get('verified_dir'):
+    command = config().get('handoff')
+    if not command:
         raise Stop(f"the queue hand-off is not configured; {batch['digests']} is ready for it")
-    batch.setdefault('asked', now().timestamp())
-    run = local(*settings['handoff'], batch['digests'], batch['sha256'], batch['left_out'], stdout=subprocess.PIPE)
+    run = local(*command, batch['digests'], batch['sha256'], batch['left_out'], stdout=subprocess.PIPE)
+    if run.returncode == 75:
+        raise Wait('the queue hand-off is put off by a memory guard')
     if run.returncode:
         raise Stop(f'the queue hand-off failed with exit {run.returncode}')
     digests = read_rows(batch['digests'])
-    path = Path(settings['verified_dir'], f"catalog-verified-{digests[0]['order']}-{digests[-1]['order']}.jsonl")
+    path = STATE / f"catalog-queue/verified/catalog-verified-{digests[0]['order']}-{digests[-1]['order']}.jsonl"
+    data = path.read_bytes() if path.exists() else b''
+    new = {json.loads(line)['mapId'] for line in data.splitlines()} - added(batch)
     printed = re.findall(r'^[0-9a-f]{64}\b', run.stdout, re.M)
-    if printed and (not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != printed[-1]):
+    if (new or printed) and printed[-1:] != [hashlib.sha256(data).hexdigest()]:
         raise Stop(f'{path} is missing or does not have the SHA-256 that the queue hand-off printed')
-    if printed and {r['mapId'] for r in read_rows(path)} - added(batch):
+    refused = read_done(path)
+    if refused is None and re.search(r'^finished ', run.stdout, re.M):
+        raise Stop(f'the queue hand-off finished, but there is no .done file for {path}')
+    if refused is not None:
+        print(f"queue jobs finished, refused {dict(Counter(r['reason'] for r in refused))}")
+    batch['more'] = refused is None
+    if new:
         batch.update(step='list', verified=str(path))
-    elif now().timestamp() - batch['asked'] < 86400:
+    elif batch['more']:
         raise Wait('the queue hand-off has no new verified songs')
-    else:  # most likely the last songs of the batch were refused
-        batch['leave_rest'] = True
-        raise Stop(f"no new verified songs for batch {batch['name']} in 24 hours. Ask Backend3. Resume leaves the rest out")
+    else:
+        batch['step'] = 'done'
 
 
 def make_list(state, batch):
@@ -373,8 +388,6 @@ def make_list(state, batch):
     if used:
         raise Stop(f'{len(used)} songs of this batch are already in a phase, first {min(used)}')
     batch['orders'] = [rows[0]['order'], rows[-1]['order']]
-    # Jobs are created in order, so songs after the last verified one are still to come.
-    batch['more'] = read_rows(batch['digests'])[-1]['order'] > rows[-1]['order']
     with open(Path(os.environ['XDG_RUNTIME_DIR'], 'aerobeat-relaunch.lock'), 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         local('git', 'pull', '-q', '--ff-only', check=True)
@@ -430,8 +443,7 @@ def finish(batch, phase, pid):
 def extended(batch):
     print(f"Spark {batch['spark'].upper()} extended with {batch['list']}")
     batch['lists'].append(batch.pop('list'))
-    for key in 'old', 'asked':
-        batch.pop(key, None)
+    batch.pop('old', None)
     batch['step'] = 'queue' if batch['more'] else 'done'
 
 
