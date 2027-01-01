@@ -17,7 +17,8 @@ test "$(sha256sum "$l/main.jsonl" | cut -d' ' -f1)" = "$old" || { echo "STOP cur
 test "$(sha256sum "$new" | cut -d' ' -f1)" = "$sum" || { echo "STOP new file sha mismatch"; exit 5; }
 (cd .e5-song-service && git pull -q --rebase)
 n=$(wc -l < "$l/main.jsonl")
-K=$({ jq -r '.[].last' .e5-song-service/ops/spark-prebake/catalog-spark.json; for d in "$q"/work/*-*; do [[ -d $d ]] && echo "${d##*-}"; done; } | sort -n | tail -1)
+# Ranges that start past the end of main.jsonl (own-range songs such as 950001+) do not claim catalog rows.
+K=$({ jq -r --argjson n "$n" '.[]|select(.first<=$n)|.last' .e5-song-service/ops/spark-prebake/catalog-spark.json; for d in "$q"/work/*-*; do [[ -d $d ]] && echo "${d##*-}"; done; } | sort -n | tail -1)
 [[ $K =~ ^[0-9]+$ ]] && (( K > 0 && K < n )) || { echo "STOP could not find the highest claimed order"; exit 5; }
 cmp -s <(head -"$K" "$new") <(head -"$K" "$l/main.jsonl") || { echo "STOP rows 1-$K (already claimed) changed"; exit 5; }
 python3 - "$l/main.jsonl" "$new" "$min" <<'PY'
