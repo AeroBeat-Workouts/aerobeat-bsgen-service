@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Pico: propose a new song order with maps published or updated on BeatSaver since a stored date.
+
+  python3 -B refresh_order.py
+
+Reads from ~/.local/state/aerobeat:
+  catalog-list/refresh-since.txt  the stored date, for example 2026-12-26T00:00:00Z
+  next-batch.json                 last_order: songs up to here are used and keep their place
+  the order file named in next-batch.config.json (main.jsonl by default), short-under-60s.jsonl, used-now.txt
+Writes three new files in catalog-list and changes none of the old ones:
+  main-<time>.jsonl, short-under-60s-<time>.jsonl and refresh-<time>.json (the summary).
+
+To use a proposal: check that last_order in next-batch.json still equals "kept_through" in the summary, otherwise
+run this again. Put main-<time>.jsonl in next-batch.config.json as order_file, copy the new short list over the old
+one, and put "next_since" from the summary in refresh-since.txt.
+Votes change only for maps that BeatSaver lists as updated. Other songs keep their old vote count.
+"""
+import json
+import sys
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime
+
+import next_batch as nb
+
+API = 'https://api.beatsaver.com/maps/latest'
+
+
+def get(url):
+    request = urllib.request.Request(url, headers={'User-Agent': 'AeroBeat-Catalog/1.0'})
+    return json.load(urllib.request.urlopen(request, timeout=60))
+
+
+def changed(since):
+    """Every map updated after the date, newest first, at most one request a second."""
+    when = datetime.fromisoformat
+    maps, before = {}, None
+    while True:
+        query = dict(sort='UPDATED', automapper='true', pageSize=100) | ({'before': before} if before else {})
+        docs = get(f'{API}?{urllib.parse.urlencode(query)}')['docs']
+        for d in docs:
+            if when(d['updatedAt']) > when(since):
+                maps.setdefault(d['id'].lower(), d)
+        if not docs or when(docs[-1]['updatedAt']) <= when(since):
+            return maps
+        # Repeat the oldest time of a full page, so maps that share it are not lost (as in inventory.mjs).
+        oldest = docs[-1]['updatedAt']
+        cursor = oldest if len(docs) < 100 else next((d['updatedAt'] for d in reversed(docs) if d['updatedAt'] != oldest), None)
+        if not cursor or (before and when(cursor) >= when(before)):
+            raise nb.Stop(f'BeatSaver pages do not move past {oldest}')
+        before = cursor
+        time.sleep(1)
+
+
+def eligible(d):
+    """The same rule as inventory.mjs."""
+    return (not d.get('deletedAt') and not d.get('nsfw') and 1 <= (d['metadata'].get('duration') or 0) <= 480
+            and any(v['state'] == 'Published' for v in d['versions']))
+
+
+def merge(main, short, maps, done, last):
+    """Songs up to order `last` stay exactly as they are. The rest is sorted by votes again.
+    A later song that is already converted keeps its old votes, so it keeps its place among the others."""
+    kept = [r for r in main if r['order'] <= last]
+    done = done | {r['mapId'] for r in kept}
+    rest = {r['mapId']: r for r in main[len(kept):] + short}
+    new, updated, removed, already = [], [], [], []
+    for i, d in maps.items():
+        if i in done:
+            already.append(i)
+        elif eligible(d):
+            (updated if i in rest else new).append(i)
+            rest[i] = dict(mapId=i, votes=d['stats']['upvotes'] - d['stats']['downvotes'],
+                           ledger=rest.get(i, {}).get('ledger', 'missing'), seconds=d['metadata']['duration'])
+        elif rest.pop(i, None):
+            removed.append(i)
+    rows = sorted(rest.values(), key=lambda r: (-r['votes'], int(r['mapId'], 16)))
+    number = lambda part, start: [{'order': n} | {k: r[k] for k in ('mapId', 'votes', 'ledger', 'seconds')}
+                                  for n, r in enumerate(part, start)]
+    return (kept + number([r for r in rows if r['seconds'] >= 60], last + 1),
+            number([r for r in rows if r['seconds'] < 60], 1),
+            dict(new=len(new), updated=len(updated), removed=removed, updated_but_already_used=already))
+
+
+def main():
+    folder = nb.STATE / 'catalog-list'
+    since = (folder / 'refresh-since.txt').read_text().strip()
+    last = json.loads((nb.STATE / 'next-batch.json').read_text())['last_order']
+    try:
+        done = nb.live_maps() | set((folder / 'used-now.txt').read_text().split())
+        maps = changed(since)
+    except (OSError, nb.Stop) as e:  # includes HTTP 429 and 503
+        print(f'stopped: {e}. Nothing was written')
+        return 1
+    old = nb.order_rows()
+    old_short = [json.loads(line) for line in (folder / 'short-under-60s.jsonl').read_text().splitlines()]
+    rows, short, counts = merge(old, old_short, maps, done, last)
+    latest = max((d['updatedAt'] for d in maps.values()), key=datetime.fromisoformat, default=since)
+    summary = dict(since=since, next_since=latest, kept_through=last, songs_before=len(old), songs_after=len(rows),
+                   short_before=len(old_short), short_after=len(short)) | counts
+    stamp = f'{nb.now():%Y%m%d-%H%M%S}'
+    for name, part in ((f'main-{stamp}.jsonl', rows), (f'short-under-60s-{stamp}.jsonl', short)):
+        with (folder / name).open('x') as f:
+            f.writelines(json.dumps(r) + '\n' for r in part)
+    with (folder / f'refresh-{stamp}.json').open('x') as f:
+        json.dump(summary, f, indent=1)
+    print(f'proposal main-{stamp}.jsonl:', json.dumps(summary | {k: len(v) for k, v in counts.items() if isinstance(v, list)}))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

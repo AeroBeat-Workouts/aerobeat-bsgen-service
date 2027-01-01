@@ -1,0 +1,512 @@
+"""Offline only: python3 -B test_next_batch.py. Fake Sparks, a temporary Git repository and stubbed commands."""
+import contextlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import urllib.error
+from datetime import datetime, timedelta
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+SOURCE = Path(__file__).resolve().parent
+ROOT = 'aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/continuous-64'
+
+STUBS = {
+    # Runs the command in a fake Spark's home folder.
+    'ssh': '''#!/bin/bash
+while [[ $1 == -* ]]; do if [[ $1 == -o ]]; then shift 2; else shift; fi; done
+[[ ! -e $FAKE/unreachable ]] || exit 255
+export HOME=$FAKE/$1 ON_SPARK=1; cd; exec bash -c "$2"
+''',
+    'systemctl': '''#!/bin/bash
+echo "systemctl $*" >>"$FAKE/calls"
+case "$*" in
+ *is-active*) test -e "$FAKE/${@: -1}";;
+ *" stop "*) rm "$FAKE/${@: -1}";;
+ *" show "*) cat "$HOME/unit" 2>/dev/null || printf 'Result=success\\nActiveState=inactive\\n';;
+esac
+''',
+    # On Pico it only marks the watcher as active. On a Spark it runs the fake downloader at once.
+    'systemd-run': '''#!/bin/bash
+echo "systemd-run $*" >>"$FAKE/calls"
+for a; do case $a in --unit=*) unit=${a#--unit=};; StandardOutput=truncate:*) log=${a#*:};; esac; done
+if [[ -z $ON_SPARK ]]; then touch "$FAKE/$unit"; exit; fi
+while [[ $1 != /usr/bin/python3 ]]; do shift; done
+if "$@" >"$log" 2>&1; then r=success; else r=exit-code; fi
+[[ ! -e $FAKE/timeout ]] || r=timeout
+printf 'Result=%s\\nActiveState=inactive\\n' $r >"$HOME/unit"
+''',
+    'pgrep': '#!/bin/bash\ntest -e "$FAKE/other-download" && echo 1\n',
+}
+
+DIGEST = '''
+import hashlib, json, os, sys
+from pathlib import Path
+out = Path(sys.argv[2]); out.mkdir(exist_ok=True); index = out / 'index.jsonl'
+done = {json.loads(l)['mapId'] for l in index.open()} if index.exists() else set()
+if Path(os.environ['FAKE'], 'limit').exists():
+    sys.exit('urllib.error.HTTPError: HTTP Error 429: Too Many Requests')
+bad = 0; todo = [i for i in json.load(open(sys.argv[1])) if i not in done]
+for i in todo:
+    if i == '103': print('EXCEPTION', i, 'not a zip'); bad += 1; continue
+    data = ('no audio ' if i == '104' else 'zip ').encode() + i.encode(); version = hashlib.sha1(data).hexdigest()
+    (out / (version + '.zip')).write_bytes(data)
+    with index.open('a') as f: f.write(json.dumps(dict(mapId=i, version=version, sha256=hashlib.sha256(data).hexdigest())) + '\\n')
+print('done', len(todo) - bad, 'exceptions', bad)
+'''
+
+# Stands in for "node keys.mjs <folder>".
+NODE = '''#!/usr/bin/env python3
+import hashlib, json, sys
+from pathlib import Path
+d = Path(sys.argv[2])
+for r in map(json.loads, (d / 'index.jsonl').open()):
+    data = (d / (r['version'] + '.zip')).read_bytes()
+    if data.startswith(b'no audio'): print('FAULT', r['mapId'], 'declared audio missing or ambiguous', file=sys.stderr); continue
+    sha = hashlib.sha256(data).hexdigest()
+    print(json.dumps(dict(mapId=r['mapId'], version=r['version'], sha256=sha, intermediateKey=hashlib.sha256(('key' + sha).encode()).hexdigest())))
+'''
+
+# Uses the real list scripts, but no real launch.
+EXTEND = '''#!/bin/bash
+set -eu; cd "$(dirname "$0")"; L=$1 O=$2 PID=$3 LIST=$6 N=p$(( ${2#p} + 1 )) C=$FAKE/dgx-spark-$1/%s
+echo "extend $*" >>"$FAKE/calls"
+test ! -e "$FAKE/aero-chain-$L"; flock -n "$XDG_RUNTIME_DIR/aerobeat-relaunch.lock" true
+git ls-files --error-unmatch $LIST >/dev/null; git diff --quiet HEAD -- .; test "$(git rev-parse HEAD)" = "$(git rev-parse @{u})"
+[[ ! -e $FAKE/refuse ]]
+if [[ -e $FAKE/watcher-first ]]; then mkdir "$C/$N"; touch "$C/$N/supervise.log"; echo $PID >"$C/$N/supervise.pid"; exit 1; fi
+python3 -B append-list.py "$C" check stock-holds.json $LIST
+touch "$C/$O/STOP"; echo '{"event": "done", "reason": "intake-stop"}' >>"$C/$O/supervise.log"
+[[ ! -e $FAKE/extend-dies ]]
+python3 -B next-suffix.py "$C" $O $N stock-holds.json; python3 -B append-list.py "$C" $N stock-holds.json $LIST
+echo start >"$C/$N/supervise.log"; echo $PID >"$C/$N/supervise.pid"
+[[ ! -e $FAKE/connection-drops ]] || exit 255
+echo "started supervisor $PID"
+''' % ROOT
+
+# Backend3's side: verifies every song except 105.
+HANDOFF = '''
+import hashlib, json, sys
+from pathlib import Path
+file = Path(sys.argv[1]); assert hashlib.sha256(file.read_bytes()).hexdigest() == sys.argv[2]
+rows = [json.loads(l) | {'status': 'verified'} for l in file.open()]
+out = Path(str(file) + '.verified')
+out.write_text(''.join(json.dumps(r) + '\\n' for r in rows if r['mapId'] != '105'))
+print('some progress'); print(out)
+'''
+
+
+def lines(path, rows):
+    path.write_text(''.join(json.dumps(r) + '\n' for r in rows))
+
+
+class NextBatch(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.fake = fake = Path(temp.name)
+        self.state, self.repo = fake / 'state', fake / 'repo/ops/spark-prebake'
+        for folder in ('bin', 'run', 'state/catalog-list', 'repo/ops/spark-prebake'):
+            (fake / folder).mkdir(parents=True)
+        for name, text in STUBS.items():
+            (fake / 'bin' / name).write_text(text)
+            (fake / 'bin' / name).chmod(0o755)
+        for name in ('next_batch.py', 'refresh_order.py', 'append-list.py', 'next-suffix.py'):
+            shutil.copy(SOURCE / name, self.repo)
+        (self.repo / 'extend-phase.sh').write_text(EXTEND)
+        (self.repo / 'stock-holds.json').write_text('["101"]')
+        (self.repo / 'never-convert.json').write_text('["102"]')
+        (self.repo / 'catalog-3-a.json').write_text('[]')
+        environment = dict(FAKE=str(fake), STATE_DIR=str(self.state), XDG_RUNTIME_DIR=str(fake / 'run'),
+                           HOME=str(fake), PATH=f"{fake}/bin:{os.environ['PATH']}", GIT_CONFIG_GLOBAL='/dev/null')
+        old = dict(os.environ)
+        self.addCleanup(lambda: (os.environ.clear(), os.environ.update(old)))
+        os.environ.update(environment)
+        self.git('init', '-qb', 'main')
+        self.git('config', 'user.email', 'test@example.com')
+        self.git('config', 'user.name', 'Test')
+        self.git('init', '-q', '--bare', str(fake / 'origin'))
+        self.git('remote', 'add', 'origin', str(fake / 'origin'))
+        self.git('add', '.')
+        self.git('commit', '-qm', 'start')
+        self.git('push', '-qu', 'origin', 'main')
+        # Stands in for the supervisor on both Sparks.
+        supervisor = subprocess.Popen(['sleep', '600'])
+        self.addCleanup(lambda: (supervisor.kill(), supervisor.wait()))
+        self.pid = supervisor.pid
+        for spark, left in ('a', 3), ('c', 20):
+            self.spark(spark, left)
+        # Orders 1 to 30 are songs 100 to 129. 106 is live, 107 is in a phase on C, 108 is active in the ledger.
+        lines(self.state / 'catalog-list/main.jsonl', [
+            dict(order=n, mapId=str(99 + n), votes=1000 - n, ledger='active' if n == 9 else 'missing', seconds=90)
+            for n in range(1, 31)])
+        (self.state / 'next-batch.json').write_text('{"last_order": 1}')
+        (fake / 'handoff.py').write_text(HANDOFF)
+        self.config(handoff=[sys.executable, str(fake / 'handoff.py')])
+        (fake / 'live.json').write_text('{"count": 2, "maps": ["beatsaver:106", "beatsaver:5E"]}')
+        sys.path.insert(0, str(self.repo))
+        self.addCleanup(sys.path.remove, str(self.repo))
+        for name in ('next_batch', 'refresh_order'):
+            sys.modules.pop(name, None)
+        import next_batch
+        self.nb = next_batch
+        self.nb.LIVE = (fake / 'live.json').as_uri()
+        self.nb.time = type('NoWait', (), {'sleep': staticmethod(lambda seconds: None)})
+        self.at(12)
+
+    def git(self, *args):
+        return subprocess.run(['git', '-C', self.fake / 'repo', *args], check=True, capture_output=True, text=True).stdout
+
+    def spark(self, spark, left):
+        """Phase p5 with four songs converted today and `left` songs to go."""
+        home = self.fake / f'dgx-spark-{spark}'
+        phase = home / ROOT / 'p5'
+        phase.mkdir(parents=True)
+        (home / ROOT / 'popular-gpu.jsonl').write_text('')
+        done = [f'{spark}{n}' for n in range(4)]
+        rest = [f'{spark}f{n}' for n in range(left)] + (['107'] if spark == 'c' else [])
+        for song in done:
+            (phase / 'spool' / f'{song}.ready').mkdir(parents=True)
+        lines(phase / 'pilot-0.jsonl', [dict(mapId=i, status='staged') for i in done])
+        lines(phase / 'eligible.jsonl', [dict(mapId=i, status='active') for i in done + rest])
+        (phase / 'assigned.json').write_text(json.dumps(dict(spark=spark, mapIds=done + rest)))
+        (phase / 'supervise.log').write_text('start\n')
+        (phase / 'supervise.pid').write_text(str(self.pid))
+        (home / 'aerobeat-scratch').mkdir()
+        (home / 'aerobeat-scratch/digest.py').write_text(DIGEST)
+        node = home / 'aerobeat-worker/node/bin/node'
+        node.parent.mkdir(parents=True)
+        node.write_text(NODE)
+        node.chmod(0o755)
+        (self.state / f'watch-{spark}').write_text(f'p5 {self.pid} abc=p4:network\n')
+        (self.state / f'watch-{spark}.pins').write_text(f"{'1' * 64} {'2' * 64}\n")
+        (self.fake / f'aero-chain-{spark}').touch()
+
+    def config(self, **values):
+        (self.state / 'next-batch.config.json').write_text(json.dumps(values))
+
+    def at(self, hour, minute=0, daily_done=True):
+        """Set the clock. Daily-done was announced an hour before, or not since last night."""
+        t = datetime.now(self.nb.ET).replace(hour=hour, minute=minute, second=0, microsecond=0)
+        self.nb.now = lambda: t
+        (self.state / 'daily-done').touch()
+        mark = (t - timedelta(hours=1 if daily_done else 30)).timestamp()
+        os.utime(self.state / 'daily-done', (mark, mark))
+
+    def run_job(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.nb.main(list(args))
+        return out.getvalue()
+
+    def saved(self):
+        return json.loads((self.state / 'next-batch.json').read_text())
+
+    def calls(self):
+        path = self.fake / 'calls'
+        return path.read_text() if path.exists() else ''
+
+    def flag(self, name, on=True):
+        (self.fake / name).touch() if on else (self.fake / name).unlink()
+
+    def phase_ids(self, phase):
+        return json.loads((self.fake / 'dgx-spark-a' / ROOT / phase / 'assigned.json').read_text())['mapIds']
+
+    def assert_extended(self):
+        # Four songs in 24 hours give a batch of 12: 103 to 105 and 109 to 117. The first three turn out unusable.
+        expected = [str(n) for n in range(109, 118)]
+        self.assertEqual(self.phase_ids('p6'), ['af0', 'af1', 'af2'] + expected)
+        self.assertEqual(json.loads((self.repo / 'catalog-4-a.json').read_text()), expected)
+        self.assertEqual(self.saved(), {'last_order': 18})
+        self.assertEqual((self.state / 'watch-a').read_text(), f'p6 {self.pid} abc=p4:network\n')
+        self.assertTrue((self.fake / 'aero-chain-a').exists())
+        self.assertFalse((self.state / 'next-batch.alert').exists())
+        self.assertEqual(self.git('rev-parse', 'HEAD'), self.git('rev-parse', '@{u}'))
+        self.assertEqual(self.git('status', '--short'), '')
+        self.assertEqual(self.git('rev-list', '--count', 'HEAD').strip(), '2')
+
+    def assert_alert(self, out, text):
+        self.assertIn('ALERT', out)
+        self.assertIn(text, out)
+        self.assertIn(text, (self.state / 'next-batch.alert').read_text())
+        self.assertEqual(len((self.state / 'next-batch.alert').read_text().splitlines()), 1)
+        before = self.calls()
+        self.assertIn('stopped:', self.run_job())  # stays stopped until "resume"
+        self.assertEqual(self.calls(), before)
+
+    def test_nothing_to_do(self):
+        lines(self.fake / 'dgx-spark-a' / ROOT / 'p5/eligible.jsonl', [dict(mapId=f'a{n}') for n in range(12)])
+        self.assertIn('waiting: no Spark has under two days', self.run_job())
+        self.assertEqual(self.saved(), {'last_order': 1})
+        self.assertNotIn('systemd-run', self.calls())
+
+    def test_normal_batch(self):
+        self.assertIn('download of 12 songs started', self.run_job())
+        self.assertIn('RuntimeMaxSec=39900', self.calls())  # 12:00 PM to 11:05 PM ET
+        self.assertIn('Spark A extended', self.run_job())
+        self.assert_extended()
+        self.assertEqual(json.loads((self.state / 'catalog-list/exceptions-4-18.json').read_text()), {
+            '103': 'not a zip', '104': 'declared audio missing or ambiguous', '105': 'no verified queue job'})
+
+    def test_dry_run_changes_nothing(self):
+        self.assertIn('next batch: Spark A, 12 songs, orders 4 to 18', self.run_job('dry-run'))
+        self.assertEqual(self.saved(), {'last_order': 1})
+        self.assertNotIn('systemd-run', self.calls())
+
+    def test_restart_between_steps(self):
+        self.run_job()
+        for step in ('digest', 'queue', 'list', 'extend'):
+            real = self.nb.STEPS[step]
+            def killed(state, batch):
+                raise KeyboardInterrupt
+            self.nb.STEPS[step] = killed
+            with self.assertRaises(KeyboardInterrupt):
+                self.run_job()
+            self.assertEqual(self.saved()['batch']['step'], step)
+            self.nb.STEPS[step] = real
+        self.run_job()
+        self.assert_extended()
+
+    def test_restart_after_commit(self):
+        self.run_job()
+        real = self.nb.STEPS['list']
+        def killed(state, batch):
+            real(state, batch)
+            raise KeyboardInterrupt
+        self.nb.STEPS['list'] = killed
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_job()
+        self.nb.STEPS['list'] = real
+        self.run_job()
+        self.assert_extended()
+
+    def test_restart_after_launch(self):
+        self.run_job()
+        real = self.nb.finish
+        def killed(*args):
+            raise KeyboardInterrupt
+        self.nb.finish = killed
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_job()
+        self.assertFalse((self.fake / 'aero-chain-a').exists())
+        self.nb.finish = real
+        self.run_job()
+        self.assert_extended()
+        self.assertEqual(self.calls().count('extend a'), 1)
+
+    def test_connection_drops_after_launch(self):
+        self.flag('connection-drops')
+        self.run_job()
+        self.run_job()
+        self.assert_extended()
+
+    def test_429(self):
+        self.flag('limit')
+        self.run_job()
+        self.assert_alert(self.run_job(), 'BeatSaver answered 429')
+        self.assertEqual(self.calls().count('systemd-run'), 1)
+        self.flag('limit', False)
+        self.run_job('resume')
+        self.run_job()
+        self.run_job()
+        self.assert_extended()
+
+    def test_download_hours(self):
+        for hour, minute, daily_done in (23, 2, True), (23, 30, True), (3, 0, False):
+            self.at(hour, minute, daily_done)
+            self.assertIn('waiting: downloads run only', self.run_job())
+        self.at(6)
+        self.flag('other-download')
+        self.assertIn('waiting: another download', self.run_job())
+        self.assertNotIn('systemd-run', self.calls())
+        # The planned stop at 11:05 PM ET is not a fault: the download carries on after the next Daily-done.
+        self.flag('other-download', False)
+        self.flag('limit')
+        self.flag('timeout')
+        self.run_job()
+        self.at(23, 10)
+        self.assertIn('waiting: downloads run only', self.run_job())
+        self.flag('limit', False)
+        self.flag('timeout', False)
+        self.at(6)
+        self.assertIn('started', self.run_job())
+        self.run_job()
+        self.assert_extended()
+
+    def test_handoff_not_configured(self):
+        self.config()
+        self.run_job()
+        self.assert_alert(self.run_job(), 'hand-off is not configured')
+        self.config(handoff=[sys.executable, str(self.fake / 'handoff.py')])
+        self.run_job('resume')
+        self.run_job()
+        self.assert_extended()
+
+    def test_handoff_not_finished_or_failed(self):
+        self.run_job()
+        self.config(handoff=['bash', '-c', 'exit 75'])
+        self.assertIn('waiting: the queue hand-off is not finished', self.run_job())
+        self.config(handoff=['bash', '-c', 'exit 3'])
+        self.assert_alert(self.run_job(), 'hand-off failed with exit 3')
+
+    def test_verified_file_does_not_match(self):
+        self.run_job()
+        start = self.saved()
+        for change, text in (("rows[1]['sha256'] = '0' * 64", 'do not match their saved ZIPs'),
+                             ("rows[1]['order'] = 99", 'does not match the songs and orders'),
+                             ("rows[1]['status'] = 'created'", 'not verified'),
+                             ('rows.append(rows[1])', 'a song twice')):
+            with self.subTest(text):
+                (self.fake / 'handoff.py').write_text(HANDOFF.replace('out = ', change + '; out = '))
+                (self.state / 'next-batch.json').write_text(json.dumps(start))
+                self.assert_alert(self.run_job(), text)
+        self.assertEqual(self.git('rev-list', '--count', 'HEAD').strip(), '1')
+
+    def test_paused_spark(self):
+        stop = self.fake / 'dgx-spark-a' / ROOT / 'p5/STOP'
+        self.run_job()
+        stop.touch()
+        self.assertIn('waiting: Spark A is paused', self.run_job())
+        stop.unlink()
+        self.flag('aero-chain-a', False)
+        self.assertIn('waiting: Spark A is paused', self.run_job())
+        self.assertNotIn('extend a', self.calls())
+        self.flag('aero-chain-a')
+        self.run_job()
+        self.assert_extended()
+
+    def test_quiet_time(self):
+        self.run_job()
+        for hour, minute in (0, 50), (1, 30), (2, 44):
+            self.at(hour, minute)
+            self.assertIn('waiting: no extension', self.run_job())
+        self.at(2, 45)
+        self.run_job()
+        self.assert_extended()
+
+    def test_unreachable(self):
+        self.flag('unreachable')
+        self.assertIn('waiting: Spark A cannot be reached', self.run_job())
+        self.assertFalse((self.state / 'next-batch.alert').exists())
+
+    def test_overlapping_list(self):
+        self.run_job()
+        other = self.fake / 'dgx-spark-c' / ROOT / 'p5/eligible.jsonl'
+        other.write_text(other.read_text() + '{"mapId": "110", "status": "active"}\n')
+        self.assert_alert(self.run_job(), '1 songs of this batch are already in a phase, first 110')
+        self.assertEqual(self.git('rev-list', '--count', 'HEAD').strip(), '1')
+        self.assertNotIn('extend a', self.calls())
+
+    def test_extend_refuses(self):
+        self.flag('refuse')
+        self.run_job()
+        self.assert_alert(self.run_job(), 'extend-phase.sh refused')
+        self.assertTrue((self.fake / 'aero-chain-a').exists())
+        self.flag('refuse', False)
+        self.run_job('resume')
+        self.run_job()
+        self.assert_extended()
+
+    def test_extend_dies_after_stop(self):
+        self.flag('extend-dies')
+        self.run_job()
+        self.assert_alert(self.run_job(), 'Follow the header of extend-phase.sh')
+        self.assertFalse((self.fake / 'aero-chain-a').exists())
+        self.assertEqual((self.state / 'watch-a').read_text(), f'p5 {self.pid} abc=p4:network\n')
+
+    def test_watcher_launched_first(self):
+        """The phase changed just before the watcher stopped, so the new phase does not have our songs."""
+        self.flag('watcher-first')
+        self.run_job()
+        self.assert_alert(self.run_job(), 'Follow the header of extend-phase.sh')
+        self.assertEqual(self.saved()['batch']['step'], 'extend')
+
+    def test_list_nearly_out(self):
+        self.run_job()
+        lines(self.fake / 'dgx-spark-a' / ROOT / 'p5/eligible.jsonl', [dict(mapId=f'a{n}') for n in range(6)])
+        self.assert_alert(self.run_job(), 'has run out, or nearly')
+        self.assertNotIn('extend a', self.calls())
+
+    def test_list_ran_out(self):
+        phase = self.fake / 'dgx-spark-a' / ROOT / 'p5/eligible.jsonl'
+        lines(phase, [dict(mapId=f'a{n}') for n in range(4)])
+        (self.state / 'watch-a').write_text('p5 999999999\n')
+        self.assert_alert(self.run_job(), 'the list on Spark A ran out')
+
+    def test_live_list_unusable(self):
+        for text in ('{"maps": []}', '{"count": 9, "maps": ["beatsaver:1"]}', 'oops', '{"maps": ["x"]}', '[]'):
+            (self.fake / 'live.json').write_text(text)
+            with self.assertRaises(self.nb.Stop):
+                self.nb.live_maps()
+        (self.fake / 'live.json').write_text('{"maps": ["beatsaver:5E"]}')
+        self.assertEqual(self.nb.live_maps(), {'5e'})
+
+    def refresh(self, pages):
+        """Run the refresh on made-up BeatSaver pages."""
+        import refresh_order
+        self.asked, self.sleeps, pages = [], [], list(pages)
+        def get(url):
+            self.asked.append(url)
+            page = pages.pop(0)
+            if isinstance(page, Exception):
+                raise page
+            return {'docs': page}
+        refresh_order.get = get
+        refresh_order.time = type('NoWait', (), {'sleep': staticmethod(self.sleeps.append)})
+        folder = self.state / 'catalog-list'
+        (folder / 'refresh-since.txt').write_text('2026-12-26T00:00:00Z\n')
+        (folder / 'used-now.txt').write_text('120\n')
+        lines(folder / 'short-under-60s.jsonl', [dict(order=1, mapId='900', votes=5, ledger='missing', seconds=30)])
+        (self.state / 'next-batch.json').write_text('{"last_order": 18}')
+        self.old = {p.name: p.read_bytes() for p in folder.iterdir()}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = refresh_order.main()
+        for name, data in self.old.items():
+            self.assertEqual((folder / name).read_bytes(), data, name)
+        return code, out.getvalue(), sorted(p for p in folder.iterdir() if p.name not in self.old)
+
+    @staticmethod
+    def doc(song, updated, votes=0, seconds=90, **more):
+        return dict(id=song, updatedAt=updated, stats=dict(upvotes=votes + 1, downvotes=1), metadata=dict(duration=seconds),
+                    versions=[dict(state='Published')]) | more
+
+    def test_refresh(self):
+        day = '2026-12-{:02}T00:00:00.5Z'.format
+        code, out, new = self.refresh([
+            [self.doc('ABC', day(31), 5000), self.doc('110', day(31), 9000), self.doc('120', day(31), 9000),
+             self.doc('125', day(30), 4000), self.doc('126', day(30), deletedAt='today')],
+            [self.doc('126', day(30), deletedAt='today'), self.doc('dd', day(29), 7000, seconds=20),
+             self.doc('900', day(28), 8000, seconds=61), self.doc('ee', day(27), 1, seconds=481), self.doc('ff', day(25), 9999)]])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.sleeps, [1])
+        self.assertIn('sort=UPDATED', self.asked[0])
+        self.assertIn('before=2026-12-30', self.asked[1])
+        main = [json.loads(l) for l in next(p for p in new if p.name.startswith('main-')).read_text().splitlines()]
+        old = [json.loads(l) for l in (self.state / 'catalog-list/main.jsonl').read_text().splitlines()]
+        self.assertEqual(main[:18], old[:18])  # 110 is updated but already used
+        self.assertEqual([r['order'] for r in main], list(range(1, 32)))
+        # 900 is now long enough, abc is new, 125 gained votes, 120 is converted and keeps its votes, 126 is gone.
+        self.assertEqual([r['mapId'] for r in main[18:]],
+                         ['900', 'abc', '125', '118', '119', '120', '121', '122', '123', '124', '127', '128', '129'])
+        short = [json.loads(l) for l in next(p for p in new if p.name.startswith('short-')).read_text().splitlines()]
+        self.assertEqual(short, [dict(order=1, mapId='dd', votes=7000, ledger='missing', seconds=20)])
+        summary = json.loads(next(p for p in new if p.name.startswith('refresh-')).read_text())
+        self.assertEqual((summary['new'], summary['updated'], summary['removed'], summary['updated_but_already_used'],
+                          summary['next_since'], summary['kept_through']), (2, 2, ['126'], ['110', '120'], day(31), 18))
+
+    def test_refresh_stops_on_429_and_503(self):
+        for status in 429, 503:
+            code, out, new = self.refresh([[self.doc('abc', '2026-12-31T00:00:00Z')],
+                                           urllib.error.HTTPError('u', status, 'slow down', {}, None)])
+            self.assertEqual((code, new, len(self.asked)), (1, [], 2))
+            self.assertIn(str(status), out)
+
+
+if __name__ == '__main__':
+    unittest.main()
