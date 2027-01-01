@@ -1144,3 +1144,7 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - Downloads start after the Daily-done note (about 5:45 AM) and take a bit over an hour. The digest file goes to Backend3 at about 7 AM. Extend A only after its reader install.
 - `~/.local/state/aerobeat/daily-done` is now a folder. 4a82's `touch` and Backend3's dated markers inside it both work, and the automatic job reads its modified time.
 - **To fix before the automatic job goes live:** `queue-range.sh` now takes `<first> <last>` before the digest file, but `next_batch.py` does not pass them yet.
+
+## Spark A p93, January 1, 2:46 AM ET
+
+- p92 staged 166 and held none, then ended at 2:26 AM ET on 6b07 (no section anchor before the final 30 seconds; now held). It fell in the quiet window, so A was idle for 20 minutes. The watcher launched p93 at 2:46 AM: supervisor 1441493, 2,842 songs, with 24eb9's retry first.
