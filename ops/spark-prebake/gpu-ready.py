@@ -42,7 +42,11 @@ for i,line in enumerate(open('pilot-0.jsonl')):
  if m in catalog_order:
   order=catalog_order[m]
   assert m not in rank
-  if s==('a' if order%2 else 'c'):rank[m]=23539+order
+  owner=next((sp for lo,hi,sp in catalog_spark if lo<=order<=hi),'a' if order%2 else 'c')
+  if s==owner:rank[m]=23539+order
+  else:
+   # A stray catalog song staged on the wrong Spark is skipped, not fatal for this Spark's selection.
+   print(f'{m} held: catalog order {order} belongs to Spark {owner}, staged on {s}',file=sys.stderr);continue
  daily_rank=daily.get((s,m,pin.get('id')))
  if daily_rank is not None:rank[m]=daily_rank
  if m=='560f':
