@@ -929,12 +929,12 @@ class NextBatch(unittest.TestCase):
         main = [json.loads(l) for l in next(p for p in new if p.name.startswith('main-')).read_text().splitlines()]
         old = [json.loads(l) for l in (self.state / 'catalog-list/main.jsonl').read_text().splitlines()]
         self.assertEqual(main[:18], old[:18])  # 110 is updated but already used
-        self.assertEqual([r['order'] for r in main], list(range(1, 33)))
-        # e2 has 20 seconds. e1 is a test song and stays out. 900 gained votes, abc is new, 125 gained votes, 120 is converted and keeps its votes, 126 is gone.
+        self.assertEqual([r['order'] for r in main], list(range(1, 35)))
+        # dd has 9 seconds: no length limit. e1 is a test song and stays out. 900 gained votes, abc is new, 125 gained votes, 120 is converted and keeps its votes, 126 is gone.
         self.assertEqual([r['mapId'] for r in main[18:]],
-                         ['900', 'e2', 'abc', '125', '118', '119', '120', '121', '122', '123', '124', '127', '128', '129'])
+                         ['900', 'dd', 'e2', 'e3', 'abc', '125', '118', '119', '120', '121', '122', '123', '124', '127', '128', '129'])
         short = [json.loads(l) for l in next(p for p in new if p.name.startswith('short-')).read_text().splitlines()]
-        self.assertEqual([(r['order'], r['mapId'], r['seconds']) for r in short], [(1, 'dd', 9), (2, 'e1', 30), (3, 'e3', 19)])
+        self.assertEqual([(r['order'], r['mapId'], r['seconds']) for r in short], [(1, 'e1', 30)])
         summary = json.loads(next(p for p in new if p.name.startswith('refresh-')).read_text())
         self.assertEqual((summary['new'], summary['updated'], summary['removed'], summary['updated_but_already_used'],
                           summary['next_since'], summary['kept_through']), (2, 2, ['126'], ['110', '120'], day(31), 18))

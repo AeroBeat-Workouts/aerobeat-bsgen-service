@@ -1257,3 +1257,11 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - bb75 (2:12 PM ET): the Chip Coordinator has all four Sparks in this window and gives 15 minutes' notice. Park A at a song boundary with `pause-phase.sh`, keep C paused. Backend3 handles the claims.
 - Resume A and C only after the Chip Coordinator says it is done. C also waits for Backend3's "uploads done". The quiet window of 1:30 to 2:45 AM ET still applies.
 - 722f (17 s, 4 to 13 notes per difficulty) is published as planned, and a707 plays it. The generator's choice rule stays. Derrick decides on the 10-second limit.
+
+### No length limit any more, January 1, 2:22 PM ET
+
+- Derrick, relayed by bb75 at 2:15 PM: "I personally have no issue with very short songs being playable in AeroBeat, so if there's no technical limitation, then the floor should be whatever the bsgen converter supports".
+- No fixed minimum was found. Every difficulty needs at least one note. The shortest converted song has 4.5 seconds. 1241f (3 seconds) was refused.
+- Backend3 swapped the order at 2:20 PM: `main.jsonl` has 122,646 songs (SHA-256 `f1088e7a…`), 5,019 more, sorted in by popularity after order 16,017. Orders 1 to 16,017 did not change. `short-under-60s.jsonl` now holds only the 50 test songs.
+- Rollback copies in the same folder: `main.e43bdc55….jsonl` and `short-under-60s.cd879605.jsonl`. `queue-range.sh` and `extension.sh` must go back with them, and `SHORTEST` in `refresh_order.py` to 20.
+- **Do not queue orders from 16,018 on yet.** In songs of about 5 to 9 seconds a knee strike can clear all notes of a chart. bb75 decides on two changes first: mark knee strikes as unavailable in that case, and record a song without notes as refused without ending the run.
