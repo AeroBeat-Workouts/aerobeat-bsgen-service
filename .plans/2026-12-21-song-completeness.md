@@ -2585,3 +2585,9 @@ Report hourly: unique attempted, verified 18/18 families, cover-complete, live D
   - A wrong-Spark catalog song is skipped with a "held" line.
   - Tests pass offline, and the new reader's output on A's live phases matches the installed reader (1,437 rows).
   - bb75 GO 9:09 PM ET, subject to a fresh review (running). Install between D batches and before the Daily, by 7 AM ET (otherwise f979 uses odd-only). After install, update reader-installed.json and confirm to f979.
+- **9:18–9:31 PM ET, reader range map installed.** Fresh review GO WITH FOLLOW-UPS, no likely risks. Follow-ups fixed in cc51cb0 (single JSON document, bounded integers, test pins 8501→a). Merged to review/xyquq-song-pipeline 172d90d.
+  - Installed with D parked (`catalog-to11002/install-reader.sh`): 2eafcdf8 at 9:29 PM ET (8,501–8,700), then 80938ad9 at 9:31 PM ET (8,501–9,001; 249 even orders accepted on A; D TESTS-PASS). A same-moment live check on A gave identical output for the old and new reader (1,356 rows, 0 errors). Rollbacks: `gpu-ready.before-2eafcdf8.py` (f45baa30), `gpu-ready.before-80938ad9.py`.
+  - `reader-installed.json` is updated on each install (`accepts_even_on_a`). `catalog-to11002/reinstall-loop.sh` (PID 2034595, log `reinstall.log`) re-renders, tests and installs at each park while new groups exist, until 11:15 PM ET.
+  - f979 extends A once tonight (11:30 PM to 12:50 AM ET) with the final range. I message f979 after the last install with the range, row count and SHA.
+  - Reader stderr ("held" lines) goes to the uploader's detached log; grep it after batches.
+- Set 14 live started at 9:29 PM ET. Set 15 part A: 11 built (3c9c, 8ac5, a043 missing covers); part B is queued for this gap's end.
