@@ -1235,3 +1235,9 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - `short-under-60s.jsonl` now holds 5,069 songs: those under 20 seconds and the 50 test songs.
 - For a rollback, the old lists are in the same folder as `main.e2bafb23….jsonl` and `short-under-60s.bbfc7511.jsonl`. `queue-range.sh` and `extension.sh` must go back with them.
 - The upload reader for orders 13,512 to 16,017 was installed at 11:29 AM.
+
+### Spark A relaunched as p100, January 1, 12:50 PM ET
+
+- p99 staged 126 and held none, then ended at 12:50:15 PM on 2ac28 (no section anchor before the final 30 seconds; now held). The watcher launched p100 by itself 20 seconds later: supervisor 2270737, 4,850 songs.
+- 2b536 passed its one retry as the first song of p100.
+- Pico's DSH restart at 12:32 PM did not touch the watcher, the next-batch timers or the conversion.
