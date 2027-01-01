@@ -2,6 +2,32 @@
 
 **Date:** 2026-12-10
 
+## January 1 — 5:35 AM ET: live January 1 Daily passed all five difficulties (4a82, ghj01 #1603)
+
+All 20 assigned workouts passed on production Latest with no reruns: 80 of 80 songs in order, test account 2, Chip slot 1. All 20 Results screens were inspected: New Year, New You, four songs, 16:03. Every workout ran on `integration-CFs4rMSq.js` (game `424ab4a2`, menus `8a7e4be`), from 12:00:49 to 5:35 AM ET.
+
+| Difficulty | Flow | Boxing | Mixed | Mixed 90° with knees |
+| --- | --- | --- | --- | --- |
+| Easy | `0cHLQe` | `BjyExR` | `gy5RL0` | `cknhAs` |
+| Normal | `lpa3UX` | `lIe08Y` | `X4jtTQ` | `osjQbZ` |
+| Hard | `p1KsKO` | `kC7aZk` | `wh0Mr6` | `R0PfVf` |
+| Expert | `Z5K9kG` | `uz8biJ` | `NVNdH6` | `wIJli6` |
+| ExpertPlus | `yRzb3s` | `DpBD07` | `8ZHEpv` | `9SimSe` |
+
+Turns and knees are off unless stated.
+
+**Live site.** aerobeat-workouts.com was updated on December 31. A Guest check in the emulated headset passed after each of the three updates, and again at 12:00 AM ET with the January 1 Daily (game `577398238`). It covers setup and the Daily tile on Home, not song play or sign-in.
+
+**New nightly steps.** Run the live Guest check just after midnight, before the Latest run. After the Daily-done note, run `touch ~/.local/state/aerobeat/daily-done` on Pico; the next conversion batch (`da54-5de`) waits for it. If a run stops early, touch it only once bb75 says the run is over.
+
+**Package retry.** The first song 1 package request in Boxing failed at Easy, Hard, Expert and Expert+. A 200 followed about two seconds later each time, and no song was affected. The cause has not been traced.
+
+**Limits.** Emulated headset, so no Quest credit. The service accepted all 80 `song_play` records (201); they were not read back. These are 20 of the date's 90 workouts.
+
+**Account 2.** All its sessions were ended on the server at 11:15 PM ET on December 31. Every later sign-out was verified.
+
+**Ledger, 4:40 AM ET.** The scheduled job passed. 146,706 eligible = 27,697 ready + 118,854 remaining (8,102 queued or running) + 155 failed. Popular songs missing: 0. Waiting for 1.2.15 variants: 25,232, including 46 unresolved. December 13 and 17 holds are unchanged.
+
 ## December 31 — 5:36 AM ET: live December 31 Daily passed all five difficulties (4a82, ghj01 #1603)
 
 All 20 assigned workouts passed on production Latest with no reruns: 80 of 80 songs in order, test account 2, Chip slot 1. All 20 Results screens were inspected: Countdown Party, four songs, 16:07. Every workout ran on `integration-CdaAhEQP.js` (game `f6494100a`, menus `fa5e2a09f`).
