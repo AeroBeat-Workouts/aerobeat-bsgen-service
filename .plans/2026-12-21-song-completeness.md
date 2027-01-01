@@ -2592,3 +2592,7 @@ Report hourly: unique attempted, verified 18/18 families, cover-complete, live D
   - Reader stderr ("held" lines) goes to the uploader's detached log; grep it after batches.
 - Set 14 live started at 9:29 PM ET. Set 15 part A: 11 built (3c9c, 8ac5, a043 missing covers); part B is queued for this gap's end.
 - **9:36 PM ET:** `catalog-to11002/intake-more.sh <full-digest> <sha> <exceptions>` adds groups after the existing ones. It refuses unless the existing groups equal the new digest's prefix (offline test: 250 then 480 synthetic rows gave groups 03–05 added, and a shorter digest was refused). It runs when f979's full file arrives, then `drive.sh 10 NN`.
+- **9:39 PM ET, full digest in.** `digests-8501-11002.jsonl` (SHA 8527da5a, 2,500 rows; af9 and aa3 absent by exception). intake-more added groups 10–24 (1,493 rows, orders 9,501–11,002); 2,492 jobs total. `drive-more.sh` (PID 2059123) runs `drive.sh 10 24` after part 1's drive finishes (log `drive2.log`).
+  - The reinstall loop installed 224bba50 (9:33 PM ET, to 9,101) and 28bcc22a (9:37 PM ET, to 9,201).
+  - At f979's request, each install now keeps the exact rows it was rendered from in `catalog-to11002/installed-8501-11002.jsonl` (finish.sh snapshots `rendered-rows.jsonl`). reader-installed.json records installed_rows and installed_rows_sha256. Re-rendering from the snapshot reproduces 28bcc22a (700 rows, ca2c8899).
+  - The short sample digest (SHA 62db6db1, 50 rows) waits for bb75's exception OK, after the Daily.
