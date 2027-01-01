@@ -1216,3 +1216,9 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 
 - They are in `continuous-64/p0-short` on each Spark (21 on A, 22 on C), orders 950001 to 950043. This folder is for uploads only and is not a conversion phase. The installed reader accepts all 43.
 - They upload after the songs already waiting, around late afternoon ET by Backend3's estimate. The 5 held songs stay in `short-test`.
+
+### Spark A stopped on a dropped connection, relaunched as p99, January 1, 10:29 AM ET
+
+- p98 ended at 10:23 AM on 2b536 ("socket hang up", the only error). The network test passed afterwards.
+- The watcher did not relaunch. It allows fewer than 2 launches in an hour for a network error, and this morning's planned restarts for the short-song test counted. The Lead relaunched by hand with the same steps.
+- p99 runs under supervisor 2088497. 2b536 is first in p100 for its one retry.

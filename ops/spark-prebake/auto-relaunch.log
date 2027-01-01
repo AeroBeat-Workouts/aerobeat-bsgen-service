@@ -55,3 +55,4 @@
 2026-12-30 4:39:03 PM ET dgx-spark-a p83 -> p84 held 4477e (held earlier: 10d83,1400,351c8,989f): Error: Stage 4477e: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
 2026-12-30 9:03:00 PM ET dgx-spark-a p84 -> p85 held 1ce50 (held earlier: c90a,76dd): Error: Stage 1ce50: generation_failed: Rulebook Mixed needs 1 eligible real section anchor before the final 30 seconds; found 0
 2026-12-31 1:07:48 PM ET dgx-spark-a p89 -> p90 held 2532b (held earlier: -): Network error: Error [TimeoutError]: socket hang up
+2027-01-01 10:29:00 AM ET dgx-spark-a p98 -> p99 held 2b536 (held earlier: -): Network error: socket hang up. By hand: planned restarts had used up the hourly launch limit
