@@ -1228,3 +1228,10 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - All 2,498 queue jobs are verified and match the digest file. 4bda and 6be3 have faulty ZIPs and are left out. The list is `catalog-6-c.json`.
 - The job had stopped at 11:16 AM with "STOP pins-024 part2 create", after all groups were verified. Most likely `queue-range.sh` was changed while it ran. A second run finished normally. Do not change that script during a run.
 - Next: Backend3 installs the upload reader. The job extends Spark C after tonight's resume.
+
+### Song order swapped, January 1, 11:30 AM ET
+
+- With bb75's final GO, `main.jsonl` now has 117,627 songs (SHA-256 e43bdc55). It gained 8,799 songs of 20 to 59 seconds, sorted in by popularity after order 16,017. Orders 1 to 16,017 did not change.
+- `short-under-60s.jsonl` now holds 5,069 songs: those under 20 seconds and the 50 test songs.
+- For a rollback, the old lists are in the same folder as `main.e2bafb23….jsonl` and `short-under-60s.bbfc7511.jsonl`. `queue-range.sh` and `extension.sh` must go back with them.
+- The upload reader for orders 13,512 to 16,017 was installed at 11:29 AM.
