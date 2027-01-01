@@ -1,4 +1,6 @@
 [
  {"first": 8501, "last": 11002, "spark": "a", "note": "f979 batch Dec 31: whole range on A (C gets its own range later)"},
- {"first": 11003, "last": 13511, "spark": "a", "note": "f979 batch Jan 1: whole range on A"}
+ {"first": 11003, "last": 13511, "spark": "a", "note": "f979 batch Jan 1: whole range on A"},
+ {"first": 950001, "last": 950021, "spark": "a", "note": "21 short test songs, short-publish-43.jsonl rows 1-21"},
+ {"first": 950022, "last": 950043, "spark": "c", "note": "22 short test songs, rows 22-43"}
 ]
