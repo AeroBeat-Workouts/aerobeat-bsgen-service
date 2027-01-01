@@ -58,6 +58,8 @@ if __name__ == '__main__':
     rendered, popular, a, c, *verified = map(Path, sys.argv[1:])
     reader = rendered.read_text()
     spark_map = json.loads(next(l for l in reader.splitlines() if l.startswith('catalog_spark='))[len('catalog_spark='):])
+    # Pin the expected ownership independently of the rendered map (review follow-up).
+    assert [r for r in spark_map if r[0] <= 8501 <= r[1]] == [[8501, 11002, 'a']], spark_map
     def owner(order):
         return next((sp for lo, hi, sp in spark_map if lo <= order <= hi), 'a' if order % 2 else 'c')
     lists = {'a': json.loads(a.read_text()), 'c': json.loads(c.read_text())}
