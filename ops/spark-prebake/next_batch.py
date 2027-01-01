@@ -12,7 +12,8 @@ Files in ~/.local/state/aerobeat:
   next-batch.json         state. Create it once by hand with the last order already used: {"last_order": 11002}
                           Do that only after any batch prepared by hand has been added to its Spark.
                           To give up a batch, delete "batch" from it. Its songs are then skipped for good.
-  next-batch.config.json  {"handoff": ["bash", "/full/path/queue-range.sh"], "verified_dir": "/full/path"}
+  next-batch.config.json  {"handoff": ["bash", "/full/path/queue-range.sh"], "verified_dir": "/full/path",
+                           "reader_file": "/full/path"}
   next-batch.alert        one line per alert, newest last.
   daily-done              touch this file when Daily-done is announced. Downloads wait for it every day.
 
@@ -25,8 +26,10 @@ Hand-off (Backend3, Bead aerobeat-web-assembly-qs9bc). The job runs:
   songs verified so far are added to the Spark, then it is called again for the rest. Any other exit is an alert.
   No SHA-256 printed means no song is verified yet. The "spark" field in its rows is not used.
 
-Upload reader (Backend3, by hand): each verified part gives an alert line. The Spark is extended only when
-  catalog-list/reader-installed.json covers the part's orders. The upload reader fails on songs it does not know.
+Upload reader (Backend3, by hand). Hard rule: never extend a Spark with a song the installed upload reader does not
+  know. One such song stops all uploads from that Spark. So each verified part gives an alert line, and the job waits
+  until reader_file, written by Backend3's install step, covers the order of every song in the part:
+  {"ranges": [[first, last], ...]}. No reader_file in the config, or no such file, also means wait.
 """
 import fcntl
 import hashlib
@@ -363,16 +366,20 @@ def make_list(state, batch):
         local('git', 'push', '-q', check=True)
     batch['step'] = 'extend'
     print(f"{name} pushed with {len(ids)} songs{', more to come' if batch['more'] else ''}")
-    if not reader_ready(batch):
-        alert(f"Backend3 must install the upload reader for orders {batch['orders'][0]} to {batch['orders'][1]} "
-              f"({len(ids)} songs). Spark {spark.upper()} gets {name} after that")
 
 
-def reader_ready(batch):
-    path = STATE / 'catalog-list/reader-installed.json'
-    ranges = json.loads(path.read_text())['ranges'] if path.exists() else []
-    return all(any(first <= batch['songs'][i] <= last for first, last in ranges)
-               for i in json.loads((HERE / batch['list']).read_text()))
+def wait_for_reader(batch, songs):
+    """Hard rule: the installed upload reader must know every song before the Spark gets it."""
+    path = Path(config().get('reader_file') or STATE / 'no-reader-file')
+    ranges = json.loads(path.read_text())['ranges'] if path.is_file() else []
+    if all(any(first <= batch['songs'][i] <= last for first, last in ranges) for i in songs):
+        return
+    text = (f"Backend3 must install the upload reader for orders {batch['orders'][0]} to {batch['orders'][1]} "
+            f"({len(songs)} songs). Spark {batch['spark'].upper()} gets {batch['list']} after that")
+    log = STATE / 'next-batch.alert'
+    if not log.exists() or text not in log.read_text():
+        alert(text)
+    raise Wait(f"the upload reader is not installed for orders {batch['orders'][0]} to {batch['orders'][1]}")
 
 
 def start_watcher(spark):
@@ -416,8 +423,7 @@ def extend(state, batch):
         raise Stop(look)
     if 'old' in batch and not active:
         raise Stop(look)
-    if not reader_ready(batch):
-        raise Wait(f"the upload reader is not installed for orders {batch['orders'][0]} to {batch['orders'][1]}")
+    wait_for_reader(batch, songs)
     # extend-phase.sh can take 35 minutes, so the 1:30 to 2:45 AM ET quiet time starts at 12:50 AM here.
     if '0050' <= now().strftime('%H%M') < '0245':
         raise Wait('no extension from 12:50 to 2:45 AM ET')

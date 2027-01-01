@@ -156,7 +156,7 @@ class NextBatch(unittest.TestCase):
         (self.state / 'next-batch.json').write_text('{"last_order": 1}')
         (fake / 'handoff.py').write_text(HANDOFF)
         self.config_handoff()
-        self.reader(1, 100)
+        self.reader((1, 100))
         (fake / 'live.json').write_text('{"count": 2, "maps": ["beatsaver:106", "beatsaver:5E"]}')
         sys.path.insert(0, str(self.repo))
         self.addCleanup(sys.path.remove, str(self.repo))
@@ -201,10 +201,10 @@ class NextBatch(unittest.TestCase):
 
     def config_handoff(self, *command):
         self.config(handoff=list(command) or [sys.executable, str(self.fake / 'handoff.py')],
-                    verified_dir=str(self.fake / 'verified'))
+                    verified_dir=str(self.fake / 'verified'), reader_file=str(self.fake / 'reader.json'))
 
-    def reader(self, first, last):
-        (self.state / 'catalog-list/reader-installed.json').write_text(json.dumps(dict(ranges=[[first, last]])))
+    def reader(self, *ranges):
+        (self.fake / 'reader.json').write_text(json.dumps(dict(ranges=ranges)))
 
     def at(self, hour, minute=0, daily_done=True):
         """Set the clock. Daily-done was announced an hour before, or not since last night."""
@@ -408,21 +408,37 @@ class NextBatch(unittest.TestCase):
         self.assertEqual(self.saved(), {'last_order': 18})
 
     def test_upload_reader_comes_first(self):
+        """No extension until the installed reader covers every song of the part, orders 10 to 18."""
+        log = self.state / 'next-batch.alert'
+        text = 'Backend3 must install the upload reader for orders 10 to 18 (9 songs)'
+
+        def waits():
+            self.assertIn('waiting: the upload reader is not installed for orders 10 to 18', self.run_job())
+            self.assertEqual(log.read_text().count(text), 1)  # kept, and not repeated
+            self.assertNotIn('extend a', self.calls())
+            self.assertTrue((self.fake / 'aero-chain-a').exists())
+            self.assertEqual(self.saved()['batch']['step'], 'extend')
+
         self.run_job()
-        self.reader(1, 17)
-        out = self.run_job()
-        self.assertIn('Backend3 must install the upload reader for orders 10 to 18 (9 songs)', out)
-        self.assertIn('waiting: the upload reader is not installed for orders 10 to 18', out)
-        self.assertIn('upload reader', (self.state / 'next-batch.alert').read_text())
-        self.assertIn('waiting', self.run_job())
-        self.assertEqual(len((self.state / 'next-batch.alert').read_text().splitlines()), 1)
-        self.assertNotIn('extend a', self.calls())
-        self.reader(1, 18)
+        (self.fake / 'reader.json').unlink()
+        waits()
+        for ranges in [], [(1, 9)], [(1, 17)], [(11, 18)], [(1, 12), (14, 18)]:
+            with self.subTest(ranges):
+                self.reader(*ranges)
+                waits()
+        log.unlink()  # a lost alert comes back
+        waits()
+        self.reader((1, 100))
+        settings = json.loads((self.state / 'next-batch.config.json').read_text())
+        self.config(**{k: v for k, v in settings.items() if k != 'reader_file'})
+        waits()
+        self.config(**settings)
+        self.reader((1, 9), (10, 18))
         self.run_job()
         self.assert_extended()
 
     def test_list_launched_by_hand(self):
-        self.reader(1, 1)
+        self.reader((1, 1))
         self.run_job()
         self.run_job()
         other = self.fake / 'dgx-spark-a' / ROOT / 'p5/eligible.jsonl'
