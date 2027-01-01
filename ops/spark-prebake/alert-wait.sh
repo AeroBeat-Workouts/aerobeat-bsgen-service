@@ -11,5 +11,5 @@ while :; do
   (( r <= n )) || r=0  # the file was replaced
   if (( n > r )); then sed -n "$((r + 1)),${n}p" "$F"; echo "$n" >"$R"; exit; fi
   [[ ${1:-} != now ]] || { echo "no new alerts"; exit; }
-  sleep 20
+  sleep 20 9>&-
 done
