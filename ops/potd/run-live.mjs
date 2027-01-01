@@ -107,7 +107,7 @@ try {
   const settle = (request, ok) => {
     const id = packageOf(request);
     if (ok && id) void request.response().then(r => { if (r?.status() === 200) delivered.add(id); }).catch(() => {});
-    if (!ok && (id || current?.pending.has(request))) log({ failed: new URL(request.url()).pathname });
+    if (!ok && (id || current?.pending.has(request))) log({ failed: new URL(request.url()).pathname, ...(id ? { package: id } : {}), reason: request.failure()?.errorText });
     current?.pending.delete(request);
   };
   page.on('requestfinished', r => settle(r, true));
