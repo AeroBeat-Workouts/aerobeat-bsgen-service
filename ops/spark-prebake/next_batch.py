@@ -25,6 +25,10 @@ Hand-off (Backend3, Bead aerobeat-web-assembly-qs9bc). The job runs:
   songs verified so far are added to the Spark, then it is called again for the rest. Any other exit is an alert.
   No SHA-256 printed means no song is verified yet. The "spark" field in its rows is not used.
 
+One batch is one unbroken order range for one Spark, left-out songs included. With its first list, the job commits
+  {"first", "last", "spark"} to catalog-spark.json here, so that the upload reader takes the whole range from that
+  Spark. Orders outside the listed ranges keep the old rule: odd on A, even on C. Backend3 creates the file.
+
 Upload reader (Backend3, by hand). Hard rule: never extend a Spark with a song the installed upload reader does not
   know. One such song stops all uploads from that Spark. So each verified part gives an alert line, and the job waits
   until "ranges" in catalog-list/reader-installed.json covers the order of every song in the part. Backend3 replaces
@@ -203,6 +207,20 @@ def select(after, count, used):
     return songs, left_out
 
 
+def with_range(first, last, spark):
+    """The entries of catalog-spark.json including this one. An overlap with any other entry is refused."""
+    path = HERE / 'catalog-spark.json'
+    if not path.exists():
+        raise Stop('catalog-spark.json is missing. Backend3 creates it')
+    entries, new = json.loads(path.read_text()), dict(first=first, last=last, spark=spark)
+    for e in entries:
+        if new.items() <= e.items():  # written by an earlier run or part of this batch
+            return entries
+        if e['first'] <= last and first <= e['last']:
+            raise Stop(f"orders {first} to {last} overlap {e['first']} to {e['last']} in catalog-spark.json")
+    return entries + [new]
+
+
 def check(state, dry=False):
     sparks = {spark: probe(spark) for spark in 'ac'}
     for spark, p in sparks.items():
@@ -219,14 +237,16 @@ def check(state, dry=False):
                              set(sparks['a']['used']) | set(sparks['c']['used']))
     if not songs:
         raise Wait(f"no songs to add after order {state['last_order']}")
-    first, last = min(songs.values()), max(songs.values())
+    first, last = state['last_order'] + 1, max(songs.values())  # no gap after the batch before
     print(f"{'' if due else 'not due yet; '}next batch: Spark {spark.upper()}, {len(songs)} songs, orders {first} to {last}, "
           f'left out {dict(Counter(left_out.values()))}')
     if dry:
         print('first songs:', *list(songs)[:10], '| last songs:', *list(songs)[-5:])
+    with_range(first, last, spark)  # refuse now, not after hours of downloading
+    if dry:
         return
     state['last_order'] = last
-    state['batch'] = dict(step='download', spark=spark, name=f'{first}-{last}', songs=songs, lists=[],
+    state['batch'] = dict(step='download', spark=spark, name=f'{first}-{last}', range=[first, last], songs=songs, lists=[],
                           exceptions={i: why for i, why in left_out.items() if why != ACTIVE})
 
 
@@ -358,15 +378,19 @@ def make_list(state, batch):
     with open(Path(os.environ['XDG_RUNTIME_DIR'], 'aerobeat-relaunch.lock'), 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         local('git', 'pull', '-q', '--ff-only', check=True)
+        entries = with_range(*batch['range'], spark)
         if 'list' not in batch:
             numbers = [int(p.name.split('-')[1]) for p in HERE.glob('catalog-[0-9]*-[ac].json')]
             batch['list'] = f'catalog-{max(numbers, default=0) + 1}-{spark}.json'
             save(state)
         name = batch['list']
         (HERE / name).write_text(json.dumps(ids))
-        local('git', 'add', name, check=True)
-        if local('git', 'diff', '--quiet', 'HEAD', '--', name).returncode:
-            local('git', 'commit', '-qm', f"Catalog songs {batch['name']} for Spark {spark.upper()}", '--', name, check=True)
+        (HERE / 'catalog-spark.json').write_text(
+            '[\n ' + ',\n '.join(json.dumps(e, ensure_ascii=False) for e in entries) + '\n]\n')
+        files = name, 'catalog-spark.json'
+        local('git', 'add', *files, check=True)
+        if local('git', 'diff', '--quiet', 'HEAD', '--', *files).returncode:
+            local('git', 'commit', '-qm', f"Catalog songs {batch['name']} for Spark {spark.upper()}", '--', *files, check=True)
         local('git', 'push', '-q', check=True)
     batch['step'] = 'extend'
     print(f"{name} pushed with {len(ids)} songs{', more to come' if batch['more'] else ''}")

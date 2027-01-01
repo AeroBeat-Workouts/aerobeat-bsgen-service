@@ -110,6 +110,10 @@ print('some progress'); print(hashlib.sha256(out.read_bytes()).hexdigest(), '', 
 '''
 
 
+BY_HAND = dict(first=1, last=1, spark='a', note='by hand')
+ENTRY = dict(first=2, last=18, spark='a')  # 101 to 117, with the left-out songs
+
+
 def lines(path, rows):
     path.write_text(''.join(json.dumps(r) + '\n' for r in rows))
 
@@ -131,6 +135,7 @@ class NextBatch(unittest.TestCase):
         (self.repo / 'stock-holds.json').write_text('["101"]')
         (self.repo / 'never-convert.json').write_text('["102"]')
         (self.repo / 'catalog-3-a.json').write_text('[]')
+        self.ranges(BY_HAND)
         environment = dict(FAKE=str(fake), STATE_DIR=str(self.state), XDG_RUNTIME_DIR=str(fake / 'run'),
                            HOME=str(fake), PATH=f"{fake}/bin:{os.environ['PATH']}", GIT_CONFIG_GLOBAL='/dev/null')
         old = dict(os.environ)
@@ -200,6 +205,12 @@ class NextBatch(unittest.TestCase):
     def config(self, **values):
         (self.state / 'next-batch.config.json').write_text(json.dumps(values))
 
+    def ranges(self, *entries):
+        (self.repo / 'catalog-spark.json').write_text('[\n ' + ',\n '.join(map(json.dumps, entries)) + '\n]\n')
+
+    def pushed_ranges(self):
+        return json.loads(self.git('show', '@{u}:ops/spark-prebake/catalog-spark.json'))
+
     def config_handoff(self, *command):
         self.config(handoff=list(command) or [sys.executable, str(self.fake / 'handoff.py')],
                     verified_dir=str(self.fake / 'verified'))
@@ -241,6 +252,7 @@ class NextBatch(unittest.TestCase):
         self.assertEqual(self.phase_ids('p6'), ['af0', 'af1', 'af2'] + expected)
         self.assertEqual(json.loads((self.repo / 'catalog-4-a.json').read_text()), expected)
         self.assertEqual(self.saved(), {'last_order': 18})
+        self.assertEqual(self.pushed_ranges(), [BY_HAND, ENTRY])
         self.assertEqual((self.state / 'watch-a').read_text(), f'p6 {self.pid} abc=p4:network\n')
         self.assertTrue((self.fake / 'aero-chain-a').exists())
         self.assertEqual(self.git('rev-parse', 'HEAD'), self.git('rev-parse', '@{u}'))
@@ -267,12 +279,12 @@ class NextBatch(unittest.TestCase):
         self.assertIn('Spark A extended', self.run_job())
         self.assert_extended()
         self.assertFalse((self.state / 'next-batch.alert').exists())
-        self.assertEqual(json.loads((self.state / 'catalog-list/exceptions-4-18.json').read_text()), {
+        self.assertEqual(json.loads((self.state / 'catalog-list/exceptions-2-18.json').read_text()), {
             '101': 'held', '102': 'never convert', '103': 'not a zip', '104': 'declared audio missing or ambiguous',
             '106': 'already live', '107': 'already in a phase'})
 
     def test_dry_run_changes_nothing(self):
-        self.assertIn('next batch: Spark A, 12 songs, orders 4 to 18', self.run_job('dry-run'))
+        self.assertIn('next batch: Spark A, 12 songs, orders 2 to 18', self.run_job('dry-run'))
         self.assertEqual(self.saved(), {'last_order': 1})
         self.assertNotIn('systemd-run', self.calls())
 
@@ -393,10 +405,11 @@ class NextBatch(unittest.TestCase):
         self.assertEqual(self.saved()['batch']['step'], 'queue')
         self.finish_song('p6')
         partial.unlink()
-        self.assertIn('batch 4-18 finished', self.run_job())
+        self.assertIn('batch 2-18 finished', self.run_job())
         self.assertEqual(self.phase_ids('p7'), ['af1', 'af2'] + [str(n) for n in range(109, 118)])
         self.assertEqual(json.loads((self.repo / 'catalog-5-a.json').read_text()), [str(n) for n in range(113, 118)])
         self.assertEqual(self.saved(), {'last_order': 18})
+        self.assertEqual(self.pushed_ranges(), [BY_HAND, ENTRY])  # one entry for the whole batch
 
     def test_last_songs_refused(self):
         (self.fake / 'partial').write_text('17')
@@ -406,7 +419,7 @@ class NextBatch(unittest.TestCase):
         self.nb.now = lambda: later
         self.assert_alert(self.run_job(), 'in 24 hours')
         self.run_job('resume')
-        self.assertIn('batch 4-18 finished', self.run_job())
+        self.assertIn('batch 2-18 finished', self.run_job())
         self.assertEqual(self.saved(), {'last_order': 18})
 
     def test_upload_reader_comes_first(self):
@@ -417,6 +430,7 @@ class NextBatch(unittest.TestCase):
         def waits():
             self.assertIn('waiting: the upload reader is not installed for orders 10 to 18', self.run_job())
             self.assertEqual(log.read_text().count(text), 1)  # kept, and not repeated
+            self.assertEqual(self.pushed_ranges(), [BY_HAND, ENTRY])  # Backend3 needs it for the install
             self.assertNotIn('extend a', self.calls())
             self.assertTrue((self.fake / 'aero-chain-a').exists())
             self.assertEqual(self.saved()['batch']['step'], 'extend')
@@ -434,13 +448,43 @@ class NextBatch(unittest.TestCase):
         self.run_job()
         self.assert_extended()
 
+    def test_range_refused_before_download(self):
+        for entries, text in (([dict(first=18, last=30, spark='c')], 'orders 2 to 18 overlap 18 to 30'),
+                              ([BY_HAND, dict(first=1, last=2, spark='a')], 'overlap 1 to 2'),
+                              ([dict(first=5, last=6, spark='a')], 'overlap 5 to 6'),
+                              ([ENTRY | dict(spark='c')], 'overlap 2 to 18'),
+                              (None, 'catalog-spark.json is missing')):
+            with self.subTest(text):
+                self.ranges(*entries or [])
+                if entries is None:
+                    (self.repo / 'catalog-spark.json').unlink()
+                self.assert_alert(self.run_job(), text)
+                self.assertEqual({k: v for k, v in self.saved().items() if k != 'stopped'}, {'last_order': 1})
+                self.run_job('resume')
+        self.assertNotIn('systemd-run', self.calls())
+        self.ranges(BY_HAND)
+        self.run_job()
+        self.run_job()
+        self.assert_extended()
+
+    def test_range_taken_during_the_batch(self):
+        self.run_job()
+        other = dict(first=10, last=40, spark='c')
+        self.ranges(BY_HAND, other)
+        self.git('commit', '-qam', 'another entry')
+        self.git('push', '-q')
+        self.assert_alert(self.run_job(), 'orders 2 to 18 overlap 10 to 40')
+        self.assertEqual(self.pushed_ranges(), [BY_HAND, other])
+        self.assertFalse((self.repo / 'catalog-4-a.json').exists())
+        self.assertNotIn('extend a', self.calls())
+
     def test_list_launched_by_hand(self):
         self.reader((1, 1))
         self.run_job()
         self.run_job()
         other = self.fake / 'dgx-spark-a' / ROOT / 'p5/eligible.jsonl'
         other.write_text(other.read_text() + ''.join(json.dumps(dict(mapId=str(n))) + '\n' for n in range(109, 118)))
-        self.assertIn('batch 4-18 finished', self.run_job())
+        self.assertIn('batch 2-18 finished', self.run_job())
         self.assertNotIn('extend a', self.calls())
 
     def test_verified_file_does_not_match(self):
