@@ -2610,3 +2610,24 @@ Report hourly: unique attempted, verified 18/18 families, cover-complete, live D
 - **11:29 AM ET Jan 1, block 13,512–16,017 reader installed.** f979's auto job queued the block: 2,498 of 2,498 verified. ZIPs 4bda and 6be3 were left out as faulty. Reader 6c13143e was installed with D parked (D test passed, 2,498 rows, SHA c1d34500, count 16,009). It still knows all 43 short songs. The live and repo copies of queue-range, extension, result, reader-batch and swap-main are now identical.
   - Lesson: at 11:16 AM ET f979's run ended with a false "STOP pins-024 part2 create" (exit 9). Backend3 had pushed a queue-range.sh change while the run was active, and f979's job runs the repo copy. Bash reads a script as it goes, so the longer file put a different line at the old read position. The rerun was clean. Rule: no edits to queue-range.sh or the scripts it calls while a run is active. Proposed follow-up: wrap each script body in main() and call it on the last line.
   - Main-list swap: f979's proposed-main-20s.jsonl (e43bdc55, minimum 20 s) passed a swap-main.sh sandbox dry run. It adds 8,799 songs for 117,627 total, with rows 1–16,017 unchanged. It waits for bb75's GO.
+
+## January 1, 2027 — afternoon (Backend3)
+
+- **Two Pico DSH restarts handled.** They were at 12:30 and 1:35 PM ET. Pico writers parked and resumed each time; D (app.slice) kept uploading. A third, R7.28f, is at 5:00 PM ET.
+- **main.jsonl swapped to f1088e7a at 2:20 PM ET.** That is 122,646 songs, all lengths from 1 s (bb75 GO 2:15 PM ET). Rows 1–16,017 are byte-identical. Rollback: `main.e43bdc55….jsonl`.
+  - `swap-main.sh` now rewrites any current length floor (c72e6d9, db623f4). Pushed as 2c836dc.
+  - Orders from 16,018 on are held until f979 says go.
+- **65c0 recovered at 3:05 PM ET (bb75 GO).** The 2:30 PM ET D window stop left 65c0 uncertain: `Outside intake window` fired mid-publish, and its journal then blocked every cycle at 2:57 PM ET.
+  - The read-only dry run found catalog 0/19, S3 0 matched and 24 absent. The conditional lease reset was verified.
+  - Records are in D `recovered/65c0-1798830129/`. Script: `.e5-recovery/reset-lease/once-65c0.mjs`, a copy of once-4edc5 with only the allow-list changed.
+  - Bead da54-dl4 (P3): check the window once before a song's first write, and clear the stale `sv949.pause` on a window stop.
+- **Live reader 38639fdc at 3:43 PM ET (bb75 GO 3:30 PM ET).** The reader now accepts held rows with reason `no_notes`, f979's one-line change (9f098ce).
+  - f979's test passed on D, and live output was identical: 1,333 rows.
+  - Backup `gpu-ready.before-38639fdc.py` (6c13143e) must not be restored after the first `no_notes` row.
+- **GPU batch sizing, bb75 GO 4:26 PM ET.** Three of four batches since 2:30 PM ET window-stopped at 74 of 98 songs. Per-song time rose from 11.9 s to about 19–20 s, and D ECONNRESET went from about 0.8% to 1.7–2.0% of requests.
+  - There was no 429, 503 or throttling, and every reset recovered on retry.
+  - The change is `.e5-recovery/gpu-gap.sh` line 10 from `/17` to `/23` (about 70 rows), applied between batches by `standing55/gap-div23.sh`.
+  - ROLLBACK: `cp -p .e5-recovery/gpu-gap.before-div23.sh .e5-recovery/gpu-gap.sh` (33b43f0b), between batches only.
+- **t40nt.2 / 0qayo.** The read-only 296-song Flow metadata sample is delivered to 4e22. 0qayo generated-Flow one-swing rule: aerobeat-web-content-authoring main ae2b15a, review GO WITH FOLLOW-UPS, follow-up w844y.
+  - f979 installs it on f97b310 (8ca49be): C now, A in the 7:45 PM ET pause. Existing charts are not reprocessed.
+- **Tonight.** The Spark window runs 7:45–10:45 PM ET for the DeepSeek recipe. Last D batch by 11:20 PM ET.
