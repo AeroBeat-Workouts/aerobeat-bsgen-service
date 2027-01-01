@@ -11,7 +11,7 @@
 # argv: batch number, set file (default z5u1d/publish-set-1.jsonl). TARGET env (default 300).
 import json, os, sys, time, hashlib, base64, subprocess, tempfile, urllib.request, urllib.error
 R = os.path.expanduser('~/.dsh/projects/aerobeat/.e5-recovery'); O = R + '/originals-publish'
-n = int(sys.argv[1]); W = R + '/ubkg8-rescreen'; setfs = [W + '/screen.jsonl']  # ubkg8: converter 415faeb re-screen (bb75 GO 11:47 AM ET Jan 1); ONLY = {p[0] for p in json.load(open(sys.argv[2]))}
+n = int(sys.argv[1]); W = R + '/ubkg8-rescreen'; setfs = [W + '/screen.jsonl']; ONLY = {p[0] for p in json.load(open(sys.argv[2]))}  # ubkg8: converter 415faeb re-screen (bb75 GO 11:47 AM ET Jan 1)
 DAILY = set(open('/tmp/sv949-bulk/daily-ids.txt').read().split())
 target = int(os.environ.get('TARGET', '300'))
 B = 'aerobeat-charts-843645575621'; P = 'beatsaver-original/4e37959e4ead'; STAGE = 'aerobeat-originals-stage-ubkg8-20270101'
