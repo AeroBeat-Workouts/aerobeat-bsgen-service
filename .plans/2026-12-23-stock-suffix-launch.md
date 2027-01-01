@@ -1241,3 +1241,13 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - p99 staged 126 and held none, then ended at 12:50:15 PM on 2ac28 (no section anchor before the final 30 seconds; now held). The watcher launched p100 by itself 20 seconds later: supervisor 2270737, 4,850 songs.
 - 2b536 passed its one retry as the first song of p100.
 - Pico's DSH restart at 12:32 PM did not touch the watcher, the next-batch timers or the conversion.
+
+### Generator fix for songs without notes, January 1, 2:06 PM ET
+
+- p100 staged 62 songs and ended at 1:58 PM on 3971 (no section anchor before the final 30 seconds; now held). The watcher launched p101 by itself. p101 was paused on purpose at 2:01 PM for the test below, after 3 songs.
+- **Fix:** the generator prefers an attempt that has notes. If a difficulty has none at all, it refuses the song: "no notes for Easy in a 14 s song". Before, it crashed. Source: gambit-bsgen `fix/empty-difficulty` `274b2a4`. Reviewer GO and bb75 GO.
+- **Test on Spark A** (`short-test/s4`): b361 (14 s) and 1241f (3 s) were both refused with that message, and the run carried on past the first refusal. Both stay out of the catalog.
+- **Installed on A and C:** `~/aerobeat-worker/bsgen/scripts/generate.py`, SHA-256 `5436c0b0208e…`. Rollback on each Spark: `~/aerobeat-scratch/generator-before/generate-33e84c72.py`, copied back while that Spark is paused.
+- **Watcher:** it now holds such a song and relaunches, for songs under 1 minute only. In a longer song it stops for the Lead.
+- A resumed at 2:02:44 PM as p102: supervisor 2413862, 4,784 songs. Its first two songs converted normally. C uses the fix from tonight's resume.
+- Still open: lowering the song limit from 20 to 10 seconds needs bb75's GO.
