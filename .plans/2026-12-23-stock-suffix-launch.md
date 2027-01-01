@@ -1206,3 +1206,8 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - p97 ended as planned with 5 songs staged. p98 started with 4,992 songs (supervisor 2071154), and its watcher is running.
 - Every version of the 48 converted short songs was checked. 43 are clean (13 to 59 seconds). 88bd, 15ee1, 21910, 13f14 and 8593, all under 10 seconds, have charts without notes when knee strikes are on. They are held. This corrects the 9:26 AM entry, which said that all 26 songs on C have full charts.
 - bb75's limit for now: songs of 20 seconds or more join the main order. Songs of 10 to 19 seconds wait for Bead `aerobeat-web-assembly-moe7z`.
+
+### 43 short songs approved for publishing, January 1, 10:06 AM ET
+
+- bb75 approved publishing the 43 clean short songs under their own order range. Backend3 has the exact list: `~/.local/state/aerobeat/catalog-list/short-publish-43.jsonl` on Pico. Two of them get a play test afterwards.
+- The new song order is prepared but not used: `proposed-main-20s.jsonl` (117,627 songs, SHA-256 e43bdc55) and `proposed-short-20s.jsonl` (5,069 songs) in the same folder. Orders 1 to 16,017 do not change. The swap needs bb75's final GO after block 13,512 to 16,017 has left the queue.
