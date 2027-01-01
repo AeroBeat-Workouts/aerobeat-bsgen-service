@@ -2578,3 +2578,10 @@ Report hourly: unique attempted, verified 18/18 families, cover-complete, live D
   - Installed-range file: `~/.local/state/aerobeat/catalog-list/reader-installed.json` (written with an atomic replace). The baseline is written: reader f45baa30, ranges [[1,8500]], 8,477 songs, mapIds_sha256 a8c8b420.
   - The 50-song short sample (`short-sample-50.json`) stages in a separate folder outside continuous-64 (f979). It needs bb75 to confirm the 60-second exception before queueing (after the Daily).
   - New Bead aerobeat-web-assembly-qs9bc: generic `queue-range.sh`, which blocks da54-5de (cross-noted).
+- **9:07 PM ET, queue 8,501–11,002 part 1 running.** Part 1 digest (SHA 95f939f8, 1,000 rows, orders 8,501–9,500) → intake gave 999 rows in 10 groups (563dd is active and skipped). `drive.sh 00 09` is running (job bash-311, `catalog-to11002/drive.log`); group 00 was verified 100/100 at 9:12 PM ET.
+- **Reader parity bug (f979, 9:07 PM ET):** gpu-ready.py ranked catalog songs only by order parity, so any even order staged on A raises KeyError and stops A's whole selection. Fix on branch `review/xyquq-reader-range` 765cc56 (worktree `.e5-reader-range`):
+  - `ops/spark-prebake/catalog-spark.json` maps whole order ranges to one owner Spark (8,501–11,002 → a); outside the map, parity stays.
+  - A catalog song ranks only on its owner, so each song has one possible uploader (bb75's dedupe rule).
+  - A wrong-Spark catalog song is skipped with a "held" line.
+  - Tests pass offline, and the new reader's output on A's live phases matches the installed reader (1,437 rows).
+  - bb75 GO 9:09 PM ET, subject to a fresh review (running). Install between D batches and before the Daily, by 7 AM ET (otherwise f979 uses odd-only). After install, update reader-installed.json and confirm to f979.
