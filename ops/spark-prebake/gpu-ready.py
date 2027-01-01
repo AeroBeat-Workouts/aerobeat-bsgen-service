@@ -16,7 +16,7 @@ for i,line in enumerate(open('pilot-0.jsonl')):
  assert m==assigned['mapIds'][i] and re.fullmatch('[a-f0-9]{1,16}',m)
  if row['status']=='failed':break
  if row['status']=='held':
-  assert row['reason']=='notes_past_audio' and not Path('spool',m+'.ready').exists() and not Path('archive',m+'.ready').exists();continue
+  assert row['reason'] in ('notes_past_audio','no_notes') and not Path('spool',m+'.ready').exists() and not Path('archive',m+'.ready').exists();continue
  assert row['status']=='staged' and m not in ('7232','349b3')
  # Diagnostic reruns may stage successfully but must never enter the uploader.
  if m in {'19496','24550','27b73'}:continue

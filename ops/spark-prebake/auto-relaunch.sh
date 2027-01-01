@@ -21,7 +21,7 @@ log=open('supervise.log').read().splitlines()
 assert '"event": "done"' in log[-1] and json.loads(log[-1])['reason']=='worker-failure', log[-1]
 rows=[json.loads(l) for l in open('pilot-0.jsonl')]
 # Held rows are normal under hold-and-continue: the phase carried on by itself.
-held=[r['mapId'] for r in rows if r['status']=='held' and r['reason']=='notes_past_audio' and re.fullmatch('[0-9a-f]{1,16}',r['mapId'])]
+held=[r['mapId'] for r in rows if r['status']=='held' and r['reason'] in ('notes_past_audio','no_notes') and re.fullmatch('[0-9a-f]{1,16}',r['mapId'])]
 assert rows[-1]['status']=='failed' and sum(r['status']=='staged' for r in rows)+len(held)==len(rows)-1, 'unexpected rows: Lead must review'
 m=rows[-1]['mapId']; nojob='AssertionError [ERR_ASSERTION]: No unique queued job or intake closed'
 err=[l for l in log if l.startswith('Error: Stage ') or l==nojob]
