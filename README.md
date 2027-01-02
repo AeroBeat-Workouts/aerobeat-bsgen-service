@@ -210,7 +210,9 @@ Bookmarks are songs and playlists an athlete saved for later. They are stored on
 `{completedWorkouts, earnedThemeIds, canEquipRewards, achievements, grandfathering}`.
 Responses are private/no-store. Each achievement has `id`, `name`, `requirement`,
 `earnedAt` (null until earned), optional theme `reward`, and seasonal `window`
-with inclusive `fromDate` and `toDate` in `MM-DD` format. Seasonal entries have no count
+with inclusive `fromDate` and `toDate` in `MM-DD` format. For older clients the same
+window also includes `from` and `to` for the current or next UTC range (exclusive end).
+These display fields do not decide eligibility. Seasonal entries have no count
 requirement. First Steps earns at one completed workout; Aero at five. Winter
 Visitor runs Dec 18–26 and Midnight Mover Dec 28–Jan 2, repeating annually.
 The server saves the local date of the first completion using the `tz` query parameter

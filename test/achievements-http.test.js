@@ -120,10 +120,10 @@ test("Existing scores earn permanent level badges without granting themes", asyn
   assert.ok((await fresh.view("a", "free")).achievements.every(a => !a.earnedAt));
 }));
 
-async function boundary(run) {
+async function boundary(run, now = Date.now) {
   const root = await mkdtemp(join(tmpdir(), "achievement-http-"));
   const social = createLocalSocialStore({ root });
-  const achievements = createAchievements({ social });
+  const achievements = createAchievements({ social, now });
   const activity = createLocalActivityStore({ root });
   const identities = { free: { subject: "a", tier: "free", verified: true }, paid: { subject: "a", tier: "paid", verified: true }, other: { subject: "b", tier: "paid", verified: true }, admin: { subject: "admin-token", tier: "admin", verified: true } };
   const removed = [];
@@ -230,10 +230,23 @@ test("Seasonal awards use the first local completion date, including across New 
   assert.equal(response.status, 201);
   const [row] = await social.query("achievements#a", "completion#");
   assert.equal(row.localDate, new Date(Date.parse(row.at) + 14 * 3600000).toISOString().slice(0, 10));
-  const view = (await call("GET", "free")).body;
-  assert.deepEqual(view.achievements.find(a => a.id === "winter-visitor").window, { fromDate: "12-18", toDate: "12-26" });
-  assert.deepEqual(view.achievements.find(a => a.id === "midnight-mover").window, { fromDate: "12-28", toDate: "01-02" });
 }));
+
+test("GET without tz includes both recurring dates and the current or next UTC display range", async () => {
+  let now = Date.parse("2028-01-02T23:59:59.999Z");
+  await boundary(async ({ call }) => {
+    const view = (await call("GET", "free")).body;
+    assert.deepEqual(view.achievements.find(a => a.id === "winter-visitor").window, {
+      fromDate: "12-18", toDate: "12-26", from: "2028-12-18T00:00:00.000Z", to: "2028-12-27T00:00:00.000Z",
+    });
+    assert.deepEqual(view.achievements.find(a => a.id === "midnight-mover").window, {
+      fromDate: "12-28", toDate: "01-02", from: "2027-12-28T00:00:00.000Z", to: "2028-01-03T00:00:00.000Z",
+    });
+    now += 1;
+    const next = (await call("GET", "free")).body;
+    assert.equal(next.achievements.find(a => a.id === "midnight-mover").window.from, "2028-12-28T00:00:00.000Z");
+  }, () => now);
+});
 
 test("both Friends-only resets retain awards; actual under13 account-removal path clears them", async () => boundary(async ({ call, removed }) => {
   assert.equal((await call("PUT", "free", { month: 1, year: 1990 }, "/v1/me/age")).status, 200);

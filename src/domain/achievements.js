@@ -52,6 +52,16 @@ function radioBadges(awards) {
 const PK = (a) => `achievements#${a}`;
 const completionKey = (id) => `completion#${createHash("sha256").update(id).digest("hex")}`;
 
+/** Older Settings clients display the current or next UTC range with an exclusive end. */
+function displayWindow({ fromDate, toDate }, now) {
+  const today = new Date(now).toISOString();
+  const endYear = Number(today.slice(0, 4)) + Number(today.slice(5, 10) > toDate);
+  const startYear = fromDate > toDate ? endYear - 1 : endYear;
+  const from = new Date(`${startYear}-${fromDate}T00:00:00Z`).toISOString();
+  const to = new Date(Date.parse(`${endYear}-${toDate}T00:00:00Z`) + 86400000).toISOString();
+  return { fromDate, toDate, from, to };
+}
+
 /** Both dates are inclusive. Existing completions retain their original UTC day. */
 function inWindow({ fromDate, toDate }, row) {
   const date = (row.localDate ?? row.at).slice(5, 10);
@@ -146,7 +156,10 @@ export function createAchievements({ social, now = Date.now }) {
       const awards = await social.query(PK(athlete), "");
       const chronological = sortByTime(awards);
       const rows = chronological.filter(r => r.sk.startsWith('completion#'));
-      const achievements = catalogEarned(chronological).map(({ item, earnedAt }) => ({ ...item, earnedAt }));
+      const at = now();
+      const achievements = catalogEarned(chronological).map(({ item, earnedAt }) => ({
+        ...item, earnedAt, ...(item.window ? { window: displayWindow(item.window, at) } : {}),
+      }));
       const badges = [];
       for (const { level, name } of LEVEL_BADGES) {
         const key = `level#${level}`;
