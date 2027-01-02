@@ -1,3 +1,4 @@
+main() {
 set -euo pipefail
 umask 077
 mode=$1; file=$2; out=$3
@@ -15,3 +16,5 @@ rows=$(head -"$QR_LAST" "$l/main.jsonl" | jq -sce --slurpfile pins "$file" --arg
  if ($o>100 and $r.ledger=="missing" and $r.seconds>=1 and ($skip|index($m))==null and ($m|test("^[a-f0-9]{1,16}$")) and (.version|test("^[a-f0-9]{40}$")) and ([.sha256,.intermediateKey]|all(test("^[a-f0-9]{64}$")))) then {mapId,version,sha256,intermediateKey,order:$o,spark:(if $o%2==1 then "a" else "c" end)} else error("ineligible: "+$m) end) | select(map(.order)==(map(.order)|sort))')
 if [[ $mode == preview ]]; then jq -c '.[]' <<<"$rows"; exit; fi
 source <(sed -n '10,13p' .e5-recovery/catalog-queue.sh)
+}
+main "$@"; exit "$?"

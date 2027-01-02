@@ -4,7 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — January 2, 8:12 AM ET
+## Current decision — January 2, 8:20 AM ET
+
+**lre2d:** 47a2 cleared the window before editing, with the timer still waiting at extend. No active target process. All four repo scripts now parse the job before execution and exit on the invocation line. The isolated Bash reproduction printed the changed tail before wrapping and the original tail after wrapping. All four passed syntax, body-byte comparison and isolated missing argument exit parity. Independent pre-push review passed. This protects each invocation, not separately launched helpers. No installed changes; the swap requires matching installed copies, so coordinate any later installation first.
+
+**he4qe:** bs-12 finished at 8:19 AM ET. All 100 distinct score keys written and read back, 83/83 songs served, zero protected IDs or errors. Next os-13 at the guarded park. **21910:** client reported no supported Standard difficulties. Retained Info.dat 2.0.0 confirms only Lawless Expert (ExpertLawless.dat). Reported to client owner without downloading anything or reading audio.
+
+### January 2, 8:14 AM ET
+
+**lre2d — Backend3.** Problem: an active queue command must not execute part of a later revision. Observed symptom: range 13512–16017 reported a false `pins-024 part2 create` stop (exit 9) during a repo edit. Root cause per operator: Bash reads top-level commands incrementally. Evidence: all four scripts currently run at top level. Failed approaches: a time window alone cannot protect later runs. Corrective action: parse each whole body in a main function and invoke with exit on the same line. Verification test: compare unchanged body bytes, syntax, isolated exit paths and mid-run edits. Related files: queue-range.sh, extension.sh, result.sh, reader-batch.sh. Remaining uncertainty: schedule with timer owner 47a2 before any repo edits; f979 confirmed clear. Review before push. No installed changes.
+
+### January 2, 8:12 AM ET
 
 **he4qe:** D archived all 73 with zero reconciliation at 8:09 AM ET. Guarded repair verified nonempty score objects for all 16 missing overnight (6+5+5) and four more (3+1) by 8:12 AM ET. The other 16 overnight keys were already present. No gameplay claim. Next verify alternating base and original batches against exclusions.
 

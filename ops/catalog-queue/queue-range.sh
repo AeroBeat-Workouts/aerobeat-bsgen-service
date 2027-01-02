@@ -14,6 +14,8 @@
 #   11:12 PM ET unless today's Daily-done marker exists: ~/.local/state/aerobeat/daily-done/<YYYY-MM-DD ET>
 #   (Backend3 writes it when 4a82's Daily-done note arrives). It creates and verifies jobs only; rendering and installing the reader stays a separate
 #   Backend3 step.
+# Parse the whole job before running; a later checkout must not change this run.
+main() {
 set -uo pipefail; umask 077
 cd ~/.dsh/projects/aerobeat
 first=${1:?first}; last=${2:?last}; f=${3:?digest}; sum=${4:?sha256}; exc=${5:-}
@@ -107,3 +109,5 @@ PY
   echo "finished $first-$last verified=$v refused=$(jq '.refused|length' "$out/$tag.done")"
 fi
 exit 0
+}
+main "$@"; exit "$?"

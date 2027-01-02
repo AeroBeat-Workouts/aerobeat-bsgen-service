@@ -12,6 +12,7 @@
 # Render needs the batch's .done (whole batches only). Install refuses unless the registry and live reader are
 #   unchanged since that render; install batches in the order they were rendered, re-rendering if needed.
 # Install window: 5:45 AM to 11:20 PM ET, after today's Daily-done marker, with D parked (sv949.pause.parked).
+main() {
 set -euo pipefail; umask 077; cd ~/.dsh/projects/aerobeat
 mode=${1:?mode}; first=${2:?first}; last=${3:?last}
 [[ $first =~ ^[1-9][0-9]*$ && $last =~ ^[1-9][0-9]*$ ]] && (( first <= last )) || { echo "bad range $first-$last"; exit 2; }
@@ -114,3 +115,5 @@ PY
   echo "INSTALLED $want (was ${live:0:8})";;
 *) echo "mode must be render or install"; exit 2;;
 esac
+}
+main "$@"; exit "$?"

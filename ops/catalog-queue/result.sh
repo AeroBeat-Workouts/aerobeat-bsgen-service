@@ -1,3 +1,4 @@
+main() {
 set -euo pipefail
 umask 077
 pins=$1; log=$2; out=$3
@@ -15,3 +16,5 @@ jq -c '{counts:(group_by(.status)|map([.[0].status,length])),skipped:[.[]|select
 set -C
 jq -c '.[]|select(.status=="verified")' <<<"$checked" >"$out"
 sha256sum "$out"
+}
+main "$@"; exit "$?"
