@@ -8,7 +8,7 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 Backend3: verify D batch gpu1798887766, including the 47 priority shorts. The prior batch archived 73 with zero reconciliation cases at 6:01 AM ET. Installed the reader at that park (21 A, 26 C), released our hold, and verified 19 chart records for 10dcc. Gameplay confirmation is separate. Score runners started at 5:45 AM ET. Keep the 109 GiB admission check. A continued under its own owner; C remains reserved.
 
-For gofcx #2712, count each archived map once by its largest base difficulty tempo count. Report gaps separately. For queue orders 16,018–122,646, the f1088e7a list has 105,318 missing and 1,311 active. The 5,019 additions are interleaved, not a contiguous block. None of the missing rows matched existing catalog-list digests. Verify local inputs and A phase ownership before any enqueue. Do not trigger external music downloads.
+At 6:12 AM ET, gofcx #2712 scan (c290a4c) covered 19,457 of 19,457 D archive entries, no read gaps. Taking the largest tempo count across generated base difficulties per map, 448 exceeded 96 and none exceeded 2,048. This excludes later batches, non-D uploads, variants and mapper originals. Sent counts to 4e22 and bb75. For queue orders 16,018–122,646, the f1088e7a list has 105,318 missing and 1,311 active. The 5,019 additions are interleaved, not a contiguous block. None of the missing rows matched existing catalog-list digests. Verify local inputs and A phase ownership before any enqueue. Do not trigger external music downloads.
 
 ## Historical decision — December 28, 1:49 PM ET
 
