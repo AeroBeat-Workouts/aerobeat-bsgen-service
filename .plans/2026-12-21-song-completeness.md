@@ -4,9 +4,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — January 2, 7:05 AM ET
+## Current decision — January 2, 7:19 AM ET
 
-Backend3: verify originals batch 5 and the score handoff after gpu1798890560. Keep the 109 GiB admission check. A continued under its own owner; C remains reserved. Ranks 16,018 onward need authorized library inputs.
+Backend3: continue guarded uploads and verify score coverage. After gpu1798890560 archived 73 with zero reconciliation cases, originals batch 5 published all 87 songs and wrote 87 scores. The alternating runner restarted at os-12/bs-12. D started batch1798892351 at 7:19 AM ET. Keep the 109 GiB admission check. A continued under its own owner; C remains reserved. Ranks 16,018 onward need authorized library inputs.
 
 The priority reader installed after the 6:01 AM ET archive. All 47 shorts (21 A, 26 C) passed database verification in gpu1798887766. That batch and gpu1798889148 each archived 73 with zero reconciliation cases. Verified 19 chart records for 10dcc; gameplay confirmation is separate.
 
