@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — January 2, 7:43 AM ET
+## Current decision — January 2, 7:51 AM ET
+
+Backend3: verify the next D park. os-12 exited 0 at 7:51:01 AM ET. All 100 songs have score records (92 new with checksum readback, eight already present). The API returned score metadata for all 193 non-Easy levels. Nine Easy levels were skipped. D started batch1798894270 at 7:51:11 AM ET. After confirming the old workers exited, installed `os-alternate.next` as `os-alternate.sh` and retired standalone `score-fill.sh`. Unit `aerobeat-score-alternate-1798894280.service` started at 7:51:20 AM ET with bs-12 next, then os-13. It holds the next park for c1cb18f repair and bs-12. Verify repair readbacks and the base result before counting them.
+
+**0qayo:** On A and C the active authoring `src/converter.js` matches 8ca49be (SHA-256 0bbe156a7482f19cb420260213d617f94b6c280366d78ae7b2ca9b884748b62f). The converter owner confirmed C from p81 and A from p104. Only the generated Flow one-swing change was installed, not the full ae2b15a tree. No retroactive change to older charts.
+
+### January 2, 7:43 AM ET
 
 D archived all 72 in gpu1798892351 with no reconciliation. os-12 started in that park at 7:41:59 AM ET. Backend3 requested a clean handoff after os-12. Once its done marker and successful exit are verified, install the staged alternating runner and resume at bs-12/os-13. Do not start the old standalone fill loop. The new `ops/catalog-queue/score_fill.py` runs synchronously in the alternating runner’s park before the score batch. Five offline tests passed. Replaying the actual logs selected 13 + 10 + 9 older failures and 3 new failures. None of the 16 confirmed missing scores overlaps either Daily exclusion list. Live readback pending.
 
