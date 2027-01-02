@@ -7,12 +7,11 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from score_requests import pace, read_package
+from score_requests import pace, read_package, excluded_maps
 
 STANDING = Path('../standing55')
 DONE = Path('score-fill.done-batches')
 REMOTE = '~/aerobeat-prebake/xyquq5-ac7b558/candidate-072fded/upload-f17ce7a/gpu-1933b98'
-NEVER = set('19496 24550 27b73 8f8f563e 262f 1ddf2 453 11d08 56631'.split())
 ET = ZoneInfo('America/New_York')
 
 
@@ -78,12 +77,7 @@ def repair(rows, excluded):
 
 def main():
     guard()
-    daily = set(Path('/tmp/sv949-bulk/daily-ids.txt').read_text().split())
-    schedule = Path('../../.paired-014-recordings-service/ops/potd/coverage.json')
-    playlists = json.loads(schedule.read_text())['playlists']
-    if not daily or not playlists:
-        stop('empty Daily list')
-    daily.update(mid for playlist in playlists for mid in playlist['mapIds'])
+    excluded = excluded_maps()
     log = (STANDING / 'idle-c-batches.log').read_text()
     total = 0
     for batch in pending(log, DONE.read_text().splitlines()):
@@ -97,7 +91,7 @@ def main():
                 stop('oversized batch', batch)
             break
         total += len(rows)
-        filled = repair(rows, NEVER | daily)
+        filled = repair(rows, excluded)
         with DONE.open('a') as file:
             print(batch, file=file)
         print(datetime.now(ET).strftime('%I:%M:%S %p'), batch, 'failures=', len(rows), 'filled=', filled, flush=True)
