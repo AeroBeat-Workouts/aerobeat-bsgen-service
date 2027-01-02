@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — January 2, 7:51 AM ET
+## Current decision — January 2, 7:57 AM ET
+
+**gu2oh — Backend3, offline only.** Problem: normal refresh proposals fail the old short-song import checks. Observed symptom: running the actual validator with a 90-second addition gives `new songs outside 1-59 s`; removing row 2 gives `an old song is missing`. Root cause: `swap-main.sh` limits every new song to under a minute, requires an addition and never reads the removal list from `refresh_order.py`. Evidence: both two-row reproductions fail independently of locks and file hashes. Failed approaches: none. Corrective action: accept normal proposals with matching summary, protect the claimed prefix, and reject any unlisted removal. Verification test: run the actual swap in an isolated home with valid and invalid summaries and changed prefix. Related files: ops/catalog-queue/swap-main.sh and ops/spark-prebake/refresh_order.py. Remaining uncertainty: no live swap authorized. Do not remove any ZIP.
+
+**he4qe:** QA 843d28db-e077-4bbb-88a5-c89414e8b856 verified running, now finished. Confirmed os-12 totals, synchronous handoff and five offline tests. Problem: exclude every Daily from score batches. Observed symptom: os-012.jsonl row 95 records a new score for 155, a December 3 Daily. Root cause: oscores.py and bscores.py read only the December 30 onward list. Evidence: 155 is present in coverage.json but absent from that list and the eight preexisting scores. Failed approaches: the separate repair loader covered both lists but the alternating jobs did not use it. Corrective action: share the union and takedown exclusions. Verification test: replay os-12 selection and next candidate lists offline. Related files: score_requests.py, score_fill.py and both installed selectors. Remaining uncertainty: historical overlap before os-12. Preserve existing data.
+
+### January 2, 7:51 AM ET
 
 Backend3: verify the next D park. os-12 exited 0 at 7:51:01 AM ET. All 100 songs have score records (92 new with checksum readback, eight already present). The API returned score metadata for all 193 non-Easy levels. Nine Easy levels were skipped. D started batch1798894270 at 7:51:11 AM ET. After confirming the old workers exited, installed `os-alternate.next` as `os-alternate.sh` and retired standalone `score-fill.sh`. Unit `aerobeat-score-alternate-1798894280.service` started at 7:51:20 AM ET with bs-12 next, then os-13. It holds the next park for c1cb18f repair and bs-12. Verify repair readbacks and the base result before counting them.
 
