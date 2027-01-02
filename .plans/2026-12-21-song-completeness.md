@@ -2648,3 +2648,9 @@ Report hourly: unique attempted, verified 18/18 families, cover-complete, live D
   4. Run `install-short-rank.sh` (branch feat/short-rank-first, bf5b587). It expects A 21 + C 26 and rolls back otherwise.
   5. Run the gofcx tempo count: a read-only scan of D's archive reporting songs over 96 and over 2048 tempo segments, the covered denominator, and the gaps.
 - **Still to publish:** ubkg8 has 38 archive-root and 87 gathered-root songs left. The 120a7 generated package has 168 tempo segments per difficulty (reported to bb75, 4e22 and 81cf).
+
+## January 2, 2027 — Backend3 recovery (xyquq.5, iq566)
+
+Daily passed 20/20. After bb75's GO, f979 restarted A and C. D had 113 GiB free, no GPU process and an empty STOP marker. Its guard restarted at 5:41 AM ET. The seven launch scripts now read fresh PIDs (A 3446804, C 4075536, D 3716741). All three live checks passed. QA e14d465d-045b-44ad-a4b0-9b71e14275d9 (verified running, then finished) checked PID lookups and log compatibility. Wait for all three logs to reach 2 KiB before using the outage reader; this was verified before launch. Check only installed targets for old PIDs.
+
+Both dry and live checks found one expired attempt, 0/19 catalog records and 24 absent objects. Requeued 2ce05 with its journal preserved. Archived exactly 45 verified families. Restarted D at 5:44 AM ET with last start set to 11:20 PM ET. Next: score runners and first parked short-ranking check (21 A, 26 C).
