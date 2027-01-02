@@ -44,6 +44,11 @@ class RepairTest(unittest.TestCase):
         self.head.side_effect = [self.missing, subprocess.CompletedProcess([], 0, '{"ContentLength":12}', '')]
         self.assertEqual(fill.repair([self.row], set()), 1)
 
+    def test_protects_historical_and_superseded_dailies(self):
+        schedule = '{"playlists":[{"mapIds":["155"]},{"mapIds":["1a0b9"]}]}'
+        with patch('pathlib.Path.read_text', side_effect=['abc\n1a0b9', schedule]):
+            self.assertTrue({'155', 'abc', '1a0b9', '56631', '11d08'} <= fill.excluded_maps())
+
     def test_exclusions(self):
         self.assertEqual(fill.repair([self.row], {'123'}), 0)
         self.head.assert_not_called()

@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — January 2, 7:57 AM ET
+## Current decision — January 2, 8:05 AM ET
+
+**he4qe — no revert.** The 72 Daily IDs in 99 score rows (85 base, 14 original; none logged as already present) do not overlap January 2 or 3. December 3 song 155 had two base scores and one original. Source review by 443aba5c-d2a0-4fce-b760-eb2984786b2f and Backend3: matching counts may change previews, rankability and totals on a new play. Existing board entries are not recalculated. No installed replay claim. Coordinator retained the repairs because undoing them would also affect ordinary plays. Shared exclusions fbdc66b protect historical, current and superseded IDs in all three backfill jobs; 6/6 offline tests passed. All 16 older missing scores cleared the 284-ID union. Released only the repair stop at 8:05 AM ET with coordinator approval. Next verify repair readback at the guarded handoff, bs-12 and os-13. Keep the retired standalone job off.
+
+### January 2, 7:57 AM ET
 
 **gu2oh — Backend3, offline only.** Problem: normal refresh proposals fail the old short-song import checks. Observed symptom: running the actual validator with a 90-second addition gives `new songs outside 1-59 s`; removing row 2 gives `an old song is missing`. Root cause: `swap-main.sh` limits every new song to under a minute, requires an addition and never reads the removal list from `refresh_order.py`. Evidence: both two-row reproductions fail independently of locks and file hashes. Failed approaches: none. Corrective action: accept normal proposals with matching summary, protect the claimed prefix, and reject any unlisted removal. Verification test: run the actual swap in an isolated home with valid and invalid summaries and changed prefix. Related files: ops/catalog-queue/swap-main.sh and ops/spark-prebake/refresh_order.py. Remaining uncertainty: no live swap authorized. Do not remove any ZIP.
 
