@@ -4,7 +4,11 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — January 2, 8:20 AM ET
+## Current decision — January 2, 8:30 AM ET
+
+**xyquq.5:** At 8:26 AM ET during the quiet window agreed with 47a2, corrected only the installed rows path, count and checksum in the reader receipt. The last four shorts had displaced the pointer, not the reader. Union `0e3c204de5f0` matches all 16,013 map IDs and orders in unchanged reader `4ffb84ec`, retaining ranks 1–47. Independent offline QA confirmed the old pointer missed all 2,498 extension IDs and the new one covers all. Explicit Spark ranges override the historical row labels (3,765 differ). The two exceptions 4bda and 6be3 were not in the extension. No reinstall, registry, timer or download changes. Next: confirm the scheduled check with 47a2, verify D batch 1798896048 and os-13. Base score batch 12 passed 100 keys and 83 served songs, no protected IDs.
+
+**4e7lb / #2723:** 275 of 16,013 registered maps have no Standard difficulty. Main list: 270 of 15,966 checked; 106,680 of 122,646 remain unknown. Separate shorts: 5 of 47, all Lawless-only (21910, 10fe4, 1697f, 1a53c, 1146c). Research child `d0761aa4-2464-488f-8aa7-035aaf098044` verified running then finished: Pico summary metadata alone was insufficient. Backend3 joined registered versions to retained A/C Info.dat metadata only. Of nine initially ambiguous records, eight include Standard and 7bdb lists only 360Degree in all six declarations. Easy counts as Standard. This measures declarations, not playability. Results sent to 4e22 and bb75.
 
 **lre2d:** 47a2 cleared the window before editing, with the timer still waiting at extend. No active target process. All four repo scripts now parse the job before execution and exit on the invocation line. The isolated Bash reproduction printed the changed tail before wrapping and the original tail after wrapping. All four passed syntax, body-byte comparison and isolated missing argument exit parity. Independent pre-push review passed. This protects each invocation, not separately launched helpers. No installed changes; the swap requires matching installed copies, so coordinate any later installation first.
 
