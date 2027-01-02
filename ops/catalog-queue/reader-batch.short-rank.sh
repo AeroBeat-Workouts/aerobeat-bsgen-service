@@ -49,7 +49,7 @@ render)
     o=$(head -1 "$p" | jq -e .order) && [[ $o =~ ^[1-9][0-9]*$ ]] || exit 1; printf '%s\t%s\n' "$o" "$p"; done | sort -n -k1,1 | cut -f2-)
   (( ${#files[@]} == $(wc -l < "$reg") + 1 )) || { echo "STOP could not order render inputs"; exit 5; }
   bash $ops/render-ready.sh "${files[@]}" > "$new.tmp"; mv -T "$new.tmp" "$new"
-  source <(sed -n '2,9p' .e5-recovery/upload-cycle.sh); source <(sed -n '3p' .e5-recovery/pair-outage.sh); s=d; g=2463859
+  source <(sed -n '2,9p' .e5-recovery/upload-cycle.sh); source <(sed -n '3p' .e5-recovery/pair-outage.sh); s=d; g=$(awk -v s=d '$1==s{print $2}' $HOME/.local/state/aerobeat/guard-pids)
   { printf 'import json,sys,tempfile\nfrom pathlib import Path as P\n'
     jq -Rsr '"reader="+tojson' "$new"; jq -Rsr '"tests="+tojson' $ops/test-gpu-ready.py
     jq -Rsr '"la="+tojson' $ops/next-a.json; jq -Rsr '"lc="+tojson' $ops/next-c.json
