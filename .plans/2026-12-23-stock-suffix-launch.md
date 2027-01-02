@@ -1285,3 +1285,10 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - The live site's code has the same "Short song" handling (checked 7:48 PM). No real catalog fetch was tested, because nothing was published.
 - This clears songs with knee strikes unavailable for upload. Evidence on Pico: `/home/derrick/.dsh/projects/aerobeat/evidence/21910-local/`.
 - The Chip Coordinator's Spark window moved to 9:15-10:45 PM; A is paused on the 9:00 PM notice. A p102 ended 7:17 PM on 4a36a (no queue job for its version, held); p103 has supervisor 2846993 and 4,529 songs.
+
+### Spark A paused and the three fixes installed (January 1, 8:45 PM ET)
+
+- The Chip Coordinator moved the window to 9:00-10:30 PM. A p103 stopped cleanly at 8:45 PM with 67 songs staged, none held or failed; 4,462 are left.
+- A now has the same service folder, launch pin and pins file as C. The old `gpu-split.mjs` and `pilot.mjs` are in `~/aerobeat-scratch/before-knee-swing/` on A. For a rollback, follow the C section, with the ended phase p103.
+- Resume only after the Chip Coordinator says done: `pause-phase.sh a p103 2846993 $P $T resume`. First redo 8593 with `short-test.sh`.
+- After the first good songs on A, tell Backend3 that orders from 16,018 on may be queued.
