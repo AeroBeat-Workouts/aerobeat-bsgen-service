@@ -24,3 +24,9 @@ Each Spark has a small guard (`host_supervisor.py`). It stops our work if memory
 
 - `test-guard-start.sh`: all passed on Pico, with fake memory and a temporary home.
 - `check` on the real A, C and D at 10:18 PM ET, January 1: all three ready. No phase folder had a STOP from the guard.
+
+## January 2 result
+
+- 4a82's Daily passed at 5:31 AM ET; Pico's `daily-done` marker was updated at 5:34:48 AM ET.
+- 5:41 AM ET: A and C `check` printed `ready`; both guards started with first readings. New guard PIDs: A `3446804`, C `4075536`. Sent to Backend3 for the shared PID file and D start.
+- No worker was changed or launched. The installed worker fetches BeatSaver archive URLs even for songs already in the connected library. Under current music-source restrictions, Pico will not run those downloads. C is also held for Backend3's upload clearance.
