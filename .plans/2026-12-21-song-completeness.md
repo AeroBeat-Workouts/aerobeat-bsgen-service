@@ -4,7 +4,17 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — January 2, 8:05 AM ET
+## Current decision — January 2, 8:12 AM ET
+
+**he4qe:** D archived all 73 with zero reconciliation at 8:09 AM ET. Guarded repair verified nonempty score objects for all 16 missing overnight (6+5+5) and four more (3+1) by 8:12 AM ET. The other 16 overnight keys were already present. No gameplay claim. Next verify alternating base and original batches against exclusions.
+
+**gu2oh:** Offline ready, not installed. Review found an append after removal of the entire unclaimed tail failed with `STOP could not find the highest claimed order`: the old limit rejected K equal to the row count. Reproduced, allowed equality, and moved existing locks ahead of prefix measurement so claims cannot change during validation. Fresh review passed both lock contention checks and found an empty work directory made the shell pipeline fail despite catalogue claims. An explicit directory check fixed that. Final independent review passed all four tests including that regression, the exact length floor and removal then append. Pass the matching refresh summary as argument four. No live swap without coordinator approval.
+
+### January 2, 8:09 AM ET
+
+**gu2oh:** The offline swap now takes the refresh summary as argument four. Three isolated tests passed, including long additions, removal-only, bad ledger, unlisted removals and claimed row changes. Fresh QA 53f6b7d7-1648-4722-8174-1c18bd5b2f3c verified running to review the real script and repeat the tests under temporary HOME only. No live swap. D batch gpu1798894270 has 73/73 db-verified journals and 73 archived manifests; one score failure. Verify final reconciliation and repair readback at handoff.
+
+### January 2, 8:05 AM ET
 
 **he4qe — no revert.** The 72 Daily IDs in 99 score rows (85 base, 14 original; none logged as already present) do not overlap January 2 or 3. December 3 song 155 had two base scores and one original. Source review by 443aba5c-d2a0-4fce-b760-eb2984786b2f and Backend3: matching counts may change previews, rankability and totals on a new play. Existing board entries are not recalculated. No installed replay claim. Coordinator retained the repairs because undoing them would also affect ordinary plays. Shared exclusions fbdc66b protect historical, current and superseded IDs in all three backfill jobs; 6/6 offline tests passed. All 16 older missing scores cleared the 284-ID union. Released only the repair stop at 8:05 AM ET with coordinator approval. Next verify repair readback at the guarded handoff, bs-12 and os-13. Keep the retired standalone job off.
 
