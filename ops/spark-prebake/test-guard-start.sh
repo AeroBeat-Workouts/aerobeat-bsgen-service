@@ -18,7 +18,7 @@ reset; $run check >/dev/null; [[ -e $G/STOP && ! -e $G/guard.sock && $(ls $D | w
 mem 104; no "only 104 GiB" $run start; mem 110
 echo 1 >$T/gpu; no "GPU is in use" $run start; : >$T/gpu
 echo x >>$D/supervise.py; no "files changed" $run start
-reset; echo '{"event": "host-stop"}' >>$D/host.log; no "did not stop on memory" $run start
+reset; echo 'KeyError: 1' >>$D/host.log; no "did not stop on memory" $run start
 reset; mkdir $HOME/aerobeat-prebake/p9; touch $HOME/aerobeat-prebake/p9/STOP; no "phases stopped by the guard" $run start
 touch -d '-1 hour' $HOME/aerobeat-prebake/p9/STOP; $run check >/dev/null; echo "ok an older phase STOP does not block"
 reset; rm $G/STOP; no "STOP is missing" $run start
@@ -27,4 +27,7 @@ no "STOP is missing" $run start
 mem 50; sleep 1; [[ -e $G/STOP && ! -e $G/guard.sock ]]; ! pgrep -f '[h]ost_supervisor.py' >/dev/null; echo "ok the new guard still trips at 48 GiB"
 mem 110; $run start >/dev/null; echo "ok starts again after a second trip"
 reset; printf '#!/bin/bash\nexit 3\n' >$T/bin/python3; chmod +x $T/bin/python3; no "STOP is back" $run start; [[ -e $G/STOP ]]; echo "ok a failed start puts STOP back"
+rm $T/bin/python3; $run start >/dev/null; echo "ok starts after a failed start"
+kill $(pgrep -f '[h]ost_supervisor.py'); sleep 1; [[ -e $G/STOP && ! -e $G/guard.sock ]]; $run start >/dev/null; echo "ok starts after a planned stop"
+flock /tmp/aerobeat-cpu-upload.lock sleep 3 & kill $(pgrep -f '[h]ost_supervisor.py'); sleep 1; no "is in use" $run start
 pkill -f '[h]ost_supervisor.py' || true; echo "all passed"

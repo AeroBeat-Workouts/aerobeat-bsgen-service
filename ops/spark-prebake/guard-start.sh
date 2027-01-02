@@ -24,24 +24,25 @@ f0764194e39896937db3aca40b4bb8df34251cf0f0e27123981fa8cb9cdf41b5  host_superviso
 H
 [[ -e $G/STOP && ! -e $G/guard.sock ]] || fail "STOP is missing or a guard still has its socket"
 LAST=$(ls -t host*.log | head -n1)
-[[ $(tail -n1 "$LAST") == "RuntimeError: host memory trip" ]] || fail "the guard did not stop on memory: read $LAST"
+# A planned stop (kill, for a rollback) ends with host-stop. Anything else needs a look first.
+[[ $(tail -n1 "$LAST") =~ ^(RuntimeError: host memory trip$|\{\"event\": \"host-stop\") ]] || fail "the guard did not stop on memory or as planned: read $LAST"
 echo "last stop, from $PWD/$LAST:"; { grep -E '"(admit|leave)"' "$LAST" || true; } | tail -n1; grep '"host-memory"' "$LAST" | tail -n2; tail -n1 "$LAST"
 # The guard marks a running phase within the same second as its own STOP.
 S=$(stat -c %Y $G/STOP); LEFT=$(find ~/aerobeat-prebake -path $G -prune -o -name STOP -newermt "@$((S - 5))" ! -newermt "@$((S + 5))" -print)
 [[ -z $LEFT ]] || fail "phases stopped by the guard: $LEFT"
-for f in $G/guard.lock /tmp/aerobeat-spark$SPARK-prebake{,-cpu,-gpu,-verifier}.lock; do [[ ! -e $f ]] || flock -n "$f" true || fail "$f is in use"; done
+for f in $G/guard.lock /tmp/aerobeat-cpu-upload.lock /tmp/aerobeat-spark$SPARK-prebake{,-cpu,-gpu,-verifier}.lock; do [[ ! -e $f ]] || flock -n "$f" true || fail "$f is in use"; done
 ! pgrep -f '[h]ost_supervisor.py|[s]upervise.py|[n]ode pilot.mjs|scripts/[g]enerate.py|[g]pu-publish-batch.mjs' >/dev/null || fail "a guard, conversion or upload still runs"
 [[ -z $(nvidia-smi --query-compute-apps=pid --format=csv,noheader) ]] || fail "the GPU is in use"
 # The guard itself accepts 100 GiB. 105 leaves room for the first song, because admission needs 100 again.
 F=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo); (( F >= 105 * 1048576 )) || fail "only $((F / 1048576)) GiB available"
-echo "$SPARK ready: $((F / 1048576)) GiB available, GPU empty, last stop was a memory trip"
+echo "$SPARK ready: $((F / 1048576)) GiB available, GPU empty"
 [[ $MODE == start ]] || exit 0
 T=$(date +%s) LOG=host-$T.log
 mv $G/STOP $G/STOP.before-$T
 setsid nohup python3 -Bu host_supervisor.py </dev/null >$LOG 2>&1 & P=$!
 ok=; for i in $(seq 100); do sleep 0.1; if grep -q '"host-memory"' $LOG && [[ -S $G/guard.sock ]]; then ok=1; break; fi; done
 if [[ -z $ok || -e $G/STOP ]] || ! kill -0 $P 2>/dev/null; then
- kill $P 2>/dev/null || true; touch $G/STOP; cat $LOG >&2; fail "the guard did not start; STOP is back"
+ kill $P 2>/dev/null || true; touch $G/STOP; cat $LOG >&2; mv $LOG failed-$T.log; fail "the guard did not start; STOP is back; read $PWD/failed-$T.log"
 fi
 head -n2 $LOG; echo "guard $SPARK runs: pid $P, log $PWD/$LOG"
 R
