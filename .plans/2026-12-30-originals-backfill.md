@@ -2,6 +2,8 @@
 
 December 30, 2026. **Approved by bb75 at 9:28 PM ET, except downloads (see Decisions). Backfill in progress.** The two reported songs, af9 and aa3, were published separately at 9:24 PM ET.
 
+**January 2, 6:50 AM ET — ubkg8.** Batch 4 published during the D park after gpu1798889148. Index backup read back; 15,630 entries (50ee550a). Of 66 charts, 63 served, three Easy were not served, zero bad. All 38 scores written. Batch 5 staged 87 songs and 229 charts from the gathered library, with 87 matching live base hashes, no failures, and no false knee flags across 615 staged bundles. No p104 overlap. D batch 1798890560 had 73 entries, zero overlaps. Reserved its following park at 6:50 AM ET. Restart scores at os-12/bs-12, originals first.
+
 **January 2, 6:16 AM ET — ubkg8.** Batch 3 published 155 songs and 298 charts yesterday (277 served, zero bad, 155 scores written). bb75 approved batches 4 and 5 in separate D parks. Batch 4 staged on A: 38 songs, 66 charts, all 38 hashes matched, zero failure markers and no false knee flags across 528 staged bundles. Batch 5 has 87 candidates and 229 charts. Of these, 85 overlap older catalogue orders. Only publish originals for already live matching versions not being touched by a writer. No overlap with A p104. Recheck D, report any skipped IDs, verify index backup, served counts and scores for each batch. Do not start after 11:20 PM ET.
 Owners: f979 (conversion, Sparks A and C) and Backend3 (screening, publishing). Bug: P1 `aerobeat-web-assembly-2ggmz`.
 
