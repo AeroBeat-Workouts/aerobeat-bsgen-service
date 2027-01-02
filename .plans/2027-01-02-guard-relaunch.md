@@ -30,3 +30,6 @@ Each Spark has a small guard (`host_supervisor.py`). It stops our work if memory
 - 4a82's Daily passed at 5:31 AM ET; Pico's `daily-done` marker was updated at 5:34:48 AM ET.
 - 5:41 AM ET: A and C `check` printed `ready`; both guards started with first readings. New guard PIDs: A `3446804`, C `4075536`. Sent to Backend3 for the shared PID file and D start.
 - No worker was changed or launched. The installed worker fetches BeatSaver archive URLs even for songs already in the connected library. Under current music-source restrictions, Pico will not run those downloads. C is also held for Backend3's upload clearance.
+- 5:55 AM ET (restart Lead, pico Task Lead under bb75): checks passed on A and C. Both guards live, watchers stopped, p103 ended intake-stop, no p104, pins `b94c6b7f…`/`26c95223…` on both, GPUs empty.
+- 8593 redone on A in `short-test/s5`, staged only: 1/1 staged, knee strikes unavailable on all 9 charts, no 429/503.
+- On hold: Backend3, who owns the A and C claims, refused external song downloads on his claims until bb75 confirms the source. C also stays paused for an active D batch (needs C ≥109 GiB) until Backend3 sends "uploads done". Orders from 16,018 on stay held. Next, on bb75's GO: `pause-phase.sh a p103 2846993 $P $T resume`.
