@@ -1,6 +1,8 @@
 # Make every mapper's BeatSaver chart playable (originals backfill)
 
-December 30, 2026. **Approved by bb75 at 9:28 PM ET, except downloads (see Decisions). The backfill has not started yet.** The two reported songs, af9 and aa3, were published separately at 9:24 PM ET.
+December 30, 2026. **Approved by bb75 at 9:28 PM ET, except downloads (see Decisions). Backfill in progress.** The two reported songs, af9 and aa3, were published separately at 9:24 PM ET.
+
+**January 2, 6:16 AM ET — ubkg8.** Batch 3 published 155 songs and 298 charts yesterday (277 served, zero bad, 155 scores written). bb75 approved batches 4 and 5 in separate D parks. Batch 4 staged on A: 38 songs, 66 charts, all 38 hashes matched, zero failure markers and no false knee flags across 528 staged bundles. Batch 5 has 87 candidates and 229 charts. Of these, 85 overlap older catalogue orders. Only publish originals for already live matching versions not being touched by a writer. No overlap with A p104. Recheck D, report any skipped IDs, verify index backup, served counts and scores for each batch. Do not start after 11:20 PM ET.
 Owners: f979 (conversion, Sparks A and C) and Backend3 (screening, publishing). Bug: P1 `aerobeat-web-assembly-2ggmz`.
 
 An "original" is the mapper's own BeatSaver chart, converted without AI-generated notes. Derrick wants these playable for every song.
