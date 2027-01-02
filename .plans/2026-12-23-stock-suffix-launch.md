@@ -1277,3 +1277,11 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - **Rollback:** pause, link `../service-a74b30b-trim-flow`, copy both saved files back into the ended phase, put pin `c5f69e2a…` and tree `7eeab20e…` in the pins file, resume. Never roll back the reader or the scripts once a `no_notes` row exists.
 - Do not use `tempo-switch.sh` or `switch-now.sh` any more: they do not know this folder.
 - Then: convert 88bd, 15ee1, 21910, 13f14 (C) and 8593 (A) again with `short-test.sh … bsgen <ids>`, unpublished, and show bb75. The first song without knee strikes needs a707's end-to-end check before it goes to the catalog. Orders from 16,018 on stay out of the queue until A is done too.
+
+### End-to-end check of 21910 passed (January 1, 7:47 PM ET)
+
+- a707 played 21910, a 6-second song with knee strikes unavailable, in a local build (`e60e04305`, UI `b84fd12`) with recorded test data. Flow, Boxing and VR Mixed 360 ran to Results with Knee Strikes on, and Flow with Knee Strikes off. No knee cue, wait or missed knee. The song row says "Short song - some settings disabled."
+- One harness check failed in all four runs: it expected only one package to be fetched. The game also fetches nearby settings ahead of time, so the check was wrong, not the song.
+- The live site's code has the same "Short song" handling (checked 7:48 PM). No real catalog fetch was tested, because nothing was published.
+- This clears songs with knee strikes unavailable for upload. Evidence on Pico: `/home/derrick/.dsh/projects/aerobeat/evidence/21910-local/`.
+- The Chip Coordinator's Spark window moved to 9:15-10:45 PM; A is paused on the 9:00 PM notice. A p102 ended 7:17 PM on 4a36a (no queue job for its version, held); p103 has supervisor 2846993 and 4,529 songs.
