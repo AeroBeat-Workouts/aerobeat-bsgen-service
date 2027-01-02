@@ -2,6 +2,8 @@
 
 December 30, 2026. **Approved by bb75 at 9:28 PM ET, except downloads (see Decisions). Backfill in progress.** The two reported songs, af9 and aa3, were published separately at 9:24 PM ET.
 
+**January 2, 7:30 AM ET — Easy route (4397v/#2587, owner 1916).** A separate live request for 26f95 with `charts=beatsaver&difficulty=1` returned HTTP 400, `Expected BeatSaver difficulty 2–5`. This matches the route validation in `src/api/handler.js`. The batch 5 index has 913 songs with Easy originals, including 67 with only Easy. These are index counts, not 913 live tests. Recheck 26f95 and 35386 after route support lands; republishing does not fix a rejected selector.
+
 **January 2, 7:27 AM ET — ubkg8 review.** Independent QA 6d455d2d-8f57-402c-9c8a-799c8a6be79f (verified running, now finished) compared batch 4/5 manifests, publication logs and indices. All 125 additions matched, prior rows unchanged, 272 non-Easy checks passed, 125 score confirmations. The publisher skips level 1 before making a request. The 23 Easy entries are untested, not evidence of unavailable charts. In particular, 26f95 and 35386 are Easy-only and received no serving check.
 
 **January 2, 7:18 AM ET — ubkg8.** Batch 5 published after gpu1798890560 archived 73 with zero reconciliation cases. All 87 bundles read back. Verified the pre-batch-05 index backup and the new index (15,630 → 15,717, SHA 60ab1bab2cbda52fcf4fa6b19bc4c602f0d4933670541f30e44a995252d4de49). Of 229 charts, 209 served, 20 Easy were not tested, zero bad. No songs skipped. Scores: 87 written, zero failed. The alternating score runner restarted at os-12/bs-12, originals first. This finishes the two approved batches, not gameplay verification or the separate beat-zero exceptions (zimkd).
