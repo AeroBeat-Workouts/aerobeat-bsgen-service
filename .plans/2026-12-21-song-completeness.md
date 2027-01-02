@@ -2631,3 +2631,20 @@ Report hourly: unique attempted, verified 18/18 families, cover-complete, live D
 - **t40nt.2 / 0qayo.** The read-only 296-song Flow metadata sample is delivered to 4e22. 0qayo generated-Flow one-swing rule: aerobeat-web-content-authoring main ae2b15a, review GO WITH FOLLOW-UPS, follow-up w844y.
   - f979 installs it on f97b310 (8ca49be): C now, A in the 7:45 PM ET pause. Existing charts are not reprocessed.
 - **Tonight.** The Spark window runs 7:45–10:45 PM ET for the DeepSeek recipe. Last D batch by 11:20 PM ET.
+
+## January 1, 2027 — evening (Backend3)
+
+- **Live:** set 19 (10/10, 5:47 PM ET); ubkg8 batch 2 (188 songs, 297 charts, 283 served, 0 bad, index 15,437 d26c23c4) at 6:42 PM ET; ubkg8 batch 3 (155 songs, 298 charts, 277 served, 0 bad, index 15,592 b50641c4) at 8:09 PM ET. Scores 188/0 and 155/0. 16517 recovered at 5:12 PM ET.
+- **Spark window** (Chip, 9:00–10:11 PM ET). A, C and D were parked and released by 8:46 PM ET.
+  - D's last batch (gpu1798853772, started 8:36 PM ET) stopped at 8:48 PM ET. The recipe load dropped D's MemAvailable to 22 GiB, and gpu-publish-batch needs 100 GiB free to admit a song.
+  - Result: 45 songs db-verified but not archived; 2ce05 journal started/uncertain with 0/19 in the catalog; 27 never started.
+  - The host guards on A, C and D (host_supervisor.py) also tripped at 8:48 PM ET, hitting their 48 GiB limit. Each latched host STOP and exited.
+  - Lesson (bb75): every D batch needs about 100 GiB free, so park D before a Spark notice.
+- **Nothing runs tonight (bb75, 10:16 PM ET).** The STOP files stay in place. Claims held: A 904dcfbb, C 897342d6, D 8f94c0cc (111 GiB with GPU). c-hold is a directory.
+- **Tomorrow after the Daily, in order:**
+  1. Backend3 and f979 write one short reviewed guard relaunch step, then bb75 GOs it. The step confirms the trip cause is gone, records the STOP contents, uses the original launch command, and finds out who launched D's guard.
+  2. Run the approved recovery in `ops/catalog-queue/recovery/after-window-2ce05.md` (2e3936d): once-2ce05 dry then live, then archive the 45.
+  3. Relaunch D and the score writers (start-after-batch.sh 12 11 bs).
+  4. Run `install-short-rank.sh` (branch feat/short-rank-first, bf5b587). It expects A 21 + C 26 and rolls back otherwise.
+  5. Run the gofcx tempo count: a read-only scan of D's archive reporting songs over 96 and over 2048 tempo segments, the covered denominator, and the gaps.
+- **Still to publish:** ubkg8 has 38 archive-root and 87 gathered-root songs left. The 120a7 generated package has 168 tempo segments per difficulty (reported to bb75, 4e22 and 81cf).
