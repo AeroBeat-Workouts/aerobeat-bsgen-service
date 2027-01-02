@@ -4,7 +4,13 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — December 28, 1:49 PM ET
+## Current decision — January 2, 6:10 AM ET
+
+Backend3: verify D batch gpu1798887766, including the 47 priority shorts. The prior batch archived 73 with zero reconciliation cases at 6:01 AM ET. Installed the reader at that park (21 A, 26 C), released our hold, and verified 19 chart records for 10dcc. Gameplay confirmation is separate. Score runners started at 5:45 AM ET. Keep the 109 GiB admission check. A continued under its own owner; C remains reserved.
+
+For gofcx #2712, count each archived map once by its largest base difficulty tempo count. Report gaps separately. For queue orders 16,018–122,646, the f1088e7a list has 105,318 missing and 1,311 active. The 5,019 additions are interleaved, not a contiguous block. None of the missing rows matched existing catalog-list digests. Verify local inputs and A phase ownership before any enqueue. Do not trigger external music downloads.
+
+## Historical decision — December 28, 1:49 PM ET
 
 **Resume point.** Goal rev 357/358 is shortened, and this plan is its source of truth.
 - **xyquq.5 #2141 — queue through order 5,500 is done.** All 30 groups `pins-00..29` are verified, giving 2,989 extension jobs (exactly the preview count) plus 2,497 through order 2,500, for 5,486 in total. Groups 13, 18, 24 and 29 hit a D guard trip; each was split at a clean break, only the untouched rows were rerun, and each was recombined. No uncertain rows. Files: `.e5-recovery/catalog-to5500/catalog-verified-2501-5500.jsonl` (SHA prefix ce2a9bd8). The reader was rendered and tested on D (`test-gpu-ready.py` TESTS-PASS) and matches a fresh render. It was installed with `mv -T` at 1:49 PM ET: `.e5-recovery/gpu-ready.py` SHA256 `7f911907c713a7a926d90571eba8a2f40f969e691b66828c3790c66a9f041897`. Rollback: `gpu-ready.before-7f911907.py` (0c99752e). The uploader was not restarted. Queue verification is not conversion or playback proof.
