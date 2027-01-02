@@ -1,0 +1,26 @@
+# Start the Spark memory guards again (January 2, 2027)
+
+**Status:** reviewed, not run. Backend3 and a fresh reviewer found nothing blocking on January 1. Needs bb75's GO, after the Daily.
+
+## Why
+
+Each Spark has a small guard (`host_supervisor.py`). It stops our work if memory use grows by 48 GiB. On January 1 at 8:48 PM ET the Chip Coordinator loaded a large model on A, C and D. The growth was 49 to 53 GiB, so all three guards stopped and left a STOP file. Our work was already paused on A and C. Conversion and uploads refuse to start without a running guard.
+
+## Steps (Lead: A and C. Backend3: D)
+
+1. Confirm that the other team's model is unloaded, and that A, C and D are claimed for AeroBeat.
+2. `ops/spark-prebake/guard-start.sh <a|c|d> check` changes nothing. It prints the last log lines and must end with `ready`.
+3. `guard-start.sh <a|c|d> start` renames STOP, starts the same guard file as before and waits for its first reading. If that fails, STOP is put back and the script can run again. While a guard runs, a second `start` is refused ("STOP is missing").
+4. Backend3: upload scripts that read `/proc/<guard pid>/fd/1` still name the old pids (A 4080770, C 1992558, D 2463859). Backend3 moves them into one shared file first.
+5. A: redo 8593 with `short-test.sh`, then `pause-phase.sh a p103 2846993 $P $T resume`. C: `pause-phase.sh c p81 1851204 $P $T resume`. Both use the pins files.
+
+## Good to know
+
+- The new guard measures from the memory in use when it starts. Starting it while another model is loaded would hide that model, so the step needs an empty GPU and 105 GiB available.
+- **This will happen again** each time another team loads a large model on these Sparks. Then: pause, let them work, run these steps.
+- Rollback: `kill <new guard pid>`. The guard puts STOP back itself. Pause our work first. `start` works again afterwards.
+
+## Checks so far
+
+- `test-guard-start.sh`: all passed on Pico, with fake memory and a temporary home.
+- `check` on the real A, C and D at 10:18 PM ET, January 1: all three ready. No phase folder had a STOP from the guard.
