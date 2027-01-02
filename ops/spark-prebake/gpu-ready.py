@@ -43,7 +43,8 @@ for i,line in enumerate(open('pilot-0.jsonl')):
   order=catalog_order[m]
   assert m not in rank
   owner=next((sp for lo,hi,sp in catalog_spark if lo<=order<=hi),'a' if order%2 else 'c')
-  if s==owner:rank[m]=23539+order
+  # bb75 GO 7:50 PM ET Jan 1: short songs (orders 950001+) rank 1-47: after Daily (negative ranks), ahead of popular (>=9759) and catalog (>=23540).
+  if s==owner:rank[m]=order-950000 if order>=950001 else 23539+order
   else:
    # A stray catalog song staged on the wrong Spark is skipped, not fatal for this Spark's selection.
    print(f'{m} held: catalog order {order} belongs to Spark {owner}, staged on {s}',file=sys.stderr);continue

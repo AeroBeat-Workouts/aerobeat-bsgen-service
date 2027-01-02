@@ -16,7 +16,9 @@ rows={r['mapId']:r for r in map(json.loads,open(sys.argv[2]))}
 missing=[m for m in ids if m not in rows]; assert not missing, f'not in verified sample: {missing}'
 sample=json.load(open('/home/derrick/.local/state/aerobeat/catalog-list/short-sample-50.json')); assert set(ids)<=set(sample)
 secs={r['mapId']:r['seconds'] for r in map(json.loads,open('/home/derrick/.local/state/aerobeat/catalog-list/short-under-60s.jsonl'))}
-short=[m for m in ids if not 10<=secs[m]<60]; assert not short, f'outside 10-59 s (held by bb75): {short}'
+# bb75 GO 7:54 PM ET Jan 1: exactly these 4 under-10 s songs passed f979's knee-unavailable check (21910 end to end).
+allow_under_10={'88bd','15ee1','21910','13f14'}
+short=[m for m in ids if not 10<=secs[m]<60 and not (m in allow_under_10 and 0<secs[m]<10)]; assert not short, f'outside 10-59 s (held by bb75): {short}'
 with open(out+'.jsonl','x') as f:
   for i,m in enumerate(ids):
     r=dict(rows[m]); assert r['status']=='verified'; o=first+i; r['order']=o; r['spark']='a' if o%2 else 'c'; f.write(json.dumps(r)+'\n')
