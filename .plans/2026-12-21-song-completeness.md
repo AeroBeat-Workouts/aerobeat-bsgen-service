@@ -4,7 +4,9 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — January 2, 7:39 AM ET
+## Current decision — January 2, 7:43 AM ET
+
+D archived all 72 in gpu1798892351 with no reconciliation. os-12 started in that park at 7:41:59 AM ET. Backend3 requested a clean handoff after os-12. Once its done marker and successful exit are verified, install the staged alternating runner and resume at bs-12/os-13. Do not start the old standalone fill loop. The new `ops/catalog-queue/score_fill.py` runs synchronously in the alternating runner’s park before the score batch. Five offline tests passed. Replaying the actual logs selected 13 + 10 + 9 older failures and 3 new failures. None of the 16 confirmed missing scores overlaps either Daily exclusion list. Live readback pending.
 
 **he4qe — repair missed scores while D is parked.** Backend3 requested a clean stop of only the legacy score-fill loop. D and the alternating runner continue. The four latest completed D batches reported 24 score-write failures, 13 missing scores and 13 successful repairs. Three older batches were skipped.
 
