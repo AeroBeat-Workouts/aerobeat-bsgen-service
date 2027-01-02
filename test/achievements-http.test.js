@@ -206,6 +206,35 @@ test("concurrent retry first-write-wins, annual UTC boundaries, no guessed grand
   assert.equal((await social.query("achievements#holiday", "")).length, 0);
 }));
 
+test("Seasonal awards use the first local completion date, including across New Year", async () => boundary(async ({ achievements, social, root, call }) => {
+  const zone = "America/New_York";
+  for (const [athlete, at, tz, themes] of [
+    ["early", "2027-12-18T04:59:59.999Z", zone, []],
+    ["east", "2027-12-17T15:00:00.000Z", "Asia/Tokyo", ["winter-holidays"]],
+    ["last", "2027-12-27T04:59:59.999Z", zone, ["winter-holidays"]],
+    ["gap", "2027-12-27T05:00:00.000Z", zone, []],
+    ["start", "2027-12-27T15:00:00.000Z", "Asia/Tokyo", ["new-years"]],
+    ["late", "2028-01-03T04:30:00.000Z", zone, ["new-years"]],
+    ["after", "2028-01-03T05:30:00.000Z", zone, []],
+    ["invalid", "2028-01-02T23:59:59.999Z", "bad/zone", ["new-years"]],
+  ]) {
+    const event = { ...complete("stable"), at };
+    assert.equal((await achievements.onActivity(athlete, event, tz)).counted, true);
+    assert.equal((await achievements.onActivity(athlete, event, "UTC")).counted, false);
+    const fresh = createAchievements({ social: createLocalSocialStore({ root }) });
+    assert.deepEqual((await fresh.view(athlete, "free")).earnedThemeIds, themes, athlete);
+  }
+  await social.putIfAbsent("achievements#legacy", "completion#old", { at: "2027-12-18T00:01:00.000Z" });
+  assert.deepEqual((await achievements.view("legacy", "paid")).earnedThemeIds, ["winter-holidays"]);
+  const response = await call("POST", "free", complete("local"), "/v1/activity?tz=Pacific%2FKiritimati");
+  assert.equal(response.status, 201);
+  const [row] = await social.query("achievements#a", "completion#");
+  assert.equal(row.localDate, new Date(Date.parse(row.at) + 14 * 3600000).toISOString().slice(0, 10));
+  const view = (await call("GET", "free")).body;
+  assert.deepEqual(view.achievements.find(a => a.id === "winter-visitor").window, { fromDate: "12-18", toDate: "12-26" });
+  assert.deepEqual(view.achievements.find(a => a.id === "midnight-mover").window, { fromDate: "12-28", toDate: "01-02" });
+}));
+
 test("both Friends-only resets retain awards; actual under13 account-removal path clears them", async () => boundary(async ({ call, removed }) => {
   assert.equal((await call("PUT", "free", { month: 1, year: 1990 }, "/v1/me/age")).status, 200);
   assert.equal((await call("POST", "free", complete("retained"))).status, 201);

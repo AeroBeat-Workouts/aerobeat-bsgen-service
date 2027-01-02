@@ -7,8 +7,8 @@ import { marksDay } from "./athlete-stats.js";
 const CATALOG = [
   { id: "first-steps", name: "First Steps", requirement: { completedWorkouts: 1 } },
   { id: "aero", name: "Aero", requirement: { completedWorkouts: 5 }, reward: { kind: "theme", id: "frutiger-aero" } },
-  { id: "winter-visitor", name: "Winter Visitor", reward: { kind: "theme", id: "winter-holidays" } },
-  { id: "midnight-mover", name: "Midnight Mover", reward: { kind: "theme", id: "new-years" } },
+  { id: "winter-visitor", name: "Winter Visitor", window: { fromDate: "12-18", toDate: "12-26" }, reward: { kind: "theme", id: "winter-holidays" } },
+  { id: "midnight-mover", name: "Midnight Mover", window: { fromDate: "12-28", toDate: "01-02" }, reward: { kind: "theme", id: "new-years" } },
 ];
 const LEVEL_BADGES = [
   { level: 10, name: "Finding My Rhythm" },
@@ -52,19 +52,10 @@ function radioBadges(awards) {
 const PK = (a) => `achievements#${a}`;
 const completionKey = (id) => `completion#${createHash("sha256").update(id).digest("hex")}`;
 
-/** Recurring earning window containing, or next after, the supplied instant. */
-export function earningWindow(id, at) {
-  const t = new Date(at), year = t.getUTCFullYear();
-  if (id === "winter-visitor") {
-    const y = at >= Date.UTC(year, 11, 27) ? year + 1 : year;
-    return { from: new Date(Date.UTC(y, 11, 18)).toISOString(), to: new Date(Date.UTC(y, 11, 27)).toISOString() };
-  }
-  const y = at < Date.UTC(year, 0, 3) ? year - 1 : year;
-  return { from: new Date(Date.UTC(y, 11, 28)).toISOString(), to: new Date(Date.UTC(y + 1, 0, 3)).toISOString() };
-}
-function inWindow(id, at) {
-  const w = earningWindow(id, Date.parse(at));
-  return at >= w.from && at < w.to;
+/** Both dates are inclusive. Existing completions retain their original UTC day. */
+function inWindow({ fromDate, toDate }, row) {
+  const date = (row.localDate ?? row.at).slice(5, 10);
+  return fromDate <= toDate ? date >= fromDate && date <= toDate : date >= fromDate || date <= toDate;
 }
 
 const awardKey = (id) => `award#${id}`;
@@ -75,7 +66,7 @@ const sortByTime = (rows) => rows.filter(r => Number.isFinite(Date.parse(r.at)))
 function catalogEarned(chronological) {
   const rows = chronological.filter(r => r.sk.startsWith('completion#'));
   return CATALOG.map((item) => {
-    const computed = (item.requirement ? rows[item.requirement.completedWorkouts - 1] : rows.find((r) => inWindow(item.id, r.at)))?.at;
+    const computed = (item.requirement ? rows[item.requirement.completedWorkouts - 1] : rows.find((r) => inWindow(item.window, r)))?.at;
     const award = chronological.find((r) => r.sk === awardKey(item.id))?.at;
     return { item, earnedAt: [computed, award].filter(Boolean).sort()[0] ?? null };
   });
@@ -89,6 +80,16 @@ function dayIn(timeZone) {
     const [month, day, year] = calendar.format(ms).split("/").map(Number);
     return Date.UTC(year, month - 1, day) / 86400000;
   };
+}
+
+/** @param {string} timeZone @param {string} at */
+function activityDay(timeZone, at) {
+  const ms = Date.parse(at);
+  try { return dayIn(timeZone)(ms); }
+  catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return dayIn("UTC")(ms);
+  }
 }
 
 /** Existing SocialItems plus one conditional insert (same local/Dynamo contract).
@@ -113,18 +114,13 @@ export function createAchievements({ social, now = Date.now }) {
       if (event.kind === "song_play" && (!event.context || event.context === "workout" || (event.context === "radio" && event.partial === false && event.joinedAtSec === 0))) {
         // A song marks the day, but only a playlist can count as a completed workout.
         // A bad optional zone must not fail an already recorded activity.
-        const at = Date.parse(event.at);
-        let day;
-        try { day = dayIn(timeZone)(at); }
-        catch (error) {
-          if (!(error instanceof RangeError)) throw error;
-          day = dayIn("UTC")(at);
-        }
+        const day = activityDay(timeZone, event.at);
         await social.putIfAbsent(PK(athlete), `day#${day}`, { at: event.at });
       }
       if (event.kind !== "playlist_play" || event.partial !== false || !event.completionId || event.context !== "workout") return { counted: false };
       // The first server timestamp wins even if a retry crosses a holiday boundary.
-      const inserted = await social.putIfAbsent(PK(athlete), completionKey(event.completionId), { at: event.at });
+      const localDate = new Date(activityDay(timeZone, event.at) * 86400000).toISOString().slice(0, 10);
+      const inserted = await social.putIfAbsent(PK(athlete), completionKey(event.completionId), { at: event.at, localDate });
       return { counted: inserted };
     },
     /** @param {string} athlete @param {string} timeZone */
@@ -150,8 +146,7 @@ export function createAchievements({ social, now = Date.now }) {
       const awards = await social.query(PK(athlete), "");
       const chronological = sortByTime(awards);
       const rows = chronological.filter(r => r.sk.startsWith('completion#'));
-      const achievements = catalogEarned(chronological).map(({ item, earnedAt }) =>
-        ({ ...item, earnedAt, ...(!item.requirement ? { window: earningWindow(item.id, now()) } : {}) }));
+      const achievements = catalogEarned(chronological).map(({ item, earnedAt }) => ({ ...item, earnedAt }));
       const badges = [];
       for (const { level, name } of LEVEL_BADGES) {
         const key = `level#${level}`;

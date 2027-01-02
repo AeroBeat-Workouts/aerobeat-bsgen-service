@@ -210,9 +210,12 @@ Bookmarks are songs and playlists an athlete saved for later. They are stored on
 `{completedWorkouts, earnedThemeIds, canEquipRewards, achievements, grandfathering}`.
 Responses are private/no-store. Each achievement has `id`, `name`, `requirement`,
 `earnedAt` (null until earned), optional theme `reward`, and seasonal `window`
-with start-inclusive/end-exclusive UTC `from`/`to`. Seasonal entries have no count
+with inclusive `fromDate` and `toDate` in `MM-DD` format. Seasonal entries have no count
 requirement. First Steps earns at one completed workout; Aero at five. Winter
-Visitor runs Dec 18–26 UTC and Midnight Mover Dec 28–Jan 2 UTC, repeating annually.
+Visitor runs Dec 18–26 and Midnight Mover Dec 28–Jan 2, repeating annually.
+The server saves the local date of the first completion using the `tz` query parameter
+on `POST /v1/activity` (for example, `America/New_York`). Invalid or missing zones and
+older records without a local date use UTC. Retries and travel never change that date.
 Free and Pro earn equally; only current paid/admin may equip earned themes.
 Downgrade never removes earned ownership. Historical Aero ownership is not guessed:
 `grandfathering.status` is `no_reliable_server_evidence` until trustworthy server
