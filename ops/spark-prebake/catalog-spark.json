@@ -3,5 +3,6 @@
  {"first": 11003, "last": 13511, "spark": "a", "note": "f979 batch Jan 1: whole range on A"},
  {"first": 950001, "last": 950021, "spark": "a", "note": "21 short test songs, short-publish-43.jsonl rows 1-21"},
  {"first": 950022, "last": 950043, "spark": "c", "note": "22 short test songs, rows 22-43"},
+ {"first": 950044, "last": 950047, "spark": "c", "note": "4 under-10 s short songs (bb75 GO 7:54 PM ET Jan 1), short-test/s2"},
  {"first": 13512, "last": 16017, "spark": "c"}
 ]

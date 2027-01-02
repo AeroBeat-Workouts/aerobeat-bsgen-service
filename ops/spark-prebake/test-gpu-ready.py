@@ -77,7 +77,8 @@ if __name__ == '__main__':
                     assert key not in rows and key not in listed
                     assert job['spark'] == ('a' if job['order'] % 2 else 'c')  # queue label stays parity
                     host = owner(job['order'])
-                    rows[key] = dict(rank=23539 + job['order'], spark=host)
+                    o = job['order']
+                    rows[key] = dict(rank=(o - 950000) if o >= 950001 else 23539 + o, spark=host)
                     sample[host].append(key)
             for host, ids in sample.items():
                 if ids:
