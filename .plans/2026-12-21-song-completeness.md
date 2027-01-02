@@ -4,7 +4,19 @@ December 21, 2026 • In progress • Backend3 `pico/session-ddfe8229-ee45-4ebc-
 
 **Count a song once, only after AWS serves the correct current version of every required output.** A queue completion, local files, S3 writes, catalog records or HTTP 200 alone are insufficient.
 
-## Current decision — January 2, 7:19 AM ET
+## Current decision — January 2, 7:39 AM ET
+
+**he4qe — repair missed scores while D is parked.** Backend3 requested a clean stop of only the legacy score-fill loop. D and the alternating runner continue. The four latest completed D batches reported 24 score-write failures, 13 missing scores and 13 successful repairs. Three older batches were skipped.
+
+- Problem: each completed D batch needs a score check, including after overnight pauses.
+- Observed symptom: 32 of 35 batches since gpu1798755384 have markers. For gpu1798776168, gpu1798777831 and gpu1798779221, 32 score-failure keys returned 16 nonempty objects and 16 HTTP 404s at 7:39 AM ET.
+- Root cause: score-fill.sh selects only the last BATCH-DONE. After two or more batches finish while stopped, restarting selects the newest and never revisits the others.
+- Evidence: idle-c-batches.log lines 1209–1215 show all three archived after the cutoff. The restart processed gpu1798780675 instead. Lost markers alone would not explain the 16 missing objects. A transient HEAD failure is less likely given the explicit 404s and 16 successful reads.
+- Failed approaches: restarting the loop did not drain older batches. The alternating score fix does not change this separate script.
+- Corrective action: select outstanding clean batches in order. Serialize with the parked writer, pace all requests, and allow a package request only after confirmed absence. Keep stop and exclusion checks.
+- Verification test: replay the recorded log and markers offline, inject a refusal and a failed read, then recheck eligible keys in a guarded park.
+- Related files/components: score-fill.sh, score-fill.done-batches, os-alternate.sh and score_requests.py.
+- Remaining uncertainty: recheck exclusions and whether the current package still fills each historical key. Do not count a GET alone as a repair.
 
 Backend3: continue guarded uploads and verify score coverage. After gpu1798890560 archived 73 with zero reconciliation cases, originals batch 5 published all 87 songs and wrote 87 scores. The alternating runner restarted at os-12/bs-12. D started batch1798892351 at 7:19 AM ET. Keep the 109 GiB admission check. A continued under its own owner; C remains reserved. Ranks 16,018 onward need authorized library inputs.
 
