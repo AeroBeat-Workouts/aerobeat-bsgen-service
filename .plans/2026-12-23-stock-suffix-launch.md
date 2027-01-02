@@ -1292,3 +1292,9 @@ Derrick, via bb75: "once we're done with the popular songs on beat saver we shou
 - A now has the same service folder, launch pin and pins file as C. The old `gpu-split.mjs` and `pilot.mjs` are in `~/aerobeat-scratch/before-knee-swing/` on A. For a rollback, follow the C section, with the ended phase p103.
 - Resume only after the Chip Coordinator says done: `pause-phase.sh a p103 2846993 $P $T resume`. First redo 8593 with `short-test.sh`.
 - After the first good songs on A, tell Backend3 that orders from 16,018 on may be queued.
+
+### Spark guards stopped; A and C stay paused overnight (January 1, 10:28 PM ET)
+
+- The Chip Coordinator finished at 10:11 PM. Its model had made the memory guards on A, C and D stop at 8:48 PM, so nothing can convert or upload. bb75 decided to leave them off until after the January 2 Daily.
+- Steps to start them again and resume both Sparks: `2027-01-02-guard-relaunch.md`. Reviewed, waiting for bb75's GO.
+- A: p103 stopped with 67 songs staged, 4,462 left. C: p81 stopped with 173 staged, 2,341 left. The fixes are installed on both; 8593 still has to be redone on A.
